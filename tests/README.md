@@ -273,3 +273,7 @@ node tests/design-pass.cjs
 ## Crew marks in the top bar
 
 `tests/crew-rings.cjs` checks that each crew member has its own pale identity colour; that the marks are whole circles at rest; that a ring appears only while a member works (turning) or while its drafts wait for you (closed), and keeps clear of its neighbours; that hovering spreads the marks without changing the pill's width and opens a bubble that says what the member is doing, whose Stop stops it; that Local AI never shows a meter and its bubble says there are no limits; and that a daily cloud limit shows nothing at rest while plenty is left, a count under 20% and red at none, with what is left and when it resets in its bubble.
+
+## Canvas right-click menu
+
+`tests/canvas-menu.cjs` checks that right-click on empty canvas opens New sticky here, Paste here, Upload files here, Select all and Fit to screen at the pointer (the last two off on an empty board), that each puts its card where you clicked (copied cards come back as cards, text through the ⌘V rules, a chosen file at the pointer), that ⌘A selects every card, that text being written keeps the system menu and cards keep their own menu; that the left toolbar has no upload button; and that Search cards opens the palette in search mode, says when there is nothing to search yet, and finds cards on a board that has them. Runs in English and Chinese, light and dark (`SHOTS=dir` saves screenshots).

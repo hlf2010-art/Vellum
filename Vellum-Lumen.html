@@ -231,7 +231,11 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .card .foot-l,.card .foot-r{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .card .foot-l{flex:0 1 auto}
 .card .foot-r{flex:0 0 auto;justify-content:flex-end}
-.card .foot-r>.foot-link+.foot-by,.card .foot-r>.foot-branch+.foot-by{margin-left:4px}   /* who and when never get squeezed; the left side gives way */
+.card .foot-r>.foot-link+.foot-by,.card .foot-r>.foot-branch+.foot-by{margin-left:4px}
+/* a foot with an action button keeps the evidence words: the seal shows only its face (its title still names who) */
+.card .foot-r:has(>.foot-branch,>.foot-link) .by-seal.in-foot .by-seal-t{display:none}
+/* and with a counter on the left too, the counter outranks the time (the decision view keeps the date) */
+.card .foot:has(.foot-l .ev-ctr):has(.foot-r>.foot-branch,.foot-r>.foot-link) .foot-by>time{display:none}   /* who and when never get squeezed; the left side gives way */
 .card .foot-l,.card .foot>span:first-child{overflow:hidden}
 .card .foot-l>.weight{flex:none}
 .card .foot-l>.foot-txt{min-width:0;overflow:hidden;text-overflow:ellipsis}   /* a count beside the weight gives way first */
@@ -242,6 +246,7 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .ev-obs .ev-ico,.ev-part .ev-ico,.ev-k-observed .ev-ico{color:var(--C)}
 .ev-rep .ev-ico,.ev-k-reported .ev-ico{color:var(--A)}
 .ev-k-proposed .ev-ico{color:var(--B)}
+.ev-k-estimated .ev-ico,.ev-est .ev-ico{color:var(--label-2)}
 .ev-k-none .ev-ico,.ev-none .ev-ico{color:var(--label-4)}
 .by-pop.is-ev{width:300px;max-width:calc(100vw - 16px);padding:12px 6px 6px}
 .by-pop .ev-head{display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--label);font:inherit;letter-spacing:0}
@@ -275,7 +280,11 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .card.direction .test-h .dir-flag{flex:none;font:500 12px/1 var(--ui);color:var(--label-3);margin:-3px -6px -3px 0}
 .ev-ctr{flex:none;display:inline-flex;align-items:center;gap:5px;font:600 12px/1 var(--ui);color:var(--danger);white-space:nowrap}
 .ev-ctr::before{content:"";width:12px;height:0;border-top:1.5px dashed currentColor}
+.ev-weak{flex:none;display:inline-flex;align-items:center;gap:5px;font:600 12px/1 var(--ui);color:var(--label-2);white-space:nowrap}
+.ev-weak::before{content:"";width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.8}
+.card .foot-l>.ev-weak{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .by-pop .ev-ctr-dot{width:14px;height:0;border-top:2px dashed var(--danger)}
+.by-pop .ev-weak-dot{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--label-2)}
 .by-pop .ev-k-ctr b{color:var(--danger)}
 .foot-branch{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px 0 10px;border-radius:var(--radius-sm);background:var(--label);color:var(--card);font:600 12px/1 var(--ui);flex:none;transition:transform var(--t-bouncy) var(--bouncy),filter var(--d-quick)}
 .foot-branch .ico{width:13px;height:13px}
@@ -349,6 +358,9 @@ button.weight:active{transform:scale(.96)}
 .weight.unrated{color:var(--label-2);background:var(--hover)}
 .weight.unrated:hover{color:var(--label);background:color-mix(in srgb,var(--hover) 80%,var(--label) 8%)}
 .weight.illustrative{color:var(--label-2);background:color-mix(in srgb,var(--hover) 72%,transparent);box-shadow:none}
+/* an estimate carries no colour of its own (no new meaning colour): the label ink, a hairline, and its own glyph */
+.weight.estimated{color:var(--label);background:none;box-shadow:inset 0 0 0 1px var(--hair-strong,var(--hair))}
+button.weight.estimated:hover{background:var(--hover)}
 button.weight.observed:hover{background:color-mix(in srgb,var(--C) 18%,transparent)}
 button.weight.reported:hover{background:color-mix(in srgb,var(--A) 18%,transparent)}
 button.weight.proposed:hover{background:color-mix(in srgb,var(--B) 18%,transparent)}
@@ -457,6 +469,20 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .wm-s svg .f{fill:currentColor;stroke:none}
 .wm-s.on svg{width:14px;height:14px;stroke-width:2}
 .wm-sep{height:.5px;background:var(--hair);margin:5px 8px}
+.sg-menu{width:248px}
+.sg-head{padding:6px 10px 4px;font:560 12px/16px var(--ui);color:var(--label-3)}
+.sg-i{align-items:center}
+.sg-av{width:20px;height:20px}
+.sg-av .mk{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 9px/1 var(--ui);color:#fff;background:var(--person,var(--label-3))}
+.sg-av .mk.one{font-size:10px}
+.sg-av .mk.anon{background:var(--hover);color:var(--label-2)}
+.sg-av .mk.anon svg{width:12px;height:12px}
+.sg-new{display:flex;gap:6px;align-items:center;padding:6px 6px 4px}
+.sg-in{flex:1;min-width:0;height:30px;padding:0 10px;border-radius:8px;border:0;background:var(--hover);color:var(--label);font:400 13px/18px var(--ui);outline:none;box-shadow:inset 0 0 0 .5px var(--hair)}
+.sg-in:focus{box-shadow:inset 0 0 0 1px var(--label-3)}
+.sg-in::placeholder{color:var(--label-3)}
+.sg-go{flex:none;height:30px;padding:0 12px;border:0;border-radius:8px;background:var(--act);color:var(--on-act);font:550 13px/1 var(--ui);cursor:pointer;transition:background var(--d-quick)}
+.sg-go:hover{background:color-mix(in srgb,var(--act) 86%,var(--on-act))}
 .wm-fmt b,.wm-clear b{font-weight:500;color:var(--label-2)}
 .card.notepad .notepad-body:empty::before{content:"Write a brief, outline, spec, or long-form notes…";color:var(--label-3)}
 .card.notepad .notepad-body[contenteditable="true"]{background:transparent;box-shadow:none;outline:none;min-height:112px;color:var(--label);user-select:text;-webkit-user-select:text}
@@ -802,6 +828,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .scale i{display:block;border-radius:var(--radius-pill);background:var(--C-fill)}
 .scale i.r{background:var(--A-fill)}
 .scale i.p{background:var(--B-fill)}
+.scale i.e{background:var(--label-3);opacity:.6}
 .scale i.l{background:var(--label-4);opacity:.72}
 .scale i.n{background:var(--press)}
 
@@ -1588,7 +1615,7 @@ dialog.sheet.mem-sheet[open]{display:flex;flex-direction:column}
 .mem-status.on{color:var(--label-2)}
 .mem-status.on i{background:var(--B-fill);box-shadow:0 0 8px var(--B)}
 .tpl-sheet .sh-head{grid-template-columns:1fr auto}
-.tpl-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tpl-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}   /* one row, however many templates */
 .tpl-card{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px;text-align:center;padding:12px 6px 12px;border-radius:var(--radius-media);background:var(--card-2);color:var(--label);box-shadow:inset 0 0 0 1px transparent;transition:background var(--d-quick),box-shadow var(--d-quick),transform var(--d-press)}
 .tpl-card:hover{background:color-mix(in srgb,var(--card-2) 70%,var(--hover))}
 .tpl-card:active{transform:scale(.985)}
@@ -1606,7 +1633,7 @@ dialog.sheet.mem-sheet[open]{display:flex;flex-direction:column}
 .tpl-sheet .sh-foot{display:flex;align-items:center;gap:8px}
 .mem-tpl{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 14px;border-radius:var(--radius-media);background:var(--card-2);font:500 13px/1.3 var(--ui);color:var(--label-2)}
 .mem-tpl b{color:var(--label);font-weight:600}
-@media (max-width:520px){.tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:520px){.tpl-grid{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cp-sub{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 14px;border-bottom:0;background:color-mix(in srgb,var(--card-2) 55%,transparent)}
 .cp-ctx{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:58%;height:26px;padding:0 9px;border-radius:var(--radius-pill);background:var(--hover);font:550 12px/1 var(--ui);color:var(--label-2)}
 .cp-ctx .ico{width:12px;height:12px;flex:none;color:var(--C)}
@@ -5136,10 +5163,11 @@ function stopAgent(k){
 const WEIGHTS={
   observed:{label:"Observed",zh:"实测",n:3,desc:"Watched in real use or a test session.",zhDesc:"在真实使用或测试中亲眼观察到的事实"},
   reported:{label:"Reported",zh:"转述",n:2,desc:"Someone told us. Nobody has watched it happen.",zhDesc:"由用户或他人转述，尚未亲眼验证"},
+  estimated:{label:"Estimate",zh:"估算",n:1.5,desc:"Worked out from data, like a market size or a unit cost. Not watched or told.",zhDesc:"从数据推算出来的，比如市场规模、单位成本；不是亲眼看到，也不是别人说的"},
   proposed:{label:"Proposal",zh:"设想",n:1,desc:"Our own idea. It is not evidence of behaviour.",zhDesc:"团队自己的设计假设，不能当作用户证据"},
   illustrative:{label:"Illustration",zh:"示意",n:0,desc:"Shows the product. Says nothing about people.",zhDesc:"仅用于展示外观或概念，不代表用户行为"},
 };
-const WEIGHT_ORDER=["observed","reported","proposed","illustrative"];
+const WEIGHT_ORDER=["observed","reported","estimated","proposed","illustrative"];
 function weightLabel(w){const o=WEIGHTS[w];return o?(uiLang()==="zh"?o.zh:o.label):""}
 function weightDesc(w){const o=WEIGHTS[w];return o?(uiLang()==="zh"?o.zhDesc:o.desc):""}
 /* ── pasted text: format per block, one source label per card ─────────────────────
@@ -5295,7 +5323,7 @@ function closeWeightMenu(){if(!wMenu)return;const m=wMenu;wMenu=null;m.el.classL
 function openWeightMenu(n,anchor){
   closeWeightMenu();closeByPop(0);if(!n||n.status==="sketch")return;
   const pick=n.wSug?.w,cur=n.weight||pick||WEIGHT_ORDER[0];
-  const row=w=>`<button type="button" role="menuitemradio" class="wm-i${n.weight===w?" on":""}" data-w="${w}" aria-checked="${n.weight===w}"><span class="wm-g ${w}">${evIconHTML(w,"wm-ico")}</span><span class="wm-t"><b>${esc(weightLabel(w))}</b><small>${esc(L(...{observed:["Watched in real use or a test","亲眼看到或测出来"],reported:["Someone told us","别人告诉我们的"],proposed:["Our own idea","我们自己的想法"],illustrative:["Shows the product, not people","只展示产品，不代表用户"]}[w]))}</small></span>${pick===w?`<span class="wm-s">${AV.scout}<span>Scout</span></span>`:n.weight===w?`<span class="wm-s on">${ic("check")}</span>`:""}</button>`;
+  const row=w=>`<button type="button" role="menuitemradio" class="wm-i${n.weight===w?" on":""}" data-w="${w}" aria-checked="${n.weight===w}"><span class="wm-g ${w}">${evIconHTML(w,"wm-ico")}</span><span class="wm-t"><b>${esc(weightLabel(w))}</b><small>${esc(L(...{observed:["Watched in real use or a test","亲眼看到或测出来"],reported:["Someone told us","别人告诉我们的"],estimated:["Worked out from data","从数据推算出来的"],proposed:["Our own idea","我们自己的想法"],illustrative:["Shows the product, not people","只展示产品，不代表用户"]}[w]))}</small></span>${pick===w?`<span class="wm-s">${AV.scout}<span>Scout</span></span>`:n.weight===w?`<span class="wm-s on">${ic("check")}</span>`:""}</button>`;
   const fmt=hasBlocks(n.text)?`<div class="wm-sep" role="separator"></div><button type="button" role="menuitem" class="wm-i wm-fmt" data-fmt="1"><span class="wm-g">${ic(n.fmtOff?"sparkles":"notepad")}</span><span class="wm-t"><b>${esc(n.fmtOff?L("Show formatting","显示格式"):L("Show as plain text","显示为纯文本"))}</b></span></button>`:"";
   const clear=n.weight?`<button type="button" role="menuitemradio" class="wm-i wm-clear" data-w=""><span class="wm-g">${evIconHTML("none","wm-ico")}</span><span class="wm-t"><b>${esc(L("Unrated","未标注"))}</b></span></button>`:"";
   const el=document.createElement("div");el.className="w-menu";el.setAttribute("role","menu");el.setAttribute("aria-label",L("How much can this carry?","这张卡能算多少分量？"));
@@ -5315,6 +5343,28 @@ function openWeightMenu(n,anchor){
   wMenu={el,away,key,anchor,id:n.id};
   document.addEventListener("pointerdown",away,true);document.addEventListener("keydown",key,true);
   requestAnimationFrame(()=>{el.classList.add("in");(el.querySelector(`.wm-i[data-w="${cur}"]`)||items()[0])?.focus({preventScroll:true})});
+}
+/* "Sign as a teammate": recent names first, a field for a new one, and a way back to your own name. */
+function openSignMenu(n,anchor){
+  closeWeightMenu();closeByPop(0);if(!n||!anchor)return;
+  const cur=n.prov?.from||"",names=teamNames();
+  const av=nm=>{const i=personInitial(nm);return `<span class="mk person${[...i].length<2?" one":""}" style="--person:${personHue(nm)}">${esc(i)}</span>`};
+  const row=nm=>`<button type="button" role="menuitemradio" class="wm-i sg-i${nm===cur?" on":""}" data-sg="${esc(nm)}" aria-checked="${nm===cur}"><span class="wm-g sg-av">${av(nm)}</span><span class="wm-t"><b>${esc(nm)}</b></span></button>`;
+  const me=myName(),back=cur?`<div class="wm-sep" role="separator"></div><button type="button" role="menuitem" class="wm-i sg-i" data-sg=""><span class="wm-g sg-av">${me?av(me):`<span class="mk person anon">${AV.you}</span>`}</span><span class="wm-t"><b>${esc(me?L(`Back to ${me}`,`改回 ${me}`):L("Back to you","改回你自己"))}</b></span></button>`:"";
+  const el=document.createElement("div");el.className="w-menu sg-menu";el.setAttribute("role","menu");el.setAttribute("aria-label",L("Whose is this?","这是谁的？"));
+  el.innerHTML=`<div class="sg-head">${esc(L("Whose is this?","这是谁的？"))}</div>${names.map(row).join("")}<form class="sg-new"><input class="sg-in" maxlength="40" placeholder="${esc(L("Teammate's name","团队成员的名字"))}" aria-label="${esc(L("Teammate's name","团队成员的名字"))}" value="${esc(names.includes(cur)?"":cur)}"><button type="submit" class="sg-go">${esc(L("Sign","署名"))}</button></form>${back}`;
+  document.body.appendChild(el);
+  const r=anchor.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;
+  let x=clamp(r.left-6,8,innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);
+  el.style.left=x+"px";el.style.top=y+"px";
+  const inp=el.querySelector(".sg-in");
+  const away=e=>{if(!el.contains(e.target))closeWeightMenu()};
+  const key=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeWeightMenu()}else if(e.key==="Tab"&&!el.contains(document.activeElement))closeWeightMenu()};
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-sg]");if(!b)return;e.stopPropagation();const v=b.dataset.sg;closeWeightMenu();signCard(n,v)});
+  el.querySelector(".sg-new").addEventListener("submit",e=>{e.preventDefault();const v=inp.value.trim();if(!v){inp.focus();return}closeWeightMenu();signCard(n,v)});
+  wMenu={el,away,key,anchor:null,id:n.id};
+  document.addEventListener("pointerdown",away,true);document.addEventListener("keydown",key,true);
+  requestAnimationFrame(()=>{el.classList.add("in");inp.focus({preventScroll:true})});
 }
 function labelPopHTML(n){
   const s=n.wSug;if(!s)return"";
@@ -7786,6 +7836,7 @@ function mediaSrc(key){return MEDIA[key]||userMedia.get(key)||""}
 const EV_ICON={
   observed:'<path d="M1.1 6S3.1 2.5 6 2.5 10.9 6 10.9 6 8.9 9.5 6 9.5 1.1 6 1.1 6Z"/><circle cx="6" cy="6" r="1.55"/>',
   reported:'<path d="M2.6 2.2h6.8a1.2 1.2 0 0 1 1.2 1.2v3.9a1.2 1.2 0 0 1-1.2 1.2H5.4L3.2 10.1V8.5h-.6a1.2 1.2 0 0 1-1.2-1.2V3.4a1.2 1.2 0 0 1 1.2-1.2Z"/>',
+  estimated:'<path d="M2.2 10.1h7.6"/><path d="M3.4 8.1V6.2M6 8.1V3.6M8.6 8.1V5.1"/>',
   proposed:'<path d="M4.4 8.1A3.4 3.4 0 1 1 7.6 8.1v.8H4.4Z"/><path d="M4.7 10.6h2.6"/>',
   illustrative:'<rect x="1.5" y="2.25" width="9" height="7.5" rx="1.75"/><circle cx="4.25" cy="4.9" r=".7" fill="currentColor" stroke="none"/><path d="M2.2 8.75 4.8 6.4l1.9 1.6 1.3-1.2 1.8 1.95"/>',
   none:'<circle cx="6" cy="6" r="4.2" stroke-dasharray="2 1.6"/>',
@@ -7825,14 +7876,28 @@ function personInitial(name){
   const second=words.length>1?[...words[words.length-1]][0]:[...words[0]][1];
   return (first+(ok(second)?second:"")).toLocaleUpperCase();
 }
-function personName(n){return n?.prov?.name||myName()}
+/* A card can be signed as a teammate's (Mars, 29 Nov): a founder pastes what a colleague found, and the card should say
+   whose it is. Only a name, no account: prov.from holds it, prov.name still says who added it. */
+function personName(n){return n?.prov?.from||n?.prov?.name||myName()}
+function teamNames(){const v=store.get(".team",[]);return Array.isArray(v)?v.filter(x=>typeof x==="string"&&x.trim()).slice(0,6):[]}
+function signCard(n,name){
+  if(!n)return;const v=String(name||"").trim().slice(0,40),was=n.prov?.from||"";
+  if(v===was)return;
+  checkpoint();n.prov={...(n.prov||provFor({by:"you"}))};
+  if(v){n.prov.from=v;store.set(".team",[v,...teamNames().filter(x=>x!==v)].slice(0,6))}else delete n.prov.from;
+  n.updated=NOW();
+  log("you",v?`Signed <b>${esc(titleOf(n))}</b> as ${esc(v)}'s`:`Took ${esc(was)}'s name off <b>${esc(titleOf(n))}</b>`,n.id);
+  renderAll();persist();
+  toast(v?L(`Signed as ${v}'s`,`已署名为 ${v}`):L("Signed as yours again","已改回你的署名"),{undo:true});
+}
 function creatorBadgeHTML(n,{foot=false}={}){
   if(!n||n.status==="sketch"||n.type==="group")return"";   // a draft's header already says who suggested it
   const a=creatorOf(n),me=myName();
   if(!a){
-    const who=personName(n),ini=personInitial(who);
+    const who=personName(n),ini=personInitial(who),from=n.prov?.from,adder=n.prov?.name||me;
     const label=who||L("You","你");
-    const tip=who?L(`Created by ${who}`,`由 ${who} 创建`):L("Created by you · set your name in Settings","你创建的 · 可在设置里填写名字");
+    const tip=from?(adder?L(`From ${from}, added by ${adder}`,`来自 ${from}，由 ${adder} 添加`):L(`From ${from}, added by you`,`来自 ${from}，由你添加`))
+      :who?L(`Created by ${who}`,`由 ${who} 创建`):L("Created by you · set your name in Settings","你创建的 · 可在设置里填写名字");
     const av=ini?`<span class="mk person${[...ini].length<2?" one":""}" style="--person:${personHue(who)}">${esc(ini)}</span>`:`<span class="mk person anon">${AV.you}</span>`;
     return `<span class="by-seal is-person${foot?" in-foot":""}" data-by="you" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="by-seal-av">${av}</span><span class="by-seal-t">${esc(label)}</span></span>`;
   }
@@ -9177,13 +9242,13 @@ function openCopilotFullMsgModal(msgId){
   openDialog(L("Full breakdown · Copilot","完整分析 · Copilot"),`<div class="cp-bubble" style="max-height:66vh;overflow-y:auto;padding:4px 2px 8px;font:430 14px/1.6 var(--ui)">${html}</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-d="close">${L("Close","关闭")}</button></div>`);
 }
 function byAgentLabel(n){return n.by&&AGENTS[n.by]?"Drawn by "+AGENTS[n.by].name:"Yours"}
-function tally(ns){const t={observed:0,reported:0,proposed:0,illustrative:0,none:0};for(const s of ns){if(s.weight&&t[s.weight]!==undefined)t[s.weight]++;else t.none++}return t}
-function weighedCount(t){return t?(t.observed||0)+(t.reported||0)+(t.proposed||0)+(t.illustrative||0):0}
-function scaleSummary(t){if(!t)return"";const parts=[["observed",L("observed","实测")],["reported",L("reported","转述")],["proposed",L("proposal","设想")],["illustrative",L("illustration","示意")]].filter(([k])=>t[k]).map(([k,l])=>`${t[k]} ${l}`);if(t.none)parts.push(`${t.none} ${L("unrated","未标证据")}`);return parts.join(" · ")}
+function tally(ns){const t={observed:0,reported:0,estimated:0,proposed:0,illustrative:0,none:0};for(const s of ns){if(s.weight&&t[s.weight]!==undefined)t[s.weight]++;else t.none++}return t}
+function weighedCount(t){return t?(t.observed||0)+(t.reported||0)+(t.estimated||0)+(t.proposed||0)+(t.illustrative||0):0}
+function scaleSummary(t){if(!t)return"";const parts=[["observed",L("observed","实测")],["reported",L("reported","转述")],["estimated",L("estimate","估算")],["proposed",L("proposal","设想")],["illustrative",L("illustration","示意")]].filter(([k])=>t[k]).map(([k,l])=>`${t[k]} ${l}`);if(t.none)parts.push(`${t.none} ${L("unrated","未标证据")}`);return parts.join(" · ")}
 function scaleHTML(t){if(!weighedCount(t)&&!(t?.none))return"";
   const total=weighedCount(t)+(t.none||0),each=total<=16;
   const seg=(k,c)=>{const n=t[k]||0;if(!n)return"";const tip=`${n} ${weightLabel(k)||L("unrated","未标证据")}`;return each?Array.from({length:n},()=>`<i class="${c}" title="${esc(tip)}"></i>`).join(""):`<i class="${c}" style="flex:${n}" title="${esc(tip)}"></i>`};
-  return `<div class="scale${each?" is-count":""}" role="img" aria-label="${esc(L("Evidence: ","证据：")+scaleSummary(t))}">${seg("observed","")}${seg("reported","r")}${seg("proposed","p")}${seg("illustrative","l")}${seg("none","n")}</div>`}
+  return `<div class="scale${each?" is-count":""}" role="img" aria-label="${esc(L("Evidence: ","证据：")+scaleSummary(t))}">${seg("observed","")}${seg("reported","r")}${seg("estimated","e")}${seg("proposed","p")}${seg("illustrative","l")}${seg("none","n")}</div>`}
 function scaleLabeledHTML(t){if(!weighedCount(t))return"";const tip=L("Every source this card rests on, including those behind linked directions and questions. One block per source.","这张卡片依据的所有来源，包括关联方向和问题背后的来源。每格代表一个来源。");return `<div class="scale-cap" title="${esc(tip)}"><span>${L("Evidence behind it","背后的证据")}</span><span>${esc(scaleSummary(t))}</span></div>${scaleHTML(t)}`}
 /* The evidence line on a card's bottom row answers one question: how well is this backed?
    The sign of the dominant kind (the same signs as a source's rating) and a plain verdict; how many sources it rests on is in the card it opens.
@@ -9197,6 +9262,8 @@ function evidenceVerdict(t){
   if(r)return o?{k:"rep",ico:"reported",txt:L("Mostly second-hand","多为转述")}:{k:"rep",ico:"reported",txt:L("Second-hand only","只有转述")};
   /* nothing observed or reported: unrated sources might still be either, so rating them comes first */
   if(t.none)return {k:"none",ico:"none",txt:L("Not rated yet","尚未评估")};
+  /* worked out from data: not watched or told, but not an idea either */
+  if(t.estimated)return {k:"est",ico:"estimated",txt:t.proposed||t.illustrative?L("Mostly estimates","多为估算"):L("Estimates only","只有估算")};
   return {k:"thin",ico:"proposed",txt:t.proposed?L("Proposals only","只靠设想"):L("Illustrations only","只有示意")};
 }
 function evSentence(t,n){
@@ -9205,6 +9272,7 @@ function evSentence(t,n){
   if(v.k==="none")x=L(`None of the ${n} sources has been rated. Rate them to see how strong this is.`,`${n} 个来源都还没评估。评估后才能看出这张卡站不站得住。`);
   else if(v.k==="obs"||v.k==="part")x=L(`${o} of ${n} sources ${o===1?"was":"were"} watched first-hand.`,`${n} 个来源中，有 ${o} 个是亲眼观察到的。`);
   else if(v.k==="rep")x=o?L(`${r} of ${n} sources are what someone told us; only ${o} was watched.`,`${n} 个来源中有 ${r} 个是别人的转述，只有 ${o} 个是亲眼看到的。`):L(`Nobody has watched this happen yet; ${r} of ${n} sources are what someone told us.`,`还没有人亲眼看到过；${n} 个来源中有 ${r} 个是别人的转述。`);
+  else if(v.k==="est")x=L(`Nobody has watched or reported this yet; ${t.estimated} of ${n} sources are worked out from data. Check the inputs before leaning on it.`,`还没有人亲眼看到或转述过；${n} 个来源中有 ${t.estimated} 个是从数据推算的。依赖它之前，先核对输入。`);
   else x=L("These sources are ideas and pictures. They say nothing yet about what people actually do.","这些来源都是想法或示意图，还说明不了真实用户会怎么做。");
   return x;
 }
@@ -9272,6 +9340,20 @@ function dirTestHTML(n){
 }
 /* the relations you made on a card, for its render signature */
 const relSig=n=>board.edges.filter(e=>e.by==="you"&&(e.a===n.id||e.b===n.id)).map(e=>e.a+e.rel+e.b).join();
+/* Claims a card leans on (an idea tied to it as support, read through other claims) that have nothing observed or
+   reported behind them. A core claim can look grounded while one of the claims under it rests on nothing; this names
+   those legs beside the verdict instead of hiding them in the total. It changes no verdict and adds no relation kind. */
+function weakLegs(n){
+  if(!n)return [];const root=n.type==="direction"?byId(n.idea):n;if(!root)return [];
+  const legs=new Map(),seen=new Set([root.id]);
+  const walk=(id,d)=>{if(d>8)return;for(const e of board.edges){if(e.by!=="you"||!e.rel||isCounterEdge(e))continue;
+    const o=e.b===id?e.a:null,m=o&&byId(o);if(!m||seen.has(m.id)||m.type!=="idea"||m.status!=="ink"||m.tombstone||m.archived)continue;
+    seen.add(m.id);legs.set(m.id,m);walk(m.id,d+1)}};
+  walk(root.id,0);
+  return [...legs.values()].filter(m=>{const g=groundOf(m);return g.k==="none"||g.k==="assumed"});
+}
+function weakMark(n){const w=weakLegs(n),k=w.length;if(!k)return"";
+  return `<span class="ev-weak" title="${esc(L("Leans on claims with nothing observed or reported behind them: ","依赖的论点还没有实测或转述的依据：")+w.slice(0,3).map(titleOf).join(" · "))}">${esc(L(`${k} claim${k>1?"s":""} unbacked`,`${k} 个论点没依据`))}</span>`}
 function counterMark(ctr){const k=ctr.length;if(!k)return"";
   return `<span class="ev-ctr" title="${esc(L("Countered by: ","反驳它的：")+ctr.slice(0,3).map(titleOf).join(" · "))}">${esc(L(`${k} counter${k>1?"s":""}`,`${k} 条反驳`))}</span>`}
 function evidencePopHTML(n){
@@ -9279,6 +9361,7 @@ function evidencePopHTML(n){
   const rows=[...WEIGHT_ORDER,"none"].filter(k=>t[k]).map((k,i)=>{const w=WEIGHTS[k];
     return `<li style="--i:${i}" class="ev-row ev-k-${k}"><span class="ev-k-g">${evIconHTML(k,"ev-ico")}</span><span class="by-pop-txt"><b>${esc(k==="none"?L("Not rated","未评估"):weightLabel(k))}</b><small>${esc(k==="none"?L("Nobody has judged these yet.","还没有人判断过它们有多可信。"):weightDesc(k))}</small></span><span class="ev-n">${t[k]}</span></li>`}).join("");
   const ctrRow=ctr.length?`<li style="--i:6" class="ev-row ev-k-ctr"><span class="ev-k-g"><i class="ev-ctr-dot" aria-hidden="true"></i></span><span class="by-pop-txt"><b>${esc(L("Counters it","反驳它"))}</b><small>${esc(ctr.slice(0,3).map(x=>clip(titleOf(x),46)).join(" · "))}</small></span><span class="ev-n">${ctr.length}</span></li>`:"";
+  const wl=weakLegs(n),weakRow=wl.length?`<li style="--i:7" class="ev-row ev-k-weak"><span class="ev-k-g"><i class="ev-weak-dot" aria-hidden="true"></i></span><span class="by-pop-txt"><b>${esc(L("Leans on unbacked claims","依赖没依据的论点"))}</b><small>${esc(wl.slice(0,3).map(x=>clip(titleOf(x),46)).join(" · "))}</small></span><span class="ev-n">${wl.length}</span></li>`:"";
   const u=t.none||0,acts=[];   // secondary first, primary last: the primary action sits bottom-right, where the eye lands
   if(ns.length||ctr.length)acts.push(`<button type="button" class="ev-act" data-ev-act="show">${esc(L("View","查看"))}</button>`);
   if(u&&ns.some(x=>!x.weight))acts.push(`<button type="button" class="ev-act primary" data-ev-act="rate">${esc(L("Rate","评估"))}</button>`);
@@ -9286,11 +9369,11 @@ function evidencePopHTML(n){
   else if(n.type==="direction"&&n.status==="ink"&&groundOf(n).flag)acts.push(`<button type="button" class="ev-act primary" data-ev-act="result">${esc(L("Record result","记录结果"))}</button>`);
   const testH=dirTestHTML(n);
   if(!ns.length&&!(n.of||[]).length)return `<header class="ev-head ev-none">${evIconHTML("none","ev-ico")}<b>${esc(L("Nothing behind it yet","还没有依据"))}</b></header><p class="ev-sent">${esc(n.type==="direction"?L("No evidence is tied to this direction or its claim. Drag a piece of evidence beside either one to back it.","这个方向和它的论点都还没有连上证据。把一条证据拖到其中一张卡旁边来支持它。"):L("Drag a piece of evidence beside this card to back it, or say it counters it. You can also draw a line from any card.","把一条证据拖到这张卡旁边来支持它，或标明它是反驳。也可以从任意卡片拉一条线过来。"))}</p>${testH}${ctrRow?`<ul>${ctrRow}</ul>`:""}${acts.length?`<footer class="ev-acts">${acts.join("")}</footer>`:""}`;
-  return `<header class="ev-head ev-${v.k}">${evIconHTML(v.ico,"ev-ico")}<b>${esc(v.txt)}</b></header><p class="ev-sent">${esc(evSentence(t,total))}</p>${rows||ctrRow?`<ul>${rows}${ctrRow}</ul>`:""}${testH}${acts.length?`<footer class="ev-acts">${acts.join("")}</footer>`:""}`;
+  return `<header class="ev-head ev-${v.k}">${evIconHTML(v.ico,"ev-ico")}<b>${esc(v.txt)}</b></header><p class="ev-sent">${esc(evSentence(t,total))}</p>${rows||ctrRow||weakRow?`<ul>${rows}${ctrRow}${weakRow}</ul>`:""}${testH}${acts.length?`<footer class="ev-acts">${acts.join("")}</footer>`:""}`;
 }
 function evidenceScale(n){const {sup,ctr}=restsOn(n);
   const line=sup.length?evidenceLine(tally(sup),sup.length):`<span class="ev-line ev-empty" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(L("Nothing behind it yet","还没有依据"))}">${evIconHTML("none","ev-ico")}<span class="ev-txt">${esc(L("Nothing behind it yet","还没有依据"))}</span></span>`;
-  return ctr.length?`<span class="ev-wrap">${line}${counterMark(ctr)}</span>`:line}
+  const wk=weakMark(n);return ctr.length||wk?`<span class="ev-wrap">${line}${counterMark(ctr)}${wk}</span>`:line}
 function driftOf(p){
   const moved=[],unavailable=[],archived=[],changed=[];
   for(const f of p.fixed||[]){
@@ -9460,6 +9543,17 @@ function originShown(e){
   if(sel.includes(e.a)||sel.includes(e.b))return true;
   return litSet().edges.has(e.id);
 }
+/* A relation's label sits at the middle of its line, unless a card is there (a line between cards stacked in one column
+   runs behind the cards between them). Then it slides along the line to the nearest point clear of every card. */
+function relTagPoint(ep,a,b){
+  const at=t=>{const u=1-t;return {x:u*u*u*ep.x1+3*u*u*t*ep.cx1+3*u*t*t*ep.cx2+t*t*t*ep.x2,y:u*u*u*ep.y1+3*u*u*t*ep.cy1+3*u*t*t*ep.cy2+t*t*t*ep.y2}};
+  const mid=at(.5),pad=14;
+  const cards=visibleNodes().filter(n=>n.type!=="group");
+  const covered=pt=>cards.some(n=>{const w=nodeW(n),h=nodeH(n);return pt.x>n.x-pad-36&&pt.x<n.x+w+pad+36&&pt.y>n.y-pad&&pt.y<n.y+h+pad});
+  if(!covered(mid))return mid;
+  for(let k=1;k<=9;k++)for(const t of [.5-k*.05,.5+k*.05]){const pt=at(t);if(!covered(pt))return pt}
+  return mid;
+}
 function drawWires(){
   let h="",hits="";const outSide=new Map(),inSide=new Map();
   const visEdges=[],bonds=[],tags=[];
@@ -9483,7 +9577,7 @@ function drawWires(){
     const faded=b.type==="direction"&&board.adopted[b.idea]&&board.adopted[b.idea]!==b.id;
     const ep=edgeEndpoints(a,b,...wireSides(a,b,outSide.get(a.id),inSide.get(b.id))),d=`M${ep.x1},${ep.y1} C${ep.cx1},${ep.cy1} ${ep.cx2},${ep.cy2} ${ep.x2},${ep.y2}`,dt=edgeDepType(e,a,b);
     const cls=["w",e.rel?"":"origin",e.kind==="src"||dt==="reference"?"src":"",L&&e.kind!=="src"?"pg"+L:"",sk?"sk":"",faded?"faded":"",selectedEdgeId===e.id?"edge-sel":"",freshEdges.has(e.id)?"grow":"",e.rel?"rel rel-"+e.rel:"",Math.abs(bayOf(a)-bayOf(b))>1?"far":""].filter(Boolean).join(" ");
-    if(e.rel&&(e.rel!=="related"||e.note))tags.push({e,x:.125*ep.x1+.375*ep.cx1+.375*ep.cx2+.125*ep.x2,y:.125*ep.y1+.375*ep.cy1+.375*ep.cy2+.125*ep.y2});
+    if(e.rel&&(e.rel!=="related"||e.note))tags.push({e,...relTagPoint(ep,a,b)});
     const far=Math.abs(bayOf(a)-bayOf(b))>1?"far":"";
     const rcls=["w-root",L&&e.kind!=="src"?"pg"+L:"",faded?"faded":"",far].filter(Boolean).join(" ");
     h+=`<path class="${cls}" data-dep="${dt}" d="${d}" ${e.rel?"":'marker-end="url(#originArrow)"'} ${freshEdges.has(e.id)?'style="--len:900"':""}/>`;
@@ -14082,7 +14176,7 @@ function critiqueLocal(n){
   if(!s.length)out.push("Nothing on the wall feeds this yet. Wire at least one source into it before anyone builds on it.");
   else{
     const props=s.filter(x=>x.weight==="proposed"),ill=s.filter(x=>x.weight==="illustrative");
-    if(!t.observed)out.push(`None of its ${s.length} sources was observed: ${t.reported} reported, ${t.proposed} proposal${t.proposed===1?"":"s"}, ${t.illustrative} illustration${t.illustrative===1?"":"s"}.`);
+    if(!t.observed)out.push(`None of its ${s.length} sources was observed: ${t.reported} reported, ${t.estimated||0} estimate${t.estimated===1?"":"s"}, ${t.proposed} proposal${t.proposed===1?"":"s"}, ${t.illustrative} illustration${t.illustrative===1?"":"s"}.`);
     else out.push(`${t.observed} of ${s.length} sources were observed directly. That is solid ground.`);
     if(props.length)out.push(`“${props[0].title}” is our own proposal. It can motivate a test, but it cannot confirm one.`);
     if(ill.length&&!props.length)out.push(`“${ill[0].title}” shows the product; it says nothing about how people decide.`);
@@ -14826,6 +14920,7 @@ function fullCardMenuActs(n){
   acts.push({sep:true});
   if(bondCluster(n.id).length>1&&!(isStar(n.id)&&n.focus==="you"))acts.push({k:"focus",label:L("Set as focus","设为焦点"),ic:"orbit"});
   if(n.status==="ink")acts.push({k:"lock",label:n.locked?L("Unlock","解锁"):L("Lock","锁定"),ic:"lock"});
+  if(!creatorOf(n)&&n.type!=="group"&&n.status!=="sketch")acts.push({k:"sign",label:n.prov?.from?L(`Signed as ${n.prov.from}'s…`,`署名：${n.prov.from}…`):L("Sign as a teammate…","署名为团队成员…"),ic:"you"});
   acts.push({k:"dup",label:L("Duplicate","复制卡片"),key:"⌘D",ic:"copy"});
   if(n.type==="notepad"&&n.status!=="sketch")acts.push({k:"roll",label:n.roll?L("Unroll","展开"):L("Roll up","卷起来"),ic:"scroll"});
   if(n.type==="group")acts.push({k:"stack",label:n.deck?L("Spread out","展开"):L("Stack","收成一摞"),ic:"layers"});
@@ -14949,6 +15044,7 @@ $("cardMenu")?.addEventListener("click",e=>{
   if(k==="look")return openStage(n);
   if(k==="lock")return toggleCardLock(n);
   if(k==="focus")return setFocus(n.id);
+  if(k==="sign")return openSignMenu(n,nodeEl(n.id)?.querySelector(".by-seal")||nodeEl(n.id));
   if(k==="dup")return duplicateSelection();
   if(k==="hide")return hideFromCanvasNodes([n.id]);
   if(k==="stack")return n.deck?spreadGroup(n):stackGroup(n);
@@ -18625,8 +18721,9 @@ const DIRECTION_TITLE=/^\s*(?:direction|option|approach)\b|^\s*(?:方向|方案|
    stage-role-contract.md. Drafts do not count: only what the designer kept. */
 function boardStage(){
   const kept=visibleNodes().filter(n=>n.status==="ink");
-  const claims=kept.filter(n=>n.type==="idea"||n.type==="notepad");
   const dirs=kept.filter(n=>n.type==="direction");
+  /* a notepad is a brief or notes until something is built on it: it counts as a claim only once it has directions */
+  const claims=kept.filter(n=>n.type==="idea"||(n.type==="notepad"&&dirs.some(d=>d.idea===n.id)));
   const adopted=Object.values(board.adopted||{}).map(byId).filter(d=>d&&!d.tombstone&&!d.archived&&d.status==="ink");
   const proofs=kept.filter(n=>n.type==="proof"),prints=kept.filter(n=>n.type==="print");
   const evidence={};for(const n of kept)if(n.weight&&WEIGHTS[n.weight])evidence[n.weight]=(evidence[n.weight]||0)+1;
@@ -18726,6 +18823,29 @@ const WORKFLOW_TEMPLATES={
       {title:"2–9 s proof",body:"Show the claim working, close up, with captions that carry any words.",tag:"Shot 2"},
       {title:"9–13 s reveal",body:"Pull back to show the whole product in its setting.",tag:"Shot 3"},
       {title:"13–15 s end card",body:"Product name and one line people can repeat.",tag:"Shot 4"}]}}},
+  /* a business call: the key question becomes the claim, the claims it needs are tied to it as support, each option has
+     a test that could fail it, and the pilot is the proof. Made from the ex-consultant simulation (2026-11-28). */
+  decision:{id:"decision",name:["Business decision","商业判断"],icon:"claim",
+    blurb:["A call to make: where to play, what to build first, whether to go. Each option gets a test it could fail.","一个要拍板的问题：打哪里、先做什么、做不做。每个选项都带一个可能失败的测试。"],
+    brief:["Mid-market finance teams will pay for an agent that cuts month-end close from 10 days to 4","中型企业财务团队愿意为一个把月结从 10 天压到 4 天的 agent 付费"],
+    constraints:["Runway, budget, deadline for the call, what you will not do. One per line.","现金跑道、预算、拍板期限、不做的事。每行一条。"],
+    evidence:"customer interviews and what people were seen doing, data (usage, spend, prices paid), expert calls, desk research; say which claim each piece bears on, and keep estimates apart from what was observed",
+    test:"Each option's test is the cheapest real-world signal that could prove it wrong, with a number that counts as failure (for example: 20 trial sign-ups in 4 weeks; it fails if fewer than 4 convert to paid).",
+    deliverable:"a pilot plan: who it runs with, for how long, the one number that decides it, what would make you stop, and what it costs",
+    critic:"Ask what would have to be true for each option, and which of those claims has nothing observed behind it. Separate estimates from what was observed. Name the claim the decision leans on most.",
+    chips:{gather:[["Break the question into the claims it needs","把问题拆成它需要成立的几个论点"],["Which claim has no evidence yet?","哪个论点还没有依据？"]],explore:[["What would have to be true for each option?","每个选项要成立，什么必须是真的？"]],prototype:[["Plan the cheapest pilot","设计最便宜的试点"],["What would make us stop?","出现什么我们就停？"]],snapshot:[["Write the decision memo","写决定纪要"]]},
+    dirs:[
+      {mode:"story",title:"Go narrow first",plan:"Start {tp} with one segment and one use, and win it before widening.",test:"Run it with 10 customers in that segment for 6 weeks. It fails if fewer than 3 pay."},
+      {mode:"story",title:"Partner for reach",plan:"Reach {tp}'s first customers through a partner who already sells to them.",test:"Pitch 5 partners. It fails if none agrees to a paid pilot in 6 weeks."},
+      {mode:"story",title:"Sell to the top",plan:"Sell {tp} to the budget owner, as a larger deal with a longer cycle.",test:"Meet 5 budget owners. It fails if fewer than 2 agree to a paid design partnership."},
+      {mode:"story",title:"Wait and learn",plan:"Hold {tp} for one quarter and run the cheapest test of the riskiest claim first.",test:"Name the riskiest claim and its test. It fails if the test cannot be run within a month."},
+    ],
+    proof(dir){return {title:dir.title+" · pilot plan",kicker:"Option "+dir.letter+", ready to pilot",lede:dir.text,cta:"Start the pilot",items:[
+      {title:"Who",body:"The customers or partners the pilot runs with, and how they are found.",tag:"Plan"},
+      {title:"How long",body:"The length of the pilot and the date the call is made.",tag:"Plan"},
+      {title:"The number",body:dir.test,tag:"Test"},
+      {title:"Stop if",body:"What would make you stop early, written before it starts.",tag:"Plan"},
+      {title:"Cost",body:"Money and time it takes, and what it leaves undone.",tag:"Plan"}]}}},
   aiproduct:{id:"aiproduct",name:["AI product design","AI 产品设计"],icon:"sparkles",
     blurb:["An AI feature. Failure cases are the evidence, evals are the tests, and Copilot helps at each step.","AI 功能。失败案例就是证据，评测就是测试，Copilot 每一步都在旁边。"],
     brief:["An AI assistant that drafts replies to client emails for freelance designers, never sends a price on its own","帮自由设计师起草客户邮件回复的 AI 助手，绝不自己报价"],
@@ -18748,7 +18868,7 @@ const WORKFLOW_TEMPLATES={
       {title:"No model",body:"Says plainly that no AI is connected and leaves the work untouched.",tag:"State"},
       {title:"Eval",body:dir.test,tag:"Test"}]}}},
 };
-const TPL_ORDER=["product","video","aiproduct","blank"];
+const TPL_ORDER=["product","video","aiproduct","decision","blank"];
 /* the board's template, with its variant resolved; null for a blank or older board */
 function boardTpl(b=board){
   const t=b?.template,def=t&&WORKFLOW_TEMPLATES[t.id];
@@ -18795,7 +18915,7 @@ function templateChips(stage){
 function templateBuildNote(){
   const t=boardTpl();if(!t)return "";
   const c=boardConstraints();
-  return `\nThis is a ${t.nameEn} project. Make the page ${t.pick(t.def.deliverable)}.${t.id==="video"?" Write each item as a timed beat (\"0–2 s hook\", ...) whose body is the shot to generate.":""}${t.id==="aiproduct"?" Items must include the states Normal, Wrong, Unsure and No model.":""}${c.length?` Respect these constraints: ${c.join("; ")}.`:""}\n`;
+  return `\nThis is a ${t.nameEn} project. Make the page ${t.pick(t.def.deliverable)}.${t.id==="video"?" Write each item as a timed beat (\"0–2 s hook\", ...) whose body is the shot to generate.":""}${t.id==="aiproduct"?" Items must include the states Normal, Wrong, Unsure and No model.":""}${t.id==="decision"?" Items must include Who, How long, The number that decides it, Stop if, and Cost.":""}${c.length?` Respect these constraints: ${c.join("; ")}.`:""}\n`;
 }
 function templateForkNote(){
   const t=boardTpl();if(!t)return "";
@@ -22733,10 +22853,11 @@ function decCardHTML(x,i){
   const evSum=rests.sup.length?`${evIconHTML(g.ico,"ev-ico")}<span>${esc(g.txt)}</span><span class="dv-cnt">· ${esc(L(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`))}</span>`
     :`${evIconHTML("none","ev-ico")}<span>${esc(L("Nothing behind it yet","还没有依据"))}</span>`;
   const ctrN=rests.ctr.length?`<span class="dv-cnt" style="color:var(--danger)">· ${esc(L(`${rests.ctr.length} counter${rests.ctr.length>1?"s":""}`,`${rests.ctr.length} 条反驳`))}</span>`:"";
+  const wl=weakLegs(dir),wkN=wl.length?`<span class="dv-cnt">· ${esc(L(`${wl.length} claim${wl.length>1?"s":""} unbacked`,`${wl.length} 个论点没依据`))}</span>`:"";
   const evOpen=decEvOpen.has(dir.id);
-  const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${ic("chev","ico dv-tw")}</summary>
+  const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${wkN}${ic("chev","ico dv-tw")}</summary>
     ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e)).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag a piece of evidence beside the claim or this direction to back it.","把一条证据拖到论点或这个方向旁边来支持它。"))}</p>`}
-    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}</details></div>`;
+    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}</details></div>`;
   const why=`<div class="dv-sec"><span class="dv-k">${L("Why this one","为什么选它")}</span><textarea class="dv-why" rows="1" data-dv-why="${esc(dir.id)}" placeholder="${esc(L("Add your reason. One line is enough.","写下理由，一句话就够。"))}" aria-label="${esc(L("Why this one","为什么选它"))}">${esc(dir.whyYes||"")}</textarea></div>`;
   const signsH=decSignsHTML(dir);
   const aside=x.aside.length?`<div class="dv-sec"><span class="dv-k">${L("Set aside","搁置的")}</span><div class="dv-aside">${x.aside.map(a=>`<div class="dv-al"><span class="chip">${esc(a.letter||"")}</span><button type="button" class="dv-at" data-dv-go="${esc(a.id)}" title="${esc(a.title||"")}">${esc(clip(a.title||titleOf(a),60))}</button><textarea class="dv-why" rows="1" data-dv-whynot="${esc(a.id)}" placeholder="${esc(L("Why not this one?","为什么不选它？"))}" aria-label="${esc(L(`Why not ${a.letter||"this one"}`,`为什么不选 ${a.letter||"它"}`))}">${esc(a.whyNot||"")}</textarea></div>`).join("")}</div></div>`:"";
@@ -22791,6 +22912,76 @@ function renderDecBtn(){
   const tip=L("Decisions: what you chose and why","决定：你选了什么，为什么")+(alert?" · "+L(...DEC_ST[alert.st]):"")+" (D)";
   b.title=tip;b.setAttribute("aria-label",tip);b.setAttribute("aria-expanded",String(decOpen));
 }
+/* The decision view as a memo to paste anywhere (a doc, an email, a deck's first page): the conclusion first, then why,
+   what it rests on by weight, what was set aside and why, what has turned up since, and what would reopen it.
+   Plain Markdown, in the interface language. It reads the same things the panel shows, nothing more. */
+function decisionMemo(){
+  const {decided,open}=decisionList(),zh=uiLang()==="zh",T=(e,z)=>zh?z:e,line=t=>String(t||"").replace(/\s+/g," ").trim(),full=e=>line(e.title||e.text||titleOf(e)),K=(e,z)=>`**${T(e,z)}**${T(": ","：")}`,wt=e=>e.weight&&WEIGHTS[e.weight]?T(` (${weightLabel(e.weight)})`,`（${weightLabel(e.weight)}）`):"",lt=d=>d.letter?d.letter+" · ":"";
+  const day=t=>t?new Date(t).toLocaleDateString(zh?"zh-CN":undefined,{year:"numeric",month:"short",day:"numeric"}):"";
+  const fromOf=e=>e.prov?.from?` · ${e.prov.from}`:"";
+  const out=[`# ${line(board.title)||T("Decisions","决定")}`,"",T(`${decided.length} decided · ${open.length} open · ${day(NOW())}`,`已定 ${decided.length} 个 · 未定 ${open.length} 个 · ${day(NOW())}`)];
+  for(const x of decided){
+    const {claim,dir,rests}=x,g=groundOf(dir),st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后被反驳"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")}[x.st];
+    out.push("",`## ${lt(dir)}${full(dir)}`,"",`> ${line(claim.text||claim.title||titleOf(claim))}`,"");
+    out.push(`- ${K("Decided","决定")}${day(x.at)}${st?` · ${st}`:""}`);
+    out.push(`- ${K("Why","理由")}${line(dir.whyYes)||T("(no reason written)","（未写理由）")}`);
+    if(dir.test)out.push(`- ${K("Test","验证")}${line(dir.test)}${dir.outcome?.result?` · ${dir.outcome.result==="passed"?T("passed","通过"):T("failed","未通过")}${dir.outcome.note?`: ${line(dir.outcome.note)}`:""}`:""}`);
+    out.push(`- ${K("Rests on","依据")}${rests.sup.length?`${g.txt} · ${T(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`)}`:T("nothing yet","还没有依据")}`);
+    for(const e of rests.sup)out.push(`  - ${full(e)}${wt(e)}${fromOf(e)}`);
+    {const wl=weakLegs(dir);if(wl.length){out.push(`- ${K("Leans on, unbacked","依赖但没依据的论点")}`.trimEnd());for(const c of wl)out.push(`  - ${full(c)}`)}}
+    if(rests.ctr.length){out.push(`- ${K("Counters","反驳")}`.trimEnd());for(const e of rests.ctr)out.push(`  - ${full(e)}${wt(e)}${fromOf(e)}`)}
+    if(x.aside.length){out.push(`- ${K("Set aside","搁置")}`.trimEnd());for(const a of x.aside)out.push(`  - ${lt(a)}${full(a)}${a.whyNot?` — ${line(a.whyNot)}`:""}`)}
+    if(x.fresh.length){out.push(`- ${K("Since you decided","决定之后")}`.trimEnd());for(const f of x.fresh){const e=f.e;if(e)out.push(`  - ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反驳）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
+    if(dir.held?.why)out.push(`- ${K("Still holds","仍然成立")}${line(dir.held.why)}`);
+    const signs=typeof reopenSigns==="function"?reopenSigns(dir):[];
+    if(signs.length){out.push(`- ${K("Reopen if","出现这些就重开")}`.trimEnd());for(const sg of signs)out.push(`  - ${line(sg.text)}`)}
+  }
+  if(open.length){out.push("",`## ${T("Still open","尚未决定")}`,"");for(const o of open)out.push(`- ${line(o.claim.text||o.claim.title||"")} (${o.dirs.map(d=>d.letter).filter(Boolean).join(" / ")})`)}
+  return out.join("\n")+"\n";
+}
+function copyDecisionMemo(){
+  const md=decisionMemo(),done=()=>toast(L("Copied as a memo","已复制为纪要"));
+  try{navigator.clipboard.writeText(md).then(done,()=>{fallbackCopy(md);done()})}catch{fallbackCopy(md);done()}
+}
+/* A read-only page of the decisions (Mars, 29 Nov): one HTML file a teammate opens in any browser, no account and
+   no cloud. Built from the memo, so the two never say different things. */
+function decisionPageHTML(){
+  const md=decisionMemo(),zh=uiLang()==="zh";
+  const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+  const out=[];let depth=0;const close=to=>{while(depth>to){out.push("</ul>");depth--}};
+  for(const raw of md.split("\n")){
+    const m=raw.match(/^(\s*)- (.*)$/);
+    if(m){const d=m[1].length/2+1;while(depth<d){out.push("<ul>");depth++}close(d);out.push(`<li>${inl(m[2])}</li>`);continue}
+    close(0);
+    if(raw.startsWith("# "))out.push(`<h1>${inl(raw.slice(2))}</h1>`);
+    else if(raw.startsWith("## "))out.push(`<h2>${inl(raw.slice(3))}</h2>`);
+    else if(raw.startsWith("> "))out.push(`<blockquote>${inl(raw.slice(2))}</blockquote>`);
+    else if(raw.trim())out.push(`<p class="meta">${inl(raw)}</p>`);
+  }
+  close(0);
+  const title=esc(String(board.title||"").trim()||(zh?"决定":"Decisions"));
+  return `<!doctype html><html lang="${zh?"zh-CN":"en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>
+:root{--bg:#fbfbfa;--ink:#1d1d1f;--ink2:#56565b;--ink3:#8a8a8f;--hair:rgba(0,0,0,.1);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#161617;--ink:#f2f2f4;--ink2:#b4b4ba;--ink3:#7d7d84;--hair:rgba(255,255,255,.12)}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif}
+main{max-width:720px;margin:0 auto;padding:56px 16px 72px}
+h1{font-size:28px;line-height:1.25;font-weight:650;letter-spacing:-.01em;margin:0 0 6px}
+.meta{color:var(--ink3);font-size:13px;margin:0 0 8px}
+h2{font-size:19px;line-height:1.35;font-weight:620;margin:44px 0 10px;padding-top:28px;border-top:.5px solid var(--hair)}
+blockquote{margin:0 0 14px;color:var(--ink2)}
+ul{margin:0;padding-left:20px}li{margin:3px 0}li ul{margin:2px 0 6px;color:var(--ink2)}
+b{font-weight:600}
+footer{margin-top:56px;color:var(--ink3);font-size:12px}
+</style></head><body><main>${out.join("\n")}<footer>${zh?"只读页面，由 Vellum 导出":"Read-only page, exported from Vellum"}</footer></main></body></html>`;
+}
+function saveDecisionPage(){
+  const html=decisionPageHTML(),base=String(board.title||"").trim().replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").slice(0,60)||"decisions";
+  const name=`${base} - ${L("decisions","决定")}.html`;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast(L("Saved a read-only page to share","已保存为只读网页，可直接发给团队"));
+}
+function fallbackCopy(t){const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0;left:-9999px";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch{}ta.remove()}
 function renderDecisions(){
   renderDecBtn();const pane=$("decPanel");if(!pane||!decOpen)return;
   const {decided,open}=decisionList();
@@ -22799,7 +22990,7 @@ function renderDecisions(){
   const sub=decided.length?L("What you chose, why, and what has turned up since.","你选了什么、为什么，以及之后出现了什么。"):"";
   const empty=!decided.length?`<div class="dv-empty"><b>${L("Nothing decided yet","还没有做出决定")}</b>${open.length?L("When you adopt a direction, it shows up here with the evidence it rests on and the options you set aside.","采纳一个方向后，它会出现在这里，连同它依据的证据和你搁置的选项。"):L("Write a claim, branch it into directions, then adopt one. Each decision is kept here with its reasons.","写下一个论点，分出几个方向，再采纳其中一个。每个决定和理由都会留在这里。")}</div>`:"";
   const openH=open.length?`<p class="dv-open-h">${L("Still open","尚未决定")}</p>${open.map(o=>`<button type="button" class="dv-open" data-dv-go="${esc(o.claim.id)}"><span class="dv-ot">${esc(clip(o.claim.text||o.claim.title||"",160))}</span><span class="dv-on" aria-label="${esc(L(`${o.dirs.length} directions`,`${o.dirs.length} 个方向`))}">${o.dirs.map(d=>`<span class="chip">${esc(d.letter||"")}</span>`).join("")}</span></button>`).join("")}`:"";
-  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b>${sub?`<small>${esc(sub)}</small>`:""}</div><button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
+  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b>${sub?`<small>${esc(sub)}</small>`:""}</div>${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
     <div class="dv-body">${decided.map(decCardHTML).join("")}${empty}${openH}</div>`;
 }
 function openDecisions(force,{focusWhy=null}={}){
@@ -22838,8 +23029,10 @@ function decGo(id){
   const pane=$("decPanel"),btn=$("decBtn");
   btn?.addEventListener("click",()=>openDecisions());
   pane?.addEventListener("click",e=>{
-    const t=e.target.closest("[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
+    const t=e.target.closest("[data-dv-memo],[data-dv-page],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
     if(t.dataset.dvSignX){const [did,sid]=t.dataset.dvSignX.split(":");decSaveSign(byId(did),sid,"");renderDecisions();toast(L("Sign removed","已删掉这一条"),{undo:true});return}
+    if(t.hasAttribute("data-dv-memo"))return copyDecisionMemo();
+    if(t.hasAttribute("data-dv-page"))return saveDecisionPage();
     if(t.hasAttribute("data-dv-close"))return openDecisions(false);
     if(t.dataset.dvGo)return decGo(t.dataset.dvGo);
     if(t.dataset.dvHold){decHoldOpen.add(t.dataset.dvHold);renderDecisions();requestAnimationFrame(()=>qs(`[data-dv-heldwhy="${t.dataset.dvHold}"]`,pane)?.focus());return}

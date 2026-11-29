@@ -412,7 +412,7 @@ async function picker(browser, base) {
   const startId = await p.evaluate(() => board.id);
   await open();
   const d0 = await p.evaluate(() => ({ open: dlg.open, cards: [...dlg.querySelectorAll('[data-tpl]')].map(b => b.dataset.tpl), on: dlg.querySelector('[data-tpl][aria-checked="true"]')?.dataset.tpl, variant: !dlg.querySelector('[data-tpl-variant]').hidden }));
-  check('New board opens the template picker with product design, short video, AI product and blank', d0.open && d0.cards.join() === 'product,video,aiproduct,blank', JSON.stringify(d0));
+  check('New board opens the template picker with product design, short video, AI product, business decision and blank', d0.open && d0.cards.join() === 'product,video,aiproduct,decision,blank', JSON.stringify(d0));
   check('product design is picked by default, with physical or digital to choose', d0.on === 'product' && d0.variant, JSON.stringify(d0));
   await p.click('[data-tpl="video"]');
   const d1 = await p.evaluate(() => ({ variant: !dlg.querySelector('[data-tpl-variant]').hidden, brief: dlg.querySelector('#tplBrief').placeholder, cons: dlg.querySelector('#tplCons').placeholder }));

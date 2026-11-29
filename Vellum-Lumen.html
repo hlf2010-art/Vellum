@@ -2601,6 +2601,14 @@ dialog.sheet:focus{outline:none}
 @keyframes braceIn{from{opacity:0}}
 .pbar-brace[data-side="right"]{border-left:1px solid var(--hair-2);border-right:0;border-radius:5px 0 0 5px}
 .pbar-brace[hidden]{display:none}
+.keep-tick{position:fixed;z-index:34;width:18px;height:18px;padding:0;border-radius:5px;border:1.5px solid color-mix(in srgb,var(--label) 38%,transparent);background:var(--card);display:grid;place-items:center;cursor:pointer;transition:background .14s var(--ease),border-color .14s var(--ease),transform .14s var(--ease)}
+.keep-tick svg{width:12px;height:12px;fill:none;stroke:transparent;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.keep-tick.on{background:var(--label);border-color:var(--label)}
+.keep-tick.on svg{stroke:var(--card)}
+.keep-tick:hover{transform:scale(1.08)}
+.keep-tick:focus-visible{outline:2px solid var(--focus,var(--label));outline-offset:2px}
+.card.unticked{opacity:.45;transition:opacity .16s var(--ease)}
+.pbar .primary[disabled]{opacity:.4;pointer-events:none}
 .pbar button{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:var(--size-sm);border-radius:var(--radius-pill);font:580 12px/1 var(--ui);letter-spacing:-.008em;white-space:nowrap;
   transition:transform var(--d-press) ease-out,background-color var(--d-quick) ease,color var(--d-quick) ease,box-shadow var(--d-quick) ease}
 .pbar button:active{transform:scale(.95)}
@@ -5431,7 +5439,12 @@ function closeTx(){
   tx.patch=diffBoards(JSON.parse(tx.before),histState());tx.before=null;
   if(!tx.patch)undoStack.pop();
 }
+/* a compound action (keep some and discard the rest, go with one direction) is one undo step: while txHold is
+   set, inner checkpoints join the transaction already open instead of starting new ones */
+let txHold=0;
+function oneTx(fn){checkpoint();txHold++;try{return fn()}finally{txHold--}}
 function checkpoint(){
+  if(txHold)return;
   closeTx();const author=txAuthor();
   undoStack.push({id:"tx"+(++txSeq),author,t:NOW(),before:histSnap(),patch:null});
   if(undoStack.length>60)undoStack.shift();
@@ -11016,11 +11029,15 @@ function renderBars(){
     const a=AGENTS[ns[0].by]||AGENTS.muse,what=uiLang()==="zh"?nounZh(ns[0].type,ns.length):ns.length>1?`${ns.length} ${noun(ns[0].type)}s`:`1 ${noun(ns[0].type)}`;
     const L=lin(ns[0]),idx=keys.indexOf(pid);
     /* directions are a single choice: the bar asks which one to go with; keeping all of them is "decide later" */
-    const pick=ns.length>1&&ns.every(n=>n.type==="direction"&&n.idea===ns[0].idea)?[...ns].sort((a,b)=>String(a.letter).localeCompare(String(b.letter))):null;
+    const pick=pickSet(ns)?[...ns].sort((a,b)=>String(a.letter).localeCompare(String(b.letter))):null;
+    /* keep any: a square tick per card; the primary says how many it keeps */
+    const many=keepSet(ns),kept=many?ns.filter(n=>!unticked.has(n.id)).length:ns.length;
+    const keepLbl=!many?Lang("Keep","保留"):kept===ns.length?Lang("Keep all","全部保留"):Lang(`Keep ${kept}`,`保留 ${kept} 个`);
+    if(many)for(const n of ns){const on=!unticked.has(n.id);h+=`<button type="button" class="keep-tick${on?" on":""}" data-pid="${pid}" data-p="tick" data-id="${n.id}" role="checkbox" aria-checked="${on}" aria-label="${esc(Lang(`Keep ${titleOf(n)}`,`保留「${titleOf(n)}」`))}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6.3 4.9 8.5 9.4 3.6"/></svg></button>`}
     const nav=total>1?`<span class="pbar-nav"><button type="button" class="ib" data-p="prev" title="${Lang("Previous · [","上一份 · [")}" aria-label="${Lang("Previous suggestion","上一份草稿")}"><svg class="ico" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button><span class="count">${idx+1} / ${total}</span><button type="button" class="ib" data-p="next" title="${Lang("Next · ]","下一份 · ]")}" aria-label="${Lang("Next suggestion","下一份草稿")}"><svg class="ico" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button></span>`:"";
     h+=`<div class="pbar${L?" pg-"+L:""}" data-pid="${pid}" role="group" aria-label="${Lang(`${a.name}’s suggestion`,`${a.name} 的草稿`)}"><span class="pbar-tail" aria-hidden="true"></span><div class="pbar-top"><span class="mk">${a.mk}</span><div class="pbar-copy"><span class="pbar-title"><b>${a.name}</b> · ${what}</span></div>${nav}</div>
       ${pick?`<div class="pbar-pick" role="radiogroup" aria-label="${Lang("Go with one direction","选一个方向")}"><span class="pbar-pick-k">${Lang("Go with","选择")}</span>${pick.map(d=>`<button type="button" class="pbar-letter${lin(d)?" pg-"+lin(d):""}" role="radio" aria-checked="false" data-p="pick" data-id="${d.id}" title="${esc(Lang(`Go with ${d.letter} · ${d.title}. The others stay, set aside.`,`选 ${d.letter} · ${d.title}，其余保留为已搁置`))}">${esc(d.letter)}</button>`).join("")}</div>`:""}
-      <div class="pbar-acts"><button type="button" class="sec danger" data-p="erase" title="${Lang("Discard · ⌘⌫","丢弃 · ⌘⌫")}">${ic("x")}<span>${Lang("Discard","丢弃")}</span></button><button type="button" class="sec" data-p="redraw" title="${Lang("Retry · R","重来 · R")}">${ic("redo")}<span>${Lang("Retry","重来")}</span></button>${pick?`<button type="button" class="sec later" data-p="ink" title="${Lang("Keep all and decide later · ⌘↵","全部保留，稍后再选 · ⌘↵")}">${ic("check")}<span>${Lang("Decide later","稍后再选")}</span></button>`:`<button type="button" class="primary" data-p="ink" title="${Lang("Keep · ⌘↵","保留 · ⌘↵")}">${ic("check")}<span>${ns.length>1?Lang("Keep all","全部保留"):Lang("Keep","保留")}</span></button>`}</div></div>${ns.length>1?`<span class="pbar-brace" data-brace="${pid}" aria-hidden="true"></span>`:""}`;
+      <div class="pbar-acts"><button type="button" class="sec danger" data-p="erase" title="${Lang("Discard · ⌘⌫","丢弃 · ⌘⌫")}">${ic("x")}<span>${Lang("Discard","丢弃")}</span></button><button type="button" class="sec" data-p="redraw" title="${Lang("Retry · R","重来 · R")}">${ic("redo")}<span>${Lang("Retry","重来")}</span></button>${pick?`<button type="button" class="sec later" data-p="ink" title="${Lang("Keep all and decide later · ⌘↵","全部保留，稍后再选 · ⌘↵")}">${ic("check")}<span>${Lang("Decide later","稍后再选")}</span></button>`:`<button type="button" class="primary" data-p="ink" title="${Lang(many&&kept<ns.length?"Keep the ticked ones, discard the rest · ⌘↵":"Keep · ⌘↵",many&&kept<ns.length?"保留勾选的，丢弃其余 · ⌘↵":"保留 · ⌘↵")}"${many&&!kept?" disabled":""}>${ic("check")}<span>${keepLbl}</span></button>`}</div></div>${ns.length>1?`<span class="pbar-brace" data-brace="${pid}" aria-hidden="true"></span>`:""}`;
   }
   host.innerHTML=h;placeBars();
 }
@@ -11042,7 +11059,15 @@ function syncLineClearance(){
   document.body.classList.toggle("composer-tray",trayOpen);
   placeBars();placeStrip();paintEdges();
 }
+function placeTicks(){
+  qsa(".keep-tick",$("overlays")).forEach(t=>{const el=nodeEl(t.dataset.id),r=el?.getBoundingClientRect();
+    if(!r||!r.width){t.style.visibility="hidden";return}
+    t.style.visibility="";t.style.left=Math.round(r.right-30)+"px";t.style.top=Math.round(r.top+10)+"px";
+    el.classList.toggle("unticked",!t.classList.contains("on"))});
+  qsa(".card.unticked",$("nodes")).forEach(el=>{if(!unticked.has(el.dataset.id)||!byId(el.dataset.id)?.pid)el.classList.remove("unticked")});
+}
 function placeBars(){
+  placeTicks();
   qsa(".pbar",$("overlays")).forEach(el=>{const ns=board.nodes.filter(n=>n.pid===el.dataset.pid);if(!ns.length)return;const b=bbox(ns);
     if(innerWidth<=640){el.style.left="";el.style.top="";el.style.visibility="";return}
     const rects=ns.map(n=>nodeEl(n.id)?.getBoundingClientRect()).filter(r=>r&&r.width>0);
@@ -14141,7 +14166,7 @@ async function erase(ids,opts={}){
       for(const k in board.adopted)if(gone.has(board.adopted[k]))delete board.adopted[k];
       sel=sel.filter(id=>!gone.has(id));
       log("you",`Discarded ${ns.length>1?ns.length+" suggestions":"<b>"+esc(titleOf(ns[0]))+"</b>"}`,null);
-      sfx("remove");renderAll();persist();toast("Discarded",{undo:true});
+      sfx("remove");renderAll();persist();if(!opts.quiet)toast(L("Discarded","已丢弃"),{undo:true});
       return "deleted";
     }
     const impact=computeUpstreamImpact(ns.map(n=>n.id),{skipRelations:true});
@@ -14267,10 +14292,12 @@ async function redrawMove(t,ns,ins,steer=""){
   if(t.type==="recording"&&t.gen)return generateVideo(t.gen.prompt,{from:byId(t._src)||null});
   if(t.type==="image"&&t.src)return searchWeb(t.src.query,{nextPage:true});
 }
-function adopt(d){
-  if(!d||d.type!=="direction")return toast(L("Select a direction to adopt.","请先选中一个方向再采纳。"));const wasDraft=d.status==="sketch";
+function adopt(d,{kept=false}={}){
+  if(!d||d.type!=="direction")return toast(L("Select a direction to adopt.","请先选中一个方向再采纳。"));const wasDraft=d.status==="sketch"||kept;
   // Adopting a draft keeps it too: the intent is clear, and "Keep this direction first" was a dead end
-  if(wasDraft){ink([d.id],{quiet:true});if(d.status==="sketch")return}
+  // adopting one direction of a fresh set is "go with it": the set is kept, the others set aside and recorded, one undo
+  if(d.status==="sketch"&&d.pid){const set=board.nodes.filter(n=>n.pid===d.pid&&n.status==="sketch");if(pickSet(set)&&!txHold)return goWith(d,set.map(n=>n.id))}
+  if(d.status==="sketch"){ink([d.id],{quiet:true});if(d.status==="sketch")return}
   if(board.adopted[d.idea]===d.id)return;checkpoint();board.adopted[d.idea]=d.id;d.adoptedAt=NOW();d.adoptedBy="you";delete d.held;seedReopen(d);
   {const sibs=board.nodes.filter(x=>x.type==="direction"&&x.idea===d.idea&&x.id!==d.id&&x.status==="ink"&&!x.tombstone);board.declined=(board.declined||[]).filter(r=>!(r.kind==="passed-over"&&(r.target===d.idea||r.ref===d.id)));for(const x of sibs)declineRecord("passed-over",{title:`${x.letter} · ${x.title}`,text:[x.text,x.test].filter(Boolean).join(" Test: "),by:x.by,target:d.idea,reason:L(`Adopted ${d.letter} · ${d.title} instead`,`改为采纳 ${d.letter} · ${d.title}`),ref:x.id})}
   noteChange({op:"adopt",id:d.id,type:"direction",title:clip(`${d.letter} ${d.title}`,60),who:"you",engine:"human"});
@@ -20442,11 +20469,12 @@ $("margin").addEventListener("keydown",e=>{
   if(e.target.id==="mInput"&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();postMargin()}
   if(e.key==="Escape"){e.stopPropagation();if(e.target.closest?.("textarea,input,[contenteditable='true']"))e.target.blur();else closeFocus()}
 });
-$("overlays").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const pid=b.closest(".pbar").dataset.pid;const ids=board.nodes.filter(n=>n.pid===pid).map(n=>n.id);
+$("overlays").addEventListener("click",e=>{const b=e.target.closest("[data-p]");if(!b)return;const pid=(b.closest(".pbar")||b).dataset.pid;const ids=board.nodes.filter(n=>n.pid===pid).map(n=>n.id);
   if(b.dataset.p==="prev")return nextReview(-1);
   if(b.dataset.p==="next")return nextReview(1);
   if(b.dataset.p==="pick")return goWith(byId(b.dataset.id),ids);
-  if(b.dataset.p==="ink")ink(ids);else if(b.dataset.p==="erase")erase(ids);else redraw(pid)});
+  if(b.dataset.p==="tick")return toggleTick(b.dataset.id);
+  if(b.dataset.p==="ink")keepGroup(pid);else if(b.dataset.p==="erase")erase(ids);else redraw(pid)});
 /* hovering a letter lights its card, so the choice is made looking at the direction, not the letter */
 $("overlays").addEventListener("pointerover",e=>{const b=e.target.closest('[data-p="pick"]');qsa(".card.pick-hint").forEach(x=>x.classList.remove("pick-hint"));if(b)nodeEl(b.dataset.id)?.classList.add("pick-hint")});
 $("overlays").addEventListener("pointerout",e=>{if(e.target.closest('[data-p="pick"]')&&!e.relatedTarget?.closest?.('[data-p="pick"]'))qsa(".card.pick-hint").forEach(x=>x.classList.remove("pick-hint"))});
@@ -20454,7 +20482,25 @@ $("overlays").addEventListener("pointerout",e=>{if(e.target.closest('[data-p="pi
    for why), so the decision and what it was chosen over both stay on the board. */
 function goWith(d,ids){
   if(!d)return;qsa(".card.pick-hint").forEach(x=>x.classList.remove("pick-hint"));
-  ink(ids,{quiet:true});adopt(d);
+  oneTx(()=>{ink(ids,{quiet:true});adopt(d,{kept:true})});
+}
+/* Keep any: a set of independent finds (sources, images, links) shows a square tick on each card, all ticked to
+   start. The bar's primary keeps the ticked ones and discards the rest, as one undo step. */
+const unticked=new Set();
+const pickSet=ns=>ns.length>1&&ns.every(n=>n.type==="direction"&&n.idea===ns[0].idea);
+const keepSet=ns=>ns.length>1&&!pickSet(ns);
+function keepGroup(pid){
+  const ns=board.nodes.filter(n=>n.pid===pid&&n.status==="sketch");if(!ns.length)return;
+  if(!keepSet(ns))return ink(ns.map(n=>n.id));
+  const keep=ns.filter(n=>!unticked.has(n.id)),drop=ns.filter(n=>unticked.has(n.id));
+  if(!keep.length)return erase(drop.map(n=>n.id));
+  ns.forEach(n=>unticked.delete(n.id));
+  oneTx(()=>{ink(keep.map(n=>n.id),{quiet:true});if(drop.length)erase(drop.map(n=>n.id),{quiet:true})});
+  toast(drop.length?L(`Kept ${keep.length}, discarded ${drop.length}`,`保留了 ${keep.length} 个，丢弃了 ${drop.length} 个`):L(`Kept ${keep.length}`,`保留了 ${keep.length} 个`),{undo:true});
+}
+function toggleTick(id){
+  if(unticked.has(id))unticked.delete(id);else unticked.add(id);
+  renderBars();
 }
 /* what the selection bar and the selection menu (right-click on several selected cards) can do to the whole selection */
 function selectionActions(ns){
@@ -22483,7 +22529,7 @@ addEventListener("keydown",e=>{
   if(e.key==="]"&&groups().size){e.preventDefault();nextReview(1);return}
   if(e.key==="Enter"&&sel.length===1){const n=one();if(n&&n.status!=="sketch"){e.preventDefault();openFocus(n.id);return}}
   /* ⌘↵ keeps what you pointed at: the drafts you selected, else the group under review */
-  if(e.key==="Enter"&&latest&&(e.metaKey||e.ctrlKey)){e.preventDefault();const picked=sel.map(byId).filter(n=>n?.status==="sketch");ink((picked.length?picked:latest).map(n=>n.id));return}
+  if(e.key==="Enter"&&latest&&(e.metaKey||e.ctrlKey)){e.preventDefault();const picked=sel.map(byId).filter(n=>n?.status==="sketch");if(picked.length)ink(picked.map(n=>n.id));else if(latest[0]?.pid)keepGroup(latest[0].pid);else ink(latest.map(n=>n.id));return}
   if(e.key==="Backspace"||e.key==="Delete"){if(selectedEdgeId){e.preventDefault();deleteEdgeById(selectedEdgeId);return}if(sel.length){e.preventDefault();erase([...sel]);return}if(latest&&(e.metaKey||e.ctrlKey)){e.preventDefault();erase(latest.map(n=>n.id));return}}
   if(e.shiftKey&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key.toLowerCase()==="h"){if(sel.length){e.preventDefault();hideFromCanvasNodes([...sel])}return}
   if(e.metaKey||e.ctrlKey||e.altKey)return;

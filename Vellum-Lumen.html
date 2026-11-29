@@ -367,7 +367,7 @@ button.weight.proposed:hover{background:color-mix(in srgb,var(--B) 18%,transpare
 button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 
 .card.idea h4{font:620 19px/1.26 var(--ui);letter-spacing:-.024em;margin-top:10px}
-.card.note h4{font:460 16px/1.56 var(--ui);letter-spacing:-.01em;margin-top:11px;text-wrap:pretty;color:var(--label)}
+.card.note h4{font:460 16px/1.56 var(--ui);letter-spacing:-.01em;margin-top:11px;color:var(--label)}
 .card.note [data-edit="text"]:empty::before{content:"Jot a note, hunch, or constraint…";color:var(--label-3);font-weight:430}
 .card.notepad h4{font:650 17px/1.28 var(--ui);letter-spacing:-.02em;margin-top:8px}
 .card.notepad [data-edit="title"]:empty::before{content:"Untitled notepad";color:var(--label-3);font-weight:500}
@@ -667,6 +667,11 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .card > .from-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .card > .from-line i{flex:none;width:12px;border-top:1.5px dotted currentColor;opacity:.8}
 .card > .from-line:hover{color:var(--label-2)}
+.card.note:not(.sketch) .in .from-line{display:flex;align-items:center;gap:5px;min-width:0;max-width:60%;padding:2px 0;border:0;background:none;color:color-mix(in srgb,var(--note-ink,var(--label)) 72%,transparent);font:500 11.5px/1.35 var(--ui);text-align:left;cursor:pointer;position:relative;z-index:1}
+.card.note:not(.sketch) .in .from-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.card.note:not(.sketch) .in .from-line i{flex:none;width:10px;border-top:1.5px dotted currentColor;opacity:.8}
+.card.note:not(.sketch) .in .from-line:hover{color:var(--note-ink,var(--label))}
+.card.note:not(.sketch) .in>.lineage-bar,.card.note:not(.sketch) .in>.from-line{margin-top:6px}
 .card > .from-line:focus-visible{outline:2px solid var(--focus,var(--B));outline-offset:2px;border-radius:4px}
 .card.print > .lineage-bar{background:rgba(0,0,0,.28);color:#fff}
 .lineage-bar .ico{width:13px;height:13px;flex:none}
@@ -1432,7 +1437,7 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 9
 .m-iconbtn.danger:hover{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
 .m-iconbtn .ico{width:13.5px;height:13.5px;stroke-width:2}
 .m-title{font:630 19px/1.24 var(--ui);letter-spacing:-.022em;color:var(--label);text-wrap:wrap;min-width:0;overflow-wrap:break-word;outline:none;border-radius:var(--radius-xs);padding:2px 6px;margin:-2px -6px;min-height:1.24em;transition:background var(--d-quick),box-shadow var(--d-quick)}
-.m-title.is-note{font:550 16px/1.44 var(--ui);letter-spacing:-.014em;text-wrap:pretty;max-height:140px;overflow-y:auto}
+.m-title.is-note{font:550 16px/1.44 var(--ui);letter-spacing:-.014em;max-height:140px;overflow-y:auto}
 .m-title:empty::before{content:attr(data-ph);color:var(--label-4);font-weight:500;pointer-events:none}
 .m-title[contenteditable="true"]:hover{background:var(--hover)}
 .m-title[contenteditable="true"]:focus,.m-title[contenteditable="true"]:focus-visible{background:color-mix(in srgb,var(--hover) 82%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--focus) 20%,transparent)}
@@ -2397,7 +2402,9 @@ textarea,input{caret-color:var(--label)}
 .m-tag-editable:empty::before{content:attr(data-ph);color:var(--label-3);font-weight:450}
 .card.note:not(.sketch) h4{
   position:relative;z-index:1;flex:1;margin:8px 0 0;padding:0;
-  font:470 16px/1.58 var(--ui);letter-spacing:-.01em;text-wrap:pretty;white-space:pre-wrap;color:var(--label);
+  /* no text-wrap:pretty: WebKit (the Mac app) balances the whole paragraph and wraps every line early, leaving a
+     wide empty band on the right (Mars, 29 Nov). A sticky is a scrap of paper: fill the line. */
+  font:470 16px/1.58 var(--ui);letter-spacing:-.01em;white-space:pre-wrap;color:var(--label);
   display:block;overflow:visible;
 }
 .card.note:not(.sketch).sel h4[data-edit="text"],.card.note:not(.sketch) h4[data-edit="text"]:hover{cursor:text}
@@ -8167,7 +8174,7 @@ function cardBody(n){
   case"note":{const defNoteTag=uiLang()==="zh"?"便签":"Sticky",tagTxt=esc(n.tag||defNoteTag),tagTitle=esc(uiLang()==="zh"?"点击编辑便签标签":"Click to edit tag");
     const noteHead=sk?head(`${byline(n)}<span class="note-tag"><span>${tagTxt}</span></span>`):`<div class="card-k">${byline(n)}<span class="note-tag" data-a="edit-tag" title="${tagTitle}"><span data-edit="tag" spellcheck="false">${tagTxt}</span></span><span class="sp"></span>${cardVotesHTML(n)}</div>`;
     return `<div class="in">${sk?"":'<span class="note-grain" aria-hidden="true"></span><span class="note-grip" aria-hidden="true"></span>'}${noteHead}
-    <h4 data-edit="text">${esc(n.text)}</h4>${sk?sketchActs(n):foot(n.weight?weightHTML(n.weight,false,n):"",fR(threadCount(n)))}</div>`;}
+    <h4 data-edit="text">${esc(n.text)}</h4>${sk?sketchActs(n):foot(n.weight?weightHTML(n.weight,false,n):"<!--lin-->",fR(threadCount(n)))}</div>`;}
   case"notepad":{const defPadTag=uiLang()==="zh"?"记事本":"Notepad",padTag=esc(n.tag||(n.dug?(uiLang()==="zh"?"来自调研":"From research"):"")||formatTagOf(n)||defPadTag),padTitle=esc(uiLang()==="zh"?"点击编辑记事本标签":"Click to edit tag");
     const npHead=sk?head(`${byline(n)}<span class="note-tag notepad-tag"><span>${padTag}</span></span>`):`<div class="card-k">${byline(n)}<span class="note-tag notepad-tag" data-a="edit-tag" title="${padTitle}"><span data-edit="tag" spellcheck="false">${padTag}</span></span><span class="sp"></span>${cardVotesHTML(n)}</div>`;
     return `<div class="in">${npHead}
@@ -9469,8 +9476,12 @@ function renderNodes(){
     if(el._sig!==sig){
       if(el._sig&&el.querySelector("[contenteditable]:focus,input:focus,textarea:focus"))continue;
       const rszT=esc(Lang("Drag to resize · double-click resets","拖动调整宽度 · 双击复原")),rszHTML=RESIZABLE_TYPES.has(n.type)?`<span class="card-resize is-l" data-resize="wl" title="${rszT}" aria-hidden="true"></span><span class="card-resize is-r" data-resize="wr" title="${rszT}" aria-hidden="true"></span>`:"";
-      const body=cardBody(n);
-      el.innerHTML=lockBadgeHTML(n)+(/class="by-(seal|group)/.test(body)?"":creatorBadgeHTML(n))+body+proposalBarHTML(n)+lineageCardHTML(n)+advPinHTML(n)+'<span class="crop" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="port port-in" data-port="in" data-side="left" title="'+esc(Lang("Drag to connect","拖出连线"))+'"></span><span class="port port-out" data-port="out" data-side="right" title="'+esc(Lang("Drag to connect","拖出连线"))+'"></span>'+rszHTML;el._sig=sig;
+      let body=cardBody(n);
+      /* a sticky's paper is its .in: "From …" below it sat in the shadow under the paper, nearly invisible (Mars, 29 Nov).
+         On a sticky it goes on the paper, in the empty left of the foot (or at the bottom of the paper when a weight is there). */
+      let linH=lineageCardHTML(n);
+      if(n.type==="note"&&n.status!=="sketch"&&linH){body=body.includes("<!--lin-->")&&linH.startsWith('<button type="button" class="from-line"')?body.replace("<!--lin-->",linH):body.replace(/<\/div>\s*$/,linH+"</div>");linH=""}
+      el.innerHTML=lockBadgeHTML(n)+(/class="by-(seal|group)/.test(body)?"":creatorBadgeHTML(n))+body+proposalBarHTML(n)+linH+advPinHTML(n)+'<span class="crop" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="port port-in" data-port="in" data-side="left" title="'+esc(Lang("Drag to connect","拖出连线"))+'"></span><span class="port port-out" data-port="out" data-side="right" title="'+esc(Lang("Drag to connect","拖出连线"))+'"></span>'+rszHTML;el._sig=sig;
       mountSpots(el,n);
       const fr=el.querySelector("iframe[data-srcdoc]");if(fr){if(fr.dataset.srcdoc==="html")populateHtmlIframe(fr,n);else{fr.onload=()=>fr.parentElement?.classList.add("ready");fr.srcdoc=pageHTML(n.spec,{thumb:true})}}
       const pdfFr=el.querySelector("iframe[data-src-pdf]");if(pdfFr){pdfFr.onload=()=>pdfFr.parentElement?.classList.add("ready");pdfFr.src=pdfFr.dataset.srcPdf+"#toolbar=0&navpanes=0&scrollbar=0";setTimeout(()=>pdfFr.parentElement?.classList.add("ready"),250)}

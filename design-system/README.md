@@ -1,6 +1,6 @@
 # Vellum Design System
 
-The design language of **Vellum Lumen** (`Vellum-Lumen.html` in this repo) for the designers and product managers who make Vellum screens, flows and specs. It covers the voice, the colour, type, spacing and shape tokens, the icons, and 45 live components.
+The design language of **Vellum Lumen** (`Vellum-Lumen.html` in this repo) for the designers and product managers who make Vellum screens, flows and specs. It covers the voice, the colour, type, spacing and shape tokens, the icons, and 49 live components.
 
 > **Open the gallery:** [`index.html`](index.html) shows every component in light and dark. Clone the repo and open the file in a browser. Each component also has its own page at `components/<Name>/preview.html`.
 
@@ -72,7 +72,7 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
 - **Buttons sit on the right; the primary is the rightmost.** On cards, dialogs, bubbles and bars alike: *Later* · **Show**, *Discard* · *Retry* · **Keep**, **Create board** alone at the bottom right. One primary per card or dialog, and siblings match in size and label grammar. Button labels are plain verbs and never end in an ellipsis (*Change*, not *Change…*).
 - **Decisions are verbs, never OK/Cancel.** Real examples: **Keep** · **Retry** · **Discard** · **Accept** · **Decline** · **Review** · **Fit**.
 - **Counts, not adjectives.** *“1 waiting”*, *“1 draft”*, *“2 notes · 5:44 AM”*. Use tabular numerals (`meta`).
-- **Evidence is a plain verdict, then numbers on demand.** A judgment card says *Mostly observed*, *Partly observed*, *Mostly second-hand*, *Second-hand only*, *No evidence yet* or *Not rated yet* (`EvidenceLine`); hovering gives the sentence in numbers (*“2 of 4 sources were watched first-hand.”*). Never *“5/7 rated”*.
+- **Evidence is a plain verdict, then numbers on demand.** A judgment card says *Mostly observed*, *Partly observed*, *Mostly second-hand*, *Second-hand only*, *Proposals only* or *Not rated yet* (`EvidenceLine`); hovering gives the sentence in numbers (*“2 of 4 sources were watched first-hand.”*). Never *“5/7 rated”*.
 - **Say it once.** If the picture's badge already says PNG, the eyebrow does not. If the selection rings show what is selected, no bar says *“2 selected”*. A placeholder never repeats the suggestions under it.
 - **Professional, with a dry wit when it fits.** Notion-like: a sharp colleague's note, short, specific, never cute.
 - **Chinese is written, not translated.** Write it natively and short (盖起来 · 掀开 · 拿出来, 估算, 新建画板), the way apple.com.cn would, not word for word from the English.
@@ -219,6 +219,10 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
 | `CrewCursor` | Where a crew member is working, and what it is doing. |
 | `CommandMenu` | The palette's rows: suggestions, commands after `/`, card search results. |
 | `Dialog` | A question that needs an answer before you go on. Use rarely. |
+| `DecisionPanel` | Every decision on the board: why, rests on, reopen if, set aside, new since, the crew's re-check. |
+| `AssumptionFlag` | *Proposals only* on a direction's Test header, from the one `groundOf()` reading. |
+| `ReviewBar` | A fresh set of directions as a single choice: Go with A/B/C, or Decide later. |
+| `SpotComment` | A comment pinned to a spot on a picture, sent to the crew; acting makes a v2 beside it. |
 | `StartBoardDialog` | Start a board: four tiles, a brief, constraints folded, one primary. The pattern for every sheet. |
 | `Segmented` · `Tabs` | Choose one of 2–4 options · switch views of one thing. |
 | `TextField` · `Checkbox` · `Switch` | Filled input well · tick off an item · a setting that applies at once. |
@@ -250,4 +254,6 @@ Two weeks of app work since the last pass. Everything here was read from `Vellum
 - **Tokens:** zones (`zone`…`zone-dash`), springs as tokens (`easing-snappy`, `easing-bouncy`, `easing-smooth`, `duration-smooth`, `duration-bouncy`), and **Vellum Sans SC** in both font stacks with its font file.
 - **Rules:** buttons right with the primary rightmost; no brand colour; Chinese written natively; motion explains and stops.
 
-**Not in the system yet:** the decision view and the assumption flag (merged in PR 46 and 47; their panels reuse `Sheet`, `EvidenceLine` and `Tag`), crew re-checks (PR 53), the review bar for direction sets (PR 96), spot comments (PR 88) and the before-drawing card (PR 104, open). Add them as components when their design settles.
+- **Decisions and review (PR 46, 47, 53, 88, 96):** new `DecisionPanel` (with the crew's re-check), `AssumptionFlag`, `ReviewBar` and `SpotComment`. `EvidenceLine` says *Proposals only* / *Illustrations only* instead of *No evidence yet*.
+
+**Not in the system yet:** the before-drawing card (PR 104, still open). Add it when it lands.

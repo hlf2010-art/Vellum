@@ -320,3 +320,11 @@ export interface CoverCardProps { /** Titles under the cloth; the peek lists up 
 export declare function CoverCard(p: CoverCardProps): JSX.Element;
 export interface StartBoardDialogProps { /** product | video | ai | blank */ value?: string; brief?: string; /** Show the constraints field open (it is folded behind "+ Constraints" otherwise, and hidden on Blank). */ constraints?: boolean; onClose?: () => void; lang?: 'en' | 'zh'; }
 export declare function StartBoardDialog(p: StartBoardDialogProps): JSX.Element;
+export interface DecisionPanelProps { /** calm: nothing new. countered: status word, New since you decided, the crew's re-check, Reopen the choice · Still holds. */ state?: 'calm' | 'countered'; lang?: 'en' | 'zh'; }
+export declare function DecisionPanel(p: DecisionPanelProps): JSX.Element;
+export interface AssumptionFlagProps { /** After adopting, the label reads "Decided on assumptions". */ adopted?: boolean; lineage?: Lineage; title?: string; lang?: 'en' | 'zh'; }
+export declare function AssumptionFlag(p: AssumptionFlagProps): JSX.Element;
+export interface ReviewBarProps { letters?: Lineage[]; /** The thin brace from the first card of the set to the last. Default true. */ brace?: boolean; lang?: 'en' | 'zh'; }
+export declare function ReviewBar(p: ReviewBarProps): JSX.Element;
+export interface SpotCommentProps { text?: string; lang?: 'en' | 'zh'; }
+export declare function SpotComment(p: SpotCommentProps): JSX.Element;

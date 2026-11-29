@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Vellum","components":[{"name":"Card"},{"name":"LineageChip"},{"name":"EvidenceWeight"},{"name":"CrewMark"},{"name":"Button"},{"name":"ReviewPill"},{"name":"ToolRail"},{"name":"Composer"},{"name":"Toast"},{"name":"DraftBar"},{"name":"TaskIsland"},{"name":"CrewBar"},{"name":"CrewSettings"},{"name":"CardMenu"},{"name":"Sheet"},{"name":"SourceRow"},{"name":"EvidenceBlocks"},{"name":"Overview"},{"name":"Wire"},{"name":"Port"},{"name":"StageHeader"},{"name":"SelectionStrip"},{"name":"CrewCursor"},{"name":"CommandMenu"},{"name":"Dialog"},{"name":"Segmented"},{"name":"Tooltip"},{"name":"Kbd"},{"name":"Tag"},{"name":"TextField"},{"name":"Checkbox"},{"name":"Switch"},{"name":"Tabs"},{"name":"Progress"},{"name":"Skeleton"},{"name":"EmptyState"},{"name":"InlineAlert"},{"name":"ProofCard"},{"name":"SelectionBar"},{"name":"CopilotButton"},{"name":"EvidenceLine"},{"name":"EvidenceCard"},{"name":"Avatar"},{"name":"AvatarGroup"},{"name":"CoverCard"},{"name":"StartBoardDialog"},{"name":"RelationPicker"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Vellum","components":[{"name":"Card"},{"name":"LineageChip"},{"name":"EvidenceWeight"},{"name":"CrewMark"},{"name":"Button"},{"name":"ReviewPill"},{"name":"ToolRail"},{"name":"Composer"},{"name":"Toast"},{"name":"DraftBar"},{"name":"TaskIsland"},{"name":"CrewBar"},{"name":"CrewSettings"},{"name":"CardMenu"},{"name":"Sheet"},{"name":"SourceRow"},{"name":"EvidenceBlocks"},{"name":"Overview"},{"name":"Wire"},{"name":"Port"},{"name":"StageHeader"},{"name":"SelectionStrip"},{"name":"CrewCursor"},{"name":"CommandMenu"},{"name":"Dialog"},{"name":"Segmented"},{"name":"Tooltip"},{"name":"Kbd"},{"name":"Tag"},{"name":"TextField"},{"name":"Checkbox"},{"name":"Switch"},{"name":"Tabs"},{"name":"Progress"},{"name":"Skeleton"},{"name":"EmptyState"},{"name":"InlineAlert"},{"name":"ProofCard"},{"name":"SelectionBar"},{"name":"CopilotButton"},{"name":"EvidenceLine"},{"name":"EvidenceCard"},{"name":"Avatar"},{"name":"AvatarGroup"},{"name":"CoverCard"},{"name":"StartBoardDialog"},{"name":"RelationPicker"},{"name":"DecisionPanel"},{"name":"AssumptionFlag"},{"name":"ReviewBar"},{"name":"SpotComment"}]} */
 (function(){
   var React = window.React, h = React.createElement;
   function cx(){ return Array.prototype.filter.call(arguments, Boolean).join(' '); }
@@ -730,7 +730,7 @@
 
   /* EvidenceLine: one plain verdict on a judgment card (idea, synthesis, direction, question) instead of "x/y rated".
      The mark is the weight's own glyph; hovering or focusing it opens the breakdown (EvidenceCard). */
-  var EV_VERDICT = { mostly: ['observed', 'Mostly observed'], partly: ['observed', 'Partly observed'], secondhand: ['reported', 'Mostly second-hand'], hearsay: ['reported', 'Second-hand only'], thin: ['proposed', 'No evidence yet'], unrated: ['none', 'Not rated yet'] };
+  var EV_VERDICT = { mostly: ['observed', 'Mostly observed'], partly: ['observed', 'Partly observed'], secondhand: ['reported', 'Mostly second-hand'], hearsay: ['reported', 'Second-hand only'], thin: ['proposed', 'Proposals only'], illustrations: ['illustrative', 'Illustrations only'], unrated: ['none', 'Not rated yet'] };
   function EvGlyph(p){ return h('svg', { className: cx('vl-ev-ico', 'is-' + p.k), viewBox: '0 0 12 12', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: W_GLYPH[p.k] } }); }
   function EvidenceLine(p){
     var v = EV_VERDICT[p.verdict || 'mostly'], n = p.sources == null ? 3 : p.sources;
@@ -819,5 +819,78 @@
       h('div', { className: 'vl-dlg-acts' }, h(Button, { variant: 'primary' }, zh ? '创建画板' : 'Create board')));
   }
 
-  window.Vellum = { CoverCard: CoverCard, StartBoardDialog: StartBoardDialog, RelationPicker: RelationPicker, WeightGlyph: WGlyph, SelectionBar: SelectionBar, CopilotButton: CopilotButton, EvidenceLine: EvidenceLine, EvidenceCard: EvidenceCard, Avatar: Avatar, AvatarGroup: AvatarGroup, ProofCard: ProofCard, Segmented: Segmented, Tooltip: Tooltip, Kbd: Kbd, Tag: Tag, TextField: TextField, Checkbox: Checkbox, Switch: Switch, Tabs: Tabs, Progress: Progress, ProgressRing: ProgressRing, Skeleton: Skeleton, EmptyState: EmptyState, InlineAlert: InlineAlert, Sheet: Sheet, SheetSection: SheetSection, SourceRow: SourceRow, EvidenceBlocks: EvidenceBlocks, Overview: Overview, Wire: Wire, Port: Port, StageHeader: StageHeader, SelectionStrip: SelectionStrip, CrewCursor: CrewCursor, CommandMenu: CommandMenu, Dialog: Dialog, Card: Card, LineageChip: LineageChip, EvidenceWeight: EvidenceWeight, CrewMark: CrewMark, Button: Button, ReviewPill: ReviewPill, ToolRail: ToolRail, Composer: Composer, Toast: Toast, DraftBar: DraftBar, TaskIsland: TaskIsland, CrewBar: CrewBar, CrewSettings: CrewSettings, CardMenu: CardMenu, Icon: Icon, Root: Root, CREW: CREW };
+
+  /* DecisionPanel: every decision on the board in one place (D). What you chose, why, what it rests on, what would reopen it,
+     what you set aside, and what has turned up since. Nothing changes on its own: Still holds or Reopen the choice is yours. */
+  function DecisionPanel(p){
+    var zh = p.lang === 'zh', T = function(e, c){ return zh ? c : e; }, ctr = p.state === 'countered';
+    var sec = function(k, body, cls){ return h('div', { className: cx('vl-dv-sec', cls) }, h('span', { className: 'vl-dv-k' }, k), body); };
+    return h('aside', { className: 'vl-dv', 'aria-label': T('Decisions', '决策') },
+      h('header', { className: 'vl-dv-head' }, h('div', { className: 'vl-dv-t' }, h('b', null, T('Decisions', '决策')), h('small', null, T('What you chose, why, and what has turned up since.', '你选了什么、为什么，以及之后出现了什么。'))),
+        h(Button, { variant: 'ghost', icon: 'x', 'aria-label': T('Close · Esc', '关闭 · Esc') })),
+      h('article', { className: 'vl-dv-dec' },
+        h('button', { type: 'button', className: 'vl-dv-q' }, T('Players read faction shifts in under 1.2s when the change shows on the world, not in a screen corner.', '当变化出现在场景里而不是屏幕角落时，玩家能在 1.2 秒内读懂阵营变化。')),
+        h('div', { className: 'vl-dv-chose' }, h(LineageChip, { lineage: 'B' }), h('span', { className: 'vl-dv-ct' }, T('Wrist pager and rim glow', '腕部寻呼与轮廓光')), ctr ? h('span', { className: 'vl-dv-st' }, T('Countered', '被反驳')) : null),
+        h('p', { className: 'vl-dv-meta' }, T('Decided Nov 27 by you', '11 月 27 日由你决定')),
+        sec(T('Why this one', '为什么选它'), h('p', { className: 'vl-dv-why' }, T('It keeps eyes on the rooftop route.', '视线可以一直留在屋顶路线上。'))),
+        sec(T('Rests on', '依据'), h('span', { className: 'vl-dv-ev' }, h(EvGlyph, { k: 'observed' }), h('span', null, T('Mostly observed', '以实测为主')), h('span', { className: 'vl-dv-cnt' }, T('· 6 sources', '· 6 个来源')))),
+        sec(T('Reopen if', '出现这些就重开'), h('p', { className: 'vl-dv-why' }, T('Fewer than 8 of 12 notice the pager in rain.', '雨天 12 人里不到 8 人注意到寻呼。'))),
+        ctr ? h('div', { className: 'vl-dv-since' },
+          h('span', { className: 'vl-dv-k' }, T('New since you decided', '决定之后新增')),
+          h('div', { className: 'vl-dv-row is-ctr' }, h(EvGlyph, { k: 'observed' }), h('span', null, T('Rain playtest: 5 of 12 missed the glow', '雨天试玩：12 人里 5 人没看到轮廓光')), h('time', null, T('2h ago', '2 小时前'))),
+          h('div', { className: 'vl-dv-rc' }, h('span', { className: 'vl-dv-k' }, T('The crew', '成员')),
+            h('p', null, h('b', null, T('Weaker.', '被削弱。')), ' ', T('The rain test counters the claim on rooftops; the street result still holds.', '雨天测试反驳了屋顶场景的判断，街道上的结果仍然成立。')),
+            h('p', { className: 'vl-dv-c' }, T('Critic suggests: pair the glow with a short haptic pulse and rerun the rain test.', 'Critic 建议：给轮廓光配一次短震动，再跑一次雨天测试。'))),
+          h('div', { className: 'vl-dv-acts' }, h(Button, { size: 'sm' }, T('Reopen the choice', '重新选择')), h(Button, { size: 'sm', variant: 'primary' }, T('Still holds', '仍然成立')))) : null,
+        sec(T('Set aside', '已搁置'), h('div', { className: 'vl-dv-aside' }, h(LineageChip, { lineage: 'A' }), h('span', null, T('Corner toast and audio chime', '角落提示与提示音')), h('small', null, T('Corner toasts were missed by 9 of 12.', '12 人里有 9 人没注意到角落提示。'))))));
+  }
+
+  /* AssumptionFlag: a direction that rests on proposals only says so in its Test header. A fact, not AI, so it shows in every mode.
+     Before choosing it appears only when a sibling is grounded; after adopting it stays until the direction is backed. */
+  function AssumptionFlag(p){
+    var zh = p.lang === 'zh', T = function(e, c){ return zh ? c : e; };
+    var lbl = p.adopted ? T('Decided on assumptions: Proposals only', '这个决定只靠设想：只靠设想') : T('Rests on assumptions: Proposals only', '只靠设想');
+    return h('div', { className: 'vl-af' },
+      h('div', { className: 'vl-af-card' },
+        h('div', { className: 'vl-af-top' }, h(LineageChip, { lineage: p.lineage || 'C' }), h('span', { className: 'vl-af-kind' }, T('Direction', '方向'))),
+        h('h4', null, p.title || T('Audio-first alerts', '以声音为先的提醒')),
+        h('p', null, T('Faction shifts arrive as a short motif; visuals only confirm.', '阵营变化先用一段短旋律提示，画面只做确认。')),
+        h('div', { className: 'vl-af-test' },
+          h('div', { className: 'vl-af-th' }, h('span', null, T('Test', '测试')), h('span', { className: cx('vl-evl', 'vl-af-flag'), tabIndex: 0, role: 'button', 'aria-haspopup': 'dialog', 'aria-label': lbl }, h(EvGlyph, { k: 'proposed' }), h('span', null, T('Proposals only', '只靠设想')))),
+          h('p', null, T('Run with 6 players in rain; pass if 5 react within 1.2s.', '6 人雨天试玩，5 人 1.2 秒内反应即通过。')))));
+  }
+
+  /* ReviewBar: a fresh set of directions is a single choice. Go with A, B or C (the rest stay, set aside), or Decide later.
+     It sits to the right of the set, vertically centred, with a thin brace from the first card to the last. */
+  function ReviewBar(p){
+    var zh = p.lang === 'zh', T = function(e, c){ return zh ? c : e; }, ls = p.letters || ['A', 'B', 'C'];
+    return h('div', { className: 'vl-rb-wrap' },
+      p.brace !== false ? h('span', { className: 'vl-rb-brace', 'aria-hidden': 'true' }) : null,
+      h('div', { className: 'vl-rb', role: 'group', 'aria-label': T('Review new directions', '审阅新方向') },
+        h('div', { className: 'vl-rb-who' }, h(CrewMark, { member: 'strategist', size: 'xs' }), h('span', null, T('Strategist · 3 directions', 'Strategist · 3 个方向'))),
+        h('div', { className: 'vl-rb-pick', role: 'radiogroup', 'aria-label': T('Go with one direction', '选一个方向') },
+          h('span', { className: 'vl-rb-k' }, T('Go with', '选择')),
+          ls.map(function(l){ return h('button', { key: l, type: 'button', className: 'vl-rb-letter', style: { '--pg': 'var(--' + l + ')' }, title: T('Go with ' + l + '. The others stay, set aside.', '选 ' + l + '，其余保留为已搁置') }, l); })),
+        h('div', { className: 'vl-rb-acts' }, h(Button, { size: 'sm', variant: 'ghost', icon: 'check' }, T('Decide later', '稍后再选')))));
+  }
+
+  /* SpotComment: press C and click a spot on a picture or proof. The comment goes to the crew, which answers, asks once,
+     or makes a v2 beside the original (never over it). A comment is not a relation and never counts as evidence. */
+  function SpotComment(p){
+    var zh = p.lang === 'zh', T = function(e, c){ return zh ? c : e; };
+    var ts = React.useState(p.text || ''), txt = ts[0], setTxt = ts[1];
+    return h('div', { className: 'vl-spot-wrap' },
+      h('div', { className: 'vl-spot-pic' },
+        h('span', { className: 'vl-spot is-done', style: { left: '22%', top: '38%' } }, '1'),
+        h('span', { className: 'vl-spot', style: { left: '64%', top: '58%' } }, '2')),
+      h('div', { className: 'vl-spot-pop', role: 'dialog', 'aria-label': T('Comment on this spot', '评论这个位置') },
+        h('textarea', { className: 'vl-spot-in', rows: 2, value: txt, placeholder: T('Comment on this spot…', '评论这个位置…'), onChange: function(e){ setTxt(e.target.value); } }),
+        h('div', { className: 'vl-spot-row' },
+          h('span', { className: 'vl-spot-to' }, h(CrewMark, { member: 'wright', size: 'xs' }), T('To Wright', '给 Wright')),
+          h('span', { className: 'vl-sp' }),
+          h(Button, { size: 'sm', variant: 'ghost' }, T('Cancel', '取消')),
+          h(Button, { size: 'sm', variant: 'primary', disabled: !txt.trim() }, T('Send', '发送')))));
+  }
+
+  window.Vellum = { DecisionPanel: DecisionPanel, AssumptionFlag: AssumptionFlag, ReviewBar: ReviewBar, SpotComment: SpotComment, CoverCard: CoverCard, StartBoardDialog: StartBoardDialog, RelationPicker: RelationPicker, WeightGlyph: WGlyph, SelectionBar: SelectionBar, CopilotButton: CopilotButton, EvidenceLine: EvidenceLine, EvidenceCard: EvidenceCard, Avatar: Avatar, AvatarGroup: AvatarGroup, ProofCard: ProofCard, Segmented: Segmented, Tooltip: Tooltip, Kbd: Kbd, Tag: Tag, TextField: TextField, Checkbox: Checkbox, Switch: Switch, Tabs: Tabs, Progress: Progress, ProgressRing: ProgressRing, Skeleton: Skeleton, EmptyState: EmptyState, InlineAlert: InlineAlert, Sheet: Sheet, SheetSection: SheetSection, SourceRow: SourceRow, EvidenceBlocks: EvidenceBlocks, Overview: Overview, Wire: Wire, Port: Port, StageHeader: StageHeader, SelectionStrip: SelectionStrip, CrewCursor: CrewCursor, CommandMenu: CommandMenu, Dialog: Dialog, Card: Card, LineageChip: LineageChip, EvidenceWeight: EvidenceWeight, CrewMark: CrewMark, Button: Button, ReviewPill: ReviewPill, ToolRail: ToolRail, Composer: Composer, Toast: Toast, DraftBar: DraftBar, TaskIsland: TaskIsland, CrewBar: CrewBar, CrewSettings: CrewSettings, CardMenu: CardMenu, Icon: Icon, Root: Root, CREW: CREW };
 })();

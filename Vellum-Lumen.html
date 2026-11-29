@@ -2773,7 +2773,11 @@ dialog.sheet:focus{outline:none}
 .adv-rep.you .adv-rep-h{color:var(--label-2)}
 .adv-rep-h time{font:450 11px/1 var(--ui);color:var(--label-3);margin-left:auto}
 .adv-rep-tx{font:430 13px/1.48 var(--ui);color:var(--label-2);overflow-wrap:anywhere}
-.adv-rep-tx.typing::after{content:"";display:inline-block;width:6px;height:12px;margin-left:3px;vertical-align:-2px;border-radius:1px;background:var(--label-3);animation:blink .9s step-end infinite}
+/* the only "thinking" sign of a comment reply: three dots breathing in the empty bubble, gone once words arrive */
+.adv-rep-tx.waiting{min-height:19px;display:flex;align-items:center}
+.adv-rep-tx.waiting::after{content:"";width:4px;height:4px;margin-left:8px;border-radius:50%;background:var(--label-3);box-shadow:-8px 0 0 var(--label-3),8px 0 0 var(--label-3);animation:advBreath var(--breath,1.6s) ease-in-out infinite}
+@keyframes advBreath{0%,100%{opacity:.35}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.adv-rep-tx.waiting::after{animation:none;opacity:.6}}
 .adv-dock{flex:none;display:grid;gap:8px;padding:9px 11px 11px;border-top:0}
 .adv-acts{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .adv-lift{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px;border-radius:var(--radius-sm);font:580 12px/1 var(--ui);color:var(--B);background:color-mix(in srgb,var(--B) 14%,transparent);margin-left:auto;transition:background var(--d-quick),transform var(--d-press)}
@@ -4180,6 +4184,9 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .card .by-group:hover .by-av:first-child,.card .by-group.is-open .by-av:first-child,.card.sel .by-group .by-av:first-child{margin-left:0}
 .card .by-group:hover .by-av:hover{transform:translateY(-2px)}
 .card.note .by-group{--seal-ring:var(--note-bot)}
+/* a sticky keeps its paper colours in dark mode, so "you" without a name (a silhouette) is drawn in the sticky's own ink:
+   on the page's dark card colour it was a plain black disc with an invisible icon (Mars, 29 Nov) */
+.card.note .by-av .mk.person.anon{background:color-mix(in srgb,var(--note-ink,#6B5200) 16%,var(--note-bot));color:var(--note-ink,#6B5200)}
 #world.is-zoomed-out .card .by-group,#world.is-moving .card .by-group{opacity:0;pointer-events:none;transition:opacity var(--duration-base) var(--easing-standard)}
 #world.is-zoomed-out .card:hover .by-group,#world.is-zoomed-out .card.sel .by-group{opacity:1;pointer-events:auto}
 .by-pop{position:fixed;z-index:var(--z-tooltip);min-width:220px;max-width:300px;padding:6px;border-radius:var(--radius-md);background:color-mix(in srgb,var(--card) 96%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);color:var(--label);box-shadow:0 0 0 .5px var(--hair-2),0 12px 32px -8px rgba(11,12,14,.22),0 2px 6px rgba(11,12,14,.06);
@@ -6150,7 +6157,7 @@ function kickRechecks(){
   if(!board||rcRunning||!rcLive())return;
   const pend=rcPending();if(!pend.length)return;
   const need=Math.min(IDLE_NEED[crewSpeak]||4000,4000);
-  if(crewBusy()||copilotStreaming||userIdleFor()<need||dragging()){rcT=setTimeout(kickRechecks,Math.max(600,need-userIdleFor()));return}
+  if(bgBusy()||copilotStreaming||userIdleFor()<need||dragging()){rcT=setTimeout(kickRechecks,Math.max(600,need-userIdleFor()));return}
   const dirId=pend[0].target,obs=pend.filter(o=>o.target===dirId).slice(0,4);
   const b=board;runRecheck(dirId,obs).then(()=>{if(board===b)kickRechecks()});
 }
@@ -10874,6 +10881,8 @@ async function refreshStudioFromPop({wake=true}={}){
 const UP_SVG='<svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
 const STOP_SVG='<svg class="ico" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="2.4" fill="currentColor" stroke="none"/></svg>';
 const crewBusy=()=>Object.values(crewState).some(c=>c.busy);
+let advReplying=0;   // comment replies streaming: background checks wait for them, but they are not a crew run
+const bgBusy=()=>crewBusy()||advReplying>0;
 let lineQueue=[],lineQueuePaused=false,cpQueue=[],cpQueuePaused=false;
 function renderQueueHTML(items,{attr,paused,showRun}={}){
   if(!items.length)return"";
@@ -11365,7 +11374,7 @@ function renderAdvPop(){
   const kws=(p.keywords&&p.keywords.length)?p.keywords:extractNodeKeywords(n);
   const tools=`${p.check?"":`<button type="button" class="ib" data-adv-reroll title="${esc(L("Ask crew for a fresh angle","重新生成一条建议"))}" aria-label="Ask crew for a fresh angle">${ic("redo")}</button>`}<button type="button" class="ib" data-adv-close title="${esc(L("Close","关闭"))}" aria-label="Close">${ic("x")}</button>`;
   const reps=Array.isArray(p.replies)?p.replies:[];
-  const repsHTML=reps.length?`<div class="adv-replies">${reps.map(r=>{const isYou=r.who==="you",ra=isYou?null:(AGENTS[r.who]||a),tm=exactTime(r.t);return `<div class="adv-rep${isYou?" you":""}" data-adv-rep="${esc(r.id||"")}"><div class="adv-rep-h"><span>${esc(isYou?L("You","我"):ra.name)}</span>${tm?`<time>${esc(tm)}</time>`:""}</div><div class="adv-rep-tx${r.typing?" typing":""}">${mdLite(r.text||"")}</div></div>`}).join("")}</div>`:"";
+  const repsHTML=reps.length?`<div class="adv-replies">${reps.map(r=>{const isYou=r.who==="you",ra=isYou?null:(AGENTS[r.who]||a),tm=exactTime(r.t);return `<div class="adv-rep${isYou?" you":""}" data-adv-rep="${esc(r.id||"")}"><div class="adv-rep-h"><span>${esc(isYou?L("You","我"):ra.name)}</span>${tm?`<time>${esc(tm)}</time>`:""}</div><div class="adv-rep-tx${r.typing?" typing":""}${r.typing&&!r.text?" waiting":""}"${r.typing&&!r.text?` aria-label="${esc(L(`${ra.name} is replying`,`${ra.name} 正在回复`))}"`:""}>${mdLite(r.text||"")}</div></div>`}).join("")}</div>`:"";
   const relWord={conflicts:L("Conflicts","相矛盾"),supports:L("Supports","支持"),extends:L("Builds on","延伸")};
   const basisList=(p.basis||[]).filter(b=>byId(b.id)&&!isNodeHidden(byId(b.id)));
   const basisHTML=basisList.length?`<div class="adv-basis"><b>${L("Based on","依据")}</b>${basisList.map(b=>`<p>${relWord[b.relation]?`<span class="adv-rel ${esc(b.relation)}">${esc(relWord[b.relation])}</span> · `:""}<a href="#" data-adv-basis="${esc(b.id)}" title="${esc(b.why||"")}">${esc(ctxLabel(byId(b.id)))}</a>${b.role?`<span style="color:var(--label-3)"> · ${esc(b.role)}</span>`:""}</p>`).join("")}</div>`:"";
@@ -11446,12 +11455,15 @@ ${hist}
 
 Reply to the designer's last message in 1-3 plain sentences, in their language:
 ${PIN_REPLY_RULES(allowedActs)}`;
-  const {v}=await runAgent(k,{read:directCtx.slice(0,3),places:[],label:`replying to comment`,work:()=>askAI({system:`${TALK(k)}\n${STYLE}`,prompt,images:imgNodes,onText:({text:t})=>{
+  /* A reply in a comment thread is a chat message, not a crew run (Mars, 29 Nov): no island task with a timer, no
+     cursor flying to the card, no reading glow. The reply bubble's own breathing dots are the only "thinking" sign. */
+  advReplying++;let v="";
+  try{({v}=await askAI({system:`${TALK(k)}\n${STYLE}`,prompt,images:imgNodes,onText:({text:t})=>{
     /* show the sentences as they stream, but never the ACTIONS line (or the start of it) */
     aiMsg.text=t.replace(ADV_ACTIONS_LINE,"").replace(/\n[ \t]*(?:`{1,3}[a-z]*|A(?:C(?:T(?:I(?:O(?:N(?:S:?)?)?)?)?)?)?)$/,"").trim();
     const tx=qs(`[data-adv-rep="${aiId}"] .adv-rep-tx`,$("advPop"));
-    if(tx&&openAdvNodeId===nodeId)unveilSet(tx,aiMsg.text,{scroller:qs(".adv-scroll",$("advPop"))});
-  }},()=>replyLocal(n,text,k,orig))});
+    if(tx&&openAdvNodeId===nodeId){tx.classList.toggle("waiting",!aiMsg.text);unveilSet(tx,aiMsg.text,{scroller:qs(".adv-scroll",$("advPop"))})}
+  }},()=>replyLocal(n,text,k,orig)))}catch{v=""}finally{advReplying--}
   await unveilDrain(qs(`[data-adv-rep="${aiId}"] .adv-rep-tx`,$("advPop")));
   const done=splitAdvActions(v||replyLocal(n,text,k,orig),allowedActs);
   aiMsg.text=done.text||replyLocal(n,text,k,orig);
@@ -11778,7 +11790,7 @@ async function runAdvisorOnNode(nodeId,{force=false}={}){
   const n=byId(nodeId);
   if(!n||n.archived||n.status==="sketch"||(!force&&!advisorMode))return;
   if(advThinking.has(nodeId))return;
-  if(!force&&(crewBusy()||copilotStreaming)){scheduleAdvisor(nodeId,{delay:2800});return}
+  if(!force&&(bgBusy()||copilotStreaming)){scheduleAdvisor(nodeId,{delay:2800});return}
   const lead=advisorRolesFor(n)[0]||"critic";
   advThinking.set(nodeId,lead);
   document.body.classList.toggle("adv-quiet",!force&&crewSpeak==="matters");
@@ -12291,7 +12303,7 @@ async function viaClaude(remote,local,opts={}){
       try{const v=await opts.studio({escalate:cloudAfter});if(v!=null){said(L("Local model","本地模型"));return {v,live:true,engine:"studio",why,route:routeNote("studio",{weight,plan})}}}
       catch(e){if(e?.name==="AbortError")throw e;if(e?.draft!=null)draft=e.draft;note(L("Local model","本地模型"),e)}
     }else{
-      try{const v=await apiChat(opts.apiArgs||{prompt:opts.prompt||"",system:opts.system,json:!!opts.json});if(v!=null){said(L("Cloud API","云端 API"));return {v,live:true,engine:"api",why,route:routeNote("api",{weight,plan,rescued:draft!=null})}}}
+      try{let v=await apiChat(opts.apiArgs||{prompt:opts.prompt||"",system:opts.system,json:!!opts.json});if(v!=null&&opts.apiCheck)v=await apiRepair(v,opts.apiArgs,opts.apiCheck);if(v!=null){said(L("Cloud API","云端 API"));return {v,live:true,engine:"api",why,route:routeNote("api",{weight,plan,rescued:draft!=null})}}}
       catch(e){if(e?.name==="AbortError")throw e;note(L("Cloud API","云端 API"),e)}
     }
   }
@@ -12310,6 +12322,16 @@ async function viaClaude(remote,local,opts={}){
 }
 /* One retry when the model ran out of room before it said anything usable, with 2.5× the budget (at most 4600). */
 let apiLengthRetries=0;
+/* the same one targeted repair Local AI gets: an answer with obvious errors (a drawing with the wrong shapes, a
+   question list of the wrong length) is sent back once with the problems named, and the repair is kept only if it
+   has fewer of them. A small model behind an OpenAI-style server needs this as much as Studio AI does. */
+async function apiRepair(v,args,check){
+  let probs=[];try{probs=check(v)||[]}catch{return v}
+  if(!probs.length||!args?.json)return v;
+  try{const fixed=await apiChat({...args,images:[],prompt:undefined,messages:[{role:"user",content:args.prompt},{role:"assistant",content:JSON.stringify(v)},{role:"user",content:`Fix only these problems and return the whole JSON again: ${probs.join("; ")}.`}]});if(fixed!=null&&check(fixed).length<probs.length)return fixed}
+  catch(e){if(e?.name==="AbortError")throw e}
+  return v;
+}
 async function apiChat(args){
   try{return await apiChatOnce(args)}
   catch(e){
@@ -13072,7 +13094,7 @@ async function askAI({system,prompt,images=[],json=false,maxTokens=2000,onText,m
   return viaClaude(
     ()=>json?sampleFn.json(`${fullSys}\n\n${prompt}`,{modelTier}):sampleFn(`${fullSys}\n\n${prompt}`,{modelTier,cache:false,onText}).then(r=>r.text),
     local,
-    {studio,apiArgs:{system:fullSys,prompt,images,json,maxTokens,onText,signal,stance},quiet,weight}
+    {studio,apiArgs:{system:fullSys,prompt,images,json,maxTokens,onText,signal,stance},apiCheck:check,quiet,weight}
   );
 }
 
@@ -13433,7 +13455,7 @@ function alignClean(q,lang){
   return o;
 }
 /* what the model must get right; anything left wrong falls back to the built-in questions */
-function alignProblems(v,ctx){
+function alignProblems(v,ctx,subj=""){
   const qs=Array.isArray(v?.questions)?v.questions:null;if(!qs)return ['reply with {"questions": [...]}'];
   const out=[];if(qs.length<2||qs.length>3)out.push("ask 2 or 3 questions");
   qs.forEach((q,i)=>{const k=String(q?.kind||"");
@@ -13441,7 +13463,9 @@ function alignProblems(v,ctx){
     if(!String(q?.q||"").trim())out.push(`question ${i+1} needs "q"`);
     if(k==="spectrum"&&(!q.left||!q.right||String(q.left).split(/\s+/).length>5||String(q.right).split(/\s+/).length>5))out.push(`question ${i+1}: "left" and "right" are 2-4 words each`);
     if(k==="spectrum"&&(!Array.isArray(q.reads)||q.reads.length!==3))out.push(`question ${i+1}: "reads" has exactly 3 short lines`);
-    if(k==="pick"){const o=Array.isArray(q.options)?q.options:[];if(o.length<2||o.length>4)out.push(`question ${i+1} needs 2-4 options`);if(o.some(x=>x?.sketch&&!AL_GLYPH[x.sketch]))out.push(`question ${i+1}: "sketch" must be one of ${Object.keys(AL_GLYPH).join(", ")}`)}
+    if(k==="pick"&&subj==="object"&&(Array.isArray(q.options)&&q.options.some(x=>x?.sketch||AL_GLYPH[String(x?.label||x||"").toLowerCase()])||/\b(shot|frame|framed|framing|camera|close-?up|layout|scene|composition|image)\b|画面|镜头|构图|特写|场景|排版/i.test(String(q.q||""))))out.push(`question ${i+1}: for a physical object, the "pick" options are different forms of the object itself (its shape or build), not how a picture is framed, and have no "sketch"`);
+    if(k==="pick"){const o=Array.isArray(q.options)?q.options:[];if(o.length<2||o.length>4)out.push(`question ${i+1} needs 2-4 options`);
+      if(o.some(x=>{const t=String(x?.label||x||"");return t.split(/\s+/).length>4||(t.match(/[\u3400-\u9fff]/g)||[]).length>8}))out.push(`question ${i+1}: each option label is at most 4 words (8 Chinese characters), like "slim cylinder"`);if(o.some(x=>x?.sketch&&!AL_GLYPH[x.sketch]))out.push(`question ${i+1}: "sketch" must be one of ${Object.keys(AL_GLYPH).join(", ")}`)}
     const bad=inventedSpecifics(JSON.stringify(q),ctx);if(bad)out.push(`question ${i+1} brings in "${bad}", which the request never mentioned`)});
   return out;
 }
@@ -13449,13 +13473,26 @@ async function alignQuestions(kind,prompt,from){
   const lang=textLang(prompt),subj=alignSubject(kind,prompt),fallback=()=>({questions:AL_TEMPLATES[subj][lang]});
   const ctx=`${prompt} ${from?fullTextOf(from)||from.text||"":""}`;
   const sketches=Object.keys(AL_GLYPH).join(", ");
-  const sys=`You are Wright on a small creative crew, about to make ${kind==="video"?"a video":"concept images"} for a designer. First ask 2 or 3 quick questions whose answers would most change what you make, and that words alone settle poorly. Use "spectrum" (a slider between two ends) for feel, mood or pace. Use "pick" for form, layout or framing. Only for a screen layout or a video frame, give each option a "sketch" from: ${sketches}; for anything else leave "sketch" out. End with a "text" question about anything it must keep. Ask about the request itself; never bring in places, years, brands or people it does not mention. Plain, concrete words.`;
-  const p=`The request: "${prompt}"\n${from?`It is about this card: "${clip(fullTextOf(from)||from.text||titleOf(from),300)}"\n`:""}Return {"questions": [{"kind": "spectrum", "key": "one word", "q": "...", "left": "2-4 words", "right": "2-4 words", "reads": ["what the left end looks like", "the middle", "the right end"]}, {"kind": "pick", "key": "one word", "q": "...", "options": [{"label": "2-4 words"}]}, {"kind": "text", "key": "one or two words", "q": "..."}]}. ${langLine(lang)}`;
-  const res=await runAgent("wright",{read:from?[from]:[],places:[],label:L("asking first","先问几个问题"),work:()=>askAI({system:sys,prompt:p,json:true,stance:"create",maxTokens:900,small:{system:sys,prompt:p},check:v=>alignProblems(v,ctx)},fallback)});
+  const sys=`You are Wright on a small creative crew, about to make ${kind==="video"?"a video":"concept images"} for a designer. First ask 2 or 3 quick questions whose answers would most change what you make, and that words alone settle poorly. Use "spectrum" (a slider between two ends) for feel, mood or pace. ${subj==="object"?'Use "pick" for the form of the object itself: 2-4 different shapes or builds of it (never how the picture is framed).':'Use "pick" for layout or framing.'} Only for a screen layout or a video frame, give each option a "sketch" from: ${sketches}; for anything else leave "sketch" out. End with a "text" question about anything it must keep. Ask about the request itself; never bring in places, years, brands or people it does not mention. Plain, concrete words.`;
+  const p=`The request: "${prompt}"\n${from?`It is about this card: "${clip(fullTextOf(from)||from.text||titleOf(from),300)}"\n`:""}Return {"questions": [{"kind": "spectrum", "key": "one word", "q": "...", "left": "2-4 words", "right": "2-4 words", "reads": ["what the left end looks like", "the middle", "the right end"]}, {"kind": "pick", "key": "one word", "q": "...", "options": [{"label": "2-4 words"}]}, {"kind": "text", "key": "one or two words", "q": "..."}]${subj==="object"?', "name": "the object in 1-3 plain English words, like \"desk lamp\" (always English, for a photo search)"':""}}. ${langLine(lang)}`;
+  const res=await runAgent("wright",{read:from?[from]:[],places:[],label:L("asking first","先问几个问题"),work:()=>askAI({system:sys,prompt:p,json:true,stance:"create",maxTokens:900,small:{system:sys,prompt:p},check:v=>alignProblems(v,ctx,subj)},fallback)});
   if(!res)return null;
   let qs=(Array.isArray(res.v?.questions)?res.v.questions:[]).map(q=>alignClean(q,lang)).filter(Boolean).slice(0,3);
   if(qs.length<2)qs=fallback().questions.map(q=>alignClean(q,lang));
-  return {qs,live:!!res.live};
+  const okName=x=>{x=String(x||"").trim().toLowerCase().replace(/[."]/g,"");return /^[a-z][a-z -]{1,30}$/.test(x)&&x.split(/\s+/).length<=3?x:""};
+  let name=okName(res.v?.name);
+  /* a small model asked in Chinese names the object in Chinese too, even when told not to (eval 2026-11-29), so a
+     one-line translation asks for it on its own; the drawing and the photo search work from English */
+  if(!name&&subj==="object"&&res.live){const t=await askAI({system:"You translate product names.",prompt:`Name this object in 1-3 plain English words, nothing else: "${alNoun(prompt)}"\nReturn {"name": "..."}.`,json:true,maxTokens:40,quiet:true,stance:"create",small:{system:"You translate product names.",prompt:`English name, 1-3 words: "${alNoun(prompt)}". Return {"name": "..."}.`}},()=>null).catch(()=>null);name=okName(t?.live&&(t.v?.name||t.v))}
+  return {qs,live:!!res.live,name:name||alNoun(prompt)};
+}
+/* the object a request is about, in a few words, for a photo search when the model gave no name:
+   "a desk lamp for a small studio flat" → "desk lamp"; "画一个给宿舍用的小电水壶" → "小电水壶" */
+function alNoun(prompt){
+  let t=String(prompt||"").trim().replace(/^(?:please\s+)?(?:draw|render|paint|sketch|make|generate|create)\s+(?:me\s+)?/i,"").replace(/^(?:画|生成|做)(?:一?[张个幅段台件只款])?/,"");
+  if(/[\u3400-\u9fff]/.test(t))return (t.split("的").pop()||t).replace(/^[一个张台件只款]+/,"").slice(0,8);
+  t=t.split(/\s+(?:for|that|with|to|which|in|on|from|made)\s+/i)[0].replace(/^(?:an?|the|some|\d+)\s+/i,"");
+  return t.split(/\s+/).slice(-3).join(" ").toLowerCase();
 }
 /* In "ref" mode Scout first finds one real photo per option on Wikimedia Commons and the drawing is traced from it. */
 async function alPhoto(query){
@@ -13472,37 +13509,70 @@ async function alPhoto(query){
    drawing looks like the rest of the card; anything else (colours, styles, scripts, links) is dropped. */
 let ALIGN_ART="plain"; // "plain" draws from words, "ref" first finds a photo per option and draws from it, "off" draws nothing
 const AL_TAGS=new Set(["g","path","rect","circle","ellipse","line","polyline","polygon"]);
-const AL_ATTRS=new Set(["d","x","y","width","height","rx","ry","cx","cy","r","x1","y1","x2","y2","points","opacity","transform"]);
+const AL_ATTRS=new Set(["stroke-width","d","x","y","width","height","rx","ry","cx","cy","r","x1","y1","x2","y2","points","opacity","transform"]);
 function alSafeSVG(src){
   const raw=String(src||"").trim();if(!raw||raw.length>6000)return "";
   let doc;try{doc=new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${raw.replace(/^<svg[^>]*>|<\/svg>\s*$/gi,"")}</svg>`,"image/svg+xml")}catch{return ""}
   if(doc.querySelector("parsererror"))return "";
   let count=0;
   const walk=el=>{const tag=el.localName;if(!AL_TAGS.has(tag)||++count>40)return "";
-    const at=[...el.attributes].filter(a=>AL_ATTRS.has(a.name)&&/^[-\d.,\s a-zA-Z()]*$/.test(a.value)&&!(a.name==="transform"&&!/^(\s*(translate|scale|rotate)\([-\d.,\s]+\)\s*)+$/.test(a.value))).map(a=>` ${a.name}="${a.value.replace(/"/g,"")}"`).join("");
+    const at=[...el.attributes].filter(a=>AL_ATTRS.has(a.name)&&(a.name!=="stroke-width"||tag==="g"&&+a.value>0&&+a.value<=4)&&/^[-\d.,\s a-zA-Z()]*$/.test(a.value)&&!(a.name==="transform"&&!/^(\s*(translate|scale|rotate)\([-\d.,\s]+\)\s*)+$/.test(a.value))).map(a=>` ${a.name}="${a.value.replace(/"/g,"")}"`).join("");
     const kids=[...el.children].map(walk).join("");
     return tag==="g"?(kids?`<g${at}>${kids}</g>`:""):`<${tag}${at}/>`};
   const out=[...doc.documentElement.children].map(walk).join("");
   return count>=1&&count<=40&&/<(path|rect|circle|ellipse|line|polyline|polygon)\b/.test(out)?out:"";
 }
-const alArt=(art,cls="al-glyph")=>art?`<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${art}</svg>`:"";
-async function alignDraw(n,subject){
+/* drawings are cleaned again when shown, since a board can come from a file someone else made */
+const alArtSafe=new Map(),alArt=(art,cls="al-glyph")=>{if(!art)return "";let ok=alArtSafe.get(art);if(ok==null){ok=alSafeSVG(art);if(alArtSafe.size>400)alArtSafe.clear();alArtSafe.set(art,ok)}return ok?`<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${ok}</svg>`:""};
+/* A model's drawing may sit off-centre, run past the box or come out tiny: measure it and fit it into the middle of
+   the 100×100 box, so every tile frames its drawing the same way (eval 2026-11-29: shapes ran past the tile edge). */
+function alFit(art){
+  if(!art)return art;
+  try{const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 100");
+    svg.style.cssText="position:absolute;left:-9999px;top:0;width:100px;height:100px;visibility:hidden";
+    svg.innerHTML=`<g>${art}</g>`;document.body.appendChild(svg);const b=svg.firstChild.getBBox();svg.remove();
+    if(!(b.width>0||b.height>0))return art;
+    const big=Math.max(b.width,b.height,1),inside=b.x>=2&&b.y>=2&&b.x+b.width<=98&&b.y+b.height<=98;
+    if(inside&&big>=55)return art;
+    const k=+Math.min(3,80/big).toFixed(4),tx=+(50-k*(b.x+b.width/2)).toFixed(2),ty=+(50-k*(b.y+b.height/2)).toFixed(2);
+    return `<g transform="translate(${tx},${ty}) scale(${k})" stroke-width="${+(1.3/k).toFixed(3)}">${art}</g>`; // the line weight stays the same after scaling
+  }catch{return art}
+}
+async function alignDraw(n,subject,name=""){
   if(ALIGN_ART==="off"||!n||connSummary().engine==="rules")return;
   const pick=(n.qs||[]).find(x=>x.kind==="pick"&&!x.options.some(o=>o.sketch)),spec=(n.qs||[]).find(x=>x.kind==="spectrum");
   if(!pick&&!spec)return;
-  const t0=performance.now();let refs=[];
-  if(ALIGN_ART==="ref"&&pick){const found=await Promise.all(pick.options.map(o=>alPhoto(`${o.label} ${subject}`)));if(found.every(Boolean))refs=found}
-  const imgs=refs.length?(await Promise.all(refs.map(r=>nodeImageDataURL({data:r.img},384)))).filter(Boolean):[];
-  const ask=[pick?`"pick": one drawing for each of these options, in order: ${pick.options.map(o=>`"${o.label}"`).join(", ")}${imgs.length===pick.options.length?" (photo "+pick.options.map((_,i)=>i+1).join(", ")+" shows each one in turn: trace its silhouette)":""}`:"",spec?`"left" and "right": the same ${subject} drawn at each end of "${spec.left}" ↔ "${spec.right}"`:""].filter(Boolean).join("; ");
-  const sys=`You draw simple line drawings as SVG code for a designer's card. Each drawing is the inside of an <svg viewBox="0 0 100 100">: 3 to 12 elements, only <path>, <rect>, <circle>, <ellipse>, <line>, <polyline>, <polygon> and <g>, outlines only, no text, no colours, no styles. Centre the object, fill about 70% of the box, front view, clear silhouette, a few inner lines for key parts.`;
-  const p=`The object: ${subject}.\nDraw ${ask}.\nReturn {${pick?`"pick": ["<path d=\\"...\\"/>...", ...]`:""}${pick&&spec?", ":""}${spec?`"left": "...", "right": "..."`:""}}.`;
-  const res=await askAI({system:sys,prompt:p,images:imgs,json:true,maxTokens:2600,quiet:true,stance:"create",small:{system:sys,prompt:p},check:v=>{const out=[];if(pick&&(!Array.isArray(v?.pick)||v.pick.length!==pick.options.length||v.pick.some(x=>!alSafeSVG(x))))out.push(`"pick" needs ${pick.options.length} drawings made only of the allowed shapes`);if(spec&&(!alSafeSVG(v?.left)||!alSafeSVG(v?.right)))out.push(`"left" and "right" each need a drawing made only of the allowed shapes`);return out}},()=>null).catch(()=>null);
-  const v=res?.live?res.v:null;   /* askAI answers {v, live}; a fallback draws nothing, so the options stay in words */
-  if(!v||!byId(n.id))return;
-  const ms=Math.round(performance.now()-t0);
-  if(pick&&Array.isArray(v.pick)){const arts=v.pick.map(alSafeSVG);if(arts.length===pick.options.length&&arts.every(Boolean))pick.options.forEach((o,i)=>{o.art=arts[i];if(refs[i]){o.ref=refs[i].src;o.credit=refs[i].credit}})}
-  if(spec){const l=alSafeSVG(v.left),r=alSafeSVG(v.right);if(l&&r)spec.art={left:l,right:r}}
-  n.drawn={ms,ref:refs.length>0,by:connSummary().engine};
+  const t0=performance.now();
+  /* One drawing per call: a 9B model asked for four drawings in one JSON reply got the count or the shapes wrong
+     every time (eval 2026-11-29: 0 of 4 objects drawn), while single drawings came back clean. */
+  const sys=`You draw one simple line drawing as SVG code for a designer's card. The drawing is the inside of an <svg viewBox="0 0 100 100">: 3 to 12 elements, only <path>, <rect>, <circle>, <ellipse>, <line>, <polyline>, <polygon> and <g>, outlines only, no text, no colours, no styles. Centre the object, fill about 70% of the box, front view, clear silhouette, a few inner lines for key parts.`;
+  const one=async(what,img)=>{
+    const p=`Draw ${what}.${img?" The photo shows a real one: trace its silhouette and main parts.":""}\nReturn {"svg": "<path d=\\"...\\"/>..."}.`;
+    const res=await askAI({system:sys,prompt:p,images:img?[img]:[],json:true,maxTokens:900,quiet:true,stance:"create",small:{system:sys,prompt:p},check:v=>alSafeSVG(typeof v==="string"?v:v?.svg)?[]:[`"svg" must be one drawing made only of the allowed shapes`]},()=>null).catch(()=>null);
+    const v=res?.live?res.v:null;return alFit(alSafeSVG(typeof v==="string"?v:v?.svg));
+  };
+  /* "ref": Scout looks for a real photo of each option, then of the object in general, and the drawing traces it */
+  /* a small model draws from English far better: a Chinese request is drawn from the object's English name
+     (eval 2026-11-29: "给宿舍用的小电水壶" came out as cabinets and tables, and then not at all) */
+  const thing=/^[\x00-\x7f]+$/.test(subject)||!name?subject:name;
+  const noun=name||alNoun(subject),last=noun.split(/\s+/).pop(),tries=label=>[...new Set([/^[\x00-\x7f]+$/.test(label)?`${label} ${noun}`:"",noun,last])].filter(Boolean);
+  const photoFor=async label=>{if(ALIGN_ART!=="ref")return null;for(const q of tries(label)){const ph=await alPhoto(q);if(ph)return ph}return null};
+  let refN=0;
+  if(spec){
+    const l=await one(`a ${thing} that feels "${spec.left}"`),r=l&&byId(n.id)?await one(`the same ${thing}, but feeling "${spec.right}"`):"";
+    if(l&&r)spec.art={left:l,right:r};
+  }
+  if(pick&&byId(n.id)){
+    const arts=[],refs=[];
+    for(const o of pick.options){
+      const ph=await photoFor(o.label),img=ph?await nodeImageDataURL({data:ph.img},384):null;
+      const a=await one(`a ${thing} in the form "${o.label}"`,img);if(!a||!byId(n.id))break;
+      arts.push(a);refs.push(img?ph:null);
+    }
+    if(arts.length===pick.options.length)pick.options.forEach((o,i)=>{o.art=arts[i];if(refs[i]){o.ref=refs[i].src;o.credit=refs[i].credit;refN++}});
+  }
+  if(!byId(n.id))return;
+  n.drawn={ms:Math.round(performance.now()-t0),ref:refN>0,by:connSummary().engine};
   n.updated=NOW();renderAll();persist();
 }
 function alignTitle(kind,prompt){const t=clip(String(prompt||"").replace(/^(?:please\s+)?(?:draw|render|paint|sketch|make|generate|create)\s+(?:me\s+)?(?:an?\s+|some\s+|\d+\s+)?/i,"").replace(/^(?:画|生成|做)(?:一?[张个幅段])?/,""),48);return t?t[0].toUpperCase()+t.slice(1):L("New concepts","新概念")}
@@ -13518,7 +13588,7 @@ function alignCreate({qs,then,from=null,by="wright",title,live=null}){
 async function alignStart(kind,prompt,from=null){
   const got=await alignQuestions(kind,prompt,from);if(!got)return;
   const n=alignCreate({qs:got.qs,then:{act:kind,prompt,count:kind==="image"?clamp(genOpts.count,1,4):1},from,title:alignTitle(kind,prompt),live:got.live});
-  if(alignSubject(kind,prompt)==="object")alignDraw(n,alignTitle(kind,prompt).toLowerCase());
+  if(alignSubject(kind,prompt)==="object")alignDraw(n,alignTitle(kind,prompt).toLowerCase(),got.name);
   return n;
 }
 /* the place every generate request goes through: ask first when it helps, otherwise make it straight away */
@@ -14874,10 +14944,12 @@ function renderStrip(){
   const working=Object.values(crewState).some(c=>c.busy);
   if(selMenusSuppressed||!n||n.status==="sketch"||focusId||stageOpen||working||gesture?.type==="drag"){s.hidden=true;s._for=null;closeCardMenu();return}
   const lt=lin(n);s.className="strip"+(lt?" pg-"+lt:"");
-  const NOTE_TONES=[{k:"",l:L("Default","默认"),c:""},{k:"butter",l:L("Amber","琥珀"),c:"#FAEB8C"},{k:"sky",l:L("Sky","天蓝"),c:"#BAE6FD"},{k:"mint",l:L("Mint","薄荷"),c:"#A7F3D0"},{k:"rose",l:L("Rose","浅粉"),c:"#FBCFE8"},{k:"lavender",l:L("Lavender","薰衣草"),c:"#DFD2FE"}];
+  /* one yellow: "Amber" was a second, deeper yellow beside the default one (Mars, 29 Nov). Old amber stickies keep their
+     colour and show the yellow dot as theirs; picking yellow again moves them to the default. */
+  const NOTE_TONES=[{k:"",l:L("Yellow","黄色"),c:""},{k:"sky",l:L("Sky","天蓝"),c:"#BAE6FD"},{k:"mint",l:L("Mint","薄荷"),c:"#A7F3D0"},{k:"rose",l:L("Rose","浅粉"),c:"#FBCFE8"},{k:"lavender",l:L("Lavender","薰衣草"),c:"#DFD2FE"}];
   let h="";
   if(n.type==="note"){
-    h+=`<div class="strip-tones" role="group" aria-label="${L("Sticky colour","便签颜色")}">${NOTE_TONES.map(t=>`<button type="button" class="tone-dot${(n.tone||"")===t.k?" on":""}" data-tone="${t.k}"${t.c?` style="--td:${t.c}"`:""} title="${t.l}" aria-label="${t.l}" aria-pressed="${(n.tone||"")===t.k}"></button>`).join("")}</div><span class="vsep"></span>`;
+    h+=`<div class="strip-tones" role="group" aria-label="${L("Sticky colour","便签颜色")}">${NOTE_TONES.map(t=>{const on=(n.tone==="butter"?"":n.tone||"")===t.k;return `<button type="button" class="tone-dot${on?" on":""}" data-tone="${t.k}"${t.c?` style="--td:${t.c}"`:""} title="${t.l}" aria-label="${t.l}" aria-pressed="${on}"></button>`}).join("")}</div><span class="vsep"></span>`;
     h+=`<button type="button" data-k="edit-tag" title="${L("Click to edit tag","点击编辑标签")}">${ic("tag")}<span>${esc(n.tag||(uiLang()==="zh"?"便签":"Sticky"))}</span></button>`;
   } else if(n.type==="notepad"){
     h+=`<button type="button" data-k="edit-tag" title="${L("Click to edit tag","点击编辑标签")}">${ic("tag")}<span>${esc(n.tag||(uiLang()==="zh"?"记事本":"Notepad"))}</span></button>`;
@@ -22776,7 +22848,7 @@ function kickPremortem(){
   const dir=board.nodes.find(n=>n.type==="direction"&&n.premortem?.state==="wait"&&board.adopted?.[n.idea]===n.id&&!n.tombstone);
   if(!dir)return false;
   if(!rcLive()){dir.reopenIf=reopenSeedRules(dir);delete dir.premortem;persist();renderDecisions();return true}
-  if(crewBusy()||copilotStreaming||dragging()){setTimeout(()=>scheduleChecks(0),1500);return false}
+  if(bgBusy()||copilotStreaming||dragging()){setTimeout(()=>scheduleChecks(0),1500);return false}
   pmBusy=true;dir.premortem.state="run";renderDecisions();const b=board;
   runPremortem(dir).then(signs=>{
     if(board!==b)return;

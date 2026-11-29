@@ -1,13 +1,16 @@
-How much a source can carry, shown as a pill: Observed, Reported, Proposal or Illustration.
+The source label: how much a card can carry, shown as one pill. Observed, Reported, Estimate, Proposal or Illustration (实测 · 转述 · 估算 · 设想 · 示意).
 
-Hand-written from `.weight` / `.w-bars` in `Vellum-Lumen.html` (branch `claude/lumen-v2`). Labels and tooltips are the app's own.
+From `WEIGHTS`, `EV_ICON` and `.weight` in `Vellum-Lumen.html` (main, plus PR 102 for Estimate). Labels, glyphs and tooltips are the app's own. Since 27 Nov each kind has its own glyph instead of signal bars; the bars now live only in the evidence line.
 
-| `weight` | Label | Mark | Hue | Tooltip |
-| --- | --- | --- | --- | --- |
-| `observed` | Observed | 3 bars | `C` | Watched in real use or a test session. |
-| `reported` | Reported | 2 bars | `A` | Someone told us. Nobody has watched it happen. |
-| `proposed` | Proposal | 1 bar | `B` | Our own idea. It is not evidence of behaviour. |
-| `illustrative` | Illustration | picture icon | neutral | Shows the product. Says nothing about people. |
+| `weight` | Label | zh | Glyph | Hue | Tooltip |
+| --- | --- | --- | --- | --- | --- |
+| `observed` | Observed | 实测 | eye | `C` | Watched in real use or a test session. |
+| `reported` | Reported | 转述 | speech bubble | `A` | Someone told us. Nobody has watched it happen. |
+| `estimated` | Estimate | 估算 | small bar chart | neutral, 1px `hair-2` ring | Worked out from data, like a market size or a unit cost. Not watched or told. |
+| `proposed` | Proposal | 设想 | light bulb | `B` | Our own idea. It is not evidence of behaviour. |
+| `illustrative` | Illustration | 示意 | picture | neutral fill | Shows the product. Says nothing about people. |
+
+**Estimate (PR 102)** is for numbers worked out from data: market sizes, unit costs, forecasts. It weighs between Reported and Proposal (1.5 of 3). It has no hue on purpose: the four meaning hues are taken, and a new one would be one more thing to learn. An outline plus its own glyph is enough to tell it apart.
 
 Put it in the footer of every evidence card (source, recording, image, frame, audio, link, notepad). Generated and mock-up images are `illustrative`. In the product, clicking the pill opens the label menu (below). Text is the hue mixed toward ink, so it passes contrast in both themes, and the word plus the mark mean colour is never the only signal.
 
@@ -21,6 +24,6 @@ When Scout reads a paste it may suggest a label. The pill keeps its place and sh
 
 ## Label menu
 
-Clicking any pill opens a menu: the four kinds with a short line each, Scout's pick marked "Scout" and focused (never pre-applied), *Unrated* once a label is set, and *Show as plain text* on a card drawn as blocks. Arrow keys move, Enter picks, Escape closes without changes.
+Clicking any pill opens a menu: the five kinds with a short line each, Scout's pick marked "Scout" and focused (never pre-applied), *Unrated* once a label is set, and *Show as plain text* on a card drawn as blocks. Arrow keys move, Enter picks, Escape closes without changes.
 
 There is no "Quote" or "Code" label: those are formats (see Card › Pasted blocks). The label only answers how much the card can carry.

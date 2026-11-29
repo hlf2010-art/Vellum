@@ -1,4 +1,4 @@
-// Local AI errors read as one plain sentence, never a raw dict, path or traceback.
+// Local model errors read as one plain sentence, never a raw dict, path or traceback.
 // node tests/studio-error-text.cjs
 const fs = require("fs"), path = require("path"), assert = require("assert");
 const html = fs.readFileSync(path.join(__dirname, "..", "Vellum-Lumen.html"), "utf8");

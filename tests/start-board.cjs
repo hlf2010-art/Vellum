@@ -59,7 +59,7 @@ const state = p => p.evaluate(() => {
       check(`[${tag}] no header badge, no subtitle`, !s.badge && !s.sub, JSON.stringify(s));
       check(`[${tag}] one way to close (×) and one button in the footer, on the right`, s.close && s.footBtns === 1 && s.goRight, JSON.stringify(s));
       check(`[${tag}] template tiles carry a name only, the blurb is a tooltip`, !s.blurbs && s.titles, JSON.stringify(s));
-      check(`[${tag}] the four tiles sit in one row`, s.rows === 1, JSON.stringify(s));
+      check(`[${tag}] the template tiles sit in one row`, s.rows === 1, JSON.stringify(s));
       check(`[${tag}] no helper lines beside fields`, !s.helper, JSON.stringify(s));
       check(`[${tag}] constraints are folded behind one button`, s.more && !s.cons, JSON.stringify(s));
       check(`[${tag}] nothing overflows`, !s.over.length, JSON.stringify(s.over));

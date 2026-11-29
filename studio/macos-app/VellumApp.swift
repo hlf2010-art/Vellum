@@ -394,7 +394,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         splashView?.setStatus("Starting local services…")
         let root = appBundleRoot()
         let serveScript = (root as NSString).appendingPathComponent("studio/macos-app/serve_vellum.py")
-        let studioScript = (root as NSString).appendingPathComponent("Start Studio AI.command")
+        let studioScript = (root as NSString).appendingPathComponent("Start Local Model.command")
         let imageScript = (root as NSString).appendingPathComponent("Start MOD WORK Image Service.command")
 
         services.startIfNeeded(scriptPath: serveScript, arguments: ["--port", String(uiPort)], port: uiPort, workingDirectory: root)

@@ -55,7 +55,7 @@ echo "3/4 Staging Vellum web UI and Python services..."
 cp "$SCRIPT_DIR/Info.plist" "$CONTENTS/Info.plist"
 cp "$SCRIPT_DIR/brand/mark.png" "$RES_DIR/mark.png"
 cp "$ROOT_DIR/Vellum-Lumen.html" "$APP_RES/Vellum-Lumen.html"
-cp "$ROOT_DIR/Start Studio AI.command" "$APP_RES/Start Studio AI.command"
+cp "$ROOT_DIR/Start Local Model.command" "$APP_RES/Start Local Model.command"
 cp "$ROOT_DIR/Start MOD WORK Image Service.command" "$APP_RES/Start MOD WORK Image Service.command"
 cp "$SCRIPT_DIR/serve_vellum.py" "$APP_RES/studio/macos-app/serve_vellum.py"
 
@@ -68,7 +68,7 @@ rsync -a \
   --exclude "macos-app" \
   "$ROOT_DIR/studio/" "$APP_RES/studio/"
 
-chmod +x "$MACOS_DIR/Vellum" "$APP_RES/Start Studio AI.command" "$APP_RES/Start MOD WORK Image Service.command" "$APP_RES/studio/macos-app/serve_vellum.py"
+chmod +x "$MACOS_DIR/Vellum" "$APP_RES/Start Local Model.command" "$APP_RES/Start MOD WORK Image Service.command" "$APP_RES/studio/macos-app/serve_vellum.py"
 
 echo "4/4 Ad-hoc signing Vellum.app..."
 codesign --force --deep --sign - "$APP_DIR"

@@ -170,7 +170,7 @@ Haiku 5.5 is a capable cloud model. Qwen3-VL-8B is the closest available stand-i
 3. ~~Capture the remaining rejection signals.~~
 
 **P1: intelligence**
-4. Semantic retrieval with embeddings (Studio AI locally, or the cloud API) to generate candidates, keeping the term layer as the explainable fallback. Target: F3 cited in at least 4 of 5 runs.
+4. Semantic retrieval with embeddings (a local model, or the cloud API) to generate candidates, keeping the term layer as the explainable fallback. Target: F3 cited in at least 4 of 5 runs.
 5. A deterministic "Related" section in the card sheet, built from `contextFor` with its reasons. Related cards show up without depending on what a model chooses to cite.
 6. Treat group and frame membership as an explicit link.
 7. Let agents read revision history ("this claim used to say…") and add a version browser.

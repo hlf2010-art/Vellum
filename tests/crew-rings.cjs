@@ -67,8 +67,8 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await away(); await p.waitForTimeout(500);
     check('C5e leaving the pill closes the bubble', await p.evaluate(() => !document.getElementById('crewBub').classList.contains('on')));
 
-    // C6. Local AI: no meter anywhere, and the model bubble says there are no limits
-    check('C6a no cloud count on the bar with Local AI', !(await p.$('#crewSetBtn .hub-q')));
+    // C6. Local model: no meter anywhere, and the model bubble says there are no limits
+    check('C6a no cloud count on the bar with Local model', !(await p.$('#crewSetBtn .hub-q')));
     await p.hover('#crewSetBtn .cm-chev'); await p.waitForTimeout(600);
     const mb = await p.evaluate(() => document.getElementById('crewBub').innerText);
     check('C6b the model bubble says no limits', /No limits/.test(mb) && !/left/.test(mb), mb);

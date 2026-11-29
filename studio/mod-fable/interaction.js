@@ -47,7 +47,7 @@ async function mwGenerate(n,q,sample){
  if(!result.claim||!result.scope?.plan||!result.receipt?.test)throw Error('Incomplete response.');
  if(board!==owner||mwRun!==ctrl||mwFingerprint()!==fingerprint)return;
  mwPending={result,q,fingerprint,claimId:n.id,sample};mwOpenTrace(n);mwImpact();
- }catch(e){if(status)status.textContent=ctrl.signal.aborted?'Request stopped.':'Could not generate a revision. Start the local Studio AI helper and retry.'}
+ }catch(e){if(status)status.textContent=ctrl.signal.aborted?'Request stopped.':'Could not generate a revision. Start the local model and retry.'}
  finally{clearTimeout(timer);if(mwRun===ctrl)mwRun=null}
 }
 function mwImpact(){

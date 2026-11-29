@@ -50,7 +50,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       /* no local AI setup */
       await p.click('#crew').catch(() => {}); await p.waitForTimeout(300);
       const pop = await p.evaluate(() => { const el = document.querySelector('#studioPop'); return el && !el.hidden ? el.textContent : ''; });
-      if (pop) check(`${lang}: the crew menu says it is a recorded run, with no Local AI or API setup`, pop.includes(T('Recorded run', '录制回放')) && !/Local AI|Cloud API|本地模型|云端 API/.test(pop), pop.slice(0, 160));
+      if (pop) check(`${lang}: the crew menu says it is a recorded run, with no Local model or API setup`, pop.includes(T('Recorded run', '录制回放')) && !/Local model|Cloud API|本地模型|云端 API/.test(pop), pop.slice(0, 160));
       await p.keyboard.press('Escape'); await p.mouse.click(700, 600); await p.waitForTimeout(200);
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${theme}-${lang}-1-open.png`) });
 

@@ -24,9 +24,9 @@ APP_DIR = Path(__file__).resolve().parents[2]
 CUTOUT = APP_DIR / "studio" / "cutout" / "foreground.swift"
 cutout_slot = threading.Lock()
 
-# Studio AI launcher: lets the page's Start button open the bundled local model service.
+# Local model launcher: lets the page's Start button open the bundled local model service.
 STUDIO_PORT = 59631
-STUDIO_SCRIPT = Path(os.environ.get("VELLUM_STUDIO_SCRIPT") or (APP_DIR / "Start Studio AI.command"))
+STUDIO_SCRIPT = Path(os.environ.get("VELLUM_STUDIO_SCRIPT") or (APP_DIR / "Start Local Model.command"))
 studio_lock = threading.Lock()
 studio_proc = None
 
@@ -38,7 +38,7 @@ def port_in_use(port: int) -> bool:
 
 
 def launch_studio() -> dict:
-    """Start Studio AI once; never with arguments from the request."""
+    """Start the local model once; never with arguments from the request."""
     global studio_proc
     if not STUDIO_SCRIPT.is_file():
         return {"ok": False, "error": "missing"}

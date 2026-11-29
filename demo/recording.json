@@ -1,114 +1,120 @@
 {
-  "real": false,
-  "note": "Placeholder written by hand to build the replay; not a model's answer. Replace with a real run: node tools/demo/record-run.cjs",
-  "recordedAt": "2026-11-27T13:00:00Z",
-  "model": "Placeholder, not a real run",
+  "real": true,
+  "recordedAt": "2026-11-29T11:07:07.009Z",
+  "model": "Qwen3.5-9B-4bit",
+  "tool": "tools/demo/record-run.cjs",
   "runs": {
     "en": {
-      "model": "Placeholder, not a real run",
+      "model": "Qwen3.5-9B-4bit",
+      "engine": "api",
+      "verdict": "weaker",
+      "critic": "quiet",
       "calls": [
         {
           "tag": "rc.strategist",
-          "ms": 2400,
+          "key": "18kt0dt",
           "v": {
-            "verdict": "holds",
-            "why": "Picking moments is slow only on long clips; the cuts editors keep still save time.",
+            "verdict": "weaker",
+            "why": "New evidence shows a specific failure mode (long clips) where the chosen direction is slower than manual cutting, but this doesn't negate the overall time savings or control benefits for shorter clips.",
             "cites": [
               "N1",
-              "S1"
+              "S1",
+              "S2",
+              "D"
             ],
-            "next": "Time five editors on one long clip."
-          }
+            "next": "Check if the 'picking moments' step can be automated or if long clips are a small fraction of total usage."
+          },
+          "live": true,
+          "engine": "api",
+          "ms": 11971
         },
         {
           "tag": "rc.critic.survey",
-          "ms": 1600,
+          "key": "18kt0dt",
           "v": {
-            "conflicts": [
-              {
-                "id": "N1",
-                "how": "On long clips, picking moments takes longer than cutting by hand."
-              }
-            ],
+            ".conflicts": [],
             "assumptions": [
               {
-                "text": "Editors save time when the agent picks the moments",
+                "text": "Picking moments manually is faster than using the agent on long clips",
+                "rests_on": [
+                  "N1"
+                ],
+                "status": "observed"
+              },
+              {
+                "text": "Editors prefer the agent to do the cutting while keeping moments",
                 "rests_on": [
                   "S1",
-                  "N1"
+                  "S2",
+                  "S3"
                 ],
                 "status": "contradicted"
               }
             ],
             "my_verdict": "weaker"
-          }
-        },
-        {
-          "tag": "rc.critic",
-          "ms": 1800,
-          "v": {
-            "my_verdict": "weaker",
-            "stance": "object",
-            "objection": "On long clips the moment-picking step costs more time than the rough cut saves.",
-            "cites": [
-              "N1"
-            ],
-            "fix": "Have the agent pre-mark its top 5 moments."
-          }
+          },
+          "live": true,
+          "engine": "api",
+          "ms": 9238
         }
       ]
     },
     "zh": {
-      "model": "占位，不是真实运行",
+      "model": "Qwen3.5-9B-4bit",
+      "engine": "api",
+      "verdict": "weaker",
+      "critic": "quiet",
       "calls": [
         {
           "tag": "rc.strategist",
-          "ms": 2400,
+          "key": "20mz7s",
           "v": {
-            "verdict": "holds",
-            "why": "只有长素材挑瞬间慢；剪辑师保留的那些刀仍然省时间。",
+            "verdict": "weaker",
+            "why": "新证据显示长素材下挑瞬间比人工慢，这削弱了‘留瞬间’在耗时场景下的效率优势，但未否定短素材或特定场景的可用性。",
             "cites": [
               "N1",
-              "S1"
+              "S2"
             ],
-            "next": "找五位剪辑师剪同一段长素材并计时。"
-          }
+            "next": "测试不同时长素材下，AI 挑瞬间与人工挑瞬间的耗时对比。"
+          },
+          "live": true,
+          "engine": "api",
+          "ms": 10317
         },
         {
           "tag": "rc.critic.survey",
-          "ms": 1600,
+          "key": "20mz7s",
           "v": {
-            "conflicts": [
-              {
-                "id": "N1",
-                "how": "长素材里，挑瞬间比自己剪还慢。"
-              }
-            ],
-            "assumptions": [
-              {
-                "text": "agent 挑瞬间能给剪辑师省时间",
-                "rests_on": [
-                  "S1",
-                  "N1"
-                ],
-                "status": "contradicted"
-              }
-            ],
-            "my_verdict": "weaker"
-          }
+            ", ": "conflicts",
+            "id": "N1",
+            "how": "实测显示，AI 挑瞬间比人工慢，直接违背了‘省时间’的核心收益。"
+          },
+          "live": true,
+          "engine": "api",
+          "ms": 7647
+        },
+        {
+          "tag": "rc.critic.survey.fix",
+          "key": "20mz7s",
+          "v": {
+            ", ": "conflicts",
+            "id": "N1",
+            "how": "实测显示 AI 挑瞬间比人工慢，违背了‘初剪+标出瞬间’节省时间的假设。"
+          },
+          "live": true,
+          "engine": "api",
+          "ms": 8496
         },
         {
           "tag": "rc.critic",
-          "ms": 1800,
+          "key": "20mz7s",
           "v": {
-            "my_verdict": "weaker",
-            "stance": "object",
-            "objection": "长素材里，挑瞬间花的时间比初剪省下的还多。",
-            "cites": [
-              "N1"
-            ],
-            "fix": "让 agent 先预标出 5 个候选瞬间。"
-          }
+            "my_verdict": "holds",
+            "stance": "none"
+          },
+          "live": true,
+          "engine": "api",
+          "ms": 7035
         }
       ]
     }

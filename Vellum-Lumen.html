@@ -22602,6 +22602,36 @@ function renderDecBtn(){
   const tip=L("Decisions: what you chose and why","决定：你选了什么，为什么")+(alert?" · "+L(...DEC_ST[alert.st]):"")+" (D)";
   b.title=tip;b.setAttribute("aria-label",tip);b.setAttribute("aria-expanded",String(decOpen));
 }
+/* The decision view as a memo to paste anywhere (a doc, an email, a deck's first page): the conclusion first, then why,
+   what it rests on by weight, what was set aside and why, what has turned up since, and what would reopen it.
+   Plain Markdown, in the interface language. It reads the same things the panel shows, nothing more. */
+function decisionMemo(){
+  const {decided,open}=decisionList(),zh=uiLang()==="zh",T=(e,z)=>zh?z:e,line=t=>String(t||"").replace(/\s+/g," ").trim(),full=e=>line(e.title||e.text||titleOf(e)),K=(e,z)=>`**${T(e,z)}**${T(": ","：")}`,wt=e=>e.weight&&WEIGHTS[e.weight]?T(` (${weightLabel(e.weight)})`,`（${weightLabel(e.weight)}）`):"",lt=d=>d.letter?d.letter+" · ":"";
+  const day=t=>t?new Date(t).toLocaleDateString(zh?"zh-CN":undefined,{year:"numeric",month:"short",day:"numeric"}):"";
+  const out=[`# ${line(board.title)||T("Decisions","决定")}`,"",T(`${decided.length} decided · ${open.length} open · ${day(NOW())}`,`已定 ${decided.length} 个 · 未定 ${open.length} 个 · ${day(NOW())}`)];
+  for(const x of decided){
+    const {claim,dir,rests}=x,g=groundOf(dir),st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后被反驳"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")}[x.st];
+    out.push("",`## ${lt(dir)}${full(dir)}`,"",`> ${line(claim.text||claim.title||titleOf(claim))}`,"");
+    out.push(`- ${K("Decided","决定")}${day(x.at)}${st?` · ${st}`:""}`);
+    out.push(`- ${K("Why","理由")}${line(dir.whyYes)||T("(no reason written)","（未写理由）")}`);
+    if(dir.test)out.push(`- ${K("Test","验证")}${line(dir.test)}${dir.outcome?.result?` · ${dir.outcome.result==="passed"?T("passed","通过"):T("failed","未通过")}${dir.outcome.note?`: ${line(dir.outcome.note)}`:""}`:""}`);
+    out.push(`- ${K("Rests on","依据")}${rests.sup.length?`${g.txt} · ${T(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`)}`:T("nothing yet","还没有依据")}`);
+    for(const e of rests.sup)out.push(`  - ${full(e)}${wt(e)}`);
+    if(rests.ctr.length){out.push(`- ${K("Counters","反驳")}`.trimEnd());for(const e of rests.ctr)out.push(`  - ${full(e)}${wt(e)}`)}
+    if(x.aside.length){out.push(`- ${K("Set aside","搁置")}`.trimEnd());for(const a of x.aside)out.push(`  - ${lt(a)}${full(a)}${a.whyNot?` — ${line(a.whyNot)}`:""}`)}
+    if(x.fresh.length){out.push(`- ${K("Since you decided","决定之后")}`.trimEnd());for(const f of x.fresh){const e=f.e;if(e)out.push(`  - ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反驳）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
+    if(dir.held?.why)out.push(`- ${K("Still holds","仍然成立")}${line(dir.held.why)}`);
+    const signs=typeof reopenSigns==="function"?reopenSigns(dir):[];
+    if(signs.length){out.push(`- ${K("Reopen if","出现这些就重开")}`.trimEnd());for(const sg of signs)out.push(`  - ${line(sg.text)}`)}
+  }
+  if(open.length){out.push("",`## ${T("Still open","尚未决定")}`,"");for(const o of open)out.push(`- ${line(o.claim.text||o.claim.title||"")} (${o.dirs.map(d=>d.letter).filter(Boolean).join(" / ")})`)}
+  return out.join("\n")+"\n";
+}
+function copyDecisionMemo(){
+  const md=decisionMemo(),done=()=>toast(L("Copied as a memo","已复制为纪要"));
+  try{navigator.clipboard.writeText(md).then(done,()=>{fallbackCopy(md);done()})}catch{fallbackCopy(md);done()}
+}
+function fallbackCopy(t){const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0;left:-9999px";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch{}ta.remove()}
 function renderDecisions(){
   renderDecBtn();const pane=$("decPanel");if(!pane||!decOpen)return;
   const {decided,open}=decisionList();
@@ -22610,7 +22640,7 @@ function renderDecisions(){
   const sub=decided.length?L("What you chose, why, and what has turned up since.","你选了什么、为什么，以及之后出现了什么。"):"";
   const empty=!decided.length?`<div class="dv-empty"><b>${L("Nothing decided yet","还没有做出决定")}</b>${open.length?L("When you adopt a direction, it shows up here with the evidence it rests on and the options you set aside.","采纳一个方向后，它会出现在这里，连同它依据的证据和你搁置的选项。"):L("Write a claim, branch it into directions, then adopt one. Each decision is kept here with its reasons.","写下一个论点，分出几个方向，再采纳其中一个。每个决定和理由都会留在这里。")}</div>`:"";
   const openH=open.length?`<p class="dv-open-h">${L("Still open","尚未决定")}</p>${open.map(o=>`<button type="button" class="dv-open" data-dv-go="${esc(o.claim.id)}"><span class="dv-ot">${esc(clip(o.claim.text||o.claim.title||"",160))}</span><span class="dv-on" aria-label="${esc(L(`${o.dirs.length} directions`,`${o.dirs.length} 个方向`))}">${o.dirs.map(d=>`<span class="chip">${esc(d.letter||"")}</span>`).join("")}</span></button>`).join("")}`:"";
-  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b>${sub?`<small>${esc(sub)}</small>`:""}</div><button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
+  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b>${sub?`<small>${esc(sub)}</small>`:""}</div>${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
     <div class="dv-body">${decided.map(decCardHTML).join("")}${empty}${openH}</div>`;
 }
 function openDecisions(force,{focusWhy=null}={}){
@@ -22649,8 +22679,9 @@ function decGo(id){
   const pane=$("decPanel"),btn=$("decBtn");
   btn?.addEventListener("click",()=>openDecisions());
   pane?.addEventListener("click",e=>{
-    const t=e.target.closest("[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
+    const t=e.target.closest("[data-dv-memo],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
     if(t.dataset.dvSignX){const [did,sid]=t.dataset.dvSignX.split(":");decSaveSign(byId(did),sid,"");renderDecisions();toast(L("Sign removed","已删掉这一条"),{undo:true});return}
+    if(t.hasAttribute("data-dv-memo"))return copyDecisionMemo();
     if(t.hasAttribute("data-dv-close"))return openDecisions(false);
     if(t.dataset.dvGo)return decGo(t.dataset.dvGo);
     if(t.dataset.dvHold){decHoldOpen.add(t.dataset.dvHold);renderDecisions();requestAnimationFrame(()=>qs(`[data-dv-heldwhy="${t.dataset.dvHold}"]`,pane)?.focus());return}

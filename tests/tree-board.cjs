@@ -15,7 +15,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const base = 'http://127.0.0.1:' + srv.address().port;
   const b = await chromium.launch();
   try {
-    const c = await b.newContext({ viewport: { width: 1440, height: 900 } });
+    const c = await b.newContext({ viewport: { width: 1440, height: 900 }, permissions: ['clipboard-read', 'clipboard-write'] });
     await c.route('http://127.0.0.1:59631/**', r => r.abort()); await c.route('http://127.0.0.1:59639/**', r => r.abort()); await c.route(/wikipedia|wikimedia|openrouter|gdcvault/, r => r.abort());
     const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
     await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2500);
@@ -39,6 +39,17 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.evaluate(i => { focusNodes([byId(i.dB)], 1, 0); renderAll(); }, ids); await p.waitForTimeout(700);
     const ft = await p.evaluate(i => { const el = nodeEl(i.dB), c = el.querySelector('.foot .ev-ctr'); return { txt: c?.textContent, whole: c ? c.scrollWidth <= c.parentElement.clientWidth + 1 && c.getBoundingClientRect().right <= c.parentElement.getBoundingClientRect().right + 1 : false, btn: !!el.querySelector('.foot-branch') }; }, ids);
     check('an adopted direction with a counter keeps "1 counter" whole beside its Prototype button', ft.btn && ft.txt === '1 counter' && ft.whole, JSON.stringify(ft));
+    /* the decision as a memo */
+    await p.evaluate(i => { byId(i.dB).whyYes = 'Audit firms already sit at the close table.'; renderAll(); }, ids);
+    await p.keyboard.press('d'); await p.waitForTimeout(500);
+    const memo = await p.evaluate(() => ({ btn: !!document.querySelector('[data-dv-memo]'), md: decisionMemo() }));
+    const parts = memo.md.split('**Counters**');
+    check('the decision view offers Copy as a memo beside Close', memo.btn, '');
+    check('the memo leads with the choice, then why and what it rests on', /^# Tree/.test(memo.md) && /## B · Partner with mid-tier audit firms/.test(memo.md) && /\*\*Why\*\*: Audit firms already sit/.test(memo.md) && /\*\*Rests on\*\*:/.test(memo.md), memo.md);
+    check('counters are listed apart from the sources, with their label', parts.length === 2 && !/Procurement/.test(parts[0].split('**Rests on**')[1] || '') && /Procurement \(Reported\)/.test(parts[1]), memo.md);
+    await p.click('[data-dv-memo]'); await p.waitForTimeout(400);
+    check('Copy as a memo says it copied', await p.evaluate(() => /Copied as a memo/.test(document.body.innerText)));
+    await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     check('no page errors', !errs.length, errs.join(' | '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(`\n${results.length - failures}/${results.length} passed`); process.exit(failures ? 1 : 0);

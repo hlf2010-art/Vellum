@@ -230,7 +230,8 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .card .foot .sp{flex:1 1 0;min-width:0}
 .card .foot-l,.card .foot-r{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .card .foot-l{flex:0 1 auto}
-.card .foot-r{flex:0 0 auto;justify-content:flex-end}   /* who and when never get squeezed; the left side gives way */
+.card .foot-r{flex:0 0 auto;justify-content:flex-end}
+.card .foot-r>.foot-link+.foot-by,.card .foot-r>.foot-branch+.foot-by{margin-left:4px}   /* who and when never get squeezed; the left side gives way */
 .card .foot-l,.card .foot>span:first-child{overflow:hidden}
 .card .foot-l>.weight{flex:none}
 .card .foot-l>.foot-txt{min-width:0;overflow:hidden;text-overflow:ellipsis}   /* a count beside the weight gives way first */
@@ -543,13 +544,72 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .cbtn:hover{background:var(--card-3)}
 .cbtn:active{transform:scale(.95)}
 .cbtn.solid{background:var(--act);color:var(--on-act);box-shadow:none}
-.clar{display:grid;gap:18px}.clar-q{display:grid;gap:8px}.clar-q>b{font:600 13px/1.35 var(--ui);color:var(--label)}
-.clar-opts{display:flex;flex-wrap:wrap;gap:6px}.clar-opt{height:auto;min-height:var(--size-md);padding:6px 12px;white-space:normal;text-align:left;line-height:1.3}
-.clar-opt[aria-pressed="true"]{background:var(--act);color:var(--on-act);box-shadow:none}
-.clar-own{width:100%;height:var(--size-md);padding:0 12px;border:0;border-radius:var(--radius-sm);background:var(--hover);color:var(--label);font:450 13px/1 var(--ui);outline:none;transition:box-shadow var(--d-quick)}
-.clar-own::placeholder{color:var(--label-2)}
-.clar-own:focus-visible{box-shadow:0 0 0 2px color-mix(in srgb,var(--B) 55%,transparent)}
-.clar-own.has{box-shadow:0 0 0 2px var(--act)}
+/* Before drawing: the align card. One question at a time; every block is drawn by the app, so siblings always match */
+.card.align{--al-panel:color-mix(in srgb,var(--card) 95%,var(--label));--al-wire:color-mix(in srgb,var(--label) 17%,transparent);--al-line:color-mix(in srgb,var(--label) 24%,transparent)}
+.al .al-title{font:var(--text-card-title);margin:2px 0 12px}
+.al .al-q{display:flex;align-items:baseline;gap:10px;font:550 14px/20px var(--ui);margin-bottom:12px}
+.al .al-pips{margin-left:auto;display:flex;gap:4px;align-items:center;flex:none}
+.al .al-pip{width:6px;height:6px;padding:0;border:0;border-radius:3px;background:var(--label-4);cursor:pointer;transition:width var(--duration-base) var(--ease),background var(--duration-quick)}
+.al .al-pip.on{width:16px;background:var(--label-2)}
+.al .al-panel{background:var(--al-panel);border-radius:var(--radius-media);padding:14px 16px}
+.al .al-viz{position:relative;height:124px;margin-bottom:4px}
+.al .al-viz svg{position:absolute;inset:0;margin:auto;transition:opacity 60ms linear}
+.al .al-glow{position:absolute;left:50%;top:50%;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--A-fill) 55%,transparent) 0,transparent 68%);pointer-events:none}
+.al .al-glyph.al-big{height:112px;stroke:var(--label);stroke-width:1.1}
+.al .al-glyph{width:100%;height:68px;fill:none;stroke:var(--label-2);stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}
+.al .al-track{position:relative;height:28px;margin:2px 8px 0;cursor:pointer;touch-action:none;outline:none}
+.al .al-line{position:absolute;left:0;right:0;top:13px;height:1.5px;border-radius:1px;background:var(--al-line)}
+.al .al-track i{position:absolute;top:10px;width:1px;height:8px;background:var(--al-line)}
+.al .al-knob{position:absolute;top:4px;width:20px;height:20px;margin-left:-10px;border-radius:50%;background:var(--card);box-shadow:0 0 0 .5px var(--hair-2),0 1px 3px rgba(0,0,0,.14),0 4px 10px -4px rgba(0,0,0,.2);transition:transform var(--duration-quick) var(--ease)}
+:root[data-theme="dark"] .al .al-knob{background:#4A4D55}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .al .al-knob{background:#4A4D55}}
+.al .al-track.drag .al-knob,.al .al-track:focus-visible .al-knob{transform:scale(1.12)}
+.al .al-track:focus-visible .al-knob{box-shadow:0 0 0 2px var(--focus)}
+.al .al-poles{display:flex;justify-content:space-between;gap:12px;font:var(--text-meta);color:var(--label-2)}
+.al .al-reads{margin:10px 0 0;text-align:center;font:470 13px/18px var(--ui);color:var(--label-2)}
+.al .al-picks{display:grid;grid-template-columns:repeat(var(--n),1fr);gap:8px}
+.al .al-pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:12px 8px 10px;border:0;border-radius:var(--radius-media);background:var(--al-panel);box-shadow:inset 0 0 0 .5px var(--hair);color:var(--label-2);font:550 12.5px/16px var(--ui);cursor:pointer;text-align:center;transition:box-shadow var(--duration-quick),background var(--duration-quick)}
+.al .al-pick:hover{box-shadow:inset 0 0 0 .5px var(--hair-2)}
+.al .al-pick.on{background:var(--card);color:var(--label);box-shadow:0 0 0 1.5px var(--label)}
+.al .al-pick img{width:100%;height:68px;object-fit:cover;border-radius:8px}
+.al .al-picks.words{grid-template-columns:1fr 1fr}
+.al .al-picks.words .al-pick{padding:10px 12px;align-items:flex-start;text-align:left}
+.al .al-own{display:block;width:100%;height:var(--size-md);margin-top:8px;padding:0 12px;border:0;border-radius:var(--radius-sm);background:transparent;box-shadow:inset 0 0 0 .5px var(--hair-2);color:var(--label);font:450 13px/1 var(--ui);outline:none}
+.al .al-own.al-text{margin-top:0;height:40px}
+.al .al-own::placeholder{color:var(--label-3)}
+.al .al-own:focus-visible{box-shadow:inset 0 0 0 1.5px var(--label)}
+.al .al-flow{display:flex;align-items:flex-start;padding:16px 10px 12px}
+.al .al-step{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;padding:0;border:0;background:none;cursor:pointer;color:var(--label);font:550 12px/15px var(--ui)}
+.al .al-step b{font:inherit;max-width:100%;overflow-wrap:anywhere}
+.al .al-scr{position:relative;width:52px;height:86px;border-radius:9px;background:var(--card);box-shadow:0 0 0 .5px var(--hair-2);padding:8px 6px;display:flex;flex-direction:column;gap:4px}
+.al .al-scr i{display:block;height:4px;border-radius:2px;background:var(--al-wire)}
+.al .al-scr i.s{width:60%}.al .al-scr i.b{height:14px;border-radius:4px}.al .al-scr i.t{height:26px}.al .al-scr i.x{height:38px}
+.al .al-scr i.c{margin-top:auto;height:8px;border-radius:4px;background:color-mix(in srgb,var(--label) 34%,transparent)}
+.al .al-tog{position:absolute;top:-6px;right:-6px;width:16px;height:16px;border-radius:50%;background:var(--act);display:grid;place-items:center;box-shadow:0 0 0 2px var(--al-panel)}
+.al .al-tog svg{width:9px;height:9px;fill:none;stroke:var(--on-act);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.al .al-step.off .al-tog{background:var(--al-panel);box-shadow:0 0 0 2px var(--al-panel),inset 0 0 0 1.2px var(--label-3)}
+.al .al-step.off b{color:var(--label-3);text-decoration:line-through;text-decoration-color:var(--label-3)}
+.al .al-arrow{width:12px;flex:none;margin-top:38px;fill:none;stroke:var(--al-line);stroke-width:1.2}
+.al .al-why{margin:10px 2px 0;font:470 13px/19px var(--ui);color:var(--label-2)}
+.al .al-cmp{display:grid;grid-template-columns:88px 1fr 1fr;border-top:.5px solid var(--hair)}
+.al .al-cmp>*{padding:9px 6px 9px 0;border-bottom:.5px solid var(--hair);font:470 13px/18px var(--ui)}
+.al .al-cmp .k{font:var(--text-meta);color:var(--label-3)}
+.al .al-col{border:0;border-radius:0;background:none;text-align:left;font:600 12.5px/16px var(--ui);color:var(--label-2);cursor:pointer}
+.al .al-col.on{color:var(--label);box-shadow:inset 0 -2px 0 var(--label)}
+.al .al-foot{display:flex;align-items:center;gap:8px;margin-top:16px}
+.al .al-foot .sp{flex:1}
+.al .al-skip{height:var(--size-md);padding:0 6px;border:0;background:none;color:var(--label-3);font:600 13px/1 var(--ui);cursor:pointer;border-radius:var(--radius-pill)}
+.al .al-skip:hover{color:var(--label)}
+.al .al-take{margin:-4px 0 14px;padding-left:12px;border-left:2px solid var(--label-4);font:520 18px/26px var(--ui);letter-spacing:-.005em;color:var(--label)}
+.al .al-rows{border-top:.5px solid var(--hair)}
+.al .al-row{display:grid;grid-template-columns:76px 1fr auto;align-items:center;gap:10px;padding:9px 0;border-bottom:.5px solid var(--hair)}
+.al .al-row .k{font:var(--text-meta);color:var(--label-3);overflow-wrap:anywhere}
+.al .al-row .v{font:470 14px/20px var(--ui);overflow-wrap:anywhere}
+.al .al-yours{display:inline-flex;align-items:center;height:20px;margin-left:6px;padding:0 7px;border-radius:var(--radius-xs);background:var(--card-3);font:500 11.5px/1 var(--ui);color:var(--label-2);vertical-align:1px}
+.al .al-mini{width:40px;height:26px;fill:none;stroke:var(--label-3);stroke-width:1.4;stroke-linecap:round}
+.al svg.al-mini circle{fill:var(--card)}
+.al .al-none{font:470 13px/19px var(--ui);color:var(--label-2);margin:0}
+@media (prefers-reduced-motion:reduce){.al .al-pip,.al .al-knob{transition:none}}
 .cbtn.pg{background:var(--pg,var(--act));color:#fff;box-shadow:0 0 18px -4px color-mix(in srgb,var(--pg,transparent) 70%,transparent)}
 .cbtn.solid:hover,.cbtn.pg:hover{filter:brightness(1.08)}
 .cbtn .ico{width:14px;height:14px;stroke-width:2}
@@ -2686,7 +2746,9 @@ dialog.sheet:focus{outline:none}
 .adv-lift .ico{width:12px;height:12px;stroke-width:2}
 .adv-ign{height:28px;padding:0 9px;border-radius:var(--radius-sm);font:500 12px/1 var(--ui);color:var(--label-3);transition:background var(--d-quick),color var(--d-quick)}
 .adv-ign:hover{background:var(--hover);color:var(--label)}
-.adv-reply{position:relative;display:flex;align-items:center;width:100%}
+.adv-reply{display:flex;align-items:center;gap:6px;width:100%}
+.adv-field{position:relative;flex:1;min-width:0;display:flex;align-items:center}
+.adv-reply .adv-ign{flex:none}
 .adv-reply-in{width:100%;min-width:0;height:36px;padding:0 38px 0 13px;border:0;border-radius:var(--radius-pill);background:var(--hover);box-shadow:none;color:var(--label);font:450 13px/1 var(--ui);outline:none;transition:background var(--d-quick),box-shadow var(--d-quick)}
 .adv-reply-in::placeholder{color:var(--label-3)}
 .adv-reply-in:focus{background:var(--card);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--focus) 38%,transparent)}
@@ -3503,17 +3565,16 @@ body.snap-skip #wall{cursor:copy}
 .dv-rc{margin:8px 0 2px;padding:8px 0 0;border-top:1px solid color-mix(in srgb,var(--label) 8%,transparent);display:grid;gap:4px}
 .dv-rc p{margin:0;font:500 12.5px/1.45 var(--ui);color:var(--label)}
 .dv-rc-h{display:flex;align-items:center;gap:8px;font:600 11px/16px var(--ui);color:var(--label-2)}
-.dv-rc-v{font:600 11px/16px var(--ui);padding:0 7px;border-radius:999px;background:color-mix(in srgb,var(--label) 7%,transparent);color:var(--label)}
-.dv-rc.rc-stronger .dv-rc-v{background:color-mix(in srgb,var(--ok,#2f9e61) 14%,transparent);color:var(--ok,#2f9e61)}
-.dv-rc.rc-weaker .dv-rc-v,.dv-rc.rc-reopen .dv-rc-v{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
-.dv-rc .dv-rc-c b{font-weight:600;margin-right:4px}
+.dv-rc-v{font-weight:650;color:var(--label)}
+.dv-rc.rc-stronger .dv-rc-v{color:var(--ok,#2f9e61)}
+.dv-rc.rc-weaker .dv-rc-v,.dv-rc.rc-reopen .dv-rc-v{color:var(--danger)}
 .dv-rc .dv-rc-c span,.dv-rc .dv-rc-n{color:var(--label-2)}
 .dv-since .dv-row .ev-ico,.dv-since .dv-row time{margin-top:3px}
 .dv-since .dv-row .dv-rt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .dv-since .dv-row.ctr .dv-rt{color:inherit}
 .dv-kept{margin:6px 0 0;font:450 12.5px/1.45 var(--ui);color:var(--label-2)}
 .dv-kept q{color:var(--label);quotes:"“" "”"}
-.dv-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.dv-acts{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:10px}
 .dv-act{height:30px;padding:0 12px;border:0;border-radius:var(--radius-sm);background:var(--hover);color:var(--label);font:560 13px/1 var(--ui);cursor:pointer;transition:background var(--d-quick),transform var(--duration-press)}
 .dv-act:hover{background:var(--press)}
 .dv-act:active{transform:scale(.97)}
@@ -4613,8 +4674,9 @@ const ICONS={
 };
 const ic=(n,c="ico")=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||""}</svg>`;
 
-/* A zone's width in world px. Boards laid out before zones widened (1000) are moved over once, by fitZones. */
-const BAY=1400,ZONE_W0=1000,ZONE_IN=36;
+/* Zones are as wide as what is in them, never narrower than ZONE_MIN. BAY is the old fixed width: boards laid out
+   in 1000 px zones are first moved over to 1400 by fitZones, then reflowZones sizes each zone to its cards. */
+const BAY=1400,ZONE_W0=1000,ZONE_IN=36,ZONE_MIN=880,ZONE_PAD=56;
 const BAYS=[
   {n:"01",name:"Gather",zh:"收集素材",sub:"Evidence: what people did and said",zhSub:"证据：用户做了什么、说了什么",icon:'<path d="M4 7.5 6 4h12l2 3.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 8h16M10 12h4"/>',empty:["No evidence yet","Drag recordings, screenshots, notes or text files here, then rate how strong each source is."],zhEmpty:["还没有素材","将文档、录屏、截图或便签拖到这里，并标注每份素材的证据可信度。"]},
   {n:"02",name:"Explore",zh:"探索方向",sub:"Judgments, and directions to test them",zhSub:"判断，以及检验它的方向",icon:'<path d="M12 20V11M12 11 6 4M12 11l6-7"/><circle cx="12" cy="20" r="1.5"/>',empty:["No idea yet","Write your idea in the bar below. Strategist can branch it into directions worth testing."],zhEmpty:["还没有想法","在下方输入框写下你的想法，Strategist 会帮你拆出多个待验证方向。"]},
@@ -5248,7 +5310,7 @@ function labelPopHTML(n){
   const s=n.wSug;if(!s)return"";
   return `<div class="lp-head">${evIconHTML(s.w,"ev-ico lp-ico "+s.w)}<b>${esc(weightLabel(s.w))}</b><span class="lp-by">${AV.scout}Scout</span></div><p class="lp-why">${esc(s.why||weightDesc(s.w))}</p><div class="lp-acts"><button type="button" class="ev-act" data-lp-act="change">${esc(L("Change","更改"))}</button><button type="button" class="ev-act pri" data-lp-act="keep">${esc(L("Keep","保留"))}</button></div>`;
 }
-const W={table:480,note:240,notepad:380,idea:360,source:320,image:320,recording:360,audio:320,link:320,frame:280,question:320,research:320,direction:360,proof:360,print:320,list:320,kanban:540,treemap:540,synthesis:360,group:680};
+const W={align:420,table:480,note:240,notepad:380,idea:360,source:320,image:320,recording:360,audio:320,link:320,frame:280,question:320,research:320,direction:360,proof:360,print:320,list:320,kanban:540,treemap:540,synthesis:360,group:680};
 const HGUESS={table:260,note:240,notepad:300,idea:220,source:230,image:420,recording:340,audio:190,link:290,frame:240,question:200,research:240,direction:330,proof:390,print:300,list:260,kanban:280,treemap:280,synthesis:300,group:440};
 const visibleNodes=()=>board.nodes.filter(n=>n&&!n.hidden&&!n.archived&&!n.tombstone&&!digFolded(n));
 /* how narrow and wide each card may be dragged: narrow enough to tuck beside another, never so narrow its own row of
@@ -5273,13 +5335,28 @@ function linkTitleFromUrl(href){
 }
 
 /* ── board ──────────────────────────────────────────────────────────── */
+/* ── demo mode: the in-browser demo the website links to (VELLUM_DEMO, set by tools/demo/build.mjs; ?demo for a dev look) ──
+   Nothing is saved: boards, settings and files live in memory, so a refresh starts over and nothing leaves the visitor's browser.
+   No model is called: the crew replays one recorded real run (DEMO.recording), and everything that needs no model works for real. */
+const DEMO=(()=>{let q=null;try{q=new URLSearchParams(location.search)}catch{}const c=window.VELLUM_DEMO;if(!c&&!q?.has("demo"))return null;
+  const d=Object.assign({recording:null,site:"",terms:"terms.html"},typeof c==="object"&&c?c:{});
+  const lang=q?.get("lang")||((navigator.languages||[navigator.language||""]).some(l=>/^zh/i.test(l))&&!/^en/i.test(navigator.language||"")?"zh":"en");
+  d.lang=lang==="zh"?"zh":"en";d.theme=/^(light|dark)$/.test(q?.get("theme")||"")?q.get("theme"):null;return d})();
+/* NOAI: the demo as visitors get it. tools/demo/record-run.cjs sets record:true to drive the same board against a real model. */
+const NOAI=!!DEMO&&!DEMO.record;
 const KEY="vellum-lumen.v1";
-const store={
+const demoMem=new Map();
+const store=DEMO?{
+  get(k,f){return demoMem.has(k)?JSON.parse(demoMem.get(k)):f},
+  set(k,v){demoMem.set(k,JSON.stringify(v));return true},
+  del(k){demoMem.delete(k)},
+}:{
   get(k,f){try{const v=localStorage.getItem(KEY+k);return v?JSON.parse(v):f}catch{return f}},
   set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v));return true}catch{return false}},
   del(k){try{localStorage.removeItem(KEY+k)}catch{}},
 };
-function blank(title=""){return {id:uid(),title,speak:"matters",memory:"",mcpContext:[],nodes:[],edges:[],adopted:{},threads:{},pins:{},copilot:[],log:[],proposals:[],changes:[],cam:null,zoneW:BAY,created:NOW(),updated:NOW()}}
+if(DEMO){store.set(".lang",DEMO.lang);if(DEMO.theme)store.set(".theme",DEMO.theme);document.body.classList.add("is-demo")}
+function blank(title=""){return {id:uid(),title,speak:"matters",memory:"",mcpContext:[],nodes:[],edges:[],adopted:{},threads:{},pins:{},copilot:[],log:[],proposals:[],changes:[],cam:null,zoneW:BAY,zones:[ZONE_MIN,ZONE_MIN,ZONE_MIN,ZONE_MIN],created:NOW(),updated:NOW()}}
 let board, sel=[], undoStack=[], redoStack=[], saveT=0, storageOk=true, idbBoardOk=false, selectedEdgeId=null;
 const byId=id=>board.nodes.find(n=>n.id===id);
 const isNodeHidden=n=>!!(n&&(n.hidden||n.archived||n.tombstone||digFolded(n)));
@@ -5295,6 +5372,7 @@ function syncHistoryBtns(){
 function persist(){
   clearTimeout(saveT);
   saveT=setTimeout(()=>{
+    if(zoneGlide){persist();return} /* save the layout once zones have finished gliding */
     recordChanges();board.updated=NOW();
     const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
     const lsOk=store.set(".board."+board.id,slim);
@@ -5314,8 +5392,23 @@ function persist(){
 let txSeq=0;
 const txAuthor=()=>{const w=changeActor?.who;return w&&w!=="you"?w:"you"};
 const HIST_KEYS=["nodes","edges","proposals","declined"],HIST_MAPS=["adopted","threads","pins"];
+/* History keeps a card's place inside its zone (zr: zone, offset), not its x on the board: when a zone widens and
+   the zones after it slide over, nothing in them has really moved, so undo neither sees a conflict nor drags those
+   cards back. A restored card is put back at its offset in its zone, and the zone widens first if it must. */
+function relNode(n){const {_h,x,...r}=n;if(!Number.isFinite(x))return n._h===undefined?n:r;
+  const w=nodeW(n),end=zoneX(4);let z;if(x+w<=ZONE_IN)z=-1;else if(x>=end-ZONE_IN)z=4;else z=bayOf(n);
+  return {...r,zr:[z,Math.round(z<0?x:x-zoneX(z))]}}
+function placeFromZones(){
+  const back=board.nodes.filter(n=>Array.isArray(n.zr));if(!back.length)return;
+  const ws=zoneWs().slice(),nw=ws.slice(),stay=board.nodes.filter(n=>!Array.isArray(n.zr)&&Number.isFinite(n.x)).map(n=>[n,n.x+nodeW(n)<=ZONE_IN?-1:n.x>=zoneX(4)-ZONE_IN?4:bayOf(n)]);
+  for(const n of back){const [z,rx]=n.zr;if(z>=0&&z<4)nw[z]=Math.max(nw[z],Math.ceil(rx+nodeW(n)+ZONE_PAD))}
+  const sh=[0];for(let i=0;i<4;i++)sh.push(sh[i]+nw[i]-ws[i]);
+  for(const [n,z] of stay)if(z>0)n.x+=sh[Math.min(z,4)];
+  board.zones=nw;
+  for(const n of back){const [z,rx]=n.zr;n.x=z<0?rx:zoneX(z)+rx;delete n.zr}
+}
 /* history ignores render caches such as a card's measured height (_h) */
-const histSnap=()=>JSON.stringify({nodes:board.nodes,edges:board.edges,adopted:board.adopted,threads:board.threads,pins:board.pins,proposals:board.proposals||[],declined:board.declined||[]},(k,v)=>k==="_h"?undefined:v);
+const histSnap=()=>(finishZoneGlide(),JSON.stringify({nodes:board.nodes.map(relNode),edges:board.edges,adopted:board.adopted,threads:board.threads,pins:board.pins,proposals:board.proposals||[],declined:board.declined||[]},(k,v)=>k==="_h"?undefined:v));
 function histState(){return JSON.parse(histSnap())}
 /* compare entities ignoring render caches and metadata filled in after the fact (a card's basis list) */
 const histKey=v=>JSON.stringify(v??null,(k,x)=>k==="_h"||k==="basis"?undefined:x);
@@ -5358,16 +5451,17 @@ function applyPatch(patch,dir){
     for(const [id,[before,after,idx]] of Object.entries(P)){
       const want=dir==="undo"?before:after,expect=dir==="undo"?after:before;
       const at=board[k].findIndex(x=>x.id===id),cur=at>=0?board[k][at]:null;
-      const curCmp=cur&&k==="nodes"?(({_h,...r})=>r)(cur):cur;
+      const curCmp=cur&&k==="nodes"?relNode(cur):cur;
       if(!same(curCmp,expect)){conflicts.push({k,id,title:cur?(k==="nodes"?titleOf(cur):id):(expect&&k==="nodes"?titleOf(expect):id)});continue}
       if(want&&at>=0)board[k][at]=JSON.parse(JSON.stringify(want));
       else if(want)inserts.push([idx,want]);
     }
     for(const [id,[before,after]] of Object.entries(P)){const want=dir==="undo"?before:after,expect=dir==="undo"?after:before;
       if(want)continue;const at=board[k].findIndex(x=>x.id===id);if(at<0)continue;
-      const cur=k==="nodes"?(({_h,...r})=>r)(board[k][at]):board[k][at];if(same(cur,expect))board[k].splice(at,1)}
+      const cur=k==="nodes"?relNode(board[k][at]):board[k][at];if(same(cur,expect))board[k].splice(at,1)}
     inserts.sort((a,b)=>(a[0]??Infinity)-(b[0]??Infinity)).forEach(([idx,want])=>board[k].splice(Math.min(idx??board[k].length,board[k].length),0,JSON.parse(JSON.stringify(want))));
   }
+  placeFromZones();
   for(const k of HIST_MAPS){
     const P=patch?.[k];if(!P)continue;board[k]=board[k]||{};
     for(const [id,[before,after]] of Object.entries(P)){
@@ -5796,15 +5890,50 @@ function rcStratProblems(v,pack){
   if(rcLangOff(why,pack.zh))p.push(pack.zh?'write "why" in Chinese':'write "why" in English');
   return p;
 }
-function rcCriticProblems(v,pack){
+/* Critic's objection must be worth reading. A thin one does more harm than silence, so the watchdog drops any objection that
+   doesn't cite a real card from the pack, doesn't say something those cards actually contain, only repeats Strategist,
+   doesn't follow from Critic's own survey (steps 1 and 2), or comes without a fix the designer can do. Saying "no strong
+   objection" is always allowed. */
+const RC_DO_EN=/\b(test|tests|retest|re-test|re-run|rerun|run|count|ask|measure|visit|watch|observe|try|check|compare|survey|interview|call|record|prototype|tag|mark|link|find|list|time|weigh|verify|source|look up|log|photograph|buy|order|sample|repeat|recruit|email|contact|track|map|sketch|build|swap|rate|label|note how many|find out)\b/i;
+const RC_DO_ZH=/(测|试|问|数一数|数清|统计|访谈|走访|观察|记录|对比|比较|核实|查|找|标|量|计时|调研|做一|做个|原型|拍|买|联系|追踪|重复|抽样|列出|核对|验证|采访|评估一下|看看.{0,6}(多少|几|是否))/;
+const RC_STOP=new Set("the a an and or but of to in on at for with from by is are was were be been it its this that these those as not no so than then there their they them which who what when where how why most more some any all can could would should may might will just only also into about over under very much many one two".split(" "));
+const rcWords=t=>String(t||"").toLowerCase().match(/[a-z][a-z'-]{3,}|\d+(?:\.\d+)?/g)?.filter(w=>!RC_STOP.has(w))||[];
+const rcGrams=t=>{const c=String(t||"").replace(/[^一-鿿0-9]/g," ").split(/\s+/).filter(Boolean),g=[];for(const r of c){if(/^\d+$/.test(r)){g.push(r);continue}for(let i=0;i+1<r.length;i++)g.push(r.slice(i,i+2))}return g};
+function rcCardText(pack,k){const n=byId(pack.ids[k]);return n?`${titleOf(n)} ${fullTextOf(n)||""} ${n.whyNot||""} ${n.test||""} ${n.whyYes||""}`:""}
+/* does the objection say something the cited cards actually say? (a shared number or content word; for Chinese, a shared pair of characters) */
+function rcGrounded(t,cites,pack){
+  const zh=pack.zh,src=cites.map(k=>rcCardText(pack,k)).join(" ");
+  const a=new Set(zh?rcGrams(t):rcWords(t)),b=new Set(zh?rcGrams(src):rcWords(src));
+  let hit=0;for(const w of a)if(b.has(w))hit++;
+  return hit>=(zh?2:1);
+}
+function rcSameAs(a,b,zh){const A=new Set(zh?rcGrams(a):rcWords(a)),B=new Set(zh?rcGrams(b):rcWords(b));if(!A.size||!B.size)return false;let n=0;for(const w of A)if(B.has(w))n++;return n/Math.min(A.size,B.size)>.75}
+/* Critic first says which verdict the cards support. An objection counts only when that verdict differs from Strategist's in
+   a way the designer would act on: "stronger" against "holds" is the same news (the decision stands), so it is no objection */
+const RC_STANDS=new Set(["stronger","holds"]);
+function rcCriticVerdict(v){const raw=String(v?.my_verdict??"").toLowerCase().replace(/[^a-z\s-]/g," ").replace(/\s+/g," ").trim();const hit=Object.keys(RC_SYN).filter(k=>RC_SYN[k].test(raw)||raw.split(" ").includes(k));return hit.length===1?hit[0]:""}
+function rcDisagrees(mine,theirs){return !!mine&&!!theirs&&mine!==theirs&&!(RC_STANDS.has(mine)&&RC_STANDS.has(theirs))}
+const rcQuiet=v=>{const st=String(v?.stance||"").toLowerCase();return v?.agree===true||String(v?.agree).toLowerCase()==="true"||/^(none|no|agree|agrees|quiet|no strong objection|no_objection|no objection)$/.test(st)};
+function rcCriticProblems(v,pack,survey=null,strat=null){
   if(!v||typeof v!=="object")return ["not a JSON object"];
-  if(v.agree===true||String(v.agree).toLowerCase()==="true")return [];
-  const p=[],cites=rcCiteKeys(v);
-  if(!String(v.objection||"").trim())p.push('an objection needs "objection"');
+  if(rcQuiet(v))return [];
+  const p=[],cites=rcCiteKeys(v),zh=pack.zh,obj=String(v.objection||"").trim(),fix=String(v.fix||"").trim();
+  if(!obj)p.push('an objection needs "objection"');
+  else if(zh?(obj.match(/[一-鿿]/g)||[]).length<12:obj.split(/\s+/).length<8)p.push('"objection" is too thin: say what the cards show and why it matters, or answer {"stance":"none"}');
   if(!cites.length||cites.some(k=>!pack.ids[k]))p.push('an objection must cite the pack ids it rests on');
-  if(!String(v.fix||"").trim())p.push('an objection needs "fix": what to do about it');
-  if(RC_ACTED.test(String(v.objection||"")))p.push("never say you changed the decision");
-  if(rcLangOff(v.objection,pack.zh))p.push(pack.zh?"write it in Chinese":"write it in English");
+  else if(!cites.some(k=>/^[SXAN]\d$/.test(k)))p.push('cite the evidence or set-aside option the objection rests on (an S, X, A or N card), not only the decision');
+  else if(obj&&!rcGrounded(obj,cites,pack))p.push('the objection must say what the cited cards actually say (a number or fact from them)');
+  if(strat&&!rcCriticVerdict(v))p.push('"my_verdict" must be one of stronger, holds, weaker, reopen: the verdict the cards support');
+  if(survey&&obj){const seen=new Set([...(survey.conflicts||[]).map(c=>c.id),...(survey.assumptions||[]).flatMap(a=>a.rests_on||[])]);if(seen.size&&!cites.some(k=>seen.has(k)))p.push(`the objection must follow from your survey: cite one of ${[...seen].join(", ")}`)}
+  if(strat&&obj&&["weaker","reopen"].includes(strat.verdict)){
+    const rank=k=>WEIGHTS[byId(pack.ids[k])?.weight]?.n??-1,newTop=Math.max(-1,...pack.newKeys.map(rank)),old=cites.filter(k=>/^[SXA]\d$/.test(k));
+    if(newTop>=3&&old.length&&old.every(k=>rank(k)<newTop))p.push("the objection sets weaker evidence against observed new evidence: an observed card outweighs a reported one, so object only with evidence as strong, or answer {\"stance\":\"none\"}");
+  }
+  if(strat&&obj&&rcSameAs(obj,strat.why,zh))p.push("the objection only repeats Strategist's reading: say what it gets wrong, or answer {\"stance\":\"none\"}");
+  if(!fix)p.push('an objection needs "fix": what to do about it');
+  else if(!(zh?RC_DO_ZH:RC_DO_EN).test(fix)&&!(/\d/.test(fix)&&(zh?fix.length>=10:fix.split(/\s+/).length>=6)))p.push('"fix" must be something the designer can do: a check, a count, a question to ask someone, a test to run');
+  if(RC_ACTED.test(obj))p.push("never say you changed the decision");
+  if(rcLangOff(obj,zh)||rcLangOff(fix,zh))p.push(zh?"write it in Chinese":"write it in English");
   return p;
 }
 const RC_RULES=`Rules: judge only from the cards in the pack. Observed evidence (someone watched it happen) outweighs reported (someone said it), which outweighs proposals; an unrated card could be either. One anecdote does not overturn observed evidence. Evidence that only shares a topic may not bear on the decision at all: say so when it doesn't. The decision belongs to the designer: you never change it, you only say what the new evidence means for it.`;
@@ -5812,27 +5941,90 @@ async function rcStrategist(pack,signal){
   const lang=pack.zh?"Chinese (简体中文)":"English";
   const system=`${ROLE.muse}\nRight now you are re-checking a decision the designer already made, because new evidence was kept after it. ${RC_RULES}\nReply in ${lang}. Return only one JSON object with these keys:\n- "verdict": exactly one of these words: stronger, holds, weaker, reopen. stronger = the new evidence backs the decision; holds = it is relevant but does not change the case, or it does not really bear on it; weaker = it undercuts part of the case but the choice can still be right; reopen = it undercuts the decision's core reason, or favors an option set aside.\n- "why": one or two short sentences (max 40 words) on what the new evidence shows and how it bears on the decision's reason.\n- "cites": the ids of the cards your reading rests on, always including the new evidence, for example ["N1","S2"].\n- "next": the cheapest check that would settle any doubt (max 18 words), or "".\nExample of the shape (not of the content): {"verdict":"weaker","why":"Most tents in the test used aluminium poles, so the magnet would not hold where the decision assumed it would.","cites":["N1","S2"],"next":"Count pole materials at the next campsite visit."}`;
   const prompt=`${pack.text}\n\nRe-check the decision D against the new evidence.`;
-  return rcAsk({system,prompt,maxTokens:420,signal},v=>rcStratProblems(v,pack));
+  return rcAsk({system,prompt,maxTokens:420,signal,tag:"rc.strategist",key:demoKey(pack.text)},v=>rcStratProblems(v,pack));
 }
 /* one model call with one repair, whichever engine answers: the watchdog's problems go back once, and the answer with
    fewer problems is kept (the caller's watchdog then decides whether it may be shown) */
-async function rcAsk({system,prompt,maxTokens,signal},problems){
-  const ask=pr=>askAI({system,prompt:pr,json:true,maxTokens,quiet:true,memoryMode:"compact",signal},()=>null);
+async function rcAsk({system,prompt,maxTokens,signal,tag="",key=""},problems){
+  const ask=(pr,t=tag)=>askAI({system,prompt:pr,json:true,maxTokens,quiet:true,memoryMode:"compact",signal,tag:t,key},()=>null);
   const r=await ask(prompt);if(!r.live)return null;
   let v=r.v;const raw=[clip(JSON.stringify(v),600)];const probs=problems(v);
   if(probs.length){
-    const f=await ask(`${prompt}\n\nYour previous answer: ${JSON.stringify(v)}\nFix only these problems and return the whole JSON again: ${probs.join("; ")}.`);
+    const f=await ask(`${prompt}\n\nYour previous answer: ${JSON.stringify(v)}\nFix only these problems and return the whole JSON again: ${probs.join("; ")}.`,tag&&tag+".fix");
     if(f.live){raw.push(clip(JSON.stringify(f.v),600));if(problems(f.v).length<probs.length)v=f.v}
   }
   return {v,engine:r.engine,raw};
 }
-async function rcCritic(pack,strat,signal){
-  const lang=pack.zh?"Chinese (简体中文)":"English";
-  const system=`${ROLE.critic}\nStrategist has re-checked a decision against new evidence. Review that reading. ${RC_RULES}\nObject only when the cards give you a reason: an objection must cite the pack ids it rests on and come with a concrete fix the designer can act on. Research before objecting: read every card first. Never argue for its own sake; when the reading is sound, agree.\nReply in ${lang}. Return only one JSON object. When the reading is sound: {"agree":true}. When you object: {"agree":false,"objection":"what is wrong with the reading, max 35 words","cites":["N1"],"fix":"what the designer can do about it, max 22 words"}`;
-  const prompt=`${pack.text}\n\nStrategist's reading: verdict "${strat.verdict}". ${strat.why}${strat.next?` Cheapest check: ${strat.next}`:""} (cites ${rcCiteKeys(strat).join(", ")})\n\nReview it.`;
-  const r=await rcAsk({system,prompt,maxTokens:300,signal},v=>rcCriticProblems(v,pack));
-  if(r)rcRunning?.job&&(rcRunning.job.rawCritic=r.raw);
-  return r?r.v:null;
+/* Critic reviews Strategist's reading in steps, because a small model that writes everything at once tends to write a
+   thin objection. Step 1 and 2 (one call, the survey): which cards conflict with the decision, and which assumptions it
+   rests on, each tied to the cards that show it. Step 3 (one call): with the survey in hand, either an objection that cites
+   the cards and comes with a fix, or "no strong objection". The survey is cleaned by rules, never repaired; step 3 gets one
+   repair, then the watchdog decides. Returns {stance:"object"|"quiet", objection, fix, cites, steps, dropped, raw}. */
+function rcSurveyClean(v,pack){
+  const ok=k=>!!pack.ids[k],key=x=>String(x||"").trim().replace(/^\[|\]$/g,"").toUpperCase();
+  const conflicts=(Array.isArray(v?.conflicts)?v.conflicts:[]).map(c=>({id:key(c?.id),how:clip(String(c?.how||"").trim(),140)})).filter(c=>ok(c.id)&&c.id!=="D"&&c.id!=="C").slice(0,5);
+  const assumptions=(Array.isArray(v?.assumptions)?v.assumptions:[]).map(a=>({text:clip(String(a?.text||"").trim(),140),rests_on:(Array.isArray(a?.rests_on)?a.rests_on:String(a?.rests_on||"").split(/[,\s]+/)).map(key).filter(ok),status:String(a?.status||"").toLowerCase().trim()})).filter(a=>a.text).slice(0,4);
+  return {conflicts,assumptions};
+}
+const RC_VERDICT_DEF=`stronger = the new evidence backs the decision; holds = relevant but does not change the case, or does not really bear on it; weaker = undercuts part of the case; reopen = undercuts the core reason, or favors an option set aside`;
+async function rcCriticReview(pack,strat,signal){
+  const zh=pack.zh,lang=zh?"Chinese (简体中文)":"English";
+  const reading=`Strategist's reading: verdict "${strat.verdict}". ${strat.why}${strat.next?` Cheapest check: ${strat.next}`:""} (cites ${rcCiteKeys(strat).join(", ")})`;
+  /* steps 1 and 2, and Critic's own verdict, before it sees Strategist's reading: a small model shown the reading first
+     mostly agrees with it, so the comparison comes after */
+  const sys1=`${ROLE.critic}\nNew evidence was kept after a decision. Before anyone's reading reaches you, survey the cards and form your own view. ${RC_RULES}\nReply in ${lang}. Return only one JSON object with these keys, in this order:\n- "conflicts": STEP 1. Every card that cuts against the decision D or its reason, as {"id":"N1","how":"what in that card cuts against it, with its numbers, max 20 words"}. Use [] when none does.\n- "assumptions": STEP 2. The two or three things D must be true about to work, as {"text":"the assumption, max 15 words","rests_on":["S2"],"status":"one of: observed, reported, untested, contradicted"}. rests_on lists the cards that back or contradict it; status says how well the cards back it.\n- "my_verdict": what the new evidence means for D, exactly one of: stronger, holds, weaker, reopen. ${RC_VERDICT_DEF}. Weigh it: one anecdote or an unsourced claim does not outweigh observed evidence.\nExample of the shape (not of the content): {"conflicts":[{"id":"N1","how":"7 of 10 tents had aluminium poles the magnet cannot hold"}],"assumptions":[{"text":"Most tents use steel poles","rests_on":["S2","N1"],"status":"contradicted"}],"my_verdict":"weaker"}`;
+  const survey1=()=>rcAsk({system:sys1,prompt:`${pack.text}\n\nSurvey the cards: steps 1 and 2, then your own verdict.`,maxTokens:420,signal,tag:"rc.critic.survey",key:demoKey(pack.text)},v=>!v||typeof v!=="object"?["not a JSON object"]:rcCriticVerdict(v)?[]:['"my_verdict" must be exactly one of: stronger, holds, weaker, reopen']);
+  const r1=await survey1()||await survey1();   // an unreadable answer is asked once more
+  if(!r1)return null;
+  const survey=rcSurveyClean(r1.v,pack),raw=[...r1.raw],blind=rcCriticVerdict(r1.v);
+  survey.verdict=blind||undefined;
+  /* Critic read the evidence the same way: nothing to object to, and no further call */
+  if(blind&&!rcDisagrees(blind,strat.verdict))return rcRuleObjection(pack,strat,{verdict:blind,steps:survey,raw})||{stance:"quiet",verdict:blind,steps:survey,dropped:[],raw};
+  const surveyTxt=[...survey.conflicts.map(c=>`- ${c.id} cuts against D: ${c.how}`),...survey.assumptions.map(a=>`- D assumes: ${a.text} (${a.status||"?"}; cards: ${a.rests_on.join(", ")||"none"})`)].join("\n")||"- nothing cuts against D, and no assumption stands out";
+  /* step 3: Critic's reading differs from Strategist's: say why with the cards and a fix, or concede */
+  const sys3=`${ROLE.critic}\nYou surveyed the cards and formed your own verdict before seeing Strategist's reading of the new evidence. ${RC_RULES}\nSTEP 3. ${blind?`Your verdict was "${blind}"; Strategist's is "${strat.verdict}".`:"Decide which verdict the cards support, then compare it with Strategist's."} Verdicts: ${RC_VERDICT_DEF}.\nExplain the difference with the cards. Answer stance "none" only if, re-reading, you find you misread a card, or both verdicts say the decision stands (stronger or holds).\nIf the cards show Strategist is wrong (one anecdote or an unsourced claim treated as proof, observed evidence brushed aside, a conflict or contradicted assumption from your survey that the reading misses, or new evidence that removes the reason an option was set aside), object: say what the reading gets wrong and what the cited cards actually show (use their numbers), and give one fix the designer can do (a check, a count, a question to ask someone, a test to run). Never argue for its own sake: a thin objection is worse than none.\nReply in ${lang}. Return only one JSON object, "my_verdict" first.\nNothing to object to: {"my_verdict":"${strat.verdict}","stance":"none"}\nAn objection: {"my_verdict":"weaker","stance":"object","objection":"max 40 words","cites":["N1","S2"],"fix":"max 22 words"}\nExample of an objection (shape, not content): {"my_verdict":"weaker","stance":"object","objection":"The reading says the decision holds, but N1 found 7 of 10 tents with aluminium poles, so the steel-pole half of the reason (S2) fails.","cites":["N1","S2"],"fix":"Count pole materials at the next two campsite visits."}`;
+  const prompt3=`${pack.text}\n\nYour survey:\n${surveyTxt}${blind?`\n- your verdict: ${blind}`:""}\n\n${reading}\n\nStep 3: your verdict, then object with evidence and a fix, or answer stance "none".`;
+  const mineOf=v=>rcCriticVerdict(v)||blind;
+  const same=v=>!rcQuiet(v)&&!!mineOf(v)&&!rcDisagrees(mineOf(v),strat.verdict);
+  const probsOf=v=>{const p=rcCriticProblems(v,pack,survey,strat);return blind?p.filter(x=>!/^"my_verdict"/.test(x)):p};
+  const r=await rcAsk({system:sys3,prompt:prompt3,maxTokens:300,signal,tag:"rc.critic",key:demoKey(pack.text)},v=>same(v)?[]:probsOf(v));
+  if(!r)return rcRuleObjection(pack,strat,{verdict:blind,steps:survey,raw})||{stance:"quiet",verdict:blind,steps:survey,dropped:["no answer to step 3"],raw};
+  raw.push(...r.raw);
+  const v=r.v,probs=probsOf(v),mine=mineOf(v);
+  /* the same news as Strategist's: no objection, however it is worded */
+  if(same(v))return rcRuleObjection(pack,strat,{steps:survey,raw})||{stance:"quiet",verdict:mine,steps:survey,dropped:[`agrees on the verdict (${mine})`],raw};
+  if(!probs.length&&!rcQuiet(v))return {stance:"object",verdict:mine,objection:String(v.objection).trim(),fix:String(v.fix).trim(),cites:rcCiteKeys(v),steps:survey,dropped:[],raw};
+  return rcRuleObjection(pack,strat,{steps:survey,raw})||{stance:"quiet",verdict:mine,steps:survey,dropped:probs,raw};
+}
+/* Two mistakes a small model makes even when it reads every card, and that the board itself can show without a model:
+   - the reading moves the decision (weaker, reopen) on new evidence nobody has watched happen, while what the decision
+     rests on was observed: the weights are on the cards
+   - the reading says the decision stands (stronger, holds) while new evidence speaks to the very reason an option was set
+     aside: the words are on the cards
+   Each comes back as Critic's objection with the cards it rests on and a fix; never as a change to the decision. */
+function rcRuleObjection(pack,strat,extra={}){
+  const card=k=>byId(pack.ids[k]),zh=pack.zh,T=k=>`“${clip(titleOf(card(k)),48)}”`;
+  const nKeys=pack.newKeys.filter(k=>card(k)),sKeys=Object.keys(pack.ids).filter(k=>/^S\d$/.test(k)&&card(k));
+  const strong=w=>w==="observed";
+  /* a "weaker" that already says the evidence is only hearsay needs no reminder */
+  const discounted=/\b(unverified|unsourced|unconfirmed|untested|anecdot\w*|hearsay|single|one (?:forum|blog|user|person|post|player|remark)|only reported|secondary)\b|未经证实|未证实|没有来源|转述|传闻|孤例|一条/i.test(String(strat.why||""));
+  if((strat.verdict==="reopen"||(strat.verdict==="weaker"&&!discounted))&&nKeys.length&&nKeys.every(k=>!strong(card(k).weight))){
+    const s=sKeys.find(k=>strong(card(k).weight));
+    if(s){const n=nKeys[0],nb=clip(String(fullTextOf(card(s))||"").replace(/\s+/g," ").trim().split(/(?<=[.!?])\s+|(?<=[。！？])/)[0],110).replace(/[.。…]+$/,"");
+      return {stance:"object",rule:"weight",objection:L(`This reading moves the decision on ${T(n)}, which someone reported and nobody has watched happen, while ${T(s)} was observed${nb?`: ${nb}`:""}.`,`这个解读凭 ${T(n)} 就动摇了决定，可它只是转述，没人亲眼看到；而 ${T(s)} 是实测${nb?`：${nb}`:""}。`),
+        fix:L(`Test the claim in ${T(n)} once yourself before weighing it against ${T(s)}.`,`先亲自测一次 ${T(n)} 里的说法，再拿它和 ${T(s)} 比较。`),cites:[n,s],...extra}}
+  }
+  if(["stronger","holds"].includes(strat.verdict)){
+    const toks=t=>zh?new Set(rcGrams(t)):new Set(rcWords(t).map(w=>w.replace(/s$/,"")));
+    for(const a of Object.keys(pack.ids).filter(k=>/^A\d$/.test(k))){
+      const why=String(card(a)?.whyNot||"").trim();if(!why)continue;
+      const A=toks(why);
+      for(const n of nKeys){const N=toks(`${titleOf(card(n))} ${fullTextOf(card(n))||""}`);let hit=0;for(const w of A)if(N.has(w))hit++;
+        if(hit>=(zh?2:3))return {stance:"object",rule:"aside",objection:L(`${T(n)} speaks to why ${T(a)} was set aside (“${clip(why,90)}”), and this reading doesn't weigh that.`,`${T(n)} 正好说到当初为什么搁置 ${T(a)}（“${clip(why,60)}”），这个解读没有考虑这一点。`),
+          fix:L(`Check whether the reason for setting aside ${T(a)} still holds against ${T(n)}, then decide whether to reopen.`,`对照 ${T(n)} 核实搁置 ${T(a)} 的理由是否还成立，再决定要不要重新选择。`),cites:[n,a],...extra}}
+    }
+  }
+  return null;
 }
 /* the pack's ids are for the model; the designer reads card names: "(N1)" goes, a bare "S2" becomes the card's title */
 function rcHuman(t,pack){
@@ -5858,11 +6050,15 @@ async function runRecheck(dirId,obs){
     const ctr=obs.some(o=>o.rel==="conflicts");
     let critic=null,dropped=[];
     if(ctr||strat.verdict!=="holds"){
-      const c=await rcCritic(pack,strat,ac.signal);
-      const cp=c?rcCriticProblems(c,pack):["no answer"];
-      if(c&&!cp.length&&!(c.agree===true||String(c.agree).toLowerCase()==="true"))critic={objection:rcHuman(c.objection,pack),fix:rcHuman(c.fix,pack),cites:rcCiteKeys(c)};
-      else if(c&&cp.length)dropped=cp;
-      job.critic=critic?"objects":c&&!cp.length?"agrees":"none";
+      const c=await rcCriticReview(pack,strat,ac.signal);
+      if(c){job.rawCritic=c.raw;job.steps=c.steps}
+      if(c?.stance==="object")critic={objection:rcHuman(c.objection,pack),fix:rcHuman(c.fix,pack),cites:c.cites};
+      else if(c?.dropped?.length)dropped=c.dropped;
+      job.critic=critic?"objects":c?"quiet":"none";   // quiet: Critic looked and found no strong objection
+    }else{
+      /* "still holds" on evidence nobody marked as countering: no model call, but the board can still show a missed reason */
+      const c=rcRuleObjection(pack,strat);
+      if(c){critic={objection:c.objection,fix:c.fix,cites:c.cites};job.critic="objects"}
     }
     await rcSignCheck(dir,obs,ac.signal);
     const cites=[...new Set([...strat.cites,...(critic?.cites||[])])].map(k=>pack.ids[k]).filter(Boolean);
@@ -5914,8 +6110,13 @@ function recheckPin(job,obsList){
   }[s.verdict];
   const parts=[`${head} ${s.why}`];
   if(c)parts.push(L(`**Critic:** ${c.objection} Fix: ${c.fix}`,`**Critic：**${c.objection} 建议：${c.fix}`));
+  else if(job.critic==="quiet")parts.push(L("**Critic:** no strong objection.","**Critic：**没有有力的反对。"));
   parts.push(`${s.next?L(`Cheapest check: ${s.next} `,`最省事的验证：${s.next} `):""}${L("The decision stays as you made it.","决定仍按你定的来。")}`);
-  const basis=job.cites.map(byId).filter(Boolean).slice(0,5).map(n=>({id:n.id,rev:n.rev||1,relation:"related",why:es.some(e=>e.id===n.id)?L("new evidence","新证据"):weightLabel(n.weight)||L("cited","引用")}));
+  /* each card it cites says what it is to the decision, so "Based on" reads as reasons, not a bare list */
+  const relOf=e=>obsList.find(o=>o.about===e.id)?.rel;
+  const roleOf=n=>{if(es.some(e=>e.id===n.id)){const r=relOf(n);return r==="conflicts"?L("new evidence, counters the decision","新证据，反驳这个决定"):r==="supports"?L("new evidence, backs the decision","新证据，支持这个决定"):L("new evidence","新证据")}
+    return L("what the decision rests on","这个决定原本的依据")+(weightLabel(n.weight)?L(` · ${weightLabel(n.weight).toLowerCase()}`,` · ${weightLabel(n.weight)}`):"")};
+  const basis=job.cites.map(byId).filter(Boolean).slice(0,5).map(n=>({id:n.id,rev:n.rev||1,relation:"related",why:roleOf(n),role:roleOf(n)}));
   return {id:"pin-"+uid(),agent:"muse",t:NOW(),note:parts.join("\n"),check:"revisit",sig:job.id,sigs:job.sigs,engine:"model",recheck:{verdict:s.verdict,critic:job.critic||"none",model:job.engine},basis};
 }
 
@@ -6128,7 +6329,15 @@ function lin(n,d=0){
   if((n.type==="list"||n.type==="kanban"||n.type==="treemap")&&n.dir)return lin(byId(n.dir),d+1);
   return null;
 }
-const bayOf=n=>clamp(Math.floor((n.x+nodeW(n)/2)/BAY),0,3);
+/* Zone widths live on the board (board.zones). A board without them was laid out in fixed BAY-wide zones. */
+const zoneWs=(b=board)=>Array.isArray(b?.zones)&&b.zones.length===4&&b.zones.every(Number.isFinite)?b.zones:[BAY,BAY,BAY,BAY];
+/* a zone's left edge (zoneX(4) is the board's right end); while zones glide, the edges drawn are the moving ones */
+const zoneX=(i,b=board)=>{const w=zoneWs(b);let x=0;for(let k=0;k<i;k++)x+=w[k];return x};
+const zoneW=(i,b=board)=>zoneWs(b)[clamp(i,0,3)];
+const zoneAt=(x,b=board)=>{const w=zoneWs(b);let e=0;for(let i=0;i<3;i++){e+=w[i];if(x<e)return i}return 3};
+const bayOf=n=>zoneAt(n.x+nodeW(n)/2);
+/* where a card w wide may sit in zone z: inside its left margin, centred within the zone, no wider than an old zone */
+const zoneClampX=(x,w,z)=>{const L=zoneX(z)+ZONE_IN;return clamp(x,L,Math.max(L,Math.min(zoneX(z)+BAY-w-ZONE_IN,zoneX(z+1)-w/2-1)))};
 /* Cards that belong together move together: a group with the cards inside it, and cards snapped to each other. */
 function zoneUnits(ns){
   const live=board.nodes.filter(n=>!n.tombstone&&Number.isFinite(n.x)),ids=new Set(live.map(n=>n.id)),up=new Map();
@@ -6141,34 +6350,78 @@ function zoneUnits(ns){
   for(const n of live){const r=root(n.id);if(!want.has(r))continue;if(!out.has(r))out.set(r,[]);out.get(r).push(n)}
   return [...out.values()];
 }
-/* How far a unit has to slide to sit inside one zone: none if it already does, if it is wider than a zone,
-   or if it lies wholly off the board (left of the first zone or right of the last), where it was put on purpose. */
-function zoneNudge(unit){
-  const b=bbox(unit);if(b.x1-b.x0>BAY-2*ZONE_IN)return 0;
-  if(b.x1<=ZONE_IN||b.x0>=4*BAY-ZONE_IN)return 0;
-  const z=clamp(Math.floor(((b.x0+b.x1)/2)/BAY),0,3),lo=z*BAY+ZONE_IN,hi=(z+1)*BAY-ZONE_IN;
-  return b.x0<lo?lo-b.x0:b.x1>hi?hi-b.x1:0;
-}
-/* After a drop or a new card: anything hanging over a zone's edge glides inside it, with what it is snapped to. */
-function settleInZones(ns){
-  const moved=[];
-  for(const u of zoneUnits(ns.filter(Boolean))){const dx=Math.round(zoneNudge(u));if(!dx)continue;for(const n of u){n.x+=dx;moved.push([n.id,dx])}}
-  if(!moved.length)return false;
-  requestAnimationFrame(()=>{if(calm())return;for(const [id,dx] of moved){const el=nodeEl(id);if(!el)continue;
-    el.style.transition="none";el.style.translate=`${-dx}px 0`;void el.offsetWidth;
-    el.style.transition="translate .24s var(--ease)";el.style.translate="0 0";
-    clearTimeout(el._zs);el._zs=setTimeout(()=>{el.style.transition="";el.style.translate=""},280)}});
+/* Zones follow their content. Each unit (a group with its cards, or cards snapped together) belongs to the zone
+   its middle is in; a zone is as wide as its rightmost unit plus a margin, never narrower than ZONE_MIN, and the
+   zones after it move by however much it grew or shrank, cards and all. A unit hanging over its zone's left edge
+   slides inside. Nothing reflows mid-drag or mid-resize: an edge that ran ahead of the card would never let it
+   cross into the next zone. On release, zones widen or narrow in one glide. Units wholly off the board stay put
+   (left of it) or keep their distance from its end (right of it). */
+function reflowZones(){
+  if(!board||!Array.isArray(board.nodes)||dragging()||document.body.classList.contains("is-resizing-w"))return false;
+  const first=!(Array.isArray(board.zones)&&board.zones.length===4);
+  /* mid-glide, measure the layout it is heading for; if that still fits, let the glide carry on untouched */
+  const g=zoneGlide?.b===board?zoneGlide:null,mid=g&&{xs:g.moves.map(([n])=>n.x),zones:board.zones};
+  if(g){for(const [n,,to] of g.moves)n.x=to;board.zones=g.toW.slice()}else finishZoneGlide();
+  const ws=zoneWs().slice(),xs=[0];for(let i=0;i<4;i++)xs.push(xs[i]+ws[i]);const end=xs[4];
+  const live=visibleNodes().filter(n=>Number.isFinite(n.x)),right=[0,0,0,0],plan=[];
+  for(const u of zoneUnits(live)){const b=bbox(u);
+    if(b.x1<=ZONE_IN){plan.push([u,0,-1]);continue}
+    if(b.x0>=end-ZONE_IN){plan.push([u,0,4]);continue}
+    const z=zoneAt((b.x0+b.x1)/2),lo=xs[z]+ZONE_IN,nudge=b.x0<lo?Math.round(lo-b.x0):0;
+    right[z]=Math.max(right[z],b.x1+nudge-xs[z]);plan.push([u,nudge,z]);
+  }
+  const nw=right.map(r=>Math.max(ZONE_MIN,Math.ceil(r+ZONE_PAD))),shift=[0];
+  for(let i=0;i<4;i++)shift.push(shift[i]+nw[i]-ws[i]);
+  const moves=[];
+  for(const [u,nudge,z] of plan){const dx=z<0?0:nudge+shift[Math.min(z,4)];if(dx)for(const n of u)moves.push([n,n.x,n.x+dx])}
+  const same=nw.every((w,i)=>w===ws[i]);
+  if(same&&!first&&!moves.length){if(g){g.moves.forEach(([n],i)=>{n.x=mid.xs[i]});board.zones=mid.zones}return false}
+  if(g)finishZoneGlide();
+  board.zones=nw;
+  /* the camera follows when everything that changed is off screen to the left, so what you are looking at stays */
+  const follow=c=>-shift[zoneAt((innerWidth/2-c.x)/c.s,{zones:ws})]*c.s;
+  let camDx=0;
+  if(camOk(cam)){const v=viewRect(),wl=(v.left-cam.x)/cam.s,k=zoneAt((innerWidth/2-cam.x)/cam.s,{zones:ws}),changed=nw.map((w,i)=>w!==ws[i]);
+    if(first||changed.every((c,i)=>!c||(i<k&&Math.max(xs[i+1],xs[i]+nw[i])<=wl)))camDx=follow(cam)}
+  if(first&&camOk(board.cam))board.cam={...board.cam,x:board.cam.x+follow(board.cam)};
+  if(first||calm()||!$("bays")?.children.length){for(const [n,,to] of moves)n.x=to;if(camDx){cam={...cam,x:cam.x+camDx};paintCam?.()}}
+  else glideZones(moves,ws,nw,camDx);
+  /* positions are not part of a card's digest, so zones making room never reads as anyone's edit */
   return true;
 }
+/* The glide: cards, the wires between them, the zone bands and (if it follows) the camera move together. Cards
+   carry their in-between x while it runs; anything that saves or snapshots the board finishes it first. */
+let zoneGlide=null;
+function glideZones(moves,fromW,toW,camDx){
+  const g={t0:performance.now(),ms:320,b:board,moves,fromW,toW,cam0:cam.x,camDx,raf:0};zoneGlide=g;
+  for(const [n,from] of moves)n.x=from;board.zones=fromW.slice();
+  const ease=t=>1-Math.pow(1-t,3);
+  const step=now=>{if(zoneGlide!==g)return;if(g.b!==board){finishZoneGlide();return}const t=Math.min(1,(now-g.t0)/g.ms),k=ease(t);
+    board.zones=g.fromW.map((w,i)=>Math.round(w+(g.toW[i]-w)*k));paintZoneEdges();
+    for(const [n,from,to] of g.moves){n.x=Math.round(from+(to-from)*k);const el=nodeEl(n.id);if(el)el.style.left=n.x+"px"}
+    if(g.camDx){cam={...cam,x:g.cam0+g.camDx*k};paintCam?.(true)}
+    drawWires();placeMargin?.();placeBars?.();
+    if(t<1)g.raf=requestAnimationFrame(step);else{finishZoneGlide();paintMap?.()}};
+  g.raf=requestAnimationFrame(step);
+}
+function finishZoneGlide(){
+  const g=zoneGlide;if(!g)return;zoneGlide=null;cancelAnimationFrame(g.raf);
+  g.b.zones=g.toW.slice();for(const [n,,to] of g.moves)n.x=to;if(g.b!==board)return;
+  for(const [n,,to] of g.moves){const el=nodeEl(n.id);if(el)el.style.left=to+"px"}
+  if(g.camDx){cam={...cam,x:g.cam0+g.camDx};paintCam?.()}
+  paintZoneEdges();drawWires();
+}
+function paintZoneEdges(){const els=$("bays")?.children;if(!els)return;for(let i=0;i<4&&i<els.length;i++){els[i].style.left=zoneX(i)+"px";els[i].style.width=zoneW(i)+"px"}}
+/* after a drop or a new card: zones make room, and anything over a zone's left edge glides inside */
+function settleInZones(){return reflowZones()}
 /* Boards laid out in narrower zones: each unit moves with its zone, keeping its place inside it, and the camera
    follows so the same zone is on screen. Runs once per board, before anything else reads the layout. */
 function fitZones(){
   const from=board?.zoneW||ZONE_W0;if(!board||from===BAY||!Array.isArray(board.nodes))return;
   const live=board.nodes.filter(n=>!n.tombstone&&Number.isFinite(n.x));
   for(const u of zoneUnits(live)){const b=bbox(u),z=clamp(Math.floor(((b.x0+b.x1)/2)/from),0,3),dx=z*(BAY-from);if(dx)for(const n of u)n.x+=dx}
-  for(const u of zoneUnits(live)){const dx=Math.round(zoneNudge(u));if(dx)for(const n of u)n.x+=dx}
   if(camOk(board.cam)){const s=board.cam.s,cx=(innerWidth/2-board.cam.x)/s,z=clamp(Math.floor(cx/from),0,3);board.cam={...board.cam,x:board.cam.x-z*(BAY-from)*s}}
-  board.zoneW=BAY;
+  board.zoneW=BAY;delete board.zones; /* reflowZones sizes them next, from 1400-wide zones */
   if(changeShadow?.id===board.id)changeShadow=shadowOf(board); /* moving zones is not an edit of anyone's */
 }
 const SLUG_ACRONYMS=new Set(["ai","api","ar","css","faq","fps","gif","gta","hd","html","hud","id","ios","json","md","npc","os","pdf","png","qa","rag","rgb","rpg","sdk","svg","ui","url","ux","vfx","vr","xr","usa","us","uk","eu","gdp","csv","kpi","roi","sku","b2b","b2c","q1","q2","q3","q4"]);
@@ -7223,14 +7476,196 @@ function seedShowcasePins(b){
     ];
   }
 }
+/* ── demo board: an AI video-editing agent ─────────────────────────────
+   The board the in-browser demo opens on (VELLUM_DEMO). The same story as the home page, string for string: should the agent
+   hand over a finished cut, or do the busywork and leave the key moments to the editor? Its media is painted here, so the
+   demo downloads no pictures. The new evidence (Beta test) is not on the board yet: demoAddEvidence() brings it in. */
+function demoPaintTimeline(g,w,h,{long=false,t=0}={}){
+  const dark="#141518",lane="#1E2024",clip="#3A3D44",clip2="#4A4E57",ink="rgba(255,255,255,.55)",hair="rgba(255,255,255,.08)";
+  g.fillStyle=dark;g.fillRect(0,0,w,h);
+  const pad=Math.round(w*.04),top=Math.round(h*.14),rowH=Math.round(h*.17),gap=Math.round(h*.04);
+  /* ruler */
+  g.strokeStyle=hair;g.lineWidth=1;g.fillStyle=ink;g.font=`500 ${Math.round(h*.042)}px ui-monospace,Menlo,monospace`;
+  const ticks=long?12:8;
+  for(let i=0;i<=ticks;i++){const x=pad+(w-2*pad)*i/ticks;g.beginPath();g.moveTo(x+.5,top-Math.round(h*.05));g.lineTo(x+.5,top-Math.round(h*.02));g.stroke();
+    if(i<ticks&&i%2===0){const s=long?i*5:i*4;g.fillText(`${String(Math.floor(s/60)).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`,x+4,top-Math.round(h*.055))}}
+  /* tracks: V1, V2 and the audio */
+  const rows=[top,top+rowH+gap,top+2*(rowH+gap)];
+  rows.forEach(y=>{g.fillStyle=lane;g.fillRect(pad,y,w-2*pad,rowH)});
+  let seed=long?7:3;const rnd=()=>{seed=(seed*9301+49297)%233280;return seed/233280};
+  const cuts=[];let x=pad;
+  while(x<w-pad-8){const cw=(long?.035:.07)*(w-2*pad)*(.6+rnd()*.9);const x2=Math.min(w-pad,x+cw);
+    g.fillStyle=rnd()>.5?clip:clip2;g.fillRect(x+1,rows[0]+3,x2-x-2,rowH-6);cuts.push(x2);x=x2}
+  for(let i=0,xx=pad;i<4;i++){const cw=(w-2*pad)*(.12+rnd()*.12);g.fillStyle=clip;g.globalAlpha=.6;g.fillRect(xx+w*.05,rows[1]+3,cw,rowH-6);g.globalAlpha=1;xx+=cw+w*.08}
+  /* audio waveform */
+  g.strokeStyle="rgba(255,255,255,.35)";g.beginPath();
+  for(let xx=pad;xx<w-pad;xx+=2){const a=(Math.sin(xx*.09)*.5+Math.sin(xx*.023)*.5)*(.35+.65*Math.abs(Math.sin(xx*.011)));const m=rows[2]+rowH/2;g.moveTo(xx+.5,m-a*rowH*.42);g.lineTo(xx+.5,m+a*rowH*.42)}
+  g.stroke();
+  if(!long){
+    /* the agent's cuts: six of ten were undone (dashed, with a return mark) */
+    const marks=cuts.slice(0,10),undone=new Set([0,2,3,5,7,8]);
+    marks.forEach((cx,i)=>{const u=undone.has(i);g.strokeStyle=u?"#E5484D":"rgba(255,255,255,.7)";g.lineWidth=u?2:1.5;g.setLineDash(u?[4,3]:[]);
+      g.beginPath();g.moveTo(cx+.5,top-4);g.lineTo(cx+.5,rows[2]+rowH+4);g.stroke();g.setLineDash([]);
+      if(u){g.fillStyle="#E5484D";g.beginPath();g.arc(cx,rows[2]+rowH+Math.round(h*.06),Math.max(3,h*.012),0,Math.PI*2);g.fill()}});
+  }else{
+    /* a long clip: candidate moments everywhere, and the playhead still looking */
+    for(let i=0;i<34;i++){const mx=pad+(w-2*pad)*(i+.5+Math.sin(i*1.7)*.3)/34;g.fillStyle="rgba(245,196,81,.85)";g.beginPath();g.moveTo(mx,top-3);g.lineTo(mx+4,top+3);g.lineTo(mx,top+9);g.lineTo(mx-4,top+3);g.closePath();g.fill()}
+    const px=pad+(w-2*pad)*((t%1));g.strokeStyle="#fff";g.lineWidth=2;g.beginPath();g.moveTo(px,top-Math.round(h*.06));g.lineTo(px,rows[2]+rowH+6);g.stroke();
+  }
+}
+function demoPlate(opts,w,h){const c=document.createElement("canvas");c.width=w;c.height=h;demoPaintTimeline(c.getContext("2d"),w,h,opts);return c.toDataURL("image/png")}
+let demoAssetsLoading=null;
+function ensureDemoAssets(){
+  if(!userMedia.has("u:dm-timeline"))userMedia.set("u:dm-timeline",demoPlate({},640,360));
+  if(!userMedia.has("u:dm-beta-poster"))userMedia.set("u:dm-beta-poster",demoPlate({long:true,t:.38},768,432));
+  /* real media, when the build found it (demo/media): the clip and the editor's voice replace the drawn stand-ins */
+  const M=DEMO?.media||{};
+  if(M.beta&&!userMedia.has("u:dm-beta"))userMedia.set("u:dm-beta",M.beta);
+  const q=M["quote-"+uiLang()];if(q)userMedia.set("u:dm-quote",q);
+  if(userMedia.has("u:dm-beta")||demoAssetsLoading||typeof MediaRecorder==="undefined"||!HTMLCanvasElement.prototype.captureStream)return demoAssetsLoading;
+  demoAssetsLoading=(async()=>{try{
+    const vid=await encodeVideoStream((g,w,h,p)=>demoPaintTimeline(g,w,h,{long:true,t:p}),640,360,{fps:16,durSec:2.4});
+    if(vid?.blob){userMedia.set("u:dm-beta",URL.createObjectURL(vid.blob));qsa("[data-id]",nodesEl).forEach(el=>el._sig="");renderNodes()}
+  }catch{}finally{demoAssetsLoading=null}})();
+  return demoAssetsLoading;
+}
+function sampleDemo(){
+  const b=blank(L("AI video agent · How much to hand over","AI 剪辑 agent · 交出多少"));b.id="demo";b.rev=1;b.zoneW=ZONE_W0;b.demo=true;
+  b.memory=L("Deciding how much an AI video-editing agent should do on its own. Chose a rough cut with the key moments marked, over a one-click final cut and suggestions only.","决定 AI 剪辑 agent 该自己做多少。选了初剪 + 标出关键瞬间，没选一键成片和只给建议。");
+  const prevBoard=board;board=b;
+  const T=NOW(),min=60000;
+  const at=(n,ago)=>{n.created=T-ago*min;if(n.prov)n.prov.at=n.created;return n};
+  const rel=(a,d,r)=>{const e=makeRelation(a.id,d.id,{rel:r}).e;if(e){e.at=T-150*min}return e};
+
+  /* Gather */
+  const e1=at(node("image",{title:L("Session logs","操作日志"),text:L("Editors undo 6 of 10 cuts the agent makes.","剪辑师撤销了 agent 十刀里的六刀。"),media:"u:dm-timeline",weight:"observed",path:"logs/agent-cuts-week-1.png"},{x:60,y:100}),300);
+  const e2=at(node("source",{kind:L("Spreadsheet","表格"),by:"scout",weight:"reported",title:L("Reviews","用户评论"),text:L("34 reviews say it cut the best moment.","34 条评论说它剪掉了最好的瞬间。"),
+    full:L("| # | Review | Stars |\n|---|---|---|\n| 212 | Saved me an hour | ★5 |\n| 213 | It cut the punchline | ★2 |\n| 214 | Exports are quick | ★4 |\n| 215 | Dropped my best take | ★2 |\n| 216 | Cut the reaction shot | ★1 |",
+      "| # | 评论 | 评分 |\n|---|---|---|\n| 212 | 帮我省了一小时 | ★5 |\n| 213 | 把笑点剪没了 | ★2 |\n| 214 | 导出很快 | ★4 |\n| 215 | 最好的一条没了 | ★2 |\n| 216 | 反应镜头被剪了 | ★1 |"),path:"reviews-export.csv"},{x:492,y:100}),280);
+  const quote=L("“Give me a first pass. The moments are mine.”","“给我一个初剪就好，关键瞬间我自己定。”");
+  const e3=at(DEMO?.media?.["quote-"+uiLang()]?node("audio",{title:L("Editor","剪辑师"),text:quote,media:"u:dm-quote",weight:"observed",path:"editor-interview.m4a"},{x:60,y:480})
+    :node("source",{kind:L("Interview","访谈"),weight:"observed",title:L("Editor","剪辑师"),text:quote},{x:60,y:480}),260);
+
+  /* Explore */
+  const j1=at(node("idea",{kind:L("Judgment","判断"),text:L("Editors want the busywork done and the moments left to them.","剪辑师要它干杂活，关键瞬间留给自己。")},{x:1060,y:100}),240);
+  [e1,e2,e3].forEach(e=>rel(e,j1,"supports"));
+  const dA=at(node("direction",{idea:j1.id,letter:"A",mode:"story",by:"muse",weight:"proposed",title:L("One-click final cut","一键成片"),text:L("Upload, get a finished video.","上传素材，直接出成片。"),
+    whyNot:L("Fast, but it chooses the moments for you.","快，但替你决定了瞬间。"),test:L("Ten editors upload a real shoot; it passes if eight publish the cut unchanged.","十位剪辑师上传真实素材；八位原样发布成片才算通过。")},{x:1490,y:100}),200);
+  const dB=at(node("direction",{idea:j1.id,letter:"B",mode:"desk",by:"muse",weight:"proposed",title:L("Rough cut, moments marked","初剪 + 标出关键瞬间"),text:L("It trims the dead air. You pick the moments.","它剪掉冗余，你来挑瞬间。"),
+    whyYes:L("It does the cuts editors keep, and leaves them the moments.","它只做剪辑师会保留的那些刀，瞬间留给人。"),test:L("Twenty editors in beta; it passes if they keep 9 in 10 rough cuts.","二十位剪辑师内测；十个初剪留下九个才算通过。")},{x:1490,y:455}),198);
+  const dC=at(node("direction",{idea:j1.id,letter:"C",mode:"deck",by:"muse",weight:"proposed",title:L("Suggestions only","只给建议"),text:L("It comments. You make every cut.","它只提意见，每一刀都你来剪。"),
+    whyNot:L("Keeps control, saves no time.","掌控还在，时间没省。"),test:L("Time ten edits with and without the comments.","给十次剪辑计时，对比有无建议。")},{x:1490,y:840}),196);
+  [dA,dB,dC].forEach(d=>edge(j1.id,d.id));
+  const st=at(node("note",{by:"critic",text:L("One click hides the cuts editors undo most. And nobody asked for it.","一键成片藏起了剪辑师最常撤销的那些刀。而且，没人要它。")},{x:1060,y:520}),190);
+  rel(st,dA,"conflicts");
+  b.adopted[j1.id]=dB.id;dB.adoptedAt=T-120*min;
+
+  /* Prototype */
+  const spec={mode:"desk",letter:"B",title:L("Moment-marker prototype","关键瞬间标记原型"),kicker:L("Direction B · Beta, 20 editors","方向 B · 内测，20 位剪辑师"),
+    lede:L("A rough cut in minutes. You pick what stays.","几分钟出初剪，留什么你说了算。"),
+    items:[
+      {title:L("Rough cut, moments marked","初剪 + 标出关键瞬间"),tag:L("Plan","方案"),body:L("Why: editors undo 6 of 10 auto cuts. Rests on 3 sources, 2 of them observed.","原因：剪辑师撤销了十个自动剪辑里的六个。依据 3 条来源，其中 2 条是观察。")},
+      {title:L("Faster than by hand","比手剪快"),tag:L("Passed","通过"),body:L("18 of 20 editors finished sooner than cutting it themselves.","20 位剪辑师里 18 位比自己剪更快。")},
+      {title:L("Kept the rough cut","留下了初剪"),tag:L("Passed","通过"),body:L("17 of 20 kept the rough cut and only picked the moments.","20 位里 17 位留下初剪，只挑了瞬间。")},
+      {title:L("Long clips felt slow","长素材很慢"),tag:L("Failed","未通过"),body:L("9 of 20 said picking moments in a long clip took too long.","20 位里 9 位说长素材里挑瞬间太久。")},
+    ],cta:L("Run the long-clip test","跑长素材测试"),version:1};
+  const proof=at(node("proof",{dir:dB.id,ver:1,by:"wright",spec,fixed:[e1,e2,e3].map(s=>({id:s.id,title:titleOf(s),weight:s.weight,d:digest(s)}))},{x:2060,y:100}),90);
+  edge(dB.id,proof.id);
+  const tbl=at(node("table",{by:"wright",title:L("Beta, 20 editors","内测，20 位剪辑师"),weight:"observed",data:{columns:[{name:L("Finding","发现")},{name:L("Editors","人数")}],rows:[
+    [L("Faster than by hand","比手剪快"),"18/20"],[L("Kept the rough cut","留下了初剪"),"17/20"],[L("**Long clips felt slow**","**长素材很慢**"),"9/20"],[L("Agent missed a moment","agent 漏了瞬间"),"2/20"]]}},{x:2060,y:560}),70);
+  edge(proof.id,tbl.id,"derive");
+
+  /* Snapshot */
+  const print1=at(node("print",{proof:proof.id,dir:dB.id,ed:1,spec:structuredClone(spec)},{x:3052,y:100}),40);
+  edge(proof.id,print1.id);
+  const launch=at(node("note",{text:L("Launch line: Your moments. Its busywork.","发布语：瞬间归你，杂活归它。")},{x:3052,y:470}),30);
+  edge(print1.id,launch.id,"derive");
+  const kb=at(node("kanban",{by:"wright",dir:dB.id,title:L("Moment markers · next","关键瞬间标记 · 下一步"),cols:[{id:"todo",title:L("To do","待办")},{id:"doing",title:L("Doing","进行中")},{id:"done",title:L("Done","完成")}],
+    cards:[
+      {id:"k1",title:L("Pre-mark top 5 moments","预标 5 个候选瞬间"),col:"todo"},
+      {id:"k2",title:L("Long-clip test, 10 editors","长素材测试，10 位剪辑师"),col:"todo"},
+      {id:"k3",title:L("Moment markers on the timeline","时间线上的瞬间标记"),col:"doing"},
+      {id:"k4",title:L("Undo-rate tracking","撤销率统计"),col:"done"},
+      {id:"k5",title:L("Beta with 20 editors","20 位剪辑师内测"),col:"done"}
+    ]},{x:3404,y:100}),25);
+  edge(print1.id,kb.id,"derive");
+
+  b.pins[j1.id]=[{id:"pin-dm-1",agent:"critic",note:L("Nothing here says editors want one click.","这里没有证据表明，剪辑师想要一键成片。"),t:T-188*min}];
+  b.log=[
+    {t:T-300*min,who:"you",html:L("Added <b>Session logs</b> and the editor interview","添加了<b>操作日志</b>和剪辑师访谈"),node:e1.id},
+    {t:T-280*min,who:"scout",html:L("Pulled <b>Reviews</b> from the store export","从导出里整理了<b>用户评论</b>"),node:e2.id},
+    {t:T-240*min,who:"you",html:L("Wrote the judgment","写下判断"),node:j1.id},
+    {t:T-200*min,who:"muse",html:L("Suggested directions <b>A</b>, <b>B</b> and <b>C</b>","提出了方向 <b>A</b>、<b>B</b>、<b>C</b>"),node:dB.id},
+    {t:T-190*min,who:"critic",html:L("Countered <b>One-click final cut</b>","反驳了<b>一键成片</b>"),node:st.id},
+    {t:T-120*min,who:"you",html:L("Adopted <b>B Rough cut, moments marked</b>","采纳了 <b>B 初剪 + 标出关键瞬间</b>"),node:dB.id},
+    {t:T-90*min,who:"wright",html:L("Built the <b>Moment-marker prototype</b>","做出了<b>关键瞬间标记原型</b>"),node:proof.id},
+    {t:T-40*min,who:"you",html:L("Froze <b>Snapshot No. 1</b>","冻结了<b>快照 1</b>"),node:print1.id},
+  ];
+  /* the board check has already looked at what is here: only what arrives later is new */
+  b.watch={seen:b.nodes.filter(isEvidenceCard).map(n=>n.id),done:[],queue:[]};
+  board=prevBoard;
+  return b;
+}
+/* the new evidence arrives: Beta test, kept in Gather and marked as countering the decision */
+function demoAddEvidence(){
+  if(!board?.demo)return null;
+  const ex=board.nodes.find(n=>n.demoNew&&!n.tombstone);if(ex){frameRects([{x:ex.x,y:ex.y,w:nodeW(ex),h:nodeH(ex)}]);return ex}
+  const dB=board.nodes.find(n=>n.type==="direction"&&board.adopted[n.idea]===n.id);if(!dB)return null;
+  checkpoint?.();
+  const n1=node("recording",{demoNew:true,title:L("Beta test","内测"),text:L("On long clips, picking moments takes longer than cutting by hand.","长素材里，挑瞬间比自己剪还慢。"),media:"u:dm-beta",poster:"u:dm-beta-poster",dur:2.4,weight:"observed",path:"beta-long-clip.webm"},{x:492,y:480});
+  makeRelation(n1.id,dB.id,{rel:"conflicts"});
+  ensureDemoAssets();renderAll();persist();
+  frameRects([{x:n1.x,y:n1.y,w:nodeW(n1),h:nodeH(n1)},{x:dB.x,y:dB.y,w:nodeW(dB),h:nodeH(dB)}]);
+  scheduleChecks?.(400);
+  return n1;
+}
+/* ── sample: camping lantern, the "ask first, then draw" card worked through once ─────────────────
+   A second sample board (Mars 2026-11-28): one brief, one evidence note and the open "Before drawing" card with
+   its drawings already made, so people can drag, pick and press Draw to see how the card behaves. The drawings
+   are hand-written SVG in the same 0–100 box the model writes into, so they read exactly like a live run. */
+const LANTERN_ART={
+  cosy:'<path d="M50 6v9"/><path d="M41 15h18"/><path d="M30 34a20 18 0 0 1 40 0v36a8 8 0 0 1-8 8H38a8 8 0 0 1-8-8z"/><path d="M30 41h40M30 67h40"/><ellipse cx="50" cy="54" rx="7" ry="10"/><path d="M36 88h28"/>',
+  trail:'<path d="M42 7h16v8H42z"/><path d="M34 15h32l4 12v44l-4 11H34l-4-11V27z"/><path d="M30 27h40M30 71h40"/><rect x="44" y="35" width="12" height="28" rx="2"/><path d="M37 35v28M63 35v28"/>',
+  dome:'<path d="M50 8v12"/><path d="M28 52a22 22 0 0 1 44 0v26H28z"/><path d="M22 78h56"/><path d="M38 52h24"/>',
+  stick:'<rect x="41" y="10" width="18" height="80" rx="9"/><path d="M41 32h18"/><circle cx="50" cy="77" r="2.5"/>',
+  fold:'<path d="M32 25h36M32 75h36"/><path d="M35 25c-8 9-8 41 0 50M65 25c8 9 8 41 0 50"/><path d="M34 42h32M34 58h32"/><path d="M50 11v14"/>'
+};
+function sampleLantern(){
+  const b=blank(L("Camping lantern · Sample","露营灯 · 示例"));b.id="lantern";b.rev=1;b.zoneW=ZONE_W0;
+  b.template={id:"product",variant:"physical"};
+  b.constraints=L("Charges by USB-C","USB-C 充电");
+  const prevBoard=board;board=b;
+  const T=NOW(),min=60000,at=(n,ago)=>{n.created=n.updated=T-ago*min;return n};
+  const brief=at(node("idea",{kind:"Claim",status:"ink",title:L("A lantern for cabin weekends","周末木屋用的露营灯"),text:L("Light for a small cabin or a tent at night: easy to hang, easy to charge, nice enough to leave out.","晚上给小木屋或帐篷照明：好挂、好充电，好看到可以一直摆着。")},{x:60,y:80}),40);
+  const note=at(node("source",{kind:"Interview",weight:"reported",status:"ink",title:L("Two cabin hosts","两位木屋房东"),text:L("Both hang their lanterns from a hook or a beam. Neither carries one on walks; phones do that.","两位都把灯挂在钩子或横梁上。散步时没人拿灯，手机就够了。")},{x:60,y:420}),30);
+  makeRelation(note.id,brief.id,{rel:"supports"});
+  const qs=[
+    {kind:"spectrum",key:L("Feel","感觉"),q:L("Which feel is closer?","更接近哪种感觉？"),left:L("Cabin cosy","木屋温暖"),right:L("Trail gear","户外装备"),
+     reads:[L("Amber glow, wood and canvas, soft edges","琥珀色暖光，木头和帆布，圆润边角"),L("Warm light, a few rugged details","暖光，带一点硬朗细节"),L("Cool white beam, rubber and aluminium","冷白光束，橡胶和铝")],
+     v:.5,art:{left:LANTERN_ART.cosy,right:LANTERN_ART.trail}},
+    {kind:"pick",key:L("Form","形态"),q:L("Which form should we start from?","从哪种形态开始？"),
+     options:[{label:L("Hanging dome","吊挂圆顶"),art:LANTERN_ART.dome},{label:L("Pocket stick","口袋灯棒"),art:LANTERN_ART.stick},{label:L("Folding lantern","折叠灯笼"),art:LANTERN_ART.fold}]},
+    {kind:"text",key:L("Must keep","必须保留"),q:L("Anything it must keep?","有什么必须保留的吗？")}
+  ];
+  const al=at(withProv({engine:"model"},()=>node("align",{title:L("Camping lantern concepts","露营灯概念图"),qs,step:0,state:"open",by:"wright",status:"ink",
+    then:{act:"image",prompt:L("camping lantern concepts for cabin weekends","周末木屋用的露营灯概念图"),count:3},drawn:{ms:0,ref:false,by:"sample"}},{x:560,y:80})),2);
+  edge(brief.id,al.id,"derive");
+  board=prevBoard;
+  return b;
+}
 /* The sample once named its groups Diverge / Make / Release while the lanes said Explore / Prototype / Snapshot. */
 function migrateStageNames(){
   const map={Diverge:"Explore",Make:"Prototype",Release:"Snapshot"};
   for(const n of board.nodes||[])if(n.type==="group"&&typeof n.title==="string")n.title=n.title.replace(/^(\d\d · )(Diverge|Make|Release)( · )/,(m,a,w,c)=>a+map[w]+c).replace(/^04 · Snapshot · Snapshot, /,"04 · Snapshot · ");
 }
 function loadBoard(){
+  if(DEMO){board=sampleDemo();ensureDemoAssets();return}
   let req="";try{req=new URLSearchParams(location.search).get("board")||new URLSearchParams(location.search).get("sample")||""}catch{}
   const normPins=()=>{board.pins=board.pins||{};if(board.id==="showcase"&&!Object.keys(board.pins).length)seedShowcasePins(board)};
+  if(req==="lantern"){
+    const ex=store.get(".board.lantern",null);board=ex&&Array.isArray(ex.nodes)?ex:sampleLantern();
+    board.memory=typeof board.memory==="string"?board.memory:"";board.mcpContext=Array.isArray(board.mcpContext)?board.mcpContext:[];board.threads=board.threads||{};board.copilot=Array.isArray(board.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=board.adopted||{};board.pins=board.pins||{};persist();return;
+  }
   if(req==="showcase"){
     const ex=store.get(".board.showcase",null);
     board=ex&&Array.isArray(ex.nodes)&&ex.rev===2?ex:sampleShowcase();
@@ -7290,11 +7725,11 @@ function viewRect(){const r=wall.getBoundingClientRect();const top=70,bottom=r.h
 function bbox(ns){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const n of ns){const w=nodeW(n),h=nodeH(n);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+w);y1=Math.max(y1,n.y+h)}return {x0,y0,x1,y1}}
 function camFor(b,maxS=1){const v=viewRect(),aw=v.w-v.left-v.right,ah=v.h-v.top-v.bottom;const s=clamp(Math.min(aw/(b.x1-b.x0),ah/(b.y1-b.y0),maxS),.15,2);return {s,x:v.left+(aw-(b.x1-b.x0)*s)/2-b.x0*s,y:v.top+(ah-(b.y1-b.y0)*s)/2-b.y0*s}}
 function focusNodes(ns,maxS=1,ms=650){if(!ns.length)return;const b=bbox(ns);return flyTo(camFor({x0:b.x0-40,y0:b.y0-40,x1:b.x1+40,y1:b.y1+40},maxS),ms)}
-function fitAll(){const ns=visibleNodes();if(!ns.length){flyTo(camFor({x0:0,y0:-160,x1:BAY*2,y1:900},.8));return}focusNodes(ns,.9)}
+function fitAll(){const ns=visibleNodes();if(!ns.length){flyTo(camFor({x0:0,y0:-160,x1:zoneX(2),y1:900},.8));return}focusNodes(ns,.9)}
 function flyToBay(i){
   const ns=visibleNodes().filter(n=>bayOf(n)===i);
-  if(ns.length){const b=bbox(ns);flyTo(camFor({x0:Math.min(b.x0,i*BAY+40)-30,y0:-180,x1:Math.max(b.x1,i*BAY+600)+30,y1:b.y1+30},.95));return}
-  flyTo(camFor({x0:i*BAY,y0:-170,x1:i*BAY+BAY,y1:780},.85));
+  if(ns.length){const b=bbox(ns);flyTo(camFor({x0:Math.min(b.x0,zoneX(i)+40)-30,y0:-180,x1:Math.max(b.x1,zoneX(i)+600)+30,y1:b.y1+30},.95));return}
+  flyTo(camFor({x0:zoneX(i),y0:-170,x1:zoneX(i+1),y1:780},.85));
 }
 
 /* Part 2 · rendering: bays, cards, wires, rail, crew, margin, proposal bars, toasts, ledger */
@@ -7306,11 +7741,12 @@ function renderBays(){
   /* a lane invites only while nothing of its kind exists anywhere: cards can live in any lane */
   const ink=visibleNodes().filter(n=>n.status==="ink"),used=new Set(ink.map(bayOf));
   const has=[ink.some(isMaterial),ink.some(n=>n.type==="idea"||n.type==="synthesis"),ink.some(n=>n.type==="proof"),ink.some(n=>n.type==="print")];
-  $("bays").innerHTML=BAYS.map((b,i)=>`<div class="bay bay-${i}" style="left:${i*BAY}px;width:${BAY}px">
+  /* the bands stay the same elements, so a zone that widens or narrows glides instead of being redrawn */
+  const host=$("bays");while(host.children.length<BAYS.length){const d=document.createElement("div");host.appendChild(d)}
+  BAYS.forEach((b,i)=>{const el=host.children[i];el.className=`bay bay-${i}`;el.style.left=zoneX(i)+"px";el.style.width=zoneW(i)+"px";el.innerHTML=`
     <div class="bay-zone" aria-hidden="true"></div>
     <div class="bay-head"><h2>${esc(bayName(b))}</h2><p>${esc(baySub(b))}</p><button type="button" class="bay-lock${lockedBays().includes(i)?" on":""}" data-bay-lock="${i}" aria-pressed="${lockedBays().includes(i)}" data-tip="${esc(lockedBays().includes(i)?L("Locked: only you can change kept cards here. Click to unlock.","已锁定：只有你能修改这里已确认的卡片。点击解锁。"):L("Lock this lane so only you can change its kept cards","锁定此泳道，只有你能修改其中已确认的卡片"))}" aria-label="${esc(L(`Lock ${bayName(b)}`,`锁定${bayName(b)}`))}">${ic(lockedBays().includes(i)?"lock":"unlock")}</button></div>
-    ${used.has(i)||has[i]?"":bayStartHTML(i)}
-  </div>`).join("");
+    ${used.has(i)||has[i]?"":bayStartHTML(i)}`});
 }
 /* the way into an empty lane: what to do next, and a control that does it */
 function bayStartHTML(i){
@@ -7346,7 +7782,7 @@ function bayGo(a,el){
 }
 /* a new judgment where the Explore lane invites one; left empty, it goes away again */
 function startClaim(at){
-  checkpoint();const pos=at||freeSpot(BAY+80,60,W.idea||320,180);
+  checkpoint();const pos=at||freeSpot(zoneX(1)+80,60,W.idea||320,180);
   const n=node("idea",{kind:"Claim",text:""},pos);sfx("create");renderAll();select([],{menus:false});
   const el=nodeEl(n.id);el?.classList.add("born");startEdit(n.id,"text");return n;
 }
@@ -7626,16 +8062,16 @@ function proofVersions(n){if(!n||n.type!=="proof"||n.status==="sketch")return[n]
 function setAsideFor(n){const w=n?.type==="direction"&&n.status==="ink"?board.adopted[n.idea]:null;return w&&w!==n.id?byId(w):null}
 /* the adopted direction keeps your reason for choosing it; the decision view shows the same words */
 function choseHTML(n){if(board.adopted[n.idea]!==n.id)return "";const zh=uiLang()==="zh",why=String(n.whyYes||"").trim();
-  return `<div class="chose${why?"":" empty"}"><span class="chose-k">${zh?"为什么选它":"Why this one"}</span><p class="aside-why" data-edit="whyYes" data-ph="${zh?"为什么选它？":"Why this one?"}">${esc(why)}</p><button type="button" class="aside-add" data-a="why-yes">${why?(zh?"改理由":"Edit reason"):(zh?"写下为什么选它":"Say why you chose it")}</button></div>`}
+  return `<div class="chose${why?"":" empty"}"><span class="chose-k">${zh?"为什么选它":"Why this one"}</span><p class="aside-why" data-edit="whyYes" data-ph="${zh?"为什么选它？":"Why this one?"}" title="${zh?"双击修改":"Double-click to edit"}">${esc(why)}</p>${why?"":`<button type="button" class="aside-add" data-a="why-yes">${zh?"写下为什么选它":"Say why you chose it"}</button>`}</div>`}
 function setAsideHTML(n){const w=setAsideFor(n);if(!w)return "";const zh=uiLang()==="zh",why=String(n.whyNot||"").trim();
-  return `<div class="aside"><div class="aside-h"><span>${zh?"已搁置，选了":"Set aside for"}</span><span class="chip${lin(w)?" pg-"+lin(w):""}">${esc(w.letter||"")}</span><span class="aside-w">${esc(clip(w.title||"",48))}</span></div><p class="aside-why" data-edit="whyNot" data-ph="${zh?"为什么不选它？":"Why not this one?"}">${esc(why)}</p><button type="button" class="aside-add" data-a="why-not">${why?(zh?"改理由":"Edit reason"):(zh?"写下为什么不选它":"Add a reason")}</button></div>`}
+  return `<div class="aside"><div class="aside-h"><span>${zh?"已搁置，选了":"Set aside for"}</span><span class="chip${lin(w)?" pg-"+lin(w):""}">${esc(w.letter||"")}</span><span class="aside-w">${esc(clip(w.title||"",48))}</span></div><p class="aside-why" data-edit="whyNot" data-ph="${zh?"为什么不选它？":"Why not this one?"}" title="${zh?"双击修改":"Double-click to edit"}">${esc(why)}</p>${why?"":`<button type="button" class="aside-add" data-a="why-not">${zh?"写下为什么不选它":"Add a reason"}</button>`}</div>`}
 function proofResults(n){const items=(n?.spec?.items||[]).filter(it=>/^(passed|failed|waiting)$/i.test(String(it.tag||"").trim()));if(!items.length)return null;const t=k=>items.filter(it=>String(it.tag).trim().toLowerCase()===k);return {passed:t("passed").length,failed:t("failed").length,waiting:t("waiting").length,failedTitles:t("failed").map(it=>it.title)}}
 function cardBody(n){
   const sk=n.status==="sketch",L=lin(n),tm0=timeTag(n),seal=contribGroupHTML(n),tm=seal&&tm0?`<span class="foot-by">${seal}${tm0}</span>`:tm0;
   const head=k=>sk?sketchHead(n):`<div class="card-k">${k}<span class="sp"></span>${cardVotesHTML(n)}</div>`;
   const group=(cls,...xs)=>{const a=xs.filter(Boolean);return a.length?`<span class="${cls}">${a.join('<span class="foot-sep" aria-hidden="true">·</span>')}</span>`:""};
   const fL=(...xs)=>group("foot-l",...xs);
-  const fR=(...xs)=>group("foot-r",...xs,sk?"":tm);
+  const fR=(...xs)=>{const g=group("foot-r",...xs);const t=sk?"":tm;return t?(g?g.replace(/<\/span>$/,t+"</span>"):`<span class="foot-r">${t}</span>`):g};   // the byline needs no dot: the avatars already set it apart
   const foot=(left="",right=fR())=>(left||right)?`<div class="foot">${left}<span class="sp"></span>${right}</div>`:"";
   const fmt=fileFormatOf(n);
   const thumbBadge=f=>f?`<span class="badge">${ic(f.icon)}${esc(f.id==="link"?Lang("Link","链接"):f.label)}</span>`:"";
@@ -7708,6 +8144,7 @@ function cardBody(n){
     <div class="in">${head(recHead)}<h4 data-edit="title">${esc(n.title)}</h4>${n.text&&!isAuto?`<p data-edit="text">${esc(n.text)}</p>`:""}
     ${sk?sketchActs(n):foot(fL(weightHTML(n.weight,false,n),!g&&frCnt?`<span class="foot-txt">${Lang(`${frCnt} ${frCnt===1?"frame":"frames"} lifted`,`已截取 ${frCnt} 帧`)}</span>`:""),fR(threadCount(n)))}</div>`;}
   case"frame":{const r=byId(n.from),plChip=plBusyNodes.has(n.id)?`<span class="foot-pl busy">${Lang("Reading…","正在反推…")}</span>`:n.plPack?.positive?`<button type="button" class="foot-pl" data-a="reverse-prompt" title="${esc(Lang("View the extracted prompt","查看反推出的提示词"))}">${ic("sparkles")}${Lang("Prompt","提示词")}</button>`:"";return `<div class="media"><img src="${mediaSrc(n.media)}" alt="" draggable="false"><span class="tc">@ ${tc(n.t)}</span></div><div class="in">${head(ebHTML(n))}<h4 data-edit="title">${esc(n.title||Lang("Frame ","帧 ")+tc(n.t))}</h4>${foot(fL(n.weight?weightHTML(n.weight,sk):"",plChip),fR(threadCount(n)))}</div>`}
+  case"align":return alignCardHTML(n,head(ebHTML(n)),"");
   case"question":{const on=byId(n.on);return `<div class="in"><span class="qmark" aria-hidden="true">?</span>${head(ebHTML(n))}<h4 data-edit="text">${esc(n.text)}</h4>${foot("",fR(threadCount(n)))}</div>`}
   case"research":{/* one layer of a dig: the question on top, Scout's answer below; the answer stays editable, and empty when no AI is connected */
     const busy=!!n.digBusy,txt=String(n.text||""),kept=digKeptOf(n).length;
@@ -7721,7 +8158,7 @@ function cardBody(n){
     const res=!sk&&n.outcome?.result,resHTML=res?`<span class="res ${res}"><b>${outcomeWord(res)}</b>${n.outcome.note?` · ${esc(n.outcome.note)}`:""}</span>`:"";
     return `<div class="in">${head(`<span class="chip">${esc(n.letter)}</span><span class="pgname">${uiLang()==="zh"?"探索方向":"Direction"}</span>`)}
     <h4 data-edit="title">${esc(n.title)}</h4><p data-edit="text">${esc(n.text)}</p>${n.test||resHTML?`<div class="test">${n.test?`${flagH?`<div class="test-h"><b>${uiLang()==="zh"?"验证标准":"The Test"}</b>${flagH}</div>`:`<b>${uiLang()==="zh"?"验证标准":"The Test"}</b>`}<span data-edit="test">${esc(n.test)}</span>`:""}${resHTML}</div>`:""}${flagH&&!flagInTest?`<div class="dir-flag-row">${flagH}</div>`:""}${sk?"":setAsideHTML(n)+choseHTML(n)}
-    ${sk?sketchActs(n):foot(fL(adopted?`<span class="stamp" data-stamp="${n.id}">${uiLang()==="zh"?"已采纳":"Adopted"}</span>`:"",counterMark(restsOn(n).ctr)),fR(hasProof?`<button type="button" class="foot-link" data-a="goto-proof" title="${uiLang()==="zh"?"跳到这个方向的原型":"Go to this direction's proof"}">${uiLang()==="zh"?"原型":"Proof"}${ic("arrow")}</button>`:adopted?`<button type="button" class="foot-branch" data-a="build" title="${uiLang()==="zh"?`从这个方向分支出一个原型（${mode}）`:`Branch a prototype from this direction (${mode})`}">${uiLang()==="zh"?"做原型":"Prototype"}${ic("arrow")}</button>`:"",threadCount(n)))}</div>`}
+    ${sk?sketchActs(n):foot(fL(adopted?`<span class="stamp" data-stamp="${n.id}">${uiLang()==="zh"?"已采纳":"Adopted"}</span>`:"",counterMark(restsOn(n).ctr)),fR(hasProof?`<button type="button" class="foot-link" data-a="goto-proof" title="${uiLang()==="zh"?"跳到这个方向的原型":"Go to this direction's proof"}">${uiLang()==="zh"?"看原型":"See proof"}${ic("arrow")}</button>`:adopted?`<button type="button" class="foot-branch" data-a="build" title="${uiLang()==="zh"?`从这个方向分支出一个原型（${mode}）`:`Branch a prototype from this direction (${mode})`}">${uiLang()==="zh"?"做原型":"Prototype"}${ic("arrow")}</button>`:"",threadCount(n)))}</div>`}
   case"proof":{
     /* A proof is an experiment that tests its direction: results first, thumbnail second, one next step. */
     const zh=uiLang()==="zh",L_=(e,z)=>zh?z:e,fx=n.fixed||[],dr=driftOf(n),dir=byId(n.dir);
@@ -8880,7 +9317,7 @@ function nodeLineageSig(n){
 }
 
 function sigOf(n){return sigOf0(n)+spotSig(n)}
-function sigOf0(n){const pList=(board.pins?.[n.id]||[]);return JSON.stringify([isLocked(n)?(n.locked?"L":"l"):"",openProps(n.id).map(p=>p.id+(p.stale?"!":"")+(expandedProps.has(p.id)?"+":"")).join(),n.type,n.status,n.by,cardAuthorAgent(n)?.key||"",creatorKey(n)||"",creatorKept(n),uiLang(),personName(n),myName(),JSON.stringify(n.contrib||0),n.vote,n.rev,n.tag,n.title,n.text,n.kind,n.weight,n.wSug&&n.wSug.w,n.splitSug&&n.splitSug.at,!!n.fmtOff,n.test,n.outcome,n.round,n.mode,n.letter,n.items,n.cols,n.cards,n.tree,n.points,n.spec&&n.spec.title,n.fixed,n.ver,n.ed,n.media,n.t,n.url,n.host,n.path,!!n.full,!!htmlSourceText(n),n.gw,n.gh,
+function sigOf0(n){const pList=(board.pins?.[n.id]||[]);return JSON.stringify([n.type==="align"?JSON.stringify([n.step,n.state,n.qs,n.take,outputsOf(n.id).length]):"",isLocked(n)?(n.locked?"L":"l"):"",openProps(n.id).map(p=>p.id+(p.stale?"!":"")+(expandedProps.has(p.id)?"+":"")).join(),n.type,n.status,n.by,cardAuthorAgent(n)?.key||"",creatorKey(n)||"",creatorKept(n),uiLang(),personName(n),myName(),JSON.stringify(n.contrib||0),n.vote,n.rev,n.tag,n.title,n.text,n.kind,n.weight,n.wSug&&n.wSug.w,n.splitSug&&n.splitSug.at,!!n.fmtOff,n.test,n.outcome,n.round,n.mode,n.letter,n.items,n.cols,n.cards,n.tree,n.points,n.spec&&n.spec.title,n.fixed,n.ver,n.ed,n.media,n.t,n.url,n.host,n.path,!!n.full,!!htmlSourceText(n),n.gw,n.gh,
   n.type==="direction"&&board.adopted[n.idea],n.type==="direction"&&(n.whyNot||"")+"|"+(n.whyYes||"")+"|"+(setAsideFor(n)?.title||""),n.type==="direction"&&outputsOf(n.id).some(o=>o.type==="proof"),n.type==="direction"&&dirFlagHTML(n),n.type==="proof"&&driftOf(n).moved,(board.threads[n.id]||[]).length,pList.map(x=>x.id+x.agent+(x.seen?1:0)+":"+(x.replies?.length||0)),typeof advThinking!=="undefined"&&advThinking.get(n.id)||"",typeof openAdvNodeId!=="undefined"&&openAdvNodeId===n.id,lin(n),n.type==="idea"&&sourcesFor(n).map(s=>s.weight).join(),relSig(n),n.type==="recording"&&outputsOf(n.id).length,n.type==="question"&&titleOf(byId(n.on)),n.pid&&board.nodes.filter(x=>x.pid===n.pid).length,n.pid&&n.pid===latestPid(),nodeLineageSig(n),uiLang(),n.type==="table"&&[n.data?.rev||0,n.data?.source?.at,n.data?.rows?.length,(n.data?.columns||[]).map(c=>c.name).join("\t"),n.tblView||"",n.tblCol??"",!!n.data?.source?.edited,tblPending.has(n.id),tblRefreshing.has(n.id),svLive(n).length],n.survey&&JSON.stringify(n.survey)])}
 const iframeDocs=new Map();
 function advPinHTML(n){
@@ -9573,7 +10010,7 @@ function renderRail(){
 let railOn=-1;
 function paintRailView(){
   const r=wall.getBoundingClientRect(),x0=toWorld(0,0).x,x1=toWorld(r.width,0).x;
-  const mid=clamp(Math.floor(((x0+x1)/2)/BAY),0,3);if(mid===railOn)return;
+  const mid=zoneAt((x0+x1)/2);if(mid===railOn)return;
   const bs=qsa("#rail button"),lens=$("railLens");if(!bs.length||!lens)return;
   bs.forEach((b,i)=>b.classList.toggle("on",i===mid));
   const b=bs[mid];if(railOn>=0&&!calm()){lens.classList.add("moving");clearTimeout(lens._t);lens._t=setTimeout(()=>lens.classList.remove("moving"),260)}
@@ -9626,6 +10063,7 @@ function setApiHealth(k,{cfg=apiCfg,ms=null,detail=""}={}){
 }
 /* One real, minimal request: proves the host answers, the key is accepted and the model exists. */
 async function probeApi(cfg){
+  if(NOAI)return {k:"error",ms:0,detail:"demo"};
   const t0=performance.now();
   try{
     const r=await fetch(`${String(cfg.baseUrl).replace(/\/+$/,"")}/chat/completions`,{
@@ -9641,6 +10079,7 @@ async function probeApi(cfg){
   }
 }
 async function testApi({quiet=false}={}){
+  if(NOAI)return;
   if(!hasApi())return null;
   const cfg={...apiCfg};
   if(!quiet||apiHealthNow().k==="unknown")setApiHealth("checking",{cfg});
@@ -9664,6 +10103,7 @@ function apiHealthLabel(h=apiHealthNow()){
 }
 /* What actually answers the crew right now — mirrors viaClaude's routing — plus anything wrong underneath. */
 function connSummary(){
+  if(NOAI)return {engine:"replay",dot:"ok",mode:L("Recorded run","录制回放"),issue:"",tone:""};
   const ready=studioState.status==="ready",starting=studioState.status==="loading";
   const h=apiHealthNow();
   const engine=aiPref==="local"?"rules":aiPref==="auto"&&ready?"local":apiRoutable()?"api":sampleFn?"claude":"rules";
@@ -9689,6 +10129,7 @@ function Lang(en,zh){return L(en,zh)}
 function aiSource(){
   /* Built on connSummary so the trigger, Copilot and the Connection header can never disagree. */
   const c=connSummary(),tip=c.mode+(c.issue?" · "+c.issue:"");
+  if(c.engine==="replay")return {live:true,kind:"replay",cls:"live",label:L("Recorded run","录制回放"),title:demoRunLine()};
   if(c.engine==="local")return {live:true,kind:"studio",cls:"live",label:L("Local AI","本地模型"),title:tip};
   if(c.engine==="api")return {live:true,kind:"api",cls:apiHealthNow().k==="ok"?"claude":"",label:apiModelName(),title:tip};
   if(c.engine==="claude")return {live:true,kind:"claude",cls:"claude",label:"Claude",title:tip};
@@ -10001,6 +10442,7 @@ function renderStudioPop(){
   const pop=$("studioPop");if(!pop)return;
   pop.hidden=!studioPopOpen;
   if(!studioPopOpen)return;
+  if(NOAI){pop.innerHTML=`<div class="sp-head"><div class="sp-htxt"><b>${esc(L("Recorded run","录制回放"))}</b></div></div><div class="sp-group" style="padding:2px 16px 14px;font:450 13px/1.5 var(--ui);color:var(--label-2)">${esc(L("There is no live AI in this demo. The crew replays one real re-check:","这个演示没有实时 AI。成员回放的是一次真实复核："))}<br><span style="color:var(--label)">${esc(demoRunLine().replace(/^[^·]*·\s*/,""))}</span></div>`;return}
   const mode=aiSource();
   const modelShort=(studioState.model||"").split("/").pop();
   const stReady=studioState.status==="ready",stLoad=studioState.status==="loading",stStopped=studioState.status==="stopped";
@@ -10298,6 +10740,7 @@ async function probeStudioLauncher(){
   try{const r=await fetch("/launch/studio-ai",{cache:"no-store",signal:timeoutSignal(1500)});return r.ok&&(await r.json()).available===true}catch{return false}
 }
 async function launchStudio(){
+  if(NOAI)return;
   studioLaunching=Date.now();renderStudioPop();
   try{
     const r=await fetch("/launch/studio-ai",{method:"POST",headers:{"X-Studio-Client":"canvas"},signal:timeoutSignal(5000)});
@@ -10706,7 +11149,7 @@ function splitRelOrigin(){
   }
   board.edges.push(...add);board.edgesV=2;
 }
-function renderAll(){splitRelOrigin();fitZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
+function renderAll(){splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
   litCache=null;renderBays();renderNodes();drawWires();renderRail();renderCrew();renderMargin();renderSelbar();renderBars();renderLineCtx();renderWirePop?.();syncHistoryBtns?.();syncCopilotBoard?.();if(typeof renderDecisions==="function")renderDecisions();
   $("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+"Vellum";
   const archCount=board.nodes.filter(n=>!n.tombstone&&n.archived).length;
@@ -10803,14 +11246,14 @@ function renderAdvPop(){
   const repsHTML=reps.length?`<div class="adv-replies">${reps.map(r=>{const isYou=r.who==="you",ra=isYou?null:(AGENTS[r.who]||a),tm=exactTime(r.t);return `<div class="adv-rep${isYou?" you":""}" data-adv-rep="${esc(r.id||"")}"><div class="adv-rep-h"><span>${esc(isYou?L("You","我"):ra.name)}</span>${tm?`<time>${esc(tm)}</time>`:""}</div><div class="adv-rep-tx${r.typing?" typing":""}">${mdLite(r.text||"")}</div></div>`}).join("")}</div>`:"";
   const relWord={conflicts:L("Conflicts","相矛盾"),supports:L("Supports","支持"),extends:L("Builds on","延伸")};
   const basisList=(p.basis||[]).filter(b=>byId(b.id)&&!isNodeHidden(byId(b.id)));
-  const basisHTML=basisList.length?`<div class="adv-basis"><b>${L("Based on","依据")}</b>${basisList.map(b=>`<p>${relWord[b.relation]?`<span class="adv-rel ${esc(b.relation)}">${esc(relWord[b.relation])}</span> · `:""}<a href="#" data-adv-basis="${esc(b.id)}" title="${esc(b.why||"")}">${esc(ctxLabel(byId(b.id)))}</a></p>`).join("")}</div>`:"";
-  const engTag=p.recheck?`<span class="adv-eng" title="${esc(L(`The board check found the evidence; ${p.recheck.critic==="none"?"Strategist":"Strategist and Critic"} then re-checked the decision against the cards it rests on${p.recheck.model?` (${engineName(p.recheck.model)})`:""}. Every card it cites is listed below.`,`画板检查找到了这条证据；随后${p.recheck.critic==="none"?"Strategist":"Strategist 和 Critic"}对照决定所依据的卡片做了复核${p.recheck.model?`（${engineName(p.recheck.model)}）`:""}。引用的卡片都列在下面。`))}">${L("re-check","复核")}</span>`:p.check?`<span class="adv-eng" title="${esc(L("Read straight off the board: relations, wires, evidence weights and shared words. No AI model wrote this.","直接从画板读出：关系、连线、证据分量和共同词语。不是 AI 模型写的。"))}">${L("board check","画板检查")}</span>`:p.engine==="rules"?`<span class="adv-eng" title="${esc(p.engineWhy?L(`${p.engineWhy}, so this thought came from built-in rules`,`${p.engineWhy}，这条建议来自内置规则`):L("No model answered, so this thought came from built-in rules","没有模型响应，这条建议来自内置规则"))}">${L("built-in rules","内置规则")}</span>`:"";
+  const basisHTML=basisList.length?`<div class="adv-basis"><b>${L("Based on","依据")}</b>${basisList.map(b=>`<p>${relWord[b.relation]?`<span class="adv-rel ${esc(b.relation)}">${esc(relWord[b.relation])}</span> · `:""}<a href="#" data-adv-basis="${esc(b.id)}" title="${esc(b.why||"")}">${esc(ctxLabel(byId(b.id)))}</a>${b.role?`<span style="color:var(--label-3)"> · ${esc(b.role)}</span>`:""}</p>`).join("")}</div>`:"";
+  const engTag=p.recheck?`<span class="adv-eng" title="${esc(L(`The board check found the evidence; ${p.recheck.critic==="none"?"Strategist":"Strategist and Critic"} then re-checked the decision against the cards it rests on${p.recheck.model?` (${engineName(p.recheck.model)})`:""}. Every card it cites is listed below.`,`画板检查找到了这条证据；随后${p.recheck.critic==="none"?"Strategist":"Strategist 和 Critic"}对照决定所依据的卡片做了复核${p.recheck.model?`（${engineName(p.recheck.model)}）`:""}。引用的卡片都列在下面。`))}">${p.recheck.model==="replay"?L("recorded re-check","录制的复核"):L("re-check","复核")}</span>`:p.check?`<span class="adv-eng" title="${esc(L("Read straight off the board: relations, wires, evidence weights and shared words. No AI model wrote this.","直接从画板读出：关系、连线、证据分量和共同词语。不是 AI 模型写的。"))}">${L("board check","画板检查")}</span>`:p.engine==="rules"?`<span class="adv-eng" title="${esc(p.engineWhy?L(`${p.engineWhy}, so this thought came from built-in rules`,`${p.engineWhy}，这条建议来自内置规则`):L("No model answered, so this thought came from built-in rules","没有模型响应，这条建议来自内置规则"))}">${L("built-in rules","内置规则")}</span>`:"";
   /* the buttons under the latest reply; gone once you write again or the reply is still typing */
   const lastR=reps[reps.length-1],picks=lastR&&lastR.who!=="you"&&!lastR.typing&&Array.isArray(lastR.actions)?lastR.actions:[];
   const waiting=!!lastR&&(lastR.who==="you"||!!lastR.typing);
   const lift=p.liftLabel&&!picks.length&&!waiting?`<button type="button" class="adv-lift" data-adv-lift="${esc(p.id)}">${ic("arrow")}${esc(p.liftLabel)}</button>`:"";
   const picksHTML=picks.length?`<div class="adv-picks">${picks.map((x,i)=>`<button type="button" class="adv-lift" data-adv-act="${i}" data-adv-pickpin="${esc(p.id)}">${ic("arrow")}${esc(x.label)}</button>`).join("")}</div>`:"";
-  pop.innerHTML=`<span class="adv-pop-tail" aria-hidden="true"></span><div class="adv-head"><span class="mk">${a.mk}</span><b>${esc(a.name)}</b>${engTag}${tools}</div>${tabsHTML}<div class="adv-scroll">${body?`<p class="adv-note">${renderAdvNote(body,kws)}</p>`:""}${basisHTML}${repsHTML}${picksHTML}</div><div class="adv-dock"><div class="adv-reply"><input type="text" class="adv-reply-in" data-adv-in data-pin-id="${esc(p.id)}" placeholder="${esc(L(`Reply to ${a.name}…`,`回复 ${a.name}…`))}" value="${esc(keepDraft)}" autocomplete="off" spellcheck="false"><button type="button" class="adv-send" data-adv-send="${esc(p.id)}"${keepDraft.trim()?"":" disabled"} aria-label="${esc(L("Send reply","发送回复"))}" title="${esc(L("Send (Enter)","发送 (Enter)"))}">${UP_SVG}</button></div><div class="adv-acts"><button type="button" class="adv-ign" data-adv-del="${esc(p.id)}">${L("Ignore","忽略")}</button>${lift}</div></div>`;
+  pop.innerHTML=`<span class="adv-pop-tail" aria-hidden="true"></span><div class="adv-head"><span class="mk">${a.mk}</span><b>${esc(a.name)}</b>${engTag}${tools}</div>${tabsHTML}<div class="adv-scroll">${body?`<p class="adv-note">${renderAdvNote(body,kws)}</p>`:""}${basisHTML}${repsHTML}${picksHTML}</div><div class="adv-dock"><div class="adv-reply"><span class="adv-field"><input type="text" class="adv-reply-in" data-adv-in data-pin-id="${esc(p.id)}" placeholder="${esc(L(`Reply to ${a.name}…`,`回复 ${a.name}…`))}" value="${esc(keepDraft)}" autocomplete="off" spellcheck="false"><button type="button" class="adv-send" data-adv-send="${esc(p.id)}"${keepDraft.trim()?"":" disabled"} aria-label="${esc(L("Send reply","发送回复"))}" title="${esc(L("Send (Enter)","发送 (Enter)"))}">${UP_SVG}</button></span><button type="button" class="adv-ign" data-adv-del="${esc(p.id)}">${L("Ignore","忽略")}</button></div>${lift?`<div class="adv-acts">${lift}</div>`:""}</div>`;
   placeAdvPop();
   const scrollEl=qs(".adv-scroll",pop);if(scrollEl&&reps.length)scrollEl.scrollTop=scrollEl.scrollHeight;
   if(wasFocused){const ni=qs("[data-adv-in]",pop);if(ni){ni.focus();ni.setSelectionRange(ni.value.length,ni.value.length)}}
@@ -11339,6 +11782,7 @@ function timeoutSignal(ms){
   const c=new AbortController();setTimeout(()=>c.abort(),ms);return c.signal;
 }
 async function checkStudioHealth({wake=false,quiet=true}={}){
+  if(NOAI)return;
   clearTimeout(studioPollT);
   const nowMs=()=>typeof performance!=="undefined"?performance.now():Date.now();
   const prev=studioState.status,prevModel=studioState.model,t0=nowMs();
@@ -11387,6 +11831,7 @@ async function deleteStudioModel(id){
   await checkStudioHealth({wake:false,quiet:true});
 }
 async function initClaude(){
+  if(NOAI)return;
   try{if(window.claude&&typeof window.claude.use==="function"){const s=await window.claude.use("sample");if(s){sampleFn=s;renderCrew()}}}catch{}
   checkStudioHealth({wake:false,quiet:true});
 }
@@ -11521,6 +11966,7 @@ let AI_TIMEOUT_MS=95000; // a Cloud API call's time limit (Local AI uses LOCAL_A
 const STANCE_TEMP={fact:{text:.15,json:.15},create:{text:.9,json:.7}};
 const CREATE_RULE="Invent freely: characters, smaller places, events, rules and mechanics can all be made up, and surprising beats safe. Anything you present as real (an actual institution, person, street, date or event) must agree with the sources on the wall; when you are not sure something real is right, invent a fictional one instead of guessing.";
 async function studioChat({system,prompt,messages,images=[],json=false,maxTokens=2200,timeoutMs=AI_TIMEOUT_MS,onText,signal,stance=""}){
+  if(NOAI)throw aiFailError(L("Live AI isn't part of the demo","演示不包含实时 AI"));
   let msgs=await buildChatMessages({system,prompt,messages,images});
   /* No grammar-constrained JSON mode for Local AI: llama.cpp samples it about 16x slower (one Strategist
      fork took 443 s against 27 s as plain text on a 4-core CPU), so crew moves hit the time limit.
@@ -11672,6 +12118,7 @@ function autoPlan(weight="light"){
   return {order:local?(cloud&&st==="open"?["studio","api"]:["studio"]):(cloud&&st==="open"?["api"]:[]),why:"light"};
 }
 function engineName(eng){
+  if(eng==="replay")return demoRunLine();
   if(eng==="studio"){const m=(studioState.model||"").split("/").pop();return L("Local AI","本地模型")+(m?` · ${m}`:"")}
   if(eng==="api")return (apiCfg.model||"").split("/").pop().replace(/[-_]+/g," ").replace(/\b[a-z]/g,c=>c.toUpperCase())||L("Cloud API","云端 API");
   return eng;
@@ -11738,6 +12185,7 @@ async function apiChat(args){
   }
 }
 async function apiChatOnce({system,prompt,messages,images=[],json=false,maxTokens=2200,timeoutMs=AI_TIMEOUT_MS,onText,signal,stance=""}){
+  if(NOAI)throw aiFailError(L("Live AI isn't part of the demo","演示不包含实时 AI"));
   const msgs=await buildChatMessages({system,prompt,messages,images});
   const ctrl=new AbortController();
   const onAbort=()=>ctrl.abort();
@@ -12467,7 +12915,8 @@ function tidySmallReply(text){
   paras.push(qs&&qs.length>1?qs[0].trim():last);
   return paras.join("\n\n").trim();
 }
-async function askAI({system,prompt,images=[],json=false,maxTokens=2000,onText,modelTier="default",signal,memoryMode="full",quiet=false,small=null,check=null,stance="",weight="light"},local){
+async function askAI({system,prompt,images=[],json=false,maxTokens=2000,onText,modelTier="default",signal,memoryMode="full",quiet=false,small=null,check=null,stance="",weight="light",tag="",key=""},local){
+  if(NOAI)return demoAsk({tag,key,signal},local);
   const fullSys=withMemorySystem(system,memoryMode);
   const sSys=small?withMemorySystem(small.system,memoryMode):fullSys,sPrompt=small?small.prompt:prompt;
   /* Local AI: an unreadable answer is asked once more; a readable one with obvious errors gets one targeted
@@ -12491,6 +12940,115 @@ async function askAI({system,prompt,images=[],json=false,maxTokens=2000,onText,m
     local,
     {studio,apiArgs:{system:fullSys,prompt,images,json,maxTokens,onText,signal,stance},quiet,weight}
   );
+}
+
+/* ── demo: the crew replays one recorded real run ──────────────────────
+   tools/demo/record-run.cjs drives this board against a real model and keeps each answer the crew got (by tag, with a key
+   made from the cards it read). Here the same moment gets the same answers, at the pace they came, and says it is a
+   recording. Anything that was not recorded falls back to built-in rules, as with no model at all. */
+const demoUsed=new Set();
+const DEMO_MAX_WAIT=6000;
+function demoRun(){const r=DEMO?.recording;return r&&(r.runs?.[uiLang()]||r.runs?.en)||null}
+function demoRunLine(){
+  const r=DEMO?.recording,run=demoRun();
+  if(!r||!run)return L("Recorded run","录制回放");
+  const d=r.recordedAt?new Date(r.recordedAt).toLocaleDateString(uiLang()==="zh"?"zh-CN":"en",{year:"numeric",month:"short",day:"numeric"}):"";
+  return L(`Recorded run · ${run.model||r.model||"a real model"}${d?" · "+d:""}`,`录制回放 · ${run.model||r.model||"真实模型"}${d?" · "+d:""}`);
+}
+function demoKey(text){let h=5381;for(const ch of String(text||""))h=(h*33^ch.charCodeAt(0))>>>0;return h.toString(36)}
+async function demoAsk({tag,key,signal},local){
+  const run=demoRun(),calls=run?.calls||[],lang=uiLang();
+  const i=tag?calls.findIndex((c,k)=>!demoUsed.has(lang+k)&&c.tag===tag&&(!c.key||c.key===key)):-1;
+  if(i<0)return {v:await local(),live:false,engine:"local",why:L("The demo only replays its recorded run","演示只回放录好的那一次")};
+  demoUsed.add(lang+i);const c=calls[i],who=/critic/.test(tag)?"critic":"muse";
+  setAgent(who,{busy:true,status:L("re-checking · recorded","复核中 · 录制回放")});
+  try{await new Promise((ok,no)=>{const h=setTimeout(ok,Math.max(600,Math.min(c.ms||2400,DEMO_MAX_WAIT)));signal?.addEventListener("abort",()=>{clearTimeout(h);demoUsed.delete(lang+i);no(new DOMException("Aborted","AbortError"))},{once:true})})}
+  finally{setAgent(who,{busy:false,status:""})}
+  return {v:structuredClone(c.v),live:true,engine:"replay",why:""};
+}
+
+/* the demo's own words: one chip that says what this page is, and one cue that walks through the moment the crew was
+   recorded on (new evidence arrives, the crew re-checks the decision, you decide). Everything else is the app as it is. */
+const DEMO_CSS=`
+.dm-chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;margin-left:6px;border:0;border-radius:var(--radius-pill);background:none;box-shadow:inset 0 0 0 1px var(--hair-2);color:var(--label-2);font:560 12px/1 var(--ui);cursor:pointer;transition:background var(--d-quick),color var(--d-quick)}
+.dm-chip:hover,.dm-chip[aria-expanded="true"]{background:var(--hover);color:var(--label)}
+.dm-chip i{width:6px;height:6px;border-radius:50%;background:var(--label-3)}
+.dm-pop{position:fixed;z-index:80;width:300px;padding:14px 14px 12px 16px;border-radius:var(--radius-media);background:var(--chrome);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:var(--chrome-shadow);color:var(--label);font:450 13px/1.5 var(--ui);animation:drop var(--t-bouncy) var(--bouncy)}
+.dm-pop[hidden]{display:none}
+.dm-pop p{margin:0 0 12px;color:var(--label-2)}
+.dm-pop b{display:block;margin-bottom:4px;font-weight:620;color:var(--label)}
+.dm-row{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+.dm-row a.dm-q{margin-right:auto;color:var(--label-3);font:500 12px/1 var(--ui);text-decoration:none}
+.dm-row a.dm-q:hover{color:var(--label)}
+.dm-go{display:inline-flex;align-items:center;height:32px;padding:0 14px;border:0;border-radius:var(--radius-sm);background:var(--act);color:var(--on-act);font:600 13px/1 var(--ui);text-decoration:none;cursor:pointer;white-space:nowrap;transition:transform var(--d-press)}
+.dm-go:active{transform:scale(.96)}
+.dm-cue{position:fixed;z-index:60;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;display:flex;align-items:center;gap:14px;max-width:min(560px,calc(100vw - 32px));min-height:48px;padding:8px 8px 8px 18px;border-radius:var(--radius-media);background:var(--chrome);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:var(--chrome-shadow);color:var(--label);font:520 14px/1.4 var(--ui);transition:opacity .28s ease,transform .28s ease}
+.dm-cue[hidden]{display:none}
+.dm-cue.out{opacity:0;transform:translate(-50%,8px)}
+.dm-cue span{flex:1;min-width:0}
+.dm-cue .dm-go{flex:none}
+.dm-cue.wait{padding-right:18px}
+.dm-cue.wait span::before{content:"";display:inline-block;width:7px;height:7px;margin:0 10px 1px 0;border-radius:50%;background:var(--label-2);animation:dmBreathe 1.6s ease-in-out infinite}
+@keyframes dmBreathe{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1)}}
+@media (prefers-reduced-motion:reduce){.dm-cue.wait span::before{animation:none;opacity:.7}.dm-cue,.dm-pop{transition:none;animation:none}}
+@media (max-width:640px){.dm-cue{left:16px;right:16px;width:auto;max-width:none;transform:none;font-size:13px;gap:10px}.dm-cue.out{transform:translateY(8px)}.dm-chip{display:none}}
+body.is-demo [data-showcase]{display:none}
+`;
+let demoStep="intro",demoCueT=0;
+function demoCueHTML(){
+  const s={
+    intro:[L("This board has made its decision. New evidence just came in.","这块画板已经做了决定。刚刚来了一条新证据。"),L("Add the beta test","放进内测结果"),"add"],
+    wait:[L("The crew is re-checking B against it. This is a recorded run.","成员正在对照它复核 B。这是一次录制回放。"),"",""],
+    note:[L("Their reading is on B. The choice is still yours.","他们的结论在 B 上。选择权仍在你手里。"),L("Open the decision","打开决定"),"dec"],
+  }[demoStep];
+  if(!s)return "";
+  return `<span>${esc(s[0])}</span>${s[1]?`<button type="button" class="dm-go" data-dm="${s[2]}">${esc(s[1])}</button>`:""}`;
+}
+function renderDemoCue(){
+  const el=$("dmCue");if(!el)return;
+  const h=demoCueHTML();el.hidden=!h;el.classList.toggle("wait",demoStep==="wait");if(h)el.innerHTML=h;
+}
+function demoSetStep(s){demoStep=s;renderDemoCue()}
+function demoWatch(){
+  clearInterval(demoCueT);
+  demoCueT=setInterval(()=>{
+    if(!board?.demo){demoSetStep("");return clearInterval(demoCueT)}
+    const d=board.nodes.find(n=>n.type==="direction"&&board.adopted[n.idea]===n.id);
+    const note=d&&(board.pins?.[d.id]||[]).some(p=>p.check==="revisit");
+    if(note&&demoStep==="wait"){demoSetStep("note");clearInterval(demoCueT);focusNodes?.([d],.75);setTimeout(()=>{try{toggleAdvPop(d.id)}catch{}},500)}
+  },500);
+}
+function demoPopHTML(){
+  const site=DEMO?.site||"";
+  return `<b>${esc(L("Demo","演示"))}</b><p>${esc(L("Nothing here leaves your browser. Refresh to start over. The crew replays one real run; there is no live AI on this page.","这里的内容不会离开你的浏览器，刷新即可重来。成员回放的是一次真实运行的录制，本页没有实时 AI。"))}</p>
+    <div class="dm-row"><a class="dm-q" href="${esc(DEMO?.terms||"terms.html")}" target="_blank" rel="noopener">${esc(L("Terms","使用条款"))}</a>${site?`<a class="dm-go" href="${esc(site)}" target="_blank" rel="noopener">${esc(L("Join the waitlist","加入候补名单"))}</a>`:""}</div>`;
+}
+function initDemo(){
+  if(!DEMO)return;
+  const st=document.createElement("style");st.textContent=DEMO_CSS;document.head.appendChild(st);
+  const chip=document.createElement("button");chip.type="button";chip.className="dm-chip";chip.id="dmChip";chip.setAttribute("aria-expanded","false");chip.setAttribute("aria-controls","dmPop");
+  chip.innerHTML=`<i aria-hidden="true"></i><span>${esc(L("Demo","演示"))}</span>`;
+  qs(".top .brand")?.appendChild(chip);
+  const pop=document.createElement("div");pop.className="dm-pop";pop.id="dmPop";pop.hidden=true;pop.setAttribute("role","dialog");pop.setAttribute("aria-label",L("About this demo","关于这个演示"));document.body.appendChild(pop);
+  const place=()=>{const r=chip.getBoundingClientRect();pop.style.left=Math.max(16,Math.min(r.left,innerWidth-316))+"px";pop.style.top=(r.bottom+8)+"px"};
+  chip.onclick=e=>{e.stopPropagation();const open=pop.hidden;pop.innerHTML=demoPopHTML();pop.hidden=!open;chip.setAttribute("aria-expanded",String(open));if(open)place()};
+  document.addEventListener("pointerdown",e=>{if(!pop.hidden&&!pop.contains(e.target)&&e.target!==chip&&!chip.contains(e.target)){pop.hidden=true;chip.setAttribute("aria-expanded","false")}},true);
+  addEventListener("keydown",e=>{if(e.key==="Escape"&&!pop.hidden){pop.hidden=true;chip.setAttribute("aria-expanded","false")}});
+  const cue=document.createElement("div");cue.className="dm-cue";cue.id="dmCue";cue.setAttribute("role","status");document.body.appendChild(cue);
+  cue.addEventListener("click",e=>{
+    const b=e.target.closest("[data-dm]");if(!b)return;
+    if(b.dataset.dm==="add"){if(demoAddEvidence()){demoSetStep("wait");demoWatch()}}
+    else if(b.dataset.dm==="dec"){openDecisions(true);cue.classList.add("out");setTimeout(()=>demoSetStep(""),300)}
+  });
+  renderDemoCue();
+}
+/* the language changed: an untouched demo board is rebuilt in the new language */
+function demoRelang(){
+  if(!DEMO||!board?.demo)return;
+  if(board.nodes.some(n=>n.demoNew)||undoStack.length)return renderDemoCue();
+  board=sampleDemo();sel=[];renderAll();ensureDemoAssets();
+  const chip=$("dmChip");if(chip)chip.querySelector("span").textContent=L("Demo","演示");
+  renderDemoCue();
 }
 
 /* ── cursors and the pencil ──────────────────────────────────────────── */
@@ -12657,38 +13215,318 @@ async function clarifyFork(idea,brief,{move=null}={}){
   const prompt=`The idea: "${ideaText}"\n${brief?`The designer added: "${brief}"\n`:""}The idea is still open. Ask the designer three quick questions whose answers would most change what this becomes${kind==="game"?" (for example who the player is, when and where it happens, and how it plays)":""}. Each question has 4 short, concrete options under 8 words, as different from each other as possible. ${strict?aboutIdea:`Use only real places and periods${home.length?`, and stay in ${home.join(" / ")}`:""}.`} ${langLine(textLang(ideaText))}\nReturn {"questions": [{"q": "...", "options": ["...", "...", "...", "..."]}, ... 3 items]}`;
   const res=await runAgent("muse",{read:[idea],places:[],label:"asking first",task:{parent:move,step:"ask",hold:true},work:()=>askAI({system:sys,prompt,json:true,stance:"create",maxTokens:900,small:{system:sys,prompt},check:v=>clarifyProblems(v,strict?ctx:null)},()=>({questions:fallback}))});
   if(!res)return null;
-  if(move)move.step("ask",null,{state:"you"}),move.update({phase:L("waiting for your answers","等你回答")}),move.cancel=null;
-  const got=(Array.isArray(res.v?.questions)?res.v.questions:[]).map(q=>({q:String(q?.q||"").trim(),options:(Array.isArray(q?.options)?q.options:[]).map(x=>String(x||"").trim()).filter(Boolean).slice(0,4)})).filter(q=>q.q&&q.options.length>=2).slice(0,3);
+  const got0=(Array.isArray(res.v?.questions)?res.v.questions:[]).map(q=>({q:String(q?.q||"").trim(),options:(Array.isArray(q?.options)?q.options:[]).map(x=>String(x||"").trim()).filter(Boolean).slice(0,4)})).filter(q=>q.q&&q.options.length>=2).slice(0,3);
   /* whichever engine answered, a question whose options bring in places, years or companies the idea never mentioned is dropped */
-  const kept=strict?got.filter(q=>!clarifyInvented(q,ctx)):got;
-  if(kept.length<2)return clarifyDialog(fallback);
+  const kept=strict?got0.filter(q=>!clarifyInvented(q,ctx)):got0;
+  if(kept.length<2)return {items:fallback,live:false};
   const items=[...kept];for(const f of fallback){if(items.length>=3)break;if(!items.some(x=>x.q.toLowerCase()===f.q.toLowerCase()))items.push(f)}
-  return clarifyDialog(items);
+  return {items,live:!!res.live};
 }
-function clarifyDialog(items){
-  return new Promise(resolve=>{
-    /* a "close" event is queued when a dialog closes; if another question dialog has opened by the time it arrives,
-       it is stale and must not close the new one, so the listener only acts when the dialog really is closed */
-    let done=false;const onClose=()=>{if(!dlg.open)finish(null)};
-    const finish=v=>{if(done)return;done=true;dlg.removeEventListener("close",onClose);delete dlg.dataset.clarify;if(dlg.open)dlg.close();resolve(v)};
-    dlg.className="sheet";dlg.dataset.clarify="1";
-    dlg.innerHTML=`<header class="sh-head"><div class="sh-id"><b>${L("Before Strategist branches this","在 Strategist 发散之前")}</b><small>${L("Pick what fits, or write your own. Skip any question you are unsure about.","选出合适的，或自己写；拿不准的可以不选。")}</small></div><button type="button" class="sh-x" data-clarify-x aria-label="${L("Close","关闭")}">${ic("x")}</button></header>
-    <div class="sh-main clar">${items.map((q,i)=>`<div class="clar-q" role="group" aria-label="${esc(q.q)}" data-clarify-q="${i}"><b>${esc(q.q)}</b><div class="clar-opts">${q.options.map((o,j)=>`<button type="button" class="cbtn clar-opt" data-clarify-opt="${j}" aria-pressed="false">${esc(o)}</button>`).join("")}</div><input type="text" class="clar-own" data-clarify-own maxlength="140" autocomplete="off" spellcheck="false" placeholder="${esc(L("Or write your own…","或者自己写…"))}" aria-label="${esc(q.q)}: ${esc(L("your own answer","你自己的答案"))}"></div>`).join("")}</div>
-    <footer class="sh-foot"><button type="button" class="cbtn" data-clarify-skip>${L("Skip, just branch","跳过，直接发散")}</button><span class="sp"></span><button type="button" class="cbtn solid" data-clarify-go>${L("Branch with these","按这些发散")}</button></footer>`;
-    qsa("[data-clarify-opt]",dlg).forEach(b=>b.onclick=()=>{const g=b.closest("[data-clarify-q]");const on=b.getAttribute("aria-pressed")!=="true";qsa("[data-clarify-opt]",g).forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed",String(on));const own=qs("[data-clarify-own]",g);if(own&&on){own.value="";own.classList.remove("has")}});
-    /* the options are suggestions, not the only answers: each question also takes the designer's own words */
-    qsa("[data-clarify-own]",dlg).forEach(inp=>{
-      inp.addEventListener("input",()=>{const typed=!!inp.value.trim();inp.classList.toggle("has",typed);if(typed)qsa("[data-clarify-opt]",inp.closest("[data-clarify-q]")).forEach(x=>x.setAttribute("aria-pressed","false"))});
-      inp.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();qs("[data-clarify-go]",dlg).click()}});
-    });
-    qs("[data-clarify-go]",dlg).onclick=()=>finish(qsa("[data-clarify-q]",dlg).map((g,i)=>{const typed=clip(qs("[data-clarify-own]",g)?.value||"",140);if(typed)return {q:items[i].q,a:typed};const b=qs('[data-clarify-opt][aria-pressed="true"]',g);return b?{q:items[i].q,a:items[i].options[+b.dataset.clarifyOpt]}:null}).filter(Boolean));
-    qs("[data-clarify-skip]",dlg).onclick=()=>finish([]);
-    qs("[data-clarify-x]",dlg).onclick=()=>finish(null);
-    dlg.addEventListener("close",onClose);
-    if(!dlg.open)dlg.showModal();
-    qs("[data-clarify-opt]",dlg)?.focus();
-  });
+/* ── Before drawing: a card on the canvas that settles, before anything is generated, the choices words can't ──
+   Learned from ChatGPT's Intelligent UI (a fixed set of components the model only fills) and from Chance AI
+   (one takeaway first, visuals taken from the subject itself). The model never writes markup: it fills one of
+   five block kinds (spectrum, pick, flow, compare, text), and the app draws every block itself, so a 9B model
+   and the built-in rules give the same look. One question shows at a time; answers stay on the card, and what
+   gets made links back to it, so the choice and its reasons stay on the board. */
+let ALIGN_BEFORE=true; // the smoke test turns it off outside the section that tests it
+const AL_KINDS=["spectrum","pick","flow","compare","text"];
+const AL_GLYPH={
+  grid:'<rect x="12" y="12" width="56" height="56" rx="6"/><rect x="19" y="19" width="18" height="18" rx="3"/><rect x="43" y="19" width="18" height="18" rx="3"/><rect x="19" y="43" width="18" height="18" rx="3"/><rect x="43" y="43" width="18" height="18" rx="3"/>',
+  list:'<rect x="12" y="12" width="56" height="56" rx="6"/><path d="M20 24h40M20 36h40M20 48h40M20 60h24"/>',
+  hero:'<rect x="12" y="12" width="56" height="56" rx="6"/><rect x="19" y="19" width="42" height="26" rx="3"/><path d="M19 53h30M19 61h20"/>',
+  split:'<rect x="12" y="12" width="56" height="56" rx="6"/><path d="M40 12v56"/><path d="M18 22h16M18 30h12M46 22h16M46 30h12M46 38h14"/>',
+  portrait:'<rect x="27" y="10" width="26" height="60" rx="5"/><path d="M33 58h14" opacity=".5"/>',
+  landscape:'<rect x="8" y="24" width="64" height="34" rx="5"/><path d="M14 50h18" opacity=".5"/>',
+  square:'<rect x="16" y="16" width="48" height="48" rx="5"/><path d="M22 54h16" opacity=".5"/>'
+};
+const alGlyph=(k,cls="al-glyph")=>AL_GLYPH[k]?`<svg class="${cls}" viewBox="0 0 80 80" aria-hidden="true">${AL_GLYPH[k]}</svg>`:"";
+/* Pictures only where one drawing is true for every product: screen layouts and video frames. A lamp, a pair of
+   glasses and a phone have nothing in common to draw, so a physical form is offered in words, never as a glyph
+   that looks like the wrong thing. */
+/* the built-in questions: one per kind of thing being made, written for each language */
+const AL_TEMPLATES={
+  object:{en:[
+    {kind:"spectrum",key:"Feel",q:"Which feel is closer?",left:"Warm and soft",right:"Cool and technical",reads:["Warm light, natural materials, soft edges","Warm, with a few precise details","Cool tones, metal and crisp edges"]},
+    {kind:"pick",key:"Form",q:"Which form should we start from?",options:[{label:"Rounded"},{label:"Upright"},{label:"Flat"},{label:"Angular"}]},
+    {kind:"text",key:"Must keep",q:"Anything it must keep?"}],
+  zh:[
+    {kind:"spectrum",key:"感觉",q:"更接近哪种感觉？",left:"温暖柔和",right:"冷静精密",reads:["暖光，天然材料，圆润边角","偏暖，带一点精密细节","冷色调，金属和利落的边"]},
+    {kind:"pick",key:"形态",q:"从哪种形态开始？",options:[{label:"圆润"},{label:"挺拔"},{label:"扁平"},{label:"硬朗"}]},
+    {kind:"text",key:"必须保留",q:"有什么必须保留的吗？"}]},
+  screen:{en:[
+    {kind:"spectrum",key:"Feel",q:"Which feel is closer?",left:"Calm and spacious",right:"Dense and powerful",reads:["Lots of space, one thing at a time","Room to breathe, the key tools in reach","Everything on one screen, built for experts"]},
+    {kind:"pick",key:"Layout",q:"Which layout should we start from?",options:[{label:"Grid",sketch:"grid"},{label:"List",sketch:"list"},{label:"One big picture",sketch:"hero"},{label:"Split view",sketch:"split"}]},
+    {kind:"text",key:"Must keep",q:"Anything it must keep?"}],
+  zh:[
+    {kind:"spectrum",key:"感觉",q:"更接近哪种感觉？",left:"安静留白",right:"信息密集",reads:["大量留白，一次只做一件事","留有余地，常用工具随手可得","一屏看全，为熟手设计"]},
+    {kind:"pick",key:"布局",q:"从哪种布局开始？",options:[{label:"网格",sketch:"grid"},{label:"列表",sketch:"list"},{label:"一张大图",sketch:"hero"},{label:"左右分栏",sketch:"split"}]},
+    {kind:"text",key:"必须保留",q:"有什么必须保留的吗？"}]},
+  video:{en:[
+    {kind:"spectrum",key:"Pace",q:"Which pace is closer?",left:"Slow and quiet",right:"Fast and punchy",reads:["Long takes, room to look","A steady rhythm with a few cuts","Quick cuts that land on the beat"]},
+    {kind:"pick",key:"Frame",q:"Where will people watch it?",options:[{label:"Phone, upright",sketch:"portrait"},{label:"Wide screen",sketch:"landscape"},{label:"Square feed",sketch:"square"}]},
+    {kind:"text",key:"Must keep",q:"Anything it must keep?"}],
+  zh:[
+    {kind:"spectrum",key:"节奏",q:"更接近哪种节奏？",left:"缓慢安静",right:"快速有力",reads:["长镜头，留时间看","节奏平稳，偶尔切换","快切，卡在节拍上"]},
+    {kind:"pick",key:"画幅",q:"大家会在哪里看？",options:[{label:"手机竖屏",sketch:"portrait"},{label:"横屏宽画面",sketch:"landscape"},{label:"方形信息流",sketch:"square"}]},
+    {kind:"text",key:"必须保留",q:"有什么必须保留的吗？"}]}
+};
+const AL_SCREEN=/\b(app|apps|screen|screens|website|site|web ?page|landing|dashboard|ui|interface|onboarding|checkout|signup|sign-up|login)\b|界面|页面|网站|网页|应用|小程序|仪表盘|后台|注册|登录|结账/i;
+function alignSubject(kind,prompt){return kind==="video"?"video":AL_SCREEN.test(prompt)?"screen":"object"}
+/* when to ask first: something is about to be generated, the request is short enough that big choices are still
+   open, nothing already settled them, and it isn't a retry or a variation of something made before */
+function alignWanted(kind,prompt,from){
+  if(!ALIGN_BEFORE||board.alignOff)return false;
+  const p=String(prompt||"").trim();if(!p)return false;
+  if(from&&["image","frame","recording","align","proof"].includes(from.type))return false;
+  const words=p.replace(/[一-鿿]/g," x ").split(/\s+/).filter(Boolean).length;
+  if(words>(textLang(p)==="zh"?24:14))return false;
+  return !board.nodes.some(n=>n.type==="align"&&!n.tombstone&&n.then?.prompt===p&&n.state!=="open");
 }
+function alignClean(q,lang){
+  const s=x=>String(x??"").replace(/\s+/g," ").trim();
+  const kind=AL_KINDS.includes(String(q?.kind||"").toLowerCase())?String(q.kind).toLowerCase():(Array.isArray(q?.options)?"pick":"");
+  if(!kind)return null;
+  const o={kind,q:clip(s(q.q),90),key:clip(s(q.key),16)};if(!o.q)return null;
+  if(kind==="spectrum"){o.left=clip(s(q.left),28);o.right=clip(s(q.right),28);o.reads=(Array.isArray(q.reads)?q.reads:[]).map(x=>clip(s(x),70)).filter(Boolean).slice(0,3);o.v=.5;
+    if(!o.left||!o.right)return null}
+  if(kind==="pick"){o.options=(Array.isArray(q.options)?q.options:[]).map(x=>typeof x==="string"?{label:x}:x).map(x=>({label:clip(s(x?.label),40),...(AL_GLYPH[x?.sketch]?{sketch:x.sketch}:{}),...(x?.img?{img:x.img}:{})})).filter(x=>x.label).slice(0,4);o.a=null;o.own="";
+    if(o.options.length<2)return null}
+  if(kind==="flow"){o.steps=(Array.isArray(q.steps)?q.steps:[]).map(x=>typeof x==="string"?{label:x}:x).map(x=>({label:clip(s(x?.label),24),on:x?.on!==false})).filter(x=>x.label).slice(0,6);o.why=clip(s(q.why),140);
+    if(o.steps.length<2)return null}
+  if(kind==="compare"){o.cols=(Array.isArray(q.cols)?q.cols:[q.left,q.right]).map(s).filter(Boolean).slice(0,2);o.rows=(Array.isArray(q.rows)?q.rows:[]).map(r=>({dim:clip(s(r?.dim),24),a:clip(s(r?.a),40),b:clip(s(r?.b),40)})).filter(r=>r.dim&&(r.a||r.b)).slice(0,4);o.a=null;
+    if(o.cols.length<2||!o.rows.length)return null}
+  if(kind==="text")o.own="";
+  return o;
+}
+/* what the model must get right; anything left wrong falls back to the built-in questions */
+function alignProblems(v,ctx){
+  const qs=Array.isArray(v?.questions)?v.questions:null;if(!qs)return ['reply with {"questions": [...]}'];
+  const out=[];if(qs.length<2||qs.length>3)out.push("ask 2 or 3 questions");
+  qs.forEach((q,i)=>{const k=String(q?.kind||"");
+    if(!AL_KINDS.includes(k))out.push(`question ${i+1}: "kind" must be one of ${AL_KINDS.join(", ")}`);
+    if(!String(q?.q||"").trim())out.push(`question ${i+1} needs "q"`);
+    if(k==="spectrum"&&(!q.left||!q.right||String(q.left).split(/\s+/).length>5||String(q.right).split(/\s+/).length>5))out.push(`question ${i+1}: "left" and "right" are 2-4 words each`);
+    if(k==="spectrum"&&(!Array.isArray(q.reads)||q.reads.length!==3))out.push(`question ${i+1}: "reads" has exactly 3 short lines`);
+    if(k==="pick"){const o=Array.isArray(q.options)?q.options:[];if(o.length<2||o.length>4)out.push(`question ${i+1} needs 2-4 options`);if(o.some(x=>x?.sketch&&!AL_GLYPH[x.sketch]))out.push(`question ${i+1}: "sketch" must be one of ${Object.keys(AL_GLYPH).join(", ")}`)}
+    const bad=inventedSpecifics(JSON.stringify(q),ctx);if(bad)out.push(`question ${i+1} brings in "${bad}", which the request never mentioned`)});
+  return out;
+}
+async function alignQuestions(kind,prompt,from){
+  const lang=textLang(prompt),subj=alignSubject(kind,prompt),fallback=()=>({questions:AL_TEMPLATES[subj][lang]});
+  const ctx=`${prompt} ${from?fullTextOf(from)||from.text||"":""}`;
+  const sketches=Object.keys(AL_GLYPH).join(", ");
+  const sys=`You are Wright on a small creative crew, about to make ${kind==="video"?"a video":"concept images"} for a designer. First ask 2 or 3 quick questions whose answers would most change what you make, and that words alone settle poorly. Use "spectrum" (a slider between two ends) for feel, mood or pace. Use "pick" for form, layout or framing. Only for a screen layout or a video frame, give each option a "sketch" from: ${sketches}; for anything else leave "sketch" out. End with a "text" question about anything it must keep. Ask about the request itself; never bring in places, years, brands or people it does not mention. Plain, concrete words.`;
+  const p=`The request: "${prompt}"\n${from?`It is about this card: "${clip(fullTextOf(from)||from.text||titleOf(from),300)}"\n`:""}Return {"questions": [{"kind": "spectrum", "key": "one word", "q": "...", "left": "2-4 words", "right": "2-4 words", "reads": ["what the left end looks like", "the middle", "the right end"]}, {"kind": "pick", "key": "one word", "q": "...", "options": [{"label": "2-4 words"}]}, {"kind": "text", "key": "one or two words", "q": "..."}]}. ${langLine(lang)}`;
+  const res=await runAgent("wright",{read:from?[from]:[],places:[],label:L("asking first","先问几个问题"),work:()=>askAI({system:sys,prompt:p,json:true,stance:"create",maxTokens:900,small:{system:sys,prompt:p},check:v=>alignProblems(v,ctx)},fallback)});
+  if(!res)return null;
+  let qs=(Array.isArray(res.v?.questions)?res.v.questions:[]).map(q=>alignClean(q,lang)).filter(Boolean).slice(0,3);
+  if(qs.length<2)qs=fallback().questions.map(q=>alignClean(q,lang));
+  return {qs,live:!!res.live};
+}
+/* In "ref" mode Scout first finds one real photo per option on Wikimedia Commons and the drawing is traced from it. */
+async function alPhoto(query){
+  const u=`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(query+" filetype:bitmap")}&gsrnamespace=6&gsrlimit=4&prop=imageinfo&iiprop=url|extmetadata&iiurlwidth=320&format=json&origin=*`;
+  try{const r=await fetch(u,{signal:timeoutSignal(6500)});if(!r.ok)return null;const d=await r.json();
+    const p=Object.values(d.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0)).map(p=>p.imageinfo?.[0]).find(i=>i&&/^https:\/\//.test(i.thumburl||"")&&!/\.(svg|tiff?|pdf)(\?|$)/i.test(i.thumburl));
+    if(!p)return null;const m=p.extmetadata||{},strip=x=>String(x||"").replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
+    return {img:p.thumburl,src:/^https:\/\//.test(p.descriptionurl||"")?p.descriptionurl:"",credit:[strip(m.Artist?.value),strip(m.LicenseShortName?.value)].filter(Boolean).join(" · ")||"Wikimedia Commons"};
+  }catch{return null}
+}
+/* Drawings the model writes as vector code, so they can answer the controls: a pick option gets one line drawing; a
+   slider gets one drawing for each end, and the app cross-fades between them (and shifts the light colour) as it
+   moves. The app keeps only plain shapes and geometry and draws them in its own hairline style, so every model's
+   drawing looks like the rest of the card; anything else (colours, styles, scripts, links) is dropped. */
+let ALIGN_ART="plain"; // "plain" draws from words, "ref" first finds a photo per option and draws from it, "off" draws nothing
+const AL_TAGS=new Set(["g","path","rect","circle","ellipse","line","polyline","polygon"]);
+const AL_ATTRS=new Set(["d","x","y","width","height","rx","ry","cx","cy","r","x1","y1","x2","y2","points","opacity","transform"]);
+function alSafeSVG(src){
+  const raw=String(src||"").trim();if(!raw||raw.length>6000)return "";
+  let doc;try{doc=new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${raw.replace(/^<svg[^>]*>|<\/svg>\s*$/gi,"")}</svg>`,"image/svg+xml")}catch{return ""}
+  if(doc.querySelector("parsererror"))return "";
+  let count=0;
+  const walk=el=>{const tag=el.localName;if(!AL_TAGS.has(tag)||++count>40)return "";
+    const at=[...el.attributes].filter(a=>AL_ATTRS.has(a.name)&&/^[-\d.,\s a-zA-Z()]*$/.test(a.value)&&!(a.name==="transform"&&!/^(\s*(translate|scale|rotate)\([-\d.,\s]+\)\s*)+$/.test(a.value))).map(a=>` ${a.name}="${a.value.replace(/"/g,"")}"`).join("");
+    const kids=[...el.children].map(walk).join("");
+    return tag==="g"?(kids?`<g${at}>${kids}</g>`:""):`<${tag}${at}/>`};
+  const out=[...doc.documentElement.children].map(walk).join("");
+  return count>=1&&count<=40&&/<(path|rect|circle|ellipse|line|polyline|polygon)\b/.test(out)?out:"";
+}
+const alArt=(art,cls="al-glyph")=>art?`<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${art}</svg>`:"";
+async function alignDraw(n,subject){
+  if(ALIGN_ART==="off"||!n||connSummary().engine==="rules")return;
+  const pick=(n.qs||[]).find(x=>x.kind==="pick"&&!x.options.some(o=>o.sketch)),spec=(n.qs||[]).find(x=>x.kind==="spectrum");
+  if(!pick&&!spec)return;
+  const t0=performance.now();let refs=[];
+  if(ALIGN_ART==="ref"&&pick){const found=await Promise.all(pick.options.map(o=>alPhoto(`${o.label} ${subject}`)));if(found.every(Boolean))refs=found}
+  const imgs=refs.length?(await Promise.all(refs.map(r=>nodeImageDataURL({data:r.img},384)))).filter(Boolean):[];
+  const ask=[pick?`"pick": one drawing for each of these options, in order: ${pick.options.map(o=>`"${o.label}"`).join(", ")}${imgs.length===pick.options.length?" (photo "+pick.options.map((_,i)=>i+1).join(", ")+" shows each one in turn: trace its silhouette)":""}`:"",spec?`"left" and "right": the same ${subject} drawn at each end of "${spec.left}" ↔ "${spec.right}"`:""].filter(Boolean).join("; ");
+  const sys=`You draw simple line drawings as SVG code for a designer's card. Each drawing is the inside of an <svg viewBox="0 0 100 100">: 3 to 12 elements, only <path>, <rect>, <circle>, <ellipse>, <line>, <polyline>, <polygon> and <g>, outlines only, no text, no colours, no styles. Centre the object, fill about 70% of the box, front view, clear silhouette, a few inner lines for key parts.`;
+  const p=`The object: ${subject}.\nDraw ${ask}.\nReturn {${pick?`"pick": ["<path d=\\"...\\"/>...", ...]`:""}${pick&&spec?", ":""}${spec?`"left": "...", "right": "..."`:""}}.`;
+  const res=await askAI({system:sys,prompt:p,images:imgs,json:true,maxTokens:2600,quiet:true,stance:"create",small:{system:sys,prompt:p},check:v=>{const out=[];if(pick&&(!Array.isArray(v?.pick)||v.pick.length!==pick.options.length||v.pick.some(x=>!alSafeSVG(x))))out.push(`"pick" needs ${pick.options.length} drawings made only of the allowed shapes`);if(spec&&(!alSafeSVG(v?.left)||!alSafeSVG(v?.right)))out.push(`"left" and "right" each need a drawing made only of the allowed shapes`);return out}},()=>null).catch(()=>null);
+  const v=res?.live?res.v:null;   /* askAI answers {v, live}; a fallback draws nothing, so the options stay in words */
+  if(!v||!byId(n.id))return;
+  const ms=Math.round(performance.now()-t0);
+  if(pick&&Array.isArray(v.pick)){const arts=v.pick.map(alSafeSVG);if(arts.length===pick.options.length&&arts.every(Boolean))pick.options.forEach((o,i)=>{o.art=arts[i];if(refs[i]){o.ref=refs[i].src;o.credit=refs[i].credit}})}
+  if(spec){const l=alSafeSVG(v.left),r=alSafeSVG(v.right);if(l&&r)spec.art={left:l,right:r}}
+  n.drawn={ms,ref:refs.length>0,by:connSummary().engine};
+  n.updated=NOW();renderAll();persist();
+}
+function alignTitle(kind,prompt){const t=clip(String(prompt||"").replace(/^(?:please\s+)?(?:draw|render|paint|sketch|make|generate|create)\s+(?:me\s+)?(?:an?\s+|some\s+|\d+\s+)?/i,"").replace(/^(?:画|生成|做)(?:一?[张个幅段])?/,""),48);return t?t[0].toUpperCase()+t.slice(1):L("New concepts","新概念")}
+function alignCreate({qs,then,from=null,by="wright",title,live=null}){
+  checkpoint();
+  const w=W.align,h=440,b=from?{x:from.x,y:from.y,w:nodeW(from)}:null,spot=b?freeSpot(b.x+b.w+60,b.y,w,h,[]):planCenter(w,h,0,0);
+  const n=withProv({engine:live===false?"rules":live?"model":undefined},()=>node("align",{title,qs,step:0,state:"open",then,by,status:"ink",...(from?{_src:from.id}:{})},spot));
+  if(from){const e=edge(from.id,n.id,"derive","live");if(e)freshEdges.add(e.id);setTimeout(()=>freshEdges.clear(),1200)}
+  log(by,`Asked first before ${then.act==="fork"?"branching":"making"} <b>${esc(title)}</b>`,n.id);
+  sel=[n.id];renderAll();persist();follow(from?[from,n]:[n]);
+  return n;
+}
+async function alignStart(kind,prompt,from=null){
+  const got=await alignQuestions(kind,prompt,from);if(!got)return;
+  const n=alignCreate({qs:got.qs,then:{act:kind,prompt,count:kind==="image"?clamp(genOpts.count,1,4):1},from,title:alignTitle(kind,prompt),live:got.live});
+  if(alignSubject(kind,prompt)==="object")alignDraw(n,alignTitle(kind,prompt).toLowerCase());
+  return n;
+}
+/* the place every generate request goes through: ask first when it helps, otherwise make it straight away */
+function alignOrMake(kind,prompt,from,extra={}){
+  if(alignWanted(kind,prompt,from))return alignStart(kind,prompt,from);
+  return kind==="video"?generateVideo(prompt,{from,...extra}):generateImages(prompt,{from});
+}
+const alQ=n=>n?.qs?.[clamp(n.step||0,0,(n.qs?.length||1)-1)];
+function alSpecWord(q){const v=q.v??.5;return v<.34?L(`Mostly ${q.left.toLowerCase()}`,`偏${q.left}`):v>.66?L(`Mostly ${q.right.toLowerCase()}`,`偏${q.right}`):L(`Between ${q.left.toLowerCase()} and ${q.right.toLowerCase()}`,`介于${q.left}和${q.right}之间`)}
+const alRead=q=>q.reads?.[(q.v??.5)<.34?0:(q.v??.5)>.66?2:1]||"";
+/* one answer per question, in words; a skipped or empty question has none */
+function alAnswer(q){
+  if(!q||q.skipped)return "";
+  if(q.kind==="spectrum")return q.touched?alSpecWord(q):"";
+  if(q.kind==="pick")return String(q.own||"").trim()||(q.a!=null?q.options[q.a]?.label:"")||"";
+  if(q.kind==="flow"){const on=q.steps.filter(s=>s.on).map(s=>s.label);return on.length?on.join(" → "):""}
+  if(q.kind==="compare")return q.a!=null?q.cols[q.a]:"";
+  return String(q.own||"").trim();
+}
+const alignAnswers=n=>(n.qs||[]).map(q=>({q:q.q,key:q.key,a:alAnswer(q)})).filter(x=>x.a);
+function alignBrief(n){
+  return (n.qs||[]).map(q=>{const a=alAnswer(q);if(!a)return "";const k=q.key||q.q;
+    if(q.kind==="spectrum")return `${k}: ${alRead(q)||a}`;
+    if(q.kind==="flow"){const off=q.steps.filter(s=>!s.on).map(s=>s.label);return `${k}: only these steps, in order: ${a}${off.length?`; leave out ${off.join(", ")}`:""}`}
+    return `${k}: ${a}`}).filter(Boolean).join(". ");
+}
+function alignTake(n){
+  if(n.take)return n.take;
+  const xs=alignAnswers(n).filter(x=>!/must|保留/i.test(x.key||"")).map(x=>x.a);
+  if(!xs.length)return "";
+  const zh=uiLang()==="zh"||textLang(xs.join(""))==="zh";
+  return zh?xs.join("，")+"。":(xs.join(", ")+".").replace(/^./,c=>c.toUpperCase());
+}
+function alignPrimaryLabel(n){
+  const t=n.then||{},c=t.count||1,again=n.state==="agreed"&&outputsOf(n.id).length;
+  if(t.act==="fork")return again?L("Branch again","再发散一次"):L("Branch with these","按这些发散");
+  if(t.act==="video")return again?L("Make it again","再做一次"):L("Make the video","生成视频");
+  return again?L("Draw again","再画一次"):L(`Draw ${c} concept${c>1?"s":""}`,`画 ${c} 张概念图`);
+}
+function alignEyebrow(n){
+  if(n.state==="agreed")return L("Agreed","已对齐");
+  return n.then?.act==="fork"?L("Before branching","发散之前"):L("Before drawing","开画之前");
+}
+function alBlockHTML(n,q,i){
+  if(q.kind==="spectrum"){
+    const v=q.v??.5,viz=q.art?`<div class="al-viz"><span class="al-glow" style="opacity:${(.25+.5*(1-v)).toFixed(2)}"></span>${alArt(q.art.left,"al-glyph al-big al-l").replace("<svg",`<svg style="opacity:${(1-v).toFixed(2)}"`)}${alArt(q.art.right,"al-glyph al-big al-r").replace("<svg",`<svg style="opacity:${v.toFixed(2)}"`)}</div>`:"";
+    return `<div class="al-panel al-spec">${viz}<div class="al-track" data-al-track="${i}" role="slider" tabindex="0" aria-label="${esc(q.q)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(v*100)}" aria-valuetext="${esc(alSpecWord(q))}"><span class="al-line"></span><i style="left:0"></i><i style="left:50%"></i><i style="left:100%"></i><span class="al-knob" style="left:${v*100}%"></span></div><div class="al-poles"><span>${esc(q.left)}</span><span>${esc(q.right)}</span></div>${q.reads?.length?`<p class="al-reads">${esc(alRead(q))}</p>`:""}</div>`;
+  }
+  if(q.kind==="pick"){
+    const vis=q.options.every(o=>o.sketch||o.art);
+    return `<div class="al-picks${vis?"":" words"}" style="--n:${q.options.length}">${q.options.map((o,j)=>`<button type="button" class="al-pick${q.a===j&&!q.own?" on":""}" data-a="al-pick" data-i="${j}" aria-pressed="${q.a===j&&!q.own}">${o.art?alArt(o.art):alGlyph(o.sketch)}<b>${esc(o.label)}</b></button>`).join("")}</div><input class="al-own" data-al-own="${n.id}" maxlength="140" autocomplete="off" spellcheck="false" value="${esc(q.own||"")}" placeholder="${esc(L("Or describe your own…","或者自己描述…"))}">`;
+  }
+  if(q.kind==="flow")return `<div class="al-panel al-flow">${q.steps.map((s,j)=>`${j?'<svg class="al-arrow" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h11M9 2l3 3-3 3"/></svg>':""}<button type="button" class="al-step${s.on?"":" off"}" data-a="al-step" data-i="${j}" aria-pressed="${s.on}"><span class="al-scr">${alScreen(j)}<span class="al-tog">${s.on?'<svg viewBox="0 0 10 10"><path d="M2 5.2l2 2 4-4.4"/></svg>':""}</span></span><b>${esc(s.label)}</b></button>`).join("")}</div>${q.why?`<p class="al-why">${esc(q.why)}</p>`:""}`;
+  if(q.kind==="compare")return `<div class="al-cmp" style="--c:2"><span></span>${q.cols.map((c,j)=>`<button type="button" class="al-col${q.a===j?" on":""}" data-a="al-col" data-i="${j}" aria-pressed="${q.a===j}">${esc(c)}</button>`).join("")}${q.rows.map(r=>`<span class="k">${esc(r.dim)}</span><span>${esc(r.a)}</span><span>${esc(r.b)}</span>`).join("")}</div>`;
+  return `<input class="al-own al-text" data-al-own="${n.id}" maxlength="140" autocomplete="off" spellcheck="false" value="${esc(q.own||"")}" placeholder="${esc(L("Type it here, or skip","写在这里，或者跳过"))}">`;
+}
+function alScreen(j){return ['<i class="b"></i><i></i><i class="s"></i><i class="b"></i><i class="c"></i>','<i></i><i class="b t"></i><i class="s"></i><i class="c"></i>','<i></i><i class="s"></i><i></i><i class="s"></i><i class="c"></i>','<i class="s"></i><i class="b"></i><i></i><i class="c"></i>','<i class="b x"></i><i class="s"></i><i class="c"></i>','<i></i><i class="b"></i><i class="s"></i><i class="c"></i>'][j%6]}
+function alignCardHTML(n,head,foot){
+  const qs=n.qs||[];
+  if(n.state!=="open"){
+    const rows=qs.map(q=>{const a=alAnswer(q);if(!a)return "";const po=q.kind==="pick"&&q.a!=null&&!q.own?q.options[q.a]:null,pk=po?.sketch||"";
+      const mini=q.kind==="spectrum"?`<svg class="al-mini" viewBox="0 0 44 28" aria-hidden="true"><path d="M4 14h36"/><circle cx="${4+36*(q.v??.5)}" cy="14" r="4"/></svg>`:po?.art?alArt(po.art,"al-mini"):pk?alGlyph(pk,"al-mini"):"";
+      const yours=(q.kind==="text"||(q.kind==="pick"&&q.own))?`<span class="al-yours">${esc(L("your words","你写的"))}</span>`:"";
+      return `<div class="al-row"><span class="k">${esc(q.key||q.q)}</span><span class="v">${esc(a)}${yours}</span>${mini}</div>`}).join("");
+    const take=alignTake(n);
+    return `<div class="in al">${head}<h4 class="al-title">${esc(n.title)}</h4>${take?`<p class="al-take">${esc(take)}</p>`:""}${rows?`<div class="al-rows">${rows}</div>`:`<p class="al-none">${esc(L("Skipped: made without extra choices.","已跳过：没有额外的选择。"))}</p>`}<div class="al-foot"><button type="button" class="cbtn" data-a="al-change">${esc(L("Change","修改"))}</button><span class="sp"></span><button type="button" class="cbtn solid" data-a="al-again">${esc(alignPrimaryLabel(n))}</button></div>${foot}</div>`;
+  }
+  const i=clamp(n.step||0,0,qs.length-1),q=qs[i],last=i===qs.length-1;
+  const pips=qs.length>1?`<span class="al-pips" role="tablist">${qs.map((_,j)=>`<button type="button" class="al-pip${j===i?" on":""}" data-a="al-go" data-i="${j}" aria-label="${esc(L(`Question ${j+1}`,`第 ${j+1} 问`))}"></button>`).join("")}</span>`:"";
+  return `<div class="in al">${head}<h4 class="al-title">${esc(n.title)}</h4><div class="al-q"><span>${esc(q.q)}</span>${pips}</div>${alBlockHTML(n,q,i)}<div class="al-foot"><button type="button" class="al-skip" data-a="al-skip">${esc(L("Skip","跳过"))}</button><span class="sp"></span><button type="button" class="cbtn solid" data-a="${last?"al-agree":"al-next"}">${esc(last?alignPrimaryLabel(n):L("Next","下一个"))}</button></div>${foot}</div>`;
+}
+function alignAct(a,n,el){
+  if(!n||n.type!=="align")return;
+  const q=alQ(n),i=el?.dataset?.i!=null?+el.dataset.i:null,save=()=>{n.updated=NOW();renderAll();persist()};
+  if(a==="al-pick"&&q?.kind==="pick"){q.a=q.a===i?null:i;q.own="";return save()}
+  if(a==="al-step"&&q?.kind==="flow"){const s=q.steps[i];if(s){if(s.on&&q.steps.filter(x=>x.on).length<=1)return toast(L("Keep at least one step.","至少保留一步。"));s.on=!s.on}return save()}
+  if(a==="al-col"&&q?.kind==="compare"){q.a=q.a===i?null:i;return save()}
+  if(a==="al-go"){n.step=clamp(i,0,n.qs.length-1);return save()}
+  if(a==="al-skip"){if(q)q.skipped=true;if(n.step<n.qs.length-1){n.step++;return save()}return alignAgree(n)}
+  if(a==="al-next"){if(q)delete q.skipped;n.step=Math.min(n.step+1,n.qs.length-1);return save()}
+  if(a==="al-agree"){if(q)delete q.skipped;return alignAgree(n)}
+  if(a==="al-change"){checkpoint();n.state="open";n.step=0;delete n.take;return save()}
+  if(a==="al-again")return alignRun(n);
+}
+function alignAgree(n){
+  checkpoint();n.state=alignAnswers(n).length?"agreed":"skipped";n.updated=NOW();sfx?.("tick");
+  log("you",n.state==="agreed"?`Agreed on <b>${esc(n.title)}</b>: ${esc(clip(alignAnswers(n).map(x=>x.a).join("; "),120))}`:`Skipped the questions for <b>${esc(n.title)}</b>`,n.id);
+  noteChange({op:"align",id:n.id,type:"align",title:clip(n.title,60),who:"you",engine:"human",...(n.state==="agreed"?{reason:clip(alignBrief(n),120)}:{})});
+  renderAll();persist();
+  return alignRun(n);
+}
+async function alignRun(n){
+  const t=n.then||{},brief=alignBrief(n);
+  if(t.act==="fork"){
+    const idea=byId(t.idea);if(!idea)return toast(L("The idea it was about is gone.","相关的想法已不存在。"));
+    const picked=alignAnswers(n).map(x=>({q:x.q,a:x.a}));if(picked.length)idea.clarified=picked;
+    return fork(idea,t.count||3,`${t.brief?t.brief+"\n":""}${picked.length?`The designer chose: ${picked.map(x=>`${x.q} ${x.a}`).join("; ")}. Keep every direction inside these choices.`:""}`,{ask:false,from:n});
+  }
+  const prompt=brief?`${t.prompt}. ${brief}`:t.prompt;
+  if(t.act==="video")await generateVideo(prompt,{from:n});else await generateImages(prompt,{from:n});
+  alignSumUp(n);
+}
+/* the one-line takeaway, written by the model when there is one; the rules join the answers instead */
+async function alignSumUp(n){
+  if(n.take||n.state!=="agreed"||connSummary().engine==="rules")return;
+  const xs=alignAnswers(n);if(xs.length<2)return;
+  const lang=textLang(n.title+xs.map(x=>x.a).join(" "));
+  const sys="You write one short line that sums up what a designer agreed to make. Under 12 words. Concrete, a little dry, no exclamation marks, no quotes.";
+  const p=`Making: ${n.title}\nThey chose: ${xs.map(x=>`${x.key||x.q} ${x.a}`).join("; ")}\nReturn {"take": "..."}. ${langLine(lang)}`;
+  try{const v=await askAI({system:sys,prompt:p,json:true,maxTokens:120,quiet:true,small:{system:sys,prompt:p},check:v=>{const s=String(v?.take||"");return !s?['reply with {"take": "..."}']:s.length>(lang==="zh"?28:90)?["make it shorter"]:/[!！]/.test(s)?["no exclamation marks"]:[]}},()=>null);
+    const s=String(v?.take||"").trim().replace(/^["“「]|["”」]$/g,"");if(s&&byId(n.id)&&!n.take){n.take=s;renderAll();persist()}}catch{}
+}
+/* the slider: drag or arrow keys; the preview and the words answer as it moves, the card saves on release */
+function alSpecSet(n,track,v){
+  const q=alQ(n);if(!q||q.kind!=="spectrum")return;q.v=Math.round(clamp(v,0,1)*100)/100;q.touched=true;
+  const card=track.closest(".al");track.querySelector(".al-knob").style.left=q.v*100+"%";
+  track.setAttribute("aria-valuenow",Math.round(q.v*100));track.setAttribute("aria-valuetext",alSpecWord(q));
+  const r=card.querySelector(".al-reads");if(r)r.textContent=alRead(q);
+  const l=card.querySelector(".al-viz .al-l"),rr=card.querySelector(".al-viz .al-r"),g=card.querySelector(".al-viz .al-glow");if(l&&rr){l.style.opacity=1-q.v;rr.style.opacity=q.v;if(g)g.style.opacity=.25+.5*(1-q.v)}
+}
+nodesEl.addEventListener("pointerdown",e=>{
+  const tr=e.target.closest("[data-al-track]");if(!tr||e.button!==0)return;e.stopPropagation();e.preventDefault();
+  const n=byId(tr.closest("[data-id]")?.dataset.id);if(!n)return;checkpoint();
+  const at=ev=>{const r=tr.getBoundingClientRect();alSpecSet(n,tr,(ev.clientX-r.left)/Math.max(1,r.width))};at(e);tr.classList.add("drag");
+  const mv=ev=>at(ev),up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);tr.classList.remove("drag");n.updated=NOW();el_sigReset(n);persist()};
+  addEventListener("pointermove",mv);addEventListener("pointerup",up);
+});
+nodesEl.addEventListener("pointerdown",e=>{if(e.target.closest("[data-al-own]"))e.stopPropagation()});
+nodesEl.addEventListener("keydown",e=>{
+  const tr=e.target.closest("[data-al-track]");
+  if(tr&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)){e.preventDefault();e.stopPropagation();const n=byId(tr.closest("[data-id]")?.dataset.id),q=alQ(n);if(!q)return;alSpecSet(n,tr,(q.v??.5)+(/Right|Up/.test(e.key)?.1:-.1));n.updated=NOW();el_sigReset(n);persist();return}
+  const inp=e.target.closest("[data-al-own]");
+  if(inp&&e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){e.preventDefault();e.stopPropagation();const n=byId(inp.dataset.alOwn);inp.blur();if(n)alignAct(n.step<n.qs.length-1?"al-next":"al-agree",n,null)}
+  else if(inp&&e.key==="Escape"){inp.blur()}
+});
+nodesEl.addEventListener("input",e=>{
+  const inp=e.target.closest("[data-al-own]");if(!inp)return;const n=byId(inp.dataset.alOwn),q=alQ(n);if(!q)return;
+  q.own=inp.value.slice(0,140);if(q.kind==="pick"&&q.own.trim()){q.a=null;inp.closest(".al").querySelectorAll(".al-pick.on").forEach(b=>{b.classList.remove("on");b.setAttribute("aria-pressed","false")})}
+  n.updated=NOW();persist();
+});
+/* the slider and the typed answer change the card without a full redraw; the next redraw must still pick them up */
+function el_sigReset(n){const el=nodeEl(n.id);if(el)el._sig=null}
 /* Before Strategist branches an idea that has nothing on the wall, Scout looks up its real background on
    Wikipedia and pins what it finds as Source drafts linked to the idea (weight: Reported). The fork reads
    them, so directions rest on facts rather than on what a model half-remembers, and the designer can open
@@ -12717,7 +13555,7 @@ async function keenableSearch(q,{maxResults=3,cfg=searchCfg}={}){
 // game databases and forums describe existing games, not the world an idea is set in
 const GAME_DB_SITES=["rpg.net","rpggeek.com","boardgamegeek.com","rpgpub.com","drivethrurpg.com","rpg.stackexchange.com","store.steampowered.com","steamcommunity.com","igdb.com","mobygames.com","giantbomb.com","reddit.com"];
 const hostOf=u=>{try{return new URL(u).host.replace(/^www\./,"")}catch{return ""}};
-const ideaCore=t=>String(t||"").replace(/\b(i|we|want|wants|to|make|build|create|an?|the|set|in|on|about|of|for|with|where|you|play|game|games|rpg|jrpg|video|story|idea|app)\b/gi," ").replace(/[^\w\s'-]/g," ").replace(/\s+/g," ").trim();
+const ideaCore=t=>String(t||"").replace(/\b(i|i'd|we|want|wants|wanna|gonna|would|like|need|to|make|build|create|an?|the|set|in|on|about|of|for|with|where|you|play|game|games|rpg|jrpg|video|story|idea|app|and|or|that|this|some|new)\b/gi," ").replace(/[^\w\s'-]/g," ").replace(/\s+/g," ").trim();
 function groundQueries(ideaText,brief,picked){
   const lang=textLang(ideaText),answers=(picked||[]).map(x=>String(x.a||"").replace(/^(?:an?|the)\s+/i,"").trim()).filter(Boolean);
   if(lang==="zh")return [...new Set([String(ideaText).replace(/我想(?:做|要做)?|一个|游戏|\b(?:RPG|rpg|game)\b|以|为背景|的/g," ").replace(/\s+/g," ").trim().slice(0,30),...answers.slice(0,2)])].filter(Boolean).slice(0,3);
@@ -12754,7 +13592,11 @@ async function groundIdea(idea,brief,picked,{move=null}={}){
   const keenQs=[...new Set([plain.trim().slice(0,300),...qs])].slice(0,3);
   const res=await runAgent("scout",{read:[idea],places:[],label:L(useKeen?"looking up background (Keenable)":"looking up background","查找背景资料"),task:{kind:"search",title:qs[0],parent:move,step:"ground"},work:async()=>{
     const found=[],seen=new Set();
-    const take=(got,q,via)=>{let n=0;for(const it of got){const k=(it.url||it.title).toLowerCase();if(seen.has(k))continue;seen.add(k);found.push({...it,q,via});if(found.length>=3||++n>=2)break}};
+    /* a hit must share at least two of the idea's words (one if it has only one): "AI video editing agent"
+       once pulled a basketball trade from Wikipedia because its summary said "generation" */
+    const words=[...new Set(ideaCore(ideaText).toLowerCase().split(/\s+/).filter(w=>w.length>2))],need=Math.min(2,words.length);
+    const onTopic=it=>lang==="zh"||!words.length||(`${it.title} ${it.text}`.toLowerCase().match(new RegExp(`\\b(?:${words.map(w=>w.replace(/[^\w'-]/g,"")).filter(Boolean).join("|")})`,"g"))||[]).reduce((a,w)=>a.add(w),new Set()).size>=need;
+    const take=(got,q,via)=>{let n=0;for(const it of got){if(via==="Wikipedia"&&!onTopic(it))continue;const k=(it.url||it.title).toLowerCase();if(seen.has(k))continue;seen.add(k);found.push({...it,q,via});if(found.length>=3||++n>=2)break}};
     if(useKeen){
       for(const q of keenQs){
         try{take(await keenableSearch(q),q,"Keenable");reached=true}
@@ -12868,7 +13710,11 @@ async function fork(idea,count=3,brief="",{ask=true}={}){
   if(!free.length)return toast(L("This claim has four directions. Start a new round to explore more; these stay on the board.","这个论点已有四个方向。开始新一轮继续探索，现有方向会保留在画板上。"),{onAct:()=>newRound(byId(idea.id)),actLabel:L("New round","新一轮")});
   if(count>free.length)toast(free.length===1?`Room for one more direction. Strategist will suggest ${free[0]}.`:`Room for ${free.length} more directions.`);
   // the questions make up for a small model; when Auto sends the fork to the cloud there is nothing to make up for
-  const willAsk=ask&&smallModelOn()&&autoPlan("heavy").order[0]==="studio"&&!existing.length&&forkIsOpen(idea,brief,sourcesFor(idea));
+  if(ask&&smallModelOn()&&autoPlan("heavy").order[0]==="studio"&&!existing.length&&forkIsOpen(idea,brief,sourcesFor(idea))){
+    /* the questions go on the canvas, beside the idea; answering them there runs the fork */
+    const got=await clarifyFork(idea,brief);if(!got)return;
+    return alignCreate({qs:got.items.map(q=>alignClean({kind:"pick",q:q.q,options:q.options},textLang(q.q))).filter(Boolean),then:{act:"fork",idea:idea.id,count,brief},from:idea,by:"muse",title:clip(titleOf(idea),48),live:got.live});
+  }
   // Scout looks up the real background first (any model; built-in rules couldn't use it), once per idea
   const scoutSrcs=()=>inputsOf(idea.id).filter(n=>n.type==="source"&&n.by==="scout"&&!n.archived&&!n.hidden);
   const willGround=()=>SCOUT_GROUNDING&&connSummary().engine!=="rules"&&!sourcesFor(idea).length&&!scoutSrcs().length;
@@ -12876,16 +13722,10 @@ async function fork(idea,count=3,brief="",{ask=true}={}){
   /* When more than one of the crew takes part, the fork is one move with a plan: one row on the island whose
      checklist shows who is on which step and what is left, instead of three jobs that start and end on their own. */
   const nDir=count;
-  const plan=[...(willAsk?[{key:"ask",who:"muse",label:L("Ask you a few questions","先问你几个问题")}]:[]),
+  const plan=[
     ...(willGround()?[{key:"ground",who:"scout",label:L("Look up the real background","查找真实背景资料")}]:[]),
     {key:"draft",who:"muse",label:nDir===1?L("Draft a direction","起草 1 个方向"):L(`Draft ${nDir} directions`,`起草 ${nDir} 个方向`)}];
   const move=plan.length>1?taskOpen({kind:"directions",agent:plan[0].who,title:clip(titleOf(idea),60),steps:plan}):null;
-  if(willAsk){
-    const picked=await clarifyFork(idea,brief,{move});
-    if(picked===null){move?.cancelled();return}
-    move?.stepDone("ask");
-    if(picked.length){idea.clarified=picked;brief=`${brief?brief+"\n":""}The designer chose: ${picked.map(x=>`${x.q} ${x.a}`).join("; ")}. Keep every direction inside these choices.`}
-  }
   if(willGround())await groundIdea(idea,brief,idea.clarified||null,{move});
   else if(move)move.steps=move.steps.filter(x=>x.key!=="ground");
   const places=planFork(idea,count).places.map(({x,y,w,h})=>({x,y,w,h}));
@@ -13361,7 +14201,7 @@ function mergeRunTx(from,ids,lifted,liftedEdges){
   const patch={nodes:{},edges:{}};let at=-1;
   for(let i=from;i<undoStack.length;i++){const tx=undoStack[i];if(!txTouches(tx,ids))continue;if(at<0)at=i;
     for(const [k,P] of Object.entries(tx.patch)){patch[k]=patch[k]||{};for(const [id,v] of Object.entries(P)){if(patch[k][id])patch[k][id]=[patch[k][id][0],v[1],patch[k][id][2]];else patch[k][id]=v}}}
-  for(const {i,n} of lifted)patch.nodes[n.id]=[n,null,i];
+  for(const {i,n} of lifted)patch.nodes[n.id]=[relNode(n),null,i];
   liftedEdges.forEach((e,i)=>{patch.edges[e.id]=[e,null,i]});
   for(let i=undoStack.length-1;i>=from;i--)if(txTouches(undoStack[i],ids))undoStack.splice(i,1);
   const tx={id:"tx"+(++txSeq),author:"you",t:NOW(),before:null,patch};
@@ -13626,7 +14466,7 @@ function pullPrint(p){
   const prev=board.nodes.find(n=>n.type==="print"&&n.proof===p.id);
   if(prev){select([prev.id]);focusNodes([p,prev],.85);return toast("This proof already has Snapshot No. "+prev.ed)}
   checkpoint();const ed=1+board.nodes.filter(n=>n.type==="print").length;
-  const spot=freeSpot(3*BAY+80,Math.max(0,p.y),W.print,300);
+  const spot=freeSpot(zoneX(3)+80,Math.max(0,p.y),W.print,300);
   const pr=node("print",{_src:p.id,proof:p.id,dir:p.dir,ed,spec:structuredClone(p.spec),fixed:structuredClone(p.fixed||[])},spot);const e=edge(p.id,pr.id,"derive","frozen");captureDepSnapshot(pr,[p]);freshEdges.add(e.id);setTimeout(()=>freshEdges.clear(),1200);
   log("you",`Pulled <b>Snapshot No. ${ed}</b> from ${esc(titleOf(p))}`,pr.id);select([pr.id],{menus:false});renderAll();persist();
   {const el=nodeEl(pr.id);if(el&&!calm()){el.style.setProperty("--fx",((p.x+W.proof/2)-(pr.x+W.print/2))+"px");el.style.setProperty("--fy",((p.y+(p._h||390)/2)-(pr.y+150))+"px");el.classList.add("born","inking");setTimeout(()=>el.classList.remove("born","inking"),1000)}}
@@ -13785,7 +14625,7 @@ function planFork(idea,count){
 function planBuild(dir){
   const ver=1+Math.max(0,...board.nodes.filter(n=>n.type==="proof"&&n.dir===dir.id).map(n=>n.ver));
   const prev=board.nodes.filter(n=>n.type==="proof"&&n.dir===dir.id).sort((a,b)=>b.ver-a.ver)[0];
-  const minX=dir.type==="treemap"?dir.x+nodeW(dir)+70:2*BAY+80;
+  const minX=dir.type==="treemap"?dir.x+nodeW(dir)+70:zoneX(2)+80;
   const base=prev?{x:prev.x,y:prev.y+(prev._h||390)+40}:{x:minX,y:dir.y};
   const s=freeSpot(Math.max(base.x,minX),base.y,W.proof,390);return {x:s.x,y:s.y,w:W.proof,h:390,ver};
 }
@@ -13816,7 +14656,7 @@ function planOf(r){
     case"video":return {agent:"wright",reads:ctx.length?ctx:[],places:planImages(1,genOpts.ratio,f||null,W.recording),label:"a video"};
     case"gif":return {agent:"wright",reads:ctx.length?ctx:[],places:planImages(1,genOpts.ratio,f||null,W.image),label:"an animated GIF"};
     case"search":return {agent:"scout",reads:[],places:planSearch(4),label:SEARCH_KINDS[searchKindOf(lineText())||searchPref][0].toLowerCase()};
-    case"claim":{const s=freeSpot(BAY+80,300,W.idea,220);return {agent:null,reads:[],places:[{x:s.x,y:s.y,w:W.idea,h:220}],label:"Your claim"}}
+    case"claim":{const s=freeSpot(zoneX(1)+80,300,W.idea,220);return {agent:null,reads:[],places:[{x:s.x,y:s.y,w:W.idea,h:220}],label:"Your claim"}}
   }
   return null;
 }
@@ -14144,7 +14984,7 @@ function paintMap(){if(mapQueued)return;mapQueued=true;requestAnimationFrame(()=
 function mapGeom(){
   // Keep a fixed world overview bounding all bays and vertical board content so the map stays anchored
   const c=$("mapCanvas"),r=c.getBoundingClientRect(),vis=visibleNodes();
-  const wx0=-60,wx1=BAY*4+60,ww=wx1-wx0;
+  const wx0=-60,wx1=zoneX(4)+60,ww=wx1-wx0;
   const ys=vis.length?vis.flatMap(n=>[n.y,n.y+nodeH(n)]):[0,900];
   const minY=Math.min(-120,...ys)-70,maxY=Math.max(1060,...ys)+90;
   const aspect=(r.height||102)/(r.width||230);
@@ -14161,13 +15001,13 @@ function drawMap(){
   const rr=(x,y,w,h,rad)=>{g.beginPath();g.roundRect?g.roundRect(x,y,w,h,rad):g.rect(x,y,w,h)};
 
   const vr=wall.getBoundingClientRect(),a=toWorld(0,0),b=toWorld(vr.width,vr.height);
-  const mid=clamp(Math.floor(((a.x+b.x)/2)/BAY),0,3);
+  const mid=zoneAt((a.x+b.x)/2);
 
   // Subtle active-stage backdrop tint and inset bay dividers
-  {const bx0=X(mid*BAY),bx1=X((mid+1)*BAY);
+  {const bx0=X(zoneX(mid)),bx1=X(zoneX(mid+1));
   g.fillStyle=dark?"rgba(255,255,255,.035)":"rgba(0,0,0,.028)";g.fillRect(bx0,0,bx1-bx0,H2)}
   g.fillStyle=col("--hair");
-  for(let i=1;i<4;i++)g.fillRect(Math.round(X(i*BAY)),6*dpr,dpr,H2-12*dpr);
+  for(let i=1;i<4;i++)g.fillRect(Math.round(X(zoneX(i))),6*dpr,dpr,H2-12*dpr);
 
   // Subtle connection threads behind nodes so Claim -> Direction -> Proof structure reads
   g.save();g.strokeStyle=col("--hair-2");g.lineWidth=.9*dpr;g.globalAlpha=.65;
@@ -14442,6 +15282,7 @@ let imgSvc={connected:false,models:[],videoModels:[],serviceStatus:"offline",sha
 const searchPages=new Map();
 
 async function refreshImageService({quiet=true}={}){
+  if(NOAI)return;
   const prev=imgSvc.connected,prevStatus=imgSvc.serviceStatus;
   try{
     const r=await fetch(`${IMG_URL}/health`,{signal:timeoutSignal(2500)});
@@ -15124,8 +15965,8 @@ function resumePendingVideoJobs(){
 }
 async function generateMedia({kind="image",prompt="",from=null,sources=[]}={}){
   const k=String(kind||"image").toLowerCase()==="video"?"video":"image";
-  if(k==="video")return generateVideo(prompt,{from,sources});
-  return generateImages(prompt,{from});
+  if(k==="video")return sources.length>1?generateVideo(prompt,{from,sources}):alignOrMake("video",prompt,from,{sources});
+  return alignOrMake("image",prompt,from);
 }
 async function generateVideo(prompt,{from=null,sources=[]}={}){
   const srcs=sources.length?sources:(from?[from]:[]);
@@ -15868,9 +16709,9 @@ async function execLineRequest(text){
     case"link":return body?createLinkNode(body):openLinkDialog();
     case"table":return body?(isNotionUrl(body)||/^[0-9a-f-]{32,36}$/i.test(body.trim())?tableFromNotion(body):tableFromUrl(body)):toast(L("Paste a CSV, JSON, Google Sheet or Notion database address after /table","请在 /table 后粘贴 CSV、JSON、Google 表格或 Notion 数据库的网址"));
     case"group":return ctx.length>1?wrapSelectionInGroup(ctx,body||"Group"):createGroupNode(body||"Group");
-    case"image":return generateImages(body,{from:f||null});
+    case"image":return alignOrMake("image",body,f||null);
     case"reverse":{const im=has("image")||has("frame");return im?reversePromptNode(im):toast("Select an image or frame card first")}
-    case"video":return generateVideo(body,{sources:ctx,from:f||null});
+    case"video":return ctx.length>1?generateVideo(body,{sources:ctx,from:f||null}):alignOrMake("video",body,f||null,{sources:ctx});
     case"split":{const rec=has("recording");return rec?splitRecordingShots(rec):toast("Select a recording card first")}
     case"gif":return generateGif(body,{sources:ctx,from:f||null});
     case"search":{const kind=searchKindOf(text)||searchPref,q=stripSearchKind(body);
@@ -15931,7 +16772,7 @@ function addMsg(n,who,text){(board.threads[n.id]=board.threads[n.id]||[]).push({
 function pinCard(type,text,props={}){
   if(!text)return toast(type==="idea"?"Write the claim after /claim":"Write the note after /note");
   checkpoint();let spot;
-  if(type==="idea"){spot=freeSpot(BAY+80,300,W.idea,220)}else{const v=viewRect(),c=toWorld(v.w/2,v.h/2-40);spot=freeSpot(c.x-W.note/2,c.y-60,W.note,150)}
+  if(type==="idea"){spot=freeSpot(zoneX(1)+80,300,W.idea,220)}else{const v=viewRect(),c=toWorld(v.w/2,v.h/2-40);spot=freeSpot(c.x-W.note/2,c.y-60,W.note,150)}
   const n=node(type,{text,...props},spot);log("you",type==="idea"?`Wrote an idea`:`Pinned a note`,n.id);sfx("create");select([n.id],{menus:false});renderAll();persist();
   const el=nodeEl(n.id);el?.classList.add("born");if(!visible(n))focusNodes([n],.9);
   scheduleAdvisor(n.id,{delay:1100});
@@ -15940,7 +16781,7 @@ function pinCard(type,text,props={}){
 async function askAnchored(text,ctx){
   const fr=ctx.find(n=>n.type==="frame");
   const target=ctx.find(n=>n.type==="proof")||ctx.find(n=>n.type==="direction")||ctx.find(n=>n.type!=="frame")||latestProof();
-  checkpoint();const anchor=fr||target;const spot=freeSpot(anchor?anchor.x+(fr?0:W[anchor.type]+60):BAY*2+500,anchor?anchor.y+(fr?(fr._h||240)+40:0):200,W.question,200);
+  checkpoint();const anchor=fr||target;const spot=freeSpot(anchor?anchor.x+(fr?0:W[anchor.type]+60):zoneX(2)+500,anchor?anchor.y+(fr?(fr._h||240)+40:0):200,W.question,200);
   const q=node("question",{text,on:target?.id||null,frame:fr?.id||null},spot);
   if(fr)edge(fr.id,q.id,"src");if(target)edge(q.id,target.id,"ask");
   log("you",`Asked${target?" on "+esc(titleOf(target)):""}: <b>${esc(clip(text,80))}</b>`,q.id);
@@ -16189,6 +17030,7 @@ function parseEnvText(str){
   return env;
 }
 async function studioMcpReq(path,body=null,timeoutMs=30000){
+  if(NOAI)throw aiFailError(L("Live AI isn't part of the demo","演示不包含实时 AI"));
   const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),timeoutMs);
   try{
     const r=await fetch(`${STUDIO_URL}${path}`,{
@@ -17954,7 +18796,7 @@ function createBoardFromTemplate(id="blank",{brief="",constraints="",variant="",
   if(def.id!=="blank")b.template={id:def.id,...(def.variants?{variant:def.variants[variant]?variant:Object.keys(def.variants)[0]}:{})};
   b.constraints=String(constraints||"").trim();
   board=b;sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();
-  renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-160,x1:BAY+240,y1:820},.85),0);
+  renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-160,x1:zoneX(1)+240,y1:820},.85),0);
   if(String(brief||"").trim())pinCard("idea",String(brief).trim(),{kind:"Claim"});
   persist();renderCopilot?.();
   if(def.id!=="blank")log("you",`Started a <b>${esc(L(def.name[0],def.name[1]))}</b> board`);
@@ -18668,7 +19510,15 @@ async function downloadPage(n){
 /* ── user files: kept in this browser (IndexedDB) ───────────────────── */
 const userMedia=new Map();
 let idbP=null;
-function idb(){if(idbP)return idbP;idbP=new Promise(res=>{try{const r=indexedDB.open("vellum",2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("blobs"))db.createObjectStore("blobs");if(!db.objectStoreNames.contains("boards"))db.createObjectStore("boards")};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch{res(null)}});return idbP}
+/* in the demo, "this browser" means this page: the same calls, kept in memory until a refresh */
+function demoIdb(){
+  const stores={blobs:new Map(),boards:new Map()};
+  return {objectStoreNames:{contains:n=>n in stores},transaction(){
+    const t={oncomplete:null,onerror:null,onabort:null},done=()=>setTimeout(()=>t.oncomplete?.(),0);
+    t.objectStore=sn=>({put(v,k){stores[sn].set(k,v);done()},delete(k){stores[sn].delete(k);done()},get(k){const q={result:stores[sn].get(k)??null,onsuccess:null,onerror:null};setTimeout(()=>q.onsuccess?.(),0);done();return q}});
+    return t}};
+}
+function idb(){if(idbP)return idbP;if(DEMO)return idbP=Promise.resolve(demoIdb());idbP=new Promise(res=>{try{const r=indexedDB.open("vellum",2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("blobs"))db.createObjectStore("blobs");if(!db.objectStoreNames.contains("boards"))db.createObjectStore("boards")};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch{res(null)}});return idbP}
 async function putBlob(k,b){const d=await idb();if(!d)return false;return new Promise(r=>{try{const t=d.transaction("blobs","readwrite");t.objectStore("blobs").put(b,k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)}catch{r(false)}})}
 async function getBlob(k){const d=await idb();if(!d)return null;return new Promise(r=>{try{const q=d.transaction("blobs").objectStore("blobs").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch{r(null)}})}
 async function delBlob(k){if(!k)return false;const d=await idb();if(!d)return false;return new Promise(r=>{try{const tx=d.transaction("blobs","readwrite");tx.objectStore("blobs").delete(k);tx.oncomplete=()=>r(true);tx.onerror=tx.onabort=()=>r(false)}catch{r(false)}})}
@@ -18713,7 +19563,7 @@ async function addFiles(files,at,onto,{autoAdvisor=true,quiet=false,selectNodes=
   files=[...files];if(!files.length)return [];checkpoint();
   const v=viewRect();const base=at||toWorld(v.w/2,v.h/2);let x=base.x-150,y=base.y-100;const made=[];
   // a plain upload (no drop point, nothing to feed) is evidence: it goes in Gather, not wherever the screen centre falls
-  if(!at&&!onto&&!quiet)x=clamp(x,40,BAY-380);
+  if(!at&&!onto&&!quiet)x=clamp(x,40,zoneX(1)-380);
   for(const f of files){
     const key="u:"+uid();let n;
     const fmt=fileFormatOf({path:f.name,mime:f.type});
@@ -18950,7 +19800,7 @@ function renderCloths(){
     if(el._sig!==sig){el._sig=sig;el.innerHTML=deck?deckHTML(c):clothSVG(CLOTH_W,CLOTH_H)+`<span class="cl-lbl">${esc(lbl)}</span>`;el.setAttribute("aria-label",deck?L(`A stack of ${lbl}. Enter spreads it out.`,`一摞 ${lbl}，按回车展开`):L(`${lbl} covered. Enter uncovers.`,`盖着 ${lbl}，按回车掀开`))}
     if(!el._drag){el.style.left=c.x+"px";el.style.top=c.y+"px"}
   }
-  qsa(".cloth",clothLayer).forEach(el=>{if(!keep.has(el.dataset.cloth))el.remove()});
+  qsa(".cloth[data-cloth]",clothLayer).forEach(el=>{if(!keep.has(el.dataset.cloth))el.remove()});  /* a falling drape or lifting cloth has no id and finishes its own animation */
   syncRolls();
   if(clothPeekFor&&!keep.has(clothPeekFor))hideClothPeek(true);
 }
@@ -19408,6 +20258,7 @@ function act(a,n,el){
     case"del-syn":return deleteSynPoint(n,+el.dataset.i);
     case"cycle-weight":return el?openWeightMenu(n,el):cycleWeight(n);
     case"split-paste":return splitPaste(n);
+    case"al-pick":case"al-step":case"al-col":case"al-go":case"al-skip":case"al-next":case"al-agree":case"al-change":case"al-again":return alignAct(a,n,el);
     case"edit-note":return startEdit(n.id,"text",{collapseEnd:true});
     case"edit-tag":return startEdit(n.id,"tag",{collapseEnd:false});
   }
@@ -20006,6 +20857,7 @@ function scheduleBackup(){
   backupState.t=setTimeout(()=>{backupState.t=0;runBackup()},BACKUP_EVERY_MS);
 }
 async function runBackup(){
+  if(DEMO)return;
   const b=board;if(!b||backupState.busy)return;
   if(!b.nodes.length&&!(b.copilot||[]).length)return; // an empty board is nothing to keep
   if(backupState.ok===false&&Date.now()-backupState.failedAt<BACKUP_RETRY_MS)return;
@@ -20152,7 +21004,7 @@ function boardThumb(b){
   // a tiny map of the board: each card a mark in its lineage colour
   const ns=(b.nodes||[]).filter(n=>n.status!=="sketch");if(!ns.length)return `<span class="bthumb empty"></span>`;
   const L=n=>n.type==="direction"?n.letter:n.dir&&b.nodes.find(d=>d.id===n.dir)?.letter;
-  return `<span class="bthumb">${ns.slice(0,40).map(n=>{const l=L(n);return `<i style="left:${clamp(n.x/(BAY*4),0,.94)*100}%;top:${clamp((n.y+200)/1700,0,.88)*100}%${l?`;background:var(--${l})`:""}"></i>`}).join("")}</span>`;
+  return `<span class="bthumb">${ns.slice(0,40).map(n=>{const l=L(n);return `<i style="left:${clamp(n.x/zoneX(4,b),0,.94)*100}%;top:${clamp((n.y+200)/1700,0,.88)*100}%${l?`;background:var(--${l})`:""}"></i>`}).join("")}</span>`;
 }
 let boardsPopOpen=false;
 function toggleBoardsPop(force){
@@ -20174,8 +21026,9 @@ function renderBoardsPop(){
   const curRow=`<button type="button" class="bp-row cur" data-bp-close><span class="bp-chk">${ic("check")}</span><b>${esc(board.title||"Untitled board")}</b><small>${count(board)}</small></button>`;
   const row=b=>`<button type="button" class="bp-row" data-open="${esc(b.id)}"><span class="bp-chk"></span><b>${esc(b.title||"Untitled board")}</b><small>${count(b)}</small></button>`;
   const showcaseRow=board.id==="showcase"?`<button type="button" class="bp-row bp-sample" data-showcase title="${esc(L("Put the sample back the way it shipped","把示例画板恢复成初始状态"))}"><span class="bp-chk">${ic("redo")}</span><b>${L("Reset the sample","重置示例画板")}</b><small>${L("Sample","示例")}</small></button>`:`<button type="button" class="bp-row bp-sample" data-showcase><span class="bp-chk"></span><b>ASHEN CROWN</b><small>${L("Sample","示例")}</small></button>`;
+  const lanternRow=board.id==="lantern"?`<button type="button" class="bp-row bp-sample" data-lantern title="${esc(L("Put the sample back the way it shipped","把示例画板恢复成初始状态"))}"><span class="bp-chk">${ic("redo")}</span><b>${L("Reset the lantern sample","重置露营灯示例")}</b><small>${L("Sample","示例")}</small></button>`:`<button type="button" class="bp-row bp-sample" data-lantern><span class="bp-chk"></span><b>${L("Camping lantern","露营灯")}</b><small>${L("Sample","示例")}</small></button>`;
   const seedRow="";   /* the MOD WORK study belongs to another project; it is no longer offered on every board list */
-  pop.innerHTML=`<div class="bp-list">${curRow}${others.filter(b=>b.id!=="showcase").map(row).join("")}${showcaseRow}${seedRow}</div>
+  pop.innerHTML=`<div class="bp-list">${curRow}${others.filter(b=>b.id!=="showcase"&&b.id!=="lantern").map(row).join("")}${showcaseRow}${lanternRow}${seedRow}</div>
     <div class="bp-sep"></div>
     <button type="button" class="bp-act" data-new><svg class="ico" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg><span>${L("New board","新建画板")}</span></button>
     <button type="button" class="bp-act" data-import>${ic("down")}<span>${L("Open a board file…","打开画板文件…")}</span></button>
@@ -20196,6 +21049,7 @@ function renderBoardsPop(){
   qs("[data-import]",pop).onclick=()=>{toggleBoardsPop(false);$("boardImportIn").click()};
   qs("[data-seed]",pop)?.addEventListener("click",()=>{persistNow();const ex=store.get(".board.modwork",null);if(ex&&ex.nodes)board=ex;else board=seed();sel=[];undoStack=[];redoStack=[];clearLineAttachments();syncHistoryBtns();renderAll();openingShot(false);persist();toggleBoardsPop(false)});
   qs("[data-showcase]",pop)?.addEventListener("click",()=>{const reset=board.id==="showcase";persistNow();const ex=!reset&&store.get(".board.showcase",null);if(ex&&ex.nodes){board=ex;migrateStageNames()}else board=sampleShowcase();sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();ensureShowcaseAssets();restoreMedia();renderCopilot?.();openingShot(false);persist();toggleBoardsPop(false);if(reset)toast(L("Sample board restored","示例画板已恢复"))});
+  qs("[data-lantern]",pop)?.addEventListener("click",()=>{const reset=board.id==="lantern";persistNow();const ex=!reset&&store.get(".board.lantern",null);board=ex&&ex.nodes?ex:sampleLantern();sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();renderCopilot?.();openingShot(false);persist();toggleBoardsPop(false);if(reset)toast(L("Sample board restored","示例画板已恢复"))});
   const del=qs("[data-del]",pop);del.onclick=()=>{if(del.dataset.sure){store.del(".board."+board.id);delBoardIdb(board.id);store.set(".list",store.get(".list",[]).filter(b=>b.id!==board.id));const nxt=store.get(".list",[])[0];if(nxt)switchBoard(nxt.id);else{board=seed();renderAll();openingShot(false);persist()}toggleBoardsPop(false);toast(L("Board deleted","画板已删除"))}
     else{del.dataset.sure=1;del.classList.add("sure");qs("span",del).textContent=L("Delete this board?","确认删除当前画板?");setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove("sure");qs("span",del).textContent=L("Delete board","删除当前画板")}},4000)}};
 }
@@ -20238,7 +21092,7 @@ function systemSettingsDialog(){
   if(!dlg.open)dlg.showModal();const d=dlg;d.focus();
   d.querySelectorAll("[data-th]").forEach(b=>b.onclick=()=>{const t=b.dataset.th;if(t==="auto"){store.del(".theme");delete document.documentElement.dataset.theme}else{store.set(".theme",t);document.documentElement.dataset.theme=t}
     d.querySelectorAll("[data-th]").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));qsa("[data-id]",nodesEl).forEach(el=>el._sig="");renderNodes();paintMap()});
-  d.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{const lg=b.dataset.lang==="zh"?"zh":"en";store.set(".lang",lg);document.documentElement.lang=lg==="zh"?"zh-CN":"en";renderBays();renderRail();renderStages();renderCrew();renderNodes();renderLineCtx();renderWirePop();renderAdvPop();renderFindBar();syncStaticLang();renderDecisions();if(studioPopOpen)renderStudioPop();if(agentPopKey)renderAgentPop();if(!$("genOpts")?.hidden){const rr=route(lineText());renderGenOpts(true,lineMode||rr?.kind||"image")}systemSettingsDialog()});
+  d.querySelectorAll("[data-lang]").forEach(b=>b.onclick=()=>{const lg=b.dataset.lang==="zh"?"zh":"en";store.set(".lang",lg);document.documentElement.lang=lg==="zh"?"zh-CN":"en";renderBays();renderRail();renderStages();renderCrew();renderNodes();renderLineCtx();renderWirePop();renderAdvPop();renderFindBar();syncStaticLang();renderDecisions();demoRelang();if(studioPopOpen)renderStudioPop();if(agentPopKey)renderAgentPop();if(!$("genOpts")?.hidden){const rr=route(lineText());renderGenOpts(true,lineMode||rr?.kind||"image")}systemSettingsDialog()});
   const sfxSw=qs("[data-sfx-sw]",d),sfxVolRow=qs("#sysSfxVolRow",d),sfxSl=qs("[data-sfx-vol]",d),sfxTxt=qs("[data-sfx-vol-txt]",d),sfxTst=qs("[data-sfx-test]",d);
   if(sfxSw)sfxSw.onclick=()=>{const on=sfxSw.getAttribute("aria-checked")!=="true";store.set(".sfx",on?"on":"off");sfxSw.setAttribute("aria-checked",String(on));sfxVolRow?.classList.toggle("is-dim",!on);if(sfxSl)sfxSl.disabled=!on;if(sfxTst)sfxTst.disabled=!on;if(on)sfx("pop")};
   if(sfxSl){const icoOn='<svg class="ico" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',icoOff='<svg class="ico" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M3 3l18 18"/></svg>';sfxSl.oninput=()=>{const v=clamp(Number(sfxSl.value)||0,0,100);store.set(".sfxVol",v);sfxSl.style.setProperty("--p",v+"%");if(sfxTxt)sfxTxt.textContent=v+"%";if(sfxTst)sfxTst.innerHTML=v>0?icoOn:icoOff;_sfxSetGain(v)};sfxSl.onchange=()=>sfx("pop")}
@@ -20255,7 +21109,7 @@ function systemSettingsDialog(){
   qs("[data-export]",d).onclick=()=>{d.close();exportCurrentBoard()};
 }
 function persistNow(){
-  clearTimeout(saveT);board.updated=NOW();
+  clearTimeout(saveT);finishZoneGlide();board.updated=NOW();
   const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
   const lsOk=store.set(".board."+board.id,slim);
   storageOk=lsOk||idbBoardOk;
@@ -20695,8 +21549,8 @@ function tidyBoard(){
     });
     let curY=MIN_Y;
     for(const n of sorted){
-      const w=nodeW(n),ln=clamp(Math.floor((colX+w/2)/BAY),0,3);
-      const tx=clamp(Math.round(colX),ln*BAY+36,(ln+1)*BAY-w-36);
+      const w=nodeW(n),ln=zoneAt(colX+w/2);
+      const tx=zoneClampX(Math.round(colX),w,ln);
       const want=useDesired?desiredY(n):MIN_Y;
       const ty=Math.max(curY,Math.max(MIN_Y,want));
       targetPos.set(n.id,{x:tx,y:ty});
@@ -20721,8 +21575,8 @@ function tidyBoard(){
   const inBay=b=>ungrouped.filter(n=>bayForCard(n)===b);
   // Bay 1: Claims & Synthesis first so sources and directions align cleanly
   const b1=inBay(1),b1Primary=b1.filter(n=>["idea","synthesis","note","notepad"].includes(n.type)),b1Sec=b1.filter(n=>!b1Primary.includes(n));
-  packColumn(b1Primary,BAY+64,false);
-  packColumn(b1Sec,BAY+490,true);
+  packColumn(b1Primary,zoneX(1)+64,false);
+  packColumn(b1Sec,zoneX(1)+490,true);
   // Bay 0: Sources & Media sorted toward their downstream cards
   const b0=inBay(0),b0Left=b0.filter(n=>["recording","source","audio","link"].includes(n.type)),b0Right=b0.filter(n=>!b0Left.includes(n));
   const packGather=(list,colX)=>{
@@ -20738,11 +21592,11 @@ function tidyBoard(){
   packGather(b0Right,480);
   // Bay 2 & Bay 3: Proofs, critiques, frames, prints aligned to upstream
   const b2=inBay(2),b2Primary=b2.filter(n=>["proof","list"].includes(n.type)),b2Sec=b2.filter(n=>!b2Primary.includes(n));
-  if(b2Primary.length&&b2Sec.length){packColumn(b2Primary,2*BAY+64,true);packColumn(b2Sec,2*BAY+480,true)}
-  else packColumn(b2,2*BAY+80,true);
+  if(b2Primary.length&&b2Sec.length){packColumn(b2Primary,zoneX(2)+64,true);packColumn(b2Sec,zoneX(2)+480,true)}
+  else packColumn(b2,zoneX(2)+80,true);
   const b3=inBay(3);
-  if(b3.length>4){const half=Math.ceil(b3.length/2);packColumn(b3.slice(0,half),3*BAY+64,true);packColumn(b3.slice(half),3*BAY+460,true)}
-  else packColumn(b3,3*BAY+80,true);
+  if(b3.length>4){const half=Math.ceil(b3.length/2);packColumn(b3.slice(0,half),zoneX(3)+64,true);packColumn(b3.slice(half),zoneX(3)+460,true)}
+  else packColumn(b3,zoneX(3)+80,true);
   // Compute compact relative layouts for non-empty groups so mixed-card groups stay intact
   const groupLayouts=new Map(),nonEmptyGroups=[],emptyGroups=[];
   for(const g of groupsList){
@@ -20760,12 +21614,12 @@ function tidyBoard(){
       maxRight=Math.max(maxRight,cx+mw);rowH=Math.max(rowH,mh);cx+=mw+CGAP;col++;
     }
     const gw=Math.max(260,Math.round(maxRight+PAD_X)),gh=Math.max(180,Math.round(cy+rowH+PAD_B));
-    const gb=bayOf(g),gx=clamp(Math.round(g.x),gb*BAY+36,Math.max(gb*BAY+36,(gb+1)*BAY-gw-36)),gy=Math.max(MIN_Y,Math.round(g.y));
+    const gb=bayOf(g),gx=zoneClampX(Math.round(g.x),gw,gb),gy=Math.max(MIN_Y,Math.round(g.y));
     targetPos.set(g.id,{x:gx,y:gy,gw,gh});
     groupLayouts.set(g.id,rel);nonEmptyGroups.push(g);
   }
   // Fallback + global 2D de-overlap solver across ungrouped cards and non-empty groups
-  for(const n of ungrouped)if(!targetPos.has(n.id)){const b=bayOf(n);targetPos.set(n.id,{x:clamp(n.x,b*BAY+36,(b+1)*BAY-nodeW(n)-36),y:Math.max(MIN_Y,n.y)})}
+  for(const n of ungrouped)if(!targetPos.has(n.id)){const b=bayOf(n);targetPos.set(n.id,{x:zoneClampX(n.x,nodeW(n),b),y:Math.max(MIN_Y,n.y)})}
   const boxW=n=>{const tg=targetPos.get(n.id);return tg?.gw!=null?tg.gw:nodeW(n)};
   const boxH=n=>{const tg=targetPos.get(n.id);return tg?.gh!=null?tg.gh:nodeH(n)};
   const topOrdered=[...ungrouped,...nonEmptyGroups].sort((a,b)=>targetPos.get(a.id).y-targetPos.get(b.id).y||targetPos.get(a.id).x-targetPos.get(b.id).x);
@@ -20785,7 +21639,7 @@ function tidyBoard(){
   for(const g of emptyGroups){
     const b=bayOf(g),bayBoxes=topOrdered.filter(n=>bayOf({x:targetPos.get(n.id).x+boxW(n)/2})===b);
     const maxY=bayBoxes.reduce((m,n)=>Math.max(m,targetPos.get(n.id).y+boxH(n)),MIN_Y);
-    targetPos.set(g.id,{x:b*BAY+64,y:maxY+GAP,gw:nodeW(g),gh:nodeH(g)});
+    targetPos.set(g.id,{x:zoneX(b)+64,y:maxY+GAP,gw:nodeW(g),gh:nodeH(g)});
     topOrdered.push(g);
   }
   const applyTargets=k=>{
@@ -21218,7 +22072,7 @@ wall.addEventListener("pointerdown",e=>{
   if(e.target.closest("button,textarea,input,audio,a,[contenteditable='true'],.aud-bar,.kb-item,.kb-add,.tm-node,.tm-acts,.tm-tog,.todo li[data-todo-key],.todo-add,.wire-pop,.tbl-block tbody td,.tbl-chart"))return;
   const card=e.target.closest(".card");const port=e.target.closest("[data-port]");const rsz=e.target.closest("[data-resize]");const wh=e.target.closest(".w-hit[data-edge]");stopCam();
   if(port&&card){selectedEdgeId=null;const n=byId(card.dataset.id);wireDrag={from:n,role:port.dataset.port==="in"?"in":"out",side:port.dataset.side||"right",d:""};gesture={type:"wire"};wall.setPointerCapture(e.pointerId);return}
-  if(rsz&&card&&tool!=="hand"&&!spaceHeld&&e.button===0){selectedEdgeId=null;const n=byId(card.dataset.id);if(n){gesture={type:"resize",id:n.id,n,mode:rsz.dataset.resize||"both",sx:e.clientX,sy:e.clientY,ox:n.x,ow:nodeW(n),oh:nodeH(n),moved:false,snap:null,handleEl:rsz,...resizeRiders(n)};wall.setPointerCapture(e.pointerId);return}}
+  if(rsz&&card&&tool!=="hand"&&!spaceHeld&&e.button===0){selectedEdgeId=null;const n=byId(card.dataset.id);if(n){finishZoneGlide();gesture={type:"resize",id:n.id,n,mode:rsz.dataset.resize||"both",sx:e.clientX,sy:e.clientY,ox:n.x,ow:nodeW(n),oh:nodeH(n),moved:false,snap:null,handleEl:rsz,...resizeRiders(n)};wall.setPointerCapture(e.pointerId);return}}
   if(wh&&tool!=="hand"&&!spaceHeld&&e.button===0){
     const eid=wh.dataset.edge;
     selectedEdgeId=selectedEdgeId===eid?null:eid;
@@ -21244,7 +22098,7 @@ wall.addEventListener("pointerdown",e=>{
       ids=[...new Set([...ids,...inside])];
     }
     if(clicked?.type!=="group"&&!e.altKey)ids=dragSet(ids);
-    gesture={type:"drag",id,ids,sx:e.clientX,sy:e.clientY,orig:ids.map(i=>{const n=byId(i);return {n,x:n.x,y:n.y}}),moved:false,shift:e.shiftKey||e.metaKey,target:e.target,wasSel:sel.length===1&&sel[0]===id,editHit:!!e.target.closest("[data-edit='text']"),cx:e.clientX,cy:e.clientY,snapPool:snapPoolFor(ids),atRisk:bondsAtRisk(ids),torn:new Set(),noSnap:clicked?.type==="group",penInk:e.pointerType==="pen"&&!e.shiftKey&&!e.metaKey&&!e.altKey};
+    finishZoneGlide();gesture={type:"drag",id,ids,sx:e.clientX,sy:e.clientY,orig:ids.map(i=>{const n=byId(i);return {n,x:n.x,y:n.y}}),moved:false,shift:e.shiftKey||e.metaKey,target:e.target,wasSel:sel.length===1&&sel[0]===id,editHit:!!e.target.closest("[data-edit='text']"),cx:e.clientX,cy:e.clientY,snapPool:snapPoolFor(ids),atRisk:bondsAtRisk(ids),torn:new Set(),noSnap:clicked?.type==="group",penInk:e.pointerType==="pen"&&!e.shiftKey&&!e.metaKey&&!e.altKey};
     wall.setPointerCapture(e.pointerId);return;
   }
   gesture={type:"pan",sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,moved:false};wall.classList.add("panning");wall.setPointerCapture(e.pointerId);
@@ -21261,7 +22115,7 @@ function writingNoteDrag(e){
   if(inText&&!empty)return false;
   stopCam();e.preventDefault();keepFocusOnPress=true;
   const ids=[n.id];
-  gesture={type:"drag",id:n.id,ids,sx:e.clientX,sy:e.clientY,orig:[{n,x:n.x,y:n.y}],moved:false,shift:false,target:e.target,wasSel:false,editHit:false,cx:e.clientX,cy:e.clientY,
+  finishZoneGlide();gesture={type:"drag",id:n.id,ids,sx:e.clientX,sy:e.clientY,orig:[{n,x:n.x,y:n.y}],moved:false,shift:false,target:e.target,wasSel:false,editHit:false,cx:e.clientX,cy:e.clientY,
     snapPool:snapPoolFor(ids),atRisk:bondsAtRisk(ids),torn:new Set(),noSnap:false,writing:t,inText};
   wall.setPointerCapture(e.pointerId);return true;
 }
@@ -21520,6 +22374,8 @@ wall.addEventListener("dblclick",e=>{
   if(under.some(x=>x.closest?.(".tbl-block tbody td,.tbl-block thead th,.tbl-addrow,.tbl-chart,button,textarea,input,audio,a,[contenteditable='true'],[data-a-item],[data-a-kb-item],[data-a-tm-item],[data-a-syn],.card-resize,.todo-add,.kb-add,.line,.margin,.tools,.top-tools,.find-bar,.find-scrim,.wire-pop,.w-hit,.zoom,.top,.pbar,.strip,.selbar,.map,.copilot-panel,.copilot-btn,.studio-pop,.ledger")))return;
   const card=under.map(x=>x.closest?.(".card")).find(c=>c&&(byId(c.dataset.id)?.type!=="group"||under.some(x=>x.closest?.(".card-k,h4,.grp-resize")?.closest?.(".card")===c)));
   if(card){const n=byId(card.dataset.id);if(n&&n.status==="sketch"){ink(n.pid?board.nodes.filter(x=>x.pid===n.pid).map(x=>x.id):[n.id]);return}
+    const whyHit=under.map(x=>x.closest?.(".aside-why[data-edit]")).find(Boolean);
+    if(whyHit&&n&&n.type==="direction"){startEdit(n.id,whyHit.dataset.edit,{collapseEnd:true});return}
     const tagHit=under.map(x=>x.closest?.(".note-tag,[data-edit='tag']")).find(Boolean);
     if(tagHit&&n&&(n.type==="note"||n.type==="notepad")){startEdit(n.id,"tag",{collapseEnd:false});return}
     if(n&&n.type==="note"&&!under.some(x=>x.closest?.(".card-k,.foot"))){startEdit(n.id,"text",{clientX:e.clientX,clientY:e.clientY});return}openFocus(card.dataset.id);return}
@@ -21833,7 +22689,8 @@ const RC_LABEL={stronger:["Stronger","更站得住"],holds:["Still holds","仍�
 function decRecheckHTML(dir,fresh){
   const r=dir.recheck;if(!r||!RC_LABEL[r.verdict])return "";
   const latest=Math.max(...fresh.map(s=>s.t||0));if(latest&&r.at+1000<latest)return "";   // newer evidence than the re-check: it is not the reading of these
-  return `<div class="dv-rc rc-${esc(r.verdict)}"><span class="dv-rc-h"><b>${esc(L("Crew re-check","成员复核"))}</b><span class="dv-rc-v">${esc(L(...RC_LABEL[r.verdict]))}</span></span><p>${esc(r.why)}</p>${r.objection?`<p class="dv-rc-c"><b>Critic</b> ${esc(r.objection)}${r.fix?` <span>${esc(L("Fix: ","建议："))}${esc(r.fix)}</span>`:""}</p>`:""}${r.next?`<p class="dv-rc-n">${esc(L("Cheapest check: ","最省事的验证："))}${esc(r.next)}</p>`:""}</div>`;
+  const crit=r.fix||r.objection;
+  return `<div class="dv-rc rc-${esc(r.verdict)}"><span class="dv-rc-h" title="${esc(DEMO?demoRunLine():"")}">${esc(DEMO?L("The crew · recorded","成员 · 录制回放"):L("The crew","成员"))}</span><p><b class="dv-rc-v">${esc(L(...RC_LABEL[r.verdict]))}${L(".","。")}</b>${L(" ","")}${esc(r.why)}</p>${crit?`<p class="dv-rc-c">${esc(L("Critic suggests: ","Critic 建议："))}${esc(crit)}</p>`:r.critic==="quiet"?`<p class="dv-rc-c">${esc(L("Critic: no strong objection.","Critic：没有有力的反对。"))}</p>`:""}</div>`;
 }
 function decCardHTML(x,i){
   const {claim,dir,rests,since,fresh}=x,zh=uiLang()==="zh";
@@ -21857,9 +22714,8 @@ function decCardHTML(x,i){
     const holdOpen=decHoldOpen.has(dir.id);
     const acts=fresh.length?(holdOpen?`<div class="dv-hold"><textarea class="dv-why" rows="2" data-dv-heldwhy="${esc(dir.id)}" placeholder="${esc(L("What makes it still hold? (optional)","为什么它仍然成立？（可不填）"))}"></textarea><div class="dv-acts"><button type="button" class="dv-act" data-dv-hold-cancel="${esc(dir.id)}">${L("Cancel","取消")}</button><button type="button" class="dv-act primary" data-dv-hold-save="${esc(dir.id)}">${L("Keep the decision","保留决定")}</button></div></div>`
       :`<div class="dv-acts"><button type="button" class="dv-act" data-dv-reopen="${esc(claim.id)}">${L("Reopen the choice","重新选择")}</button><button type="button" class="dv-act primary" data-dv-hold="${esc(dir.id)}">${L("Still holds","仍然成立")}</button></div>`):"";
-    const lede=fresh.length?L("The decision stays as you made it until you change it.","除非你改，决定保持不变。"):"";
     const rows=`<ul class="dv-list">${since.map(s=>decRowHTML(s.e,{rel:s.rel,t:s.t,old:!s.fresh})).join("")}</ul>`;
-    sinceH=fresh.length?`<div class="dv-since${ctr?" ctr":""}"><span class="dv-k">${L(`New since you decided · ${fresh.length}`,`决定之后新增 · ${fresh.length} 条`)}</span><p class="dv-kept" style="margin:0 0 4px">${esc(lede)}</p>${rows}${decRecheckHTML(dir,fresh)}${kept}${acts}</div>`
+    sinceH=fresh.length?`<div class="dv-since${ctr?" ctr":""}"><span class="dv-k">${L("New since you decided","决定之后新增")}</span>${rows}${decRecheckHTML(dir,fresh)}${kept}${acts}</div>`
       :`<details class="dv-since calm dv-ev" data-dv-ev="s:${esc(dir.id)}"${decEvOpen.has("s:"+dir.id)?" open":""}><summary><span>${esc(L(`Since you decided · ${since.length} weighed`,`决定之后 · 已权衡 ${since.length} 条`))}</span>${ic("chev","ico dv-tw")}</summary>${rows}</details>${kept?`<div class="dv-sec" style="margin-top:6px">${kept}</div>`:""}`;
   }
   /* the real-world test's result, recorded on the direction; a failed one offers the two ways on (paths work) */
@@ -22264,11 +23120,13 @@ function openingShot(animate=true){
   const focus=["claim","A","B","C","proof","q","fr"],vis=visibleNodes();
   const phone=innerWidth<=640;
   const ns=board.id==="modwork"?vis.filter(n=>(phone?["idea","direction"]:["idea","direction","proof","question","frame"]).includes(n.type)):vis;
-  if(!ns.length){cam={x:0,y:0,s:.85};flyTo(camFor({x0:0,y0:-160,x1:BAY+240,y1:820},.85),0);return}
+  if(!ns.length){cam={x:0,y:0,s:.85};flyTo(camFor({x0:0,y0:-160,x1:zoneX(1)+240,y1:820},.85),0);return}
   // The sample opens on its first lane at a zoom you can read (the whole board was 34%, below the label-only zoom),
   // which also keeps its waiting draft tray off screen until you get there.
   const sample=board.id==="showcase"&&!phone;
-  const b=bbox(ns),target=sample?camFor({x0:0,y0:-140,x1:clamp(bbox(ns.filter(n=>bayOf(n)===0).concat({x:0,y:0,type:'note'})).x1+60,700,BAY),y1:880},.8):camFor({x0:b.x0-30,y0:phone?b.y0-30:Math.min(b.y0-30,-170),x1:b.x1+30,y1:b.y1+30},.95);
+  /* the demo opens on the decision: the evidence it rests on, the judgment, and the three directions */
+  if(board.demo){const ex=vis.filter(n=>n.type==="idea"||n.type==="direction"),eb=bbox(ex.length?ex:vis);const t=phone?camFor({x0:eb.x0-20,y0:eb.y0-40,x1:eb.x1+20,y1:eb.y0+900},.9):camFor({x0:-20,y0:-150,x1:zoneX(2)-40,y1:1180},.9);if(!animate||calm()){cam=t;paintCam();return}const all=bbox(vis);cam=camFor({x0:all.x0-200,y0:all.y0-300,x1:all.x1+800,y1:all.y1+200},.6);paintCam();setTimeout(()=>flyTo(t,1600),350);return}
+  const b=bbox(ns),target=sample?camFor({x0:0,y0:-140,x1:clamp(bbox(ns.filter(n=>bayOf(n)===0).concat({x:0,y:0,type:'note'})).x1+60,700,zoneX(1)),y1:880},.8):camFor({x0:b.x0-30,y0:phone?b.y0-30:Math.min(b.y0-30,-170),x1:b.x1+30,y1:b.y1+30},.95);
   if(!animate||calm()){cam=target;paintCam();return}
   const all=bbox(vis);cam=camFor({x0:all.x0-200,y0:all.y0-300,x1:all.x1+800,y1:all.y1+200},.6);paintCam();
   setTimeout(()=>flyTo(target,1600).then(()=>{
@@ -22317,7 +23175,7 @@ function showWelcome(){
   </div>`,d=>{
     qs('[data-welcome="start"]',d).onclick=()=>{d.close();
       if(typeof newBoardDialog==="function"){newBoardDialog();return tourWhenClear()}
-      persistNow();board=blank("");sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-160,x1:BAY+240,y1:820},.85),0);persist();tourWhenClear()};
+      persistNow();board=blank("");sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-160,x1:zoneX(1)+240,y1:820},.85),0);persist();tourWhenClear()};
     qs('[data-welcome="sample"]',d).onclick=()=>{d.close();tourWhenClear()};
     setTimeout(()=>qs('[data-welcome="start"]',d)?.focus({focusVisible:false}),0);  /* Enter still starts; the ring only appears once the keyboard is used */
   });
@@ -22405,9 +23263,9 @@ applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";loadBoar
   document.fonts?.ready?.then(()=>{renderNodes();drawWires();placeBars();placeMargin()});
   const firstRun=!store.get(".seen",false);
   if(board.cam&&!firstRun){cam={...board.cam};paintCam()}else{openingShot(true);store.set(".seen",true)}
-  if(firstRun)setTimeout(showWelcome,900);
+  if(firstRun&&!DEMO)setTimeout(showWelcome,900);
   addEventListener("resize",()=>{paintCam();renderBars();placeStrip();autoGrow();syncLineClearance()});
-  restoreMedia();hydrateBoardFromIdb();initIsland();initCrewBub();resumePendingVideoJobs();initClaude();refreshImageService();if(hasApi()&&apiHealthNow().k==="unknown"&&!cloudDailyLimit())setTimeout(()=>testApi({quiet:true}),1500);setupVoice();renderStages();syncStaticLang();paintMap();initCopilot?.();
+  restoreMedia();hydrateBoardFromIdb();initIsland();initCrewBub();resumePendingVideoJobs();initClaude();refreshImageService();if(hasApi()&&apiHealthNow().k==="unknown"&&!cloudDailyLimit())setTimeout(()=>testApi({quiet:true}),1500);setupVoice();renderStages();syncStaticLang();paintMap();initCopilot?.();initDemo();
   setInterval(()=>{if(!gesture&&!stageOpen)qsa(".card time").length&&renderNodes()},60000);
 }
 /* ════ Design pass, 27 Nov 2026 ═════════════════════════════════════════════════════════════════════════════ */
@@ -22695,6 +23553,7 @@ const EB_FILE={pdf:["Document","文档"],word:["Document","文档"],txt:["Docume
 const EB_KIND={claim:["Claim","论点"],"core thesis":["Core thesis","核心论点"],idea:["Idea","想法"],html:["Page","网页"],source:["File","文件"],file:["File","文件"],attachment:["File","文件"]};
 const ebT=p=>uiLang()==="zh"?p[1]:p[0];
 function ebWord(n,fmt,customKind){
+  if(n.type==="align")return alignEyebrow(n);
   const k=String((n.type==="idea"||n.type==="source")&&n.kind||"").trim(),known=EB_KIND[k.toLowerCase()];
   if(n.type==="idea")return k?(known?ebT(known):k):ebT(EB_WORD.idea);
   if(n.type==="source"){

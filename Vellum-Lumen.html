@@ -13181,7 +13181,6 @@ function alignProblems(v,ctx,subj=""){
     if(k==="pick"){const o=Array.isArray(q.options)?q.options:[];if(o.length<2||o.length>4)out.push(`question ${i+1} needs 2-4 options`);
       if(o.some(x=>{const t=String(x?.label||x||"");return t.split(/\s+/).length>4||(t.match(/[\u3400-\u9fff]/g)||[]).length>8}))out.push(`question ${i+1}: each option label is at most 4 words (8 Chinese characters), like "slim cylinder"`);if(o.some(x=>x?.sketch&&!AL_GLYPH[x.sketch]))out.push(`question ${i+1}: "sketch" must be one of ${Object.keys(AL_GLYPH).join(", ")}`)}
     const bad=inventedSpecifics(JSON.stringify(q),ctx);if(bad)out.push(`question ${i+1} brings in "${bad}", which the request never mentioned`)});
-  if(subj==="object"&&!/^[A-Za-z][A-Za-z -]{1,30}$/.test(String(v?.name||"").trim()))out.push(`"name" is the object in 1-3 English words (like "electric kettle"), even when the questions are in another language`);
   return out;
 }
 async function alignQuestions(kind,prompt,from){
@@ -13194,8 +13193,12 @@ async function alignQuestions(kind,prompt,from){
   if(!res)return null;
   let qs=(Array.isArray(res.v?.questions)?res.v.questions:[]).map(q=>alignClean(q,lang)).filter(Boolean).slice(0,3);
   if(qs.length<2)qs=fallback().questions.map(q=>alignClean(q,lang));
-  const nm=String(res.v?.name||"").trim().toLowerCase();
-  return {qs,live:!!res.live,name:/^[a-z][a-z -]{1,30}$/.test(nm)&&nm.split(/\s+/).length<=3?nm:alNoun(prompt)};
+  const okName=x=>{x=String(x||"").trim().toLowerCase().replace(/[."]/g,"");return /^[a-z][a-z -]{1,30}$/.test(x)&&x.split(/\s+/).length<=3?x:""};
+  let name=okName(res.v?.name);
+  /* a small model asked in Chinese names the object in Chinese too, even when told not to (eval 2026-11-29), so a
+     one-line translation asks for it on its own; the drawing and the photo search work from English */
+  if(!name&&subj==="object"&&res.live){const t=await askAI({system:"You translate product names.",prompt:`Name this object in 1-3 plain English words, nothing else: "${alNoun(prompt)}"\nReturn {"name": "..."}.`,json:true,maxTokens:40,quiet:true,stance:"create",small:{system:"You translate product names.",prompt:`English name, 1-3 words: "${alNoun(prompt)}". Return {"name": "..."}.`}},()=>null).catch(()=>null);name=okName(t?.live&&(t.v?.name||t.v))}
+  return {qs,live:!!res.live,name:name||alNoun(prompt)};
 }
 /* the object a request is about, in a few words, for a photo search when the model gave no name:
    "a desk lamp for a small studio flat" → "desk lamp"; "画一个给宿舍用的小电水壶" → "小电水壶" */

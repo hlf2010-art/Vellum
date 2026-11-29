@@ -263,6 +263,12 @@ const overflow = p => p.evaluate(() => { const bad = []; for (const c of documen
         return { seen, drawn: n.qs[0].options.every(o => o.art) };
       });
       check('a Chinese request is drawn from the object\'s English name', asked.drawn && asked.seen.length === 2 && asked.seen.every(x => /a electric kettle in the form/.test(x)), JSON.stringify(asked));
+      const nm = await p.evaluate(async () => {
+        const real = askAI, seen = []; askAI = async o => { seen.push(o.prompt); if (/^Name this object/.test(o.prompt)) return { v: { name: 'Electric kettle' }, live: true };
+          return { v: { name: '小电水壶', questions: [{ kind: 'spectrum', key: 'feel', q: '感觉?', left: '极简', right: '复古', reads: ['a', 'b', 'c'] }, { kind: 'pick', key: 'form', q: '壶身?', options: [{ label: '圆润' }, { label: '方正' }] }] }, live: true }; };
+        try { const got = await alignQuestions('image', '画一个给宿舍用的小电水壶', null); return { name: got?.name, calls: seen.length, seen: seen.map(x => String(x).slice(0, 60)) }; } finally { askAI = real; }
+      });
+      check('when the model names the object in Chinese, one short call gets the English name', nm.name === 'electric kettle' && nm.calls === 2, JSON.stringify(nm));
       check('no page errors (fit and clean)', p.errors.length === 0, p.errors);
       await p.context().close();
     }

@@ -104,7 +104,7 @@ async function open(browser, base, { theme = 'light', zh = false, scale = 1 } = 
       await p.evaluate(id => { const n = byId(id); n.weight = null; n.wSug = { w: 'reported', why: 'x' }; renderAll(); }, c.id); await p.waitForTimeout(200);
       await p.click(ghost); await p.waitForTimeout(300);
       const menu = await p.evaluate(() => { const m = document.querySelector('.w-menu'); return m ? { items: [...m.querySelectorAll('.wm-i')].map(b => b.querySelector('b').textContent), scout: m.querySelector('.wm-i[data-w="reported"] .wm-s')?.textContent, focus: document.activeElement?.dataset?.w, popOpen: !document.getElementById('byPop').hidden && document.getElementById('byPop').classList.contains('in') } : null; });
-      check('clicking the pill opens the four kinds plus "Show as plain text"', menu && menu.items.join() === 'Observed,Reported,Proposal,Illustration,Show as plain text', JSON.stringify(menu));
+      check('clicking the pill opens the five kinds plus "Show as plain text"', menu && menu.items.join() === 'Observed,Reported,Estimate,Proposal,Illustration,Show as plain text', JSON.stringify(menu));
       check('Scout\'s pick is marked and focused, not applied', menu?.scout === 'Scout' && menu.focus === 'reported' && !(await p.last()).weight, JSON.stringify(menu));
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'light-en-2-label-menu.png') });
       await p.keyboard.press('ArrowUp'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);

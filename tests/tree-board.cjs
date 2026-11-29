@@ -26,6 +26,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       const h1 = node('idea', { text: 'Bank rec is the biggest block of close time.' }, { x: BAY + 60, y: 380 });
       const h2 = node('idea', { text: 'Controllers can sign without the CFO.' }, { x: BAY + 60, y: 640 });
       const e2 = node('note', { title: 'Procurement', text: 'GL tools need the CFO.', weight: 'reported' }, { x: 60, y: 640 });
+      const e1 = node('source', { title: 'Close diaries', text: '31% of close hours.', weight: 'observed' }, { x: 60, y: 380 }); makeRelation(e1.id, h1.id, { rel: 'supports' });
       makeRelation(h1.id, gov.id, { rel: 'supports' }); makeRelation(h2.id, gov.id, { rel: 'supports' }); makeRelation(e2.id, h2.id, { rel: 'conflicts' });
       const dB = node('direction', { idea: gov.id, letter: 'B', title: 'Partner with mid-tier audit firms', text: 'Resell.', test: 'Fails if neither firm co-sells.' }, { x: BAY + 560, y: 100 });
       edge(gov.id, dB.id); select([dB.id]); adopt(dB); renderAll();
@@ -39,6 +40,13 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.evaluate(i => { focusNodes([byId(i.dB)], 1, 0); renderAll(); }, ids); await p.waitForTimeout(700);
     const ft = await p.evaluate(i => { const el = nodeEl(i.dB), c = el.querySelector('.foot .ev-ctr'); return { txt: c?.textContent, whole: c ? c.scrollWidth <= c.parentElement.clientWidth + 1 && c.getBoundingClientRect().right <= c.parentElement.getBoundingClientRect().right + 1 : false, btn: !!el.querySelector('.foot-branch') }; }, ids);
     check('an adopted direction with a counter keeps "1 counter" whole beside its Prototype button', ft.btn && ft.txt === '1 counter' && ft.whole, JSON.stringify(ft));
+    /* a claim that leans on an unbacked sub-claim says so beside its verdict; nothing else changes */
+    const wk = await p.evaluate(i => ({ legs: weakLegs(byId(i.gov)).map(n => n.id), dir: weakLegs(byId(i.dB)).map(n => n.id), card: nodeEl(i.gov)?.querySelector('.ev-weak')?.textContent || '', dirCard: !!nodeEl(i.dB)?.querySelector('.ev-weak'), k: groundOf(byId(i.gov)).k }), ids);
+    check('a claim names the sub-claim it leans on that has nothing behind it, on its card only', JSON.stringify(wk.legs) === JSON.stringify([ids.h2]) && wk.card === '1 claim unbacked' && !wk.dirCard, JSON.stringify(wk));
+    check('its direction reads the same legs, for the decision view and the memo', JSON.stringify(wk.dir) === JSON.stringify([ids.h2]), JSON.stringify(wk));
+    await p.evaluate(i => { const e = node('source', { title: 'Signing limits survey', text: '14 of 20 controllers sign under $20k.', weight: 'observed' }, { x: 60, y: 900 }); makeRelation(e.id, i.h2, { rel: 'supports' }); renderAll(); }, ids);
+    check('once the sub-claim is backed, the note goes away', await p.evaluate(i => !weakLegs(byId(i.gov)).length && !nodeEl(i.gov)?.querySelector('.ev-weak'), ids));
+    await p.evaluate(i => { const e = board.nodes.find(n => n.title === 'Signing limits survey'); board.edges = board.edges.filter(x => x.a !== e.id && x.b !== e.id); board.nodes = board.nodes.filter(n => n !== e); renderAll(); }, ids);
     /* the decision as a memo */
     await p.evaluate(i => { byId(i.dB).whyYes = 'Audit firms already sit at the close table.'; renderAll(); }, ids);
     await p.keyboard.press('d'); await p.waitForTimeout(500);
@@ -46,6 +54,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const parts = memo.md.split('**Counters**');
     check('the decision view offers Copy as a memo beside Close', memo.btn, '');
     check('the memo leads with the choice, then why and what it rests on', /^# Tree/.test(memo.md) && /## B · Partner with mid-tier audit firms/.test(memo.md) && /\*\*Why\*\*: Audit firms already sit/.test(memo.md) && /\*\*Rests on\*\*:/.test(memo.md), memo.md);
+    check('the memo names the unbacked claim it leans on', /Leans on, unbacked\*\*:\n  - Controllers can sign without the CFO\./.test(memo.md), memo.md);
     check('counters are listed apart from the sources, with their label', parts.length === 2 && !/Procurement/.test(parts[0].split('**Rests on**')[1] || '') && /Procurement \(Reported\)/.test(parts[1]), memo.md);
     await p.click('[data-dv-memo]'); await p.waitForTimeout(400);
     check('Copy as a memo says it copied', await p.evaluate(() => /Copied as a memo/.test(document.body.innerText)));

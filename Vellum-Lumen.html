@@ -279,7 +279,11 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .card.direction .test-h .dir-flag{flex:none;font:500 12px/1 var(--ui);color:var(--label-3);margin:-3px -6px -3px 0}
 .ev-ctr{flex:none;display:inline-flex;align-items:center;gap:5px;font:600 12px/1 var(--ui);color:var(--danger);white-space:nowrap}
 .ev-ctr::before{content:"";width:12px;height:0;border-top:1.5px dashed currentColor}
+.ev-weak{flex:none;display:inline-flex;align-items:center;gap:5px;font:600 12px/1 var(--ui);color:var(--label-2);white-space:nowrap}
+.ev-weak::before{content:"";width:7px;height:7px;border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.8}
+.card .foot-l>.ev-weak{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .by-pop .ev-ctr-dot{width:14px;height:0;border-top:2px dashed var(--danger)}
+.by-pop .ev-weak-dot{width:9px;height:9px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--label-2)}
 .by-pop .ev-k-ctr b{color:var(--danger)}
 .foot-branch{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 9px 0 10px;border-radius:var(--radius-sm);background:var(--label);color:var(--card);font:600 12px/1 var(--ui);flex:none;transition:transform var(--t-bouncy) var(--bouncy),filter var(--d-quick)}
 .foot-branch .ico{width:13px;height:13px}
@@ -9231,6 +9235,20 @@ function dirTestHTML(n){
 }
 /* the relations you made on a card, for its render signature */
 const relSig=n=>board.edges.filter(e=>e.by==="you"&&(e.a===n.id||e.b===n.id)).map(e=>e.a+e.rel+e.b).join();
+/* Claims a card leans on (an idea tied to it as support, read through other claims) that have nothing observed or
+   reported behind them. A core claim can look grounded while one of the claims under it rests on nothing; this names
+   those legs beside the verdict instead of hiding them in the total. It changes no verdict and adds no relation kind. */
+function weakLegs(n){
+  if(!n)return [];const root=n.type==="direction"?byId(n.idea):n;if(!root)return [];
+  const legs=new Map(),seen=new Set([root.id]);
+  const walk=(id,d)=>{if(d>8)return;for(const e of board.edges){if(e.by!=="you"||!e.rel||isCounterEdge(e))continue;
+    const o=e.b===id?e.a:null,m=o&&byId(o);if(!m||seen.has(m.id)||m.type!=="idea"||m.status!=="ink"||m.tombstone||m.archived)continue;
+    seen.add(m.id);legs.set(m.id,m);walk(m.id,d+1)}};
+  walk(root.id,0);
+  return [...legs.values()].filter(m=>{const g=groundOf(m);return g.k==="none"||g.k==="assumed"});
+}
+function weakMark(n){const w=weakLegs(n),k=w.length;if(!k)return"";
+  return `<span class="ev-weak" title="${esc(L("Leans on claims with nothing observed or reported behind them: ","依赖的论点还没有实测或转述的依据：")+w.slice(0,3).map(titleOf).join(" · "))}">${esc(L(`${k} claim${k>1?"s":""} unbacked`,`${k} 个论点没依据`))}</span>`}
 function counterMark(ctr){const k=ctr.length;if(!k)return"";
   return `<span class="ev-ctr" title="${esc(L("Countered by: ","反驳它的：")+ctr.slice(0,3).map(titleOf).join(" · "))}">${esc(L(`${k} counter${k>1?"s":""}`,`${k} 条反驳`))}</span>`}
 function evidencePopHTML(n){
@@ -9238,6 +9256,7 @@ function evidencePopHTML(n){
   const rows=[...WEIGHT_ORDER,"none"].filter(k=>t[k]).map((k,i)=>{const w=WEIGHTS[k];
     return `<li style="--i:${i}" class="ev-row ev-k-${k}"><span class="ev-k-g">${evIconHTML(k,"ev-ico")}</span><span class="by-pop-txt"><b>${esc(k==="none"?L("Not rated","未评估"):weightLabel(k))}</b><small>${esc(k==="none"?L("Nobody has judged these yet.","还没有人判断过它们有多可信。"):weightDesc(k))}</small></span><span class="ev-n">${t[k]}</span></li>`}).join("");
   const ctrRow=ctr.length?`<li style="--i:6" class="ev-row ev-k-ctr"><span class="ev-k-g"><i class="ev-ctr-dot" aria-hidden="true"></i></span><span class="by-pop-txt"><b>${esc(L("Counters it","反驳它"))}</b><small>${esc(ctr.slice(0,3).map(x=>clip(titleOf(x),46)).join(" · "))}</small></span><span class="ev-n">${ctr.length}</span></li>`:"";
+  const wl=weakLegs(n),weakRow=wl.length?`<li style="--i:7" class="ev-row ev-k-weak"><span class="ev-k-g"><i class="ev-weak-dot" aria-hidden="true"></i></span><span class="by-pop-txt"><b>${esc(L("Leans on unbacked claims","依赖没依据的论点"))}</b><small>${esc(wl.slice(0,3).map(x=>clip(titleOf(x),46)).join(" · "))}</small></span><span class="ev-n">${wl.length}</span></li>`:"";
   const u=t.none||0,acts=[];   // secondary first, primary last: the primary action sits bottom-right, where the eye lands
   if(ns.length||ctr.length)acts.push(`<button type="button" class="ev-act" data-ev-act="show">${esc(L("View","查看"))}</button>`);
   if(u&&ns.some(x=>!x.weight))acts.push(`<button type="button" class="ev-act primary" data-ev-act="rate">${esc(L("Rate","评估"))}</button>`);
@@ -9245,11 +9264,11 @@ function evidencePopHTML(n){
   else if(n.type==="direction"&&n.status==="ink"&&groundOf(n).flag)acts.push(`<button type="button" class="ev-act primary" data-ev-act="result">${esc(L("Record result","记录结果"))}</button>`);
   const testH=dirTestHTML(n);
   if(!ns.length&&!(n.of||[]).length)return `<header class="ev-head ev-none">${evIconHTML("none","ev-ico")}<b>${esc(L("Nothing behind it yet","还没有依据"))}</b></header><p class="ev-sent">${esc(n.type==="direction"?L("No evidence is tied to this direction or its claim. Drag a piece of evidence beside either one to back it.","这个方向和它的论点都还没有连上证据。把一条证据拖到其中一张卡旁边来支持它。"):L("Drag a piece of evidence beside this card to back it, or say it counters it. You can also draw a line from any card.","把一条证据拖到这张卡旁边来支持它，或标明它是反驳。也可以从任意卡片拉一条线过来。"))}</p>${testH}${ctrRow?`<ul>${ctrRow}</ul>`:""}${acts.length?`<footer class="ev-acts">${acts.join("")}</footer>`:""}`;
-  return `<header class="ev-head ev-${v.k}">${evIconHTML(v.ico,"ev-ico")}<b>${esc(v.txt)}</b></header><p class="ev-sent">${esc(evSentence(t,total))}</p>${rows||ctrRow?`<ul>${rows}${ctrRow}</ul>`:""}${testH}${acts.length?`<footer class="ev-acts">${acts.join("")}</footer>`:""}`;
+  return `<header class="ev-head ev-${v.k}">${evIconHTML(v.ico,"ev-ico")}<b>${esc(v.txt)}</b></header><p class="ev-sent">${esc(evSentence(t,total))}</p>${rows||ctrRow||weakRow?`<ul>${rows}${ctrRow}${weakRow}</ul>`:""}${testH}${acts.length?`<footer class="ev-acts">${acts.join("")}</footer>`:""}`;
 }
 function evidenceScale(n){const {sup,ctr}=restsOn(n);
   const line=sup.length?evidenceLine(tally(sup),sup.length):`<span class="ev-line ev-empty" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(L("Nothing behind it yet","还没有依据"))}">${evIconHTML("none","ev-ico")}<span class="ev-txt">${esc(L("Nothing behind it yet","还没有依据"))}</span></span>`;
-  return ctr.length?`<span class="ev-wrap">${line}${counterMark(ctr)}</span>`:line}
+  const wk=weakMark(n);return ctr.length||wk?`<span class="ev-wrap">${line}${counterMark(ctr)}${wk}</span>`:line}
 function driftOf(p){
   const moved=[],unavailable=[],archived=[],changed=[];
   for(const f of p.fixed||[]){
@@ -22544,10 +22563,11 @@ function decCardHTML(x,i){
   const evSum=rests.sup.length?`${evIconHTML(g.ico,"ev-ico")}<span>${esc(g.txt)}</span><span class="dv-cnt">· ${esc(L(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`))}</span>`
     :`${evIconHTML("none","ev-ico")}<span>${esc(L("Nothing behind it yet","还没有依据"))}</span>`;
   const ctrN=rests.ctr.length?`<span class="dv-cnt" style="color:var(--danger)">· ${esc(L(`${rests.ctr.length} counter${rests.ctr.length>1?"s":""}`,`${rests.ctr.length} 条反驳`))}</span>`:"";
+  const wl=weakLegs(dir),wkN=wl.length?`<span class="dv-cnt">· ${esc(L(`${wl.length} claim${wl.length>1?"s":""} unbacked`,`${wl.length} 个论点没依据`))}</span>`:"";
   const evOpen=decEvOpen.has(dir.id);
-  const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${ic("chev","ico dv-tw")}</summary>
+  const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${wkN}${ic("chev","ico dv-tw")}</summary>
     ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e)).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag a piece of evidence beside the claim or this direction to back it.","把一条证据拖到论点或这个方向旁边来支持它。"))}</p>`}
-    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}</details></div>`;
+    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}</details></div>`;
   const why=`<div class="dv-sec"><span class="dv-k">${L("Why this one","为什么选它")}</span><textarea class="dv-why" rows="1" data-dv-why="${esc(dir.id)}" placeholder="${esc(L("Add your reason. One line is enough.","写下理由，一句话就够。"))}" aria-label="${esc(L("Why this one","为什么选它"))}">${esc(dir.whyYes||"")}</textarea></div>`;
   const signsH=decSignsHTML(dir);
   const aside=x.aside.length?`<div class="dv-sec"><span class="dv-k">${L("Set aside","搁置的")}</span><div class="dv-aside">${x.aside.map(a=>`<div class="dv-al"><span class="chip">${esc(a.letter||"")}</span><button type="button" class="dv-at" data-dv-go="${esc(a.id)}" title="${esc(a.title||"")}">${esc(clip(a.title||titleOf(a),60))}</button><textarea class="dv-why" rows="1" data-dv-whynot="${esc(a.id)}" placeholder="${esc(L("Why not this one?","为什么不选它？"))}" aria-label="${esc(L(`Why not ${a.letter||"this one"}`,`为什么不选 ${a.letter||"它"}`))}">${esc(a.whyNot||"")}</textarea></div>`).join("")}</div></div>`:"";
@@ -22617,6 +22637,7 @@ function decisionMemo(){
     if(dir.test)out.push(`- ${K("Test","验证")}${line(dir.test)}${dir.outcome?.result?` · ${dir.outcome.result==="passed"?T("passed","通过"):T("failed","未通过")}${dir.outcome.note?`: ${line(dir.outcome.note)}`:""}`:""}`);
     out.push(`- ${K("Rests on","依据")}${rests.sup.length?`${g.txt} · ${T(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`)}`:T("nothing yet","还没有依据")}`);
     for(const e of rests.sup)out.push(`  - ${full(e)}${wt(e)}`);
+    {const wl=weakLegs(dir);if(wl.length){out.push(`- ${K("Leans on, unbacked","依赖但没依据的论点")}`.trimEnd());for(const c of wl)out.push(`  - ${full(c)}`)}}
     if(rests.ctr.length){out.push(`- ${K("Counters","反驳")}`.trimEnd());for(const e of rests.ctr)out.push(`  - ${full(e)}${wt(e)}`)}
     if(x.aside.length){out.push(`- ${K("Set aside","搁置")}`.trimEnd());for(const a of x.aside)out.push(`  - ${lt(a)}${full(a)}${a.whyNot?` — ${line(a.whyNot)}`:""}`)}
     if(x.fresh.length){out.push(`- ${K("Since you decided","决定之后")}`.trimEnd());for(const f of x.fresh){const e=f.e;if(e)out.push(`  - ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反驳）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}

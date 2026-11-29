@@ -13178,7 +13178,8 @@ function alignProblems(v,ctx,subj=""){
     if(k==="spectrum"&&(!q.left||!q.right||String(q.left).split(/\s+/).length>5||String(q.right).split(/\s+/).length>5))out.push(`question ${i+1}: "left" and "right" are 2-4 words each`);
     if(k==="spectrum"&&(!Array.isArray(q.reads)||q.reads.length!==3))out.push(`question ${i+1}: "reads" has exactly 3 short lines`);
     if(k==="pick"&&subj==="object"&&(Array.isArray(q.options)&&q.options.some(x=>x?.sketch||AL_GLYPH[String(x?.label||x||"").toLowerCase()])||/\b(shot|frame|framed|framing|camera|close-?up|layout|scene|composition|image)\b|画面|镜头|构图|特写|场景|排版/i.test(String(q.q||""))))out.push(`question ${i+1}: for a physical object, the "pick" options are different forms of the object itself (its shape or build), not how a picture is framed, and have no "sketch"`);
-    if(k==="pick"){const o=Array.isArray(q.options)?q.options:[];if(o.length<2||o.length>4)out.push(`question ${i+1} needs 2-4 options`);if(o.some(x=>x?.sketch&&!AL_GLYPH[x.sketch]))out.push(`question ${i+1}: "sketch" must be one of ${Object.keys(AL_GLYPH).join(", ")}`)}
+    if(k==="pick"){const o=Array.isArray(q.options)?q.options:[];if(o.length<2||o.length>4)out.push(`question ${i+1} needs 2-4 options`);
+      if(o.some(x=>{const t=String(x?.label||x||"");return t.split(/\s+/).length>4||(t.match(/[\u3400-\u9fff]/g)||[]).length>8}))out.push(`question ${i+1}: each option label is at most 4 words (8 Chinese characters), like "slim cylinder"`);if(o.some(x=>x?.sketch&&!AL_GLYPH[x.sketch]))out.push(`question ${i+1}: "sketch" must be one of ${Object.keys(AL_GLYPH).join(", ")}`)}
     const bad=inventedSpecifics(JSON.stringify(q),ctx);if(bad)out.push(`question ${i+1} brings in "${bad}", which the request never mentioned`)});
   return out;
 }
@@ -13187,12 +13188,21 @@ async function alignQuestions(kind,prompt,from){
   const ctx=`${prompt} ${from?fullTextOf(from)||from.text||"":""}`;
   const sketches=Object.keys(AL_GLYPH).join(", ");
   const sys=`You are Wright on a small creative crew, about to make ${kind==="video"?"a video":"concept images"} for a designer. First ask 2 or 3 quick questions whose answers would most change what you make, and that words alone settle poorly. Use "spectrum" (a slider between two ends) for feel, mood or pace. ${subj==="object"?'Use "pick" for the form of the object itself: 2-4 different shapes or builds of it (never how the picture is framed).':'Use "pick" for layout or framing.'} Only for a screen layout or a video frame, give each option a "sketch" from: ${sketches}; for anything else leave "sketch" out. End with a "text" question about anything it must keep. Ask about the request itself; never bring in places, years, brands or people it does not mention. Plain, concrete words.`;
-  const p=`The request: "${prompt}"\n${from?`It is about this card: "${clip(fullTextOf(from)||from.text||titleOf(from),300)}"\n`:""}Return {"questions": [{"kind": "spectrum", "key": "one word", "q": "...", "left": "2-4 words", "right": "2-4 words", "reads": ["what the left end looks like", "the middle", "the right end"]}, {"kind": "pick", "key": "one word", "q": "...", "options": [{"label": "2-4 words"}]}, {"kind": "text", "key": "one or two words", "q": "..."}]}. ${langLine(lang)}`;
+  const p=`The request: "${prompt}"\n${from?`It is about this card: "${clip(fullTextOf(from)||from.text||titleOf(from),300)}"\n`:""}Return {"questions": [{"kind": "spectrum", "key": "one word", "q": "...", "left": "2-4 words", "right": "2-4 words", "reads": ["what the left end looks like", "the middle", "the right end"]}, {"kind": "pick", "key": "one word", "q": "...", "options": [{"label": "2-4 words"}]}, {"kind": "text", "key": "one or two words", "q": "..."}]${subj==="object"?', "name": "the object in 1-3 plain English words, like \"desk lamp\" (always English, for a photo search)"':""}}. ${langLine(lang)}`;
   const res=await runAgent("wright",{read:from?[from]:[],places:[],label:L("asking first","先问几个问题"),work:()=>askAI({system:sys,prompt:p,json:true,stance:"create",maxTokens:900,small:{system:sys,prompt:p},check:v=>alignProblems(v,ctx,subj)},fallback)});
   if(!res)return null;
   let qs=(Array.isArray(res.v?.questions)?res.v.questions:[]).map(q=>alignClean(q,lang)).filter(Boolean).slice(0,3);
   if(qs.length<2)qs=fallback().questions.map(q=>alignClean(q,lang));
-  return {qs,live:!!res.live};
+  const nm=String(res.v?.name||"").trim().toLowerCase();
+  return {qs,live:!!res.live,name:/^[a-z][a-z -]{1,30}$/.test(nm)&&nm.split(/\s+/).length<=3?nm:alNoun(prompt)};
+}
+/* the object a request is about, in a few words, for a photo search when the model gave no name:
+   "a desk lamp for a small studio flat" → "desk lamp"; "画一个给宿舍用的小电水壶" → "小电水壶" */
+function alNoun(prompt){
+  let t=String(prompt||"").trim().replace(/^(?:please\s+)?(?:draw|render|paint|sketch|make|generate|create)\s+(?:me\s+)?/i,"").replace(/^(?:画|生成|做)(?:一?[张个幅段台件只款])?/,"");
+  if(/[\u3400-\u9fff]/.test(t))return (t.split("的").pop()||t).replace(/^[一个张台件只款]+/,"").slice(0,8);
+  t=t.split(/\s+(?:for|that|with|to|which|in|on|from|made)\s+/i)[0].replace(/^(?:an?|the|some|\d+)\s+/i,"");
+  return t.split(/\s+/).slice(-3).join(" ").toLowerCase();
 }
 /* In "ref" mode Scout first finds one real photo per option on Wikimedia Commons and the drawing is traced from it. */
 async function alPhoto(query){
@@ -13209,21 +13219,36 @@ async function alPhoto(query){
    drawing looks like the rest of the card; anything else (colours, styles, scripts, links) is dropped. */
 let ALIGN_ART="plain"; // "plain" draws from words, "ref" first finds a photo per option and draws from it, "off" draws nothing
 const AL_TAGS=new Set(["g","path","rect","circle","ellipse","line","polyline","polygon"]);
-const AL_ATTRS=new Set(["d","x","y","width","height","rx","ry","cx","cy","r","x1","y1","x2","y2","points","opacity","transform"]);
+const AL_ATTRS=new Set(["stroke-width","d","x","y","width","height","rx","ry","cx","cy","r","x1","y1","x2","y2","points","opacity","transform"]);
 function alSafeSVG(src){
   const raw=String(src||"").trim();if(!raw||raw.length>6000)return "";
   let doc;try{doc=new DOMParser().parseFromString(`<svg xmlns="http://www.w3.org/2000/svg">${raw.replace(/^<svg[^>]*>|<\/svg>\s*$/gi,"")}</svg>`,"image/svg+xml")}catch{return ""}
   if(doc.querySelector("parsererror"))return "";
   let count=0;
   const walk=el=>{const tag=el.localName;if(!AL_TAGS.has(tag)||++count>40)return "";
-    const at=[...el.attributes].filter(a=>AL_ATTRS.has(a.name)&&/^[-\d.,\s a-zA-Z()]*$/.test(a.value)&&!(a.name==="transform"&&!/^(\s*(translate|scale|rotate)\([-\d.,\s]+\)\s*)+$/.test(a.value))).map(a=>` ${a.name}="${a.value.replace(/"/g,"")}"`).join("");
+    const at=[...el.attributes].filter(a=>AL_ATTRS.has(a.name)&&(a.name!=="stroke-width"||tag==="g"&&+a.value>0&&+a.value<=4)&&/^[-\d.,\s a-zA-Z()]*$/.test(a.value)&&!(a.name==="transform"&&!/^(\s*(translate|scale|rotate)\([-\d.,\s]+\)\s*)+$/.test(a.value))).map(a=>` ${a.name}="${a.value.replace(/"/g,"")}"`).join("");
     const kids=[...el.children].map(walk).join("");
     return tag==="g"?(kids?`<g${at}>${kids}</g>`:""):`<${tag}${at}/>`};
   const out=[...doc.documentElement.children].map(walk).join("");
   return count>=1&&count<=40&&/<(path|rect|circle|ellipse|line|polyline|polygon)\b/.test(out)?out:"";
 }
-const alArt=(art,cls="al-glyph")=>art?`<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${art}</svg>`:"";
-async function alignDraw(n,subject){
+/* drawings are cleaned again when shown, since a board can come from a file someone else made */
+const alArtSafe=new Map(),alArt=(art,cls="al-glyph")=>{if(!art)return "";let ok=alArtSafe.get(art);if(ok==null){ok=alSafeSVG(art);if(alArtSafe.size>400)alArtSafe.clear();alArtSafe.set(art,ok)}return ok?`<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${ok}</svg>`:""};
+/* A model's drawing may sit off-centre, run past the box or come out tiny: measure it and fit it into the middle of
+   the 100×100 box, so every tile frames its drawing the same way (eval 2026-11-29: shapes ran past the tile edge). */
+function alFit(art){
+  if(!art)return art;
+  try{const ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");svg.setAttribute("viewBox","0 0 100 100");
+    svg.style.cssText="position:absolute;left:-9999px;top:0;width:100px;height:100px;visibility:hidden";
+    svg.innerHTML=`<g>${art}</g>`;document.body.appendChild(svg);const b=svg.firstChild.getBBox();svg.remove();
+    if(!(b.width>0||b.height>0))return art;
+    const big=Math.max(b.width,b.height,1),inside=b.x>=2&&b.y>=2&&b.x+b.width<=98&&b.y+b.height<=98;
+    if(inside&&big>=55)return art;
+    const k=+Math.min(3,80/big).toFixed(4),tx=+(50-k*(b.x+b.width/2)).toFixed(2),ty=+(50-k*(b.y+b.height/2)).toFixed(2);
+    return `<g transform="translate(${tx},${ty}) scale(${k})" stroke-width="${+(1.3/k).toFixed(3)}">${art}</g>`; // the line weight stays the same after scaling
+  }catch{return art}
+}
+async function alignDraw(n,subject,name=""){
   if(ALIGN_ART==="off"||!n||connSummary().engine==="rules")return;
   const pick=(n.qs||[]).find(x=>x.kind==="pick"&&!x.options.some(o=>o.sketch)),spec=(n.qs||[]).find(x=>x.kind==="spectrum");
   if(!pick&&!spec)return;
@@ -13234,10 +13259,11 @@ async function alignDraw(n,subject){
   const one=async(what,img)=>{
     const p=`Draw ${what}.${img?" The photo shows a real one: trace its silhouette and main parts.":""}\nReturn {"svg": "<path d=\\"...\\"/>..."}.`;
     const res=await askAI({system:sys,prompt:p,images:img?[img]:[],json:true,maxTokens:900,quiet:true,stance:"create",small:{system:sys,prompt:p},check:v=>alSafeSVG(typeof v==="string"?v:v?.svg)?[]:[`"svg" must be one drawing made only of the allowed shapes`]},()=>null).catch(()=>null);
-    const v=res?.live?res.v:null;return alSafeSVG(typeof v==="string"?v:v?.svg);
+    const v=res?.live?res.v:null;return alFit(alSafeSVG(typeof v==="string"?v:v?.svg));
   };
   /* "ref": Scout looks for a real photo of each option, then of the object in general, and the drawing traces it */
-  const photoFor=async label=>ALIGN_ART==="ref"?(await alPhoto(`${label} ${subject}`))||(await alPhoto(subject)):null;
+  const noun=name||alNoun(subject),last=noun.split(/\s+/).pop(),tries=label=>[...new Set([/^[\x00-\x7f]+$/.test(label)?`${label} ${noun}`:"",noun,last])].filter(Boolean);
+  const photoFor=async label=>{if(ALIGN_ART!=="ref")return null;for(const q of tries(label)){const ph=await alPhoto(q);if(ph)return ph}return null};
   let refN=0;
   if(spec){
     const l=await one(`a ${subject} that feels "${spec.left}"`),r=l&&byId(n.id)?await one(`the same ${subject}, but feeling "${spec.right}"`):"";
@@ -13269,7 +13295,7 @@ function alignCreate({qs,then,from=null,by="wright",title,live=null}){
 async function alignStart(kind,prompt,from=null){
   const got=await alignQuestions(kind,prompt,from);if(!got)return;
   const n=alignCreate({qs:got.qs,then:{act:kind,prompt,count:kind==="image"?clamp(genOpts.count,1,4):1},from,title:alignTitle(kind,prompt),live:got.live});
-  if(alignSubject(kind,prompt)==="object")alignDraw(n,alignTitle(kind,prompt).toLowerCase());
+  if(alignSubject(kind,prompt)==="object")alignDraw(n,alignTitle(kind,prompt).toLowerCase(),got.name);
   return n;
 }
 /* the place every generate request goes through: ask first when it helps, otherwise make it straight away */

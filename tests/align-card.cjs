@@ -238,6 +238,27 @@ const overflow = p => p.evaluate(() => { const bad = []; for (const c of documen
       check(`${tag}: no page errors (sample)`, p.errors.length === 0, p.errors);
       await p.context().close();
     }
+    // A8. drawings are framed the same way, named objects find photos, labels stay short, stored drawings are cleaned when shown
+    {
+      const p = await open(browser, base, {});
+      const r = await p.evaluate(() => {
+        const off = alFit('<rect x="60" y="10" width="80" height="50"/>'), inside = '<rect x="15" y="15" width="70" height="70"/>';
+        const box = art => { const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 100 100'); s.innerHTML = art; document.body.appendChild(s); const g = document.createElementNS(ns, 'g'); while (s.firstChild) g.appendChild(s.firstChild); s.appendChild(g); const m = g.getBBox(), t = g.firstChild.getCTM && g.firstChild.transform?.baseVal?.consolidate()?.matrix; const b = t ? { x: t.a * g.firstChild.getBBox().x + t.e, w: t.a * g.firstChild.getBBox().width } : { x: m.x, w: m.width }; s.remove(); return b; };
+        const fb = box(off);
+        const n = alignCreate({ qs: [{ kind: 'pick', key: 'form', q: 'Form?', options: [{ label: 'a', art: '<rect x="1" y="1" width="9" height="9"/><script>alert(1)</script>' }, { label: 'b', art: '<rect x="1" y="1" width="9" height="9"/>' }] }, { kind: 'text', key: 'name', q: 'Name?' }], then: { act: 'image', prompt: 'x', count: 1 }, title: 'x', live: true }); renderAll();
+        const html = document.querySelector(`.card[data-id="${n.id}"]`)?.innerHTML || '';
+        return { offIn: fb.x >= 0 && fb.x + fb.w <= 100, insideSame: alFit(inside) === inside, script: /script/i.test(html), drawn: (html.match(/<rect/g) || []).length >= 2,
+          nouns: [alNoun('a desk lamp for a small studio flat'), alNoun('reading glasses that fold flat'), alNoun('画一个给宿舍用的小电水壶')],
+          long: alignProblems({ questions: [{ kind: 'pick', q: '壶身?', options: [{ label: '子弹头，流线圆润，一触即热' }, { label: '方正块' }] }, { kind: 'text', q: 'x' }] }, '', 'object').some(x => /at most 4 words/.test(x)),
+          short: alignProblems({ questions: [{ kind: 'pick', q: 'Body?', options: [{ label: 'slim cylinder' }, { label: 'wide cube' }] }, { kind: 'text', q: 'x' }] }, '', 'object').some(x => /at most 4 words/.test(x)) };
+      });
+      check('a drawing that runs past the box is fitted inside it; one already inside is left alone', r.offIn && r.insideSame, JSON.stringify(r));
+      check('a stored drawing is cleaned again when shown (no script survives)', !r.script && r.drawn, JSON.stringify(r));
+      check('the photo search uses the object, not the whole request', r.nouns.join('|') === 'desk lamp|reading glasses|小电水壶', r.nouns.join('|'));
+      check('object pick labels over 4 words or 8 Chinese characters go back for repair; short ones pass', r.long && !r.short, JSON.stringify(r));
+      check('no page errors (fit and clean)', p.errors.length === 0, p.errors);
+      await p.context().close();
+    }
     // A6. screenshots of the built-in questions and the agreed card, light/dark × en/zh
     if (SHOTS) for (const theme of ['light', 'dark']) for (const zh of [false, true]) {
       const p = await open(browser, base, { theme, zh, scale: 2 });

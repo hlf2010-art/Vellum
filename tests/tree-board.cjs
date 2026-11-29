@@ -3,6 +3,7 @@
  * - A relation's label never sits on a card: a line that runs behind stacked cards slides its label clear.
  * - A notepad brief is not a claim until a direction is built on it, so it does not move the board to Explore.
  * - A direction's foot with an action and a counter keeps the counter's words whole.
+ * - Decisions copy as a memo and save as a read-only page; a card can be signed as a teammate's.
  *   node tests/tree-board.cjs   (from the repo root)
  */
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -58,7 +59,26 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('counters are listed apart from the sources, with their label', parts.length === 2 && !/Procurement/.test(parts[0].split('**Rests on**')[1] || '') && /Procurement \(Reported\)/.test(parts[1]), memo.md);
     await p.click('[data-dv-memo]'); await p.waitForTimeout(400);
     check('Copy as a memo says it copied', await p.evaluate(() => /Copied as a memo/.test(document.body.innerText)));
+    /* the read-only page: one HTML file built from the memo */
+    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-dv-page]')]);
+    const page = fs.readFileSync(await dl.path(), 'utf8');
+    check('Save as a read-only page sits between the memo and Close and downloads one HTML file', await p.evaluate(() => { const bs = [...document.querySelectorAll('.dv-head .dv-x')].map(x => x.hasAttribute('data-dv-memo') ? 'memo' : x.hasAttribute('data-dv-page') ? 'page' : x.hasAttribute('data-dv-close') ? 'close' : '?'); return bs.join() === 'memo,page,close'; }) && /\.html$/.test(dl.suggestedFilename()) && /Tree/.test(dl.suggestedFilename()), dl.suggestedFilename());
+    check('the page carries the memo: the choice, why, sources and counters, with no script', /<h2>B · Partner with mid-tier audit firms<\/h2>/.test(page) && /<b>Why<\/b>: Audit firms/.test(page) && /Procurement \(Reported\)/.test(page) && !/<script/i.test(page) && /prefers-color-scheme:dark/.test(page), page.slice(0, 400));
+    check('saving the page says so', await p.evaluate(() => /read-only page/.test(document.body.innerText)));
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    /* signing a card as a teammate's: a name only */
+    const e2id = await p.evaluate(() => board.nodes.find(n => n.title === 'Procurement').id);
+    await p.evaluate(id => { select([id]); renderAll(); const r = nodeEl(id).getBoundingClientRect(); openCardMenu(byId(id), r.x + 20, r.y + 20); }, e2id); await p.waitForTimeout(200);
+    check('the card menu offers Sign as a teammate on your own cards', await p.evaluate(() => !!document.querySelector('#cardMenu [data-cm="sign"]')));
+    await p.click('#cardMenu [data-cm="sign"]'); await p.waitForTimeout(300);
+    check('the sign menu opens with the name field in focus', await p.evaluate(() => document.activeElement?.classList.contains('sg-in')));
+    await p.keyboard.type('Priya Shah'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+    const sg = await p.evaluate(id => { const n = byId(id), s = nodeEl(id)?.querySelector('.by-seal'); return { from: n.prov?.from, team: teamNames(), ini: s?.querySelector('.mk')?.textContent, tip: s?.getAttribute('title'), memo: decisionMemo(), toast: document.body.innerText.includes("Signed as Priya Shah's") }; }, e2id);
+    check('signing sets the name on the card: initials on the seal, "From … added by you" in its tip', sg.from === 'Priya Shah' && sg.ini === 'PS' && /From Priya Shah, added by/.test(sg.tip || '') && sg.toast, JSON.stringify(sg));
+    check('the name is remembered for next time and shows in the memo', sg.team[0] === 'Priya Shah' && /Procurement \(Reported\) · Priya Shah/.test(sg.memo), JSON.stringify(sg.team));
+    await p.evaluate(() => undo()); await p.waitForTimeout(200);
+    check('Undo takes the name off', await p.evaluate(id => !byId(id).prov?.from, e2id));
+    check('crew drafts are not offered for signing', await p.evaluate(() => { const d = node('note', { title: 'x', text: 'x', by: 'scout' }, { x: 0, y: 0 }); d.inked = 1; const ok = !fullCardMenuActs(d).some(a => a.k === 'sign'); board.nodes = board.nodes.filter(n => n !== d); return ok; }));
     /* the Estimate label: worked out from data, between Reported and Proposal */
     const est = await p.evaluate(() => { persistNow(); board = blank('Est'); sel = [];
       const c = node('idea', { text: 'The market is big enough.' }, { x: BAY + 60, y: 100 });

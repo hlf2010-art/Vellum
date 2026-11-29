@@ -469,6 +469,20 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .wm-s svg .f{fill:currentColor;stroke:none}
 .wm-s.on svg{width:14px;height:14px;stroke-width:2}
 .wm-sep{height:.5px;background:var(--hair);margin:5px 8px}
+.sg-menu{width:248px}
+.sg-head{padding:6px 10px 4px;font:560 12px/16px var(--ui);color:var(--label-3)}
+.sg-i{align-items:center}
+.sg-av{width:20px;height:20px}
+.sg-av .mk{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font:600 9px/1 var(--ui);color:#fff;background:var(--person,var(--label-3))}
+.sg-av .mk.one{font-size:10px}
+.sg-av .mk.anon{background:var(--hover);color:var(--label-2)}
+.sg-av .mk.anon svg{width:12px;height:12px}
+.sg-new{display:flex;gap:6px;align-items:center;padding:6px 6px 4px}
+.sg-in{flex:1;min-width:0;height:30px;padding:0 10px;border-radius:8px;border:0;background:var(--hover);color:var(--label);font:400 13px/18px var(--ui);outline:none;box-shadow:inset 0 0 0 .5px var(--hair)}
+.sg-in:focus{box-shadow:inset 0 0 0 1px var(--label-3)}
+.sg-in::placeholder{color:var(--label-3)}
+.sg-go{flex:none;height:30px;padding:0 12px;border:0;border-radius:8px;background:var(--act);color:var(--on-act);font:550 13px/1 var(--ui);cursor:pointer;transition:background var(--d-quick)}
+.sg-go:hover{background:color-mix(in srgb,var(--act) 86%,var(--on-act))}
 .wm-fmt b,.wm-clear b{font-weight:500;color:var(--label-2)}
 .card.notepad .notepad-body:empty::before{content:"Write a brief, outline, spec, or long-form notes…";color:var(--label-3)}
 .card.notepad .notepad-body[contenteditable="true"]{background:transparent;box-shadow:none;outline:none;min-height:112px;color:var(--label);user-select:text;-webkit-user-select:text}
@@ -5295,6 +5309,28 @@ function openWeightMenu(n,anchor){
   document.addEventListener("pointerdown",away,true);document.addEventListener("keydown",key,true);
   requestAnimationFrame(()=>{el.classList.add("in");(el.querySelector(`.wm-i[data-w="${cur}"]`)||items()[0])?.focus({preventScroll:true})});
 }
+/* "Sign as a teammate": recent names first, a field for a new one, and a way back to your own name. */
+function openSignMenu(n,anchor){
+  closeWeightMenu();closeByPop(0);if(!n||!anchor)return;
+  const cur=n.prov?.from||"",names=teamNames();
+  const av=nm=>{const i=personInitial(nm);return `<span class="mk person${[...i].length<2?" one":""}" style="--person:${personHue(nm)}">${esc(i)}</span>`};
+  const row=nm=>`<button type="button" role="menuitemradio" class="wm-i sg-i${nm===cur?" on":""}" data-sg="${esc(nm)}" aria-checked="${nm===cur}"><span class="wm-g sg-av">${av(nm)}</span><span class="wm-t"><b>${esc(nm)}</b></span></button>`;
+  const me=myName(),back=cur?`<div class="wm-sep" role="separator"></div><button type="button" role="menuitem" class="wm-i sg-i" data-sg=""><span class="wm-g sg-av">${me?av(me):`<span class="mk person anon">${AV.you}</span>`}</span><span class="wm-t"><b>${esc(me?L(`Back to ${me}`,`改回 ${me}`):L("Back to you","改回你自己"))}</b></span></button>`:"";
+  const el=document.createElement("div");el.className="w-menu sg-menu";el.setAttribute("role","menu");el.setAttribute("aria-label",L("Whose is this?","这是谁的？"));
+  el.innerHTML=`<div class="sg-head">${esc(L("Whose is this?","这是谁的？"))}</div>${names.map(row).join("")}<form class="sg-new"><input class="sg-in" maxlength="40" placeholder="${esc(L("Teammate's name","团队成员的名字"))}" aria-label="${esc(L("Teammate's name","团队成员的名字"))}" value="${esc(names.includes(cur)?"":cur)}"><button type="submit" class="sg-go">${esc(L("Sign","署名"))}</button></form>${back}`;
+  document.body.appendChild(el);
+  const r=anchor.getBoundingClientRect(),w=el.offsetWidth,h=el.offsetHeight;
+  let x=clamp(r.left-6,8,innerWidth-w-8),y=r.bottom+8;if(y+h>innerHeight-8)y=Math.max(8,r.top-h-8);
+  el.style.left=x+"px";el.style.top=y+"px";
+  const inp=el.querySelector(".sg-in");
+  const away=e=>{if(!el.contains(e.target))closeWeightMenu()};
+  const key=e=>{if(e.key==="Escape"){e.preventDefault();e.stopPropagation();closeWeightMenu()}else if(e.key==="Tab"&&!el.contains(document.activeElement))closeWeightMenu()};
+  el.addEventListener("click",e=>{const b=e.target.closest("[data-sg]");if(!b)return;e.stopPropagation();const v=b.dataset.sg;closeWeightMenu();signCard(n,v)});
+  el.querySelector(".sg-new").addEventListener("submit",e=>{e.preventDefault();const v=inp.value.trim();if(!v){inp.focus();return}closeWeightMenu();signCard(n,v)});
+  wMenu={el,away,key,anchor:null,id:n.id};
+  document.addEventListener("pointerdown",away,true);document.addEventListener("keydown",key,true);
+  requestAnimationFrame(()=>{el.classList.add("in");inp.focus({preventScroll:true})});
+}
 function labelPopHTML(n){
   const s=n.wSug;if(!s)return"";
   return `<div class="lp-head">${evIconHTML(s.w,"ev-ico lp-ico "+s.w)}<b>${esc(weightLabel(s.w))}</b><span class="lp-by">${AV.scout}Scout</span></div><p class="lp-why">${esc(s.why||weightDesc(s.w))}</p><div class="lp-acts"><button type="button" class="ev-act" data-lp-act="change">${esc(L("Change","更改"))}</button><button type="button" class="ev-act pri" data-lp-act="keep">${esc(L("Keep","保留"))}</button></div>`;
@@ -7795,14 +7831,28 @@ function personInitial(name){
   const second=words.length>1?[...words[words.length-1]][0]:[...words[0]][1];
   return (first+(ok(second)?second:"")).toLocaleUpperCase();
 }
-function personName(n){return n?.prov?.name||myName()}
+/* A card can be signed as a teammate's (Mars, 29 Nov): a founder pastes what a colleague found, and the card should say
+   whose it is. Only a name, no account: prov.from holds it, prov.name still says who added it. */
+function personName(n){return n?.prov?.from||n?.prov?.name||myName()}
+function teamNames(){const v=store.get(".team",[]);return Array.isArray(v)?v.filter(x=>typeof x==="string"&&x.trim()).slice(0,6):[]}
+function signCard(n,name){
+  if(!n)return;const v=String(name||"").trim().slice(0,40),was=n.prov?.from||"";
+  if(v===was)return;
+  checkpoint();n.prov={...(n.prov||provFor({by:"you"}))};
+  if(v){n.prov.from=v;store.set(".team",[v,...teamNames().filter(x=>x!==v)].slice(0,6))}else delete n.prov.from;
+  n.updated=NOW();
+  log("you",v?`Signed <b>${esc(titleOf(n))}</b> as ${esc(v)}'s`:`Took ${esc(was)}'s name off <b>${esc(titleOf(n))}</b>`,n.id);
+  renderAll();persist();
+  toast(v?L(`Signed as ${v}'s`,`已署名为 ${v}`):L("Signed as yours again","已改回你的署名"),{undo:true});
+}
 function creatorBadgeHTML(n,{foot=false}={}){
   if(!n||n.status==="sketch"||n.type==="group")return"";   // a draft's header already says who suggested it
   const a=creatorOf(n),me=myName();
   if(!a){
-    const who=personName(n),ini=personInitial(who);
+    const who=personName(n),ini=personInitial(who),from=n.prov?.from,adder=n.prov?.name||me;
     const label=who||L("You","你");
-    const tip=who?L(`Created by ${who}`,`由 ${who} 创建`):L("Created by you · set your name in Settings","你创建的 · 可在设置里填写名字");
+    const tip=from?(adder?L(`From ${from}, added by ${adder}`,`来自 ${from}，由 ${adder} 添加`):L(`From ${from}, added by you`,`来自 ${from}，由你添加`))
+      :who?L(`Created by ${who}`,`由 ${who} 创建`):L("Created by you · set your name in Settings","你创建的 · 可在设置里填写名字");
     const av=ini?`<span class="mk person${[...ini].length<2?" one":""}" style="--person:${personHue(who)}">${esc(ini)}</span>`:`<span class="mk person anon">${AV.you}</span>`;
     return `<span class="by-seal is-person${foot?" in-foot":""}" data-by="you" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="by-seal-av">${av}</span><span class="by-seal-t">${esc(label)}</span></span>`;
   }
@@ -14704,6 +14754,7 @@ function fullCardMenuActs(n){
   acts.push({sep:true});
   if(bondCluster(n.id).length>1&&!(isStar(n.id)&&n.focus==="you"))acts.push({k:"focus",label:L("Set as focus","设为焦点"),ic:"orbit"});
   if(n.status==="ink")acts.push({k:"lock",label:n.locked?L("Unlock","解锁"):L("Lock","锁定"),ic:"lock"});
+  if(!creatorOf(n)&&n.type!=="group"&&n.status!=="sketch")acts.push({k:"sign",label:n.prov?.from?L(`Signed as ${n.prov.from}'s…`,`署名：${n.prov.from}…`):L("Sign as a teammate…","署名为团队成员…"),ic:"you"});
   acts.push({k:"dup",label:L("Duplicate","复制卡片"),key:"⌘D",ic:"copy"});
   if(n.type==="notepad"&&n.status!=="sketch")acts.push({k:"roll",label:n.roll?L("Unroll","展开"):L("Roll up","卷起来"),ic:"scroll"});
   if(n.type==="group")acts.push({k:"stack",label:n.deck?L("Spread out","展开"):L("Stack","收成一摞"),ic:"layers"});
@@ -14827,6 +14878,7 @@ $("cardMenu")?.addEventListener("click",e=>{
   if(k==="look")return openStage(n);
   if(k==="lock")return toggleCardLock(n);
   if(k==="focus")return setFocus(n.id);
+  if(k==="sign")return openSignMenu(n,nodeEl(n.id)?.querySelector(".by-seal")||nodeEl(n.id));
   if(k==="dup")return duplicateSelection();
   if(k==="hide")return hideFromCanvasNodes([n.id]);
   if(k==="stack")return n.deck?spreadGroup(n):stackGroup(n);
@@ -22661,6 +22713,7 @@ function renderDecBtn(){
 function decisionMemo(){
   const {decided,open}=decisionList(),zh=uiLang()==="zh",T=(e,z)=>zh?z:e,line=t=>String(t||"").replace(/\s+/g," ").trim(),full=e=>line(e.title||e.text||titleOf(e)),K=(e,z)=>`**${T(e,z)}**${T(": ","：")}`,wt=e=>e.weight&&WEIGHTS[e.weight]?T(` (${weightLabel(e.weight)})`,`（${weightLabel(e.weight)}）`):"",lt=d=>d.letter?d.letter+" · ":"";
   const day=t=>t?new Date(t).toLocaleDateString(zh?"zh-CN":undefined,{year:"numeric",month:"short",day:"numeric"}):"";
+  const fromOf=e=>e.prov?.from?` · ${e.prov.from}`:"";
   const out=[`# ${line(board.title)||T("Decisions","决定")}`,"",T(`${decided.length} decided · ${open.length} open · ${day(NOW())}`,`已定 ${decided.length} 个 · 未定 ${open.length} 个 · ${day(NOW())}`)];
   for(const x of decided){
     const {claim,dir,rests}=x,g=groundOf(dir),st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后被反驳"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")}[x.st];
@@ -22669,9 +22722,9 @@ function decisionMemo(){
     out.push(`- ${K("Why","理由")}${line(dir.whyYes)||T("(no reason written)","（未写理由）")}`);
     if(dir.test)out.push(`- ${K("Test","验证")}${line(dir.test)}${dir.outcome?.result?` · ${dir.outcome.result==="passed"?T("passed","通过"):T("failed","未通过")}${dir.outcome.note?`: ${line(dir.outcome.note)}`:""}`:""}`);
     out.push(`- ${K("Rests on","依据")}${rests.sup.length?`${g.txt} · ${T(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`)}`:T("nothing yet","还没有依据")}`);
-    for(const e of rests.sup)out.push(`  - ${full(e)}${wt(e)}`);
+    for(const e of rests.sup)out.push(`  - ${full(e)}${wt(e)}${fromOf(e)}`);
     {const wl=weakLegs(dir);if(wl.length){out.push(`- ${K("Leans on, unbacked","依赖但没依据的论点")}`.trimEnd());for(const c of wl)out.push(`  - ${full(c)}`)}}
-    if(rests.ctr.length){out.push(`- ${K("Counters","反驳")}`.trimEnd());for(const e of rests.ctr)out.push(`  - ${full(e)}${wt(e)}`)}
+    if(rests.ctr.length){out.push(`- ${K("Counters","反驳")}`.trimEnd());for(const e of rests.ctr)out.push(`  - ${full(e)}${wt(e)}${fromOf(e)}`)}
     if(x.aside.length){out.push(`- ${K("Set aside","搁置")}`.trimEnd());for(const a of x.aside)out.push(`  - ${lt(a)}${full(a)}${a.whyNot?` — ${line(a.whyNot)}`:""}`)}
     if(x.fresh.length){out.push(`- ${K("Since you decided","决定之后")}`.trimEnd());for(const f of x.fresh){const e=f.e;if(e)out.push(`  - ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反驳）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
     if(dir.held?.why)out.push(`- ${K("Still holds","仍然成立")}${line(dir.held.why)}`);
@@ -22685,6 +22738,44 @@ function copyDecisionMemo(){
   const md=decisionMemo(),done=()=>toast(L("Copied as a memo","已复制为纪要"));
   try{navigator.clipboard.writeText(md).then(done,()=>{fallbackCopy(md);done()})}catch{fallbackCopy(md);done()}
 }
+/* A read-only page of the decisions (Mars, 29 Nov): one HTML file a teammate opens in any browser, no account and
+   no cloud. Built from the memo, so the two never say different things. */
+function decisionPageHTML(){
+  const md=decisionMemo(),zh=uiLang()==="zh";
+  const inl=t=>esc(t).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>");
+  const out=[];let depth=0;const close=to=>{while(depth>to){out.push("</ul>");depth--}};
+  for(const raw of md.split("\n")){
+    const m=raw.match(/^(\s*)- (.*)$/);
+    if(m){const d=m[1].length/2+1;while(depth<d){out.push("<ul>");depth++}close(d);out.push(`<li>${inl(m[2])}</li>`);continue}
+    close(0);
+    if(raw.startsWith("# "))out.push(`<h1>${inl(raw.slice(2))}</h1>`);
+    else if(raw.startsWith("## "))out.push(`<h2>${inl(raw.slice(3))}</h2>`);
+    else if(raw.startsWith("> "))out.push(`<blockquote>${inl(raw.slice(2))}</blockquote>`);
+    else if(raw.trim())out.push(`<p class="meta">${inl(raw)}</p>`);
+  }
+  close(0);
+  const title=esc(String(board.title||"").trim()||(zh?"决定":"Decisions"));
+  return `<!doctype html><html lang="${zh?"zh-CN":"en"}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title><style>
+:root{--bg:#fbfbfa;--ink:#1d1d1f;--ink2:#56565b;--ink3:#8a8a8f;--hair:rgba(0,0,0,.1);color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#161617;--ink:#f2f2f4;--ink2:#b4b4ba;--ink3:#7d7d84;--hair:rgba(255,255,255,.12)}}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans SC",sans-serif}
+main{max-width:720px;margin:0 auto;padding:56px 16px 72px}
+h1{font-size:28px;line-height:1.25;font-weight:650;letter-spacing:-.01em;margin:0 0 6px}
+.meta{color:var(--ink3);font-size:13px;margin:0 0 8px}
+h2{font-size:19px;line-height:1.35;font-weight:620;margin:44px 0 10px;padding-top:28px;border-top:.5px solid var(--hair)}
+blockquote{margin:0 0 14px;color:var(--ink2)}
+ul{margin:0;padding-left:20px}li{margin:3px 0}li ul{margin:2px 0 6px;color:var(--ink2)}
+b{font-weight:600}
+footer{margin-top:56px;color:var(--ink3);font-size:12px}
+</style></head><body><main>${out.join("\n")}<footer>${zh?"只读页面，由 Vellum 导出":"Read-only page, exported from Vellum"}</footer></main></body></html>`;
+}
+function saveDecisionPage(){
+  const html=decisionPageHTML(),base=String(board.title||"").trim().replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").slice(0,60)||"decisions";
+  const name=`${base} - ${L("decisions","决定")}.html`;
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast(L("Saved a read-only page to share","已保存为只读网页，可直接发给团队"));
+}
 function fallbackCopy(t){const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0;left:-9999px";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch{}ta.remove()}
 function renderDecisions(){
   renderDecBtn();const pane=$("decPanel");if(!pane||!decOpen)return;
@@ -22694,7 +22785,7 @@ function renderDecisions(){
   const sub=decided.length?L("What you chose, why, and what has turned up since.","你选了什么、为什么，以及之后出现了什么。"):"";
   const empty=!decided.length?`<div class="dv-empty"><b>${L("Nothing decided yet","还没有做出决定")}</b>${open.length?L("When you adopt a direction, it shows up here with the evidence it rests on and the options you set aside.","采纳一个方向后，它会出现在这里，连同它依据的证据和你搁置的选项。"):L("Write a claim, branch it into directions, then adopt one. Each decision is kept here with its reasons.","写下一个论点，分出几个方向，再采纳其中一个。每个决定和理由都会留在这里。")}</div>`:"";
   const openH=open.length?`<p class="dv-open-h">${L("Still open","尚未决定")}</p>${open.map(o=>`<button type="button" class="dv-open" data-dv-go="${esc(o.claim.id)}"><span class="dv-ot">${esc(clip(o.claim.text||o.claim.title||"",160))}</span><span class="dv-on" aria-label="${esc(L(`${o.dirs.length} directions`,`${o.dirs.length} 个方向`))}">${o.dirs.map(d=>`<span class="chip">${esc(d.letter||"")}</span>`).join("")}</span></button>`).join("")}`:"";
-  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b>${sub?`<small>${esc(sub)}</small>`:""}</div>${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
+  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b>${sub?`<small>${esc(sub)}</small>`:""}</div>${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
     <div class="dv-body">${decided.map(decCardHTML).join("")}${empty}${openH}</div>`;
 }
 function openDecisions(force,{focusWhy=null}={}){
@@ -22733,9 +22824,10 @@ function decGo(id){
   const pane=$("decPanel"),btn=$("decBtn");
   btn?.addEventListener("click",()=>openDecisions());
   pane?.addEventListener("click",e=>{
-    const t=e.target.closest("[data-dv-memo],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
+    const t=e.target.closest("[data-dv-memo],[data-dv-page],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
     if(t.dataset.dvSignX){const [did,sid]=t.dataset.dvSignX.split(":");decSaveSign(byId(did),sid,"");renderDecisions();toast(L("Sign removed","已删掉这一条"),{undo:true});return}
     if(t.hasAttribute("data-dv-memo"))return copyDecisionMemo();
+    if(t.hasAttribute("data-dv-page"))return saveDecisionPage();
     if(t.hasAttribute("data-dv-close"))return openDecisions(false);
     if(t.dataset.dvGo)return decGo(t.dataset.dvGo);
     if(t.dataset.dvHold){decHoldOpen.add(t.dataset.dvHold);renderDecisions();requestAnimationFrame(()=>qs(`[data-dv-heldwhy="${t.dataset.dvHold}"]`,pane)?.focus());return}

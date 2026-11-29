@@ -1064,6 +1064,7 @@ header.top .copilot-btn .cp-ear-orb svg{stroke-width:1.6}
 .sp-svc-main{flex:1;min-width:0}
 .sp-svc-top{display:flex;align-items:center;gap:7px;font:600 13px/1.2 var(--ui);color:var(--label);min-width:0}
 .sp-svc-sub{margin-top:3px;font:450 11px/1.3 var(--ui);color:var(--label-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-svc-sub.wrap{white-space:normal;overflow:visible;text-overflow:clip}
 .sp-state{display:inline-flex;align-items:center;gap:5px;font:500 11px/1 var(--ui);color:var(--label-3);white-space:nowrap}
 .sp-state i{width:5px;height:5px;border-radius:50%;background:var(--label-4)}
 .sp-state.ok{color:var(--ok)}
@@ -10449,11 +10450,11 @@ function renderStudioPop(){
   const showFirst=(hasApi()&&(studioState.reachable||studioLauncher===true))||firstPref==="api";
   const st=(cls,txt,tip="",attr="")=>`<span class="sp-state ${cls}"${tip?` title="${esc(tip)}"`:""}${attr}><i></i>${esc(txt)}</span>`;
   const btn=(sp,txt,{kind="",tip=""}={})=>`<button type="button" class="sp-mini${kind?" "+kind:""}" data-sp="${sp}"${tip?` title="${esc(tip)}"`:""}>${esc(txt)}</button>`;
-  const row=({name,state,detail,detailTip,acts,extra="",attr=""})=>`<div class="sp-svc${extra?" col":""}"${attr}>
+  const row=({name,state,detail,detailTip,wrap=false,acts,extra="",attr=""})=>`<div class="sp-svc${extra?" col":""}"${attr}>
         <div class="sp-svc-row">
           <div class="sp-svc-main">
             <div class="sp-svc-top"><span>${name}</span>${state}</div>
-            ${detail?`<div class="sp-svc-sub" title="${esc(detailTip||detail)}">${esc(detail)}</div>`:""}
+            ${detail?`<div class="sp-svc-sub${wrap?" wrap":""}" title="${esc(detailTip||detail)}">${esc(detail)}</div>`:""}
           </div>
           <div class="sp-hdr-acts">${acts}</div>
         </div>${extra}
@@ -10463,7 +10464,7 @@ function renderStudioPop(){
   const stDl=stLoad&&studioState.progress&&studioState.progress.startsWith("Downloading");
   const stCase=studioLaunching&&!studioState.reachable?"launching":studioChecking&&(manual||!studioState.checked)?"checking":stReady?"ok":stLoad?"starting":studioState.reachable&&studioState.error?"error":studioState.reachable?"idle":"offline";
   const stState={launching:st("busy",L("Starting…","启动中…")),checking:st("busy",L("Checking…","检测中…")),ok:st("ok",sum.engine==="local"?L("In use","使用中"):L("Connected","已连接")),starting:st("busy",stDl?L("Downloading…","下载中…"):L("Starting…","启动中…")),error:st("err",L("Error","出错")),idle:st("",L("Not running","未运行")),offline:st("",L("Not running","未运行"))}[stCase];
-  const stDetail={launching:L("Opening Studio AI…","正在打开 Studio AI…"),checking:"",ok:models.length?"":modelShort,starting:models.length?"":modelShort,error:studioState.error||"",idle:"",offline:studioLauncher?"":L("Open Start Studio AI.command to use it","打开 Start Studio AI.command 即可使用")}[stCase];
+  const stDetail={launching:L("Opening Studio AI…","正在打开 Studio AI…"),checking:"",ok:models.length?"":modelShort,starting:models.length?"":modelShort,error:studioErrorText(studioState.error),idle:"",offline:studioLauncher?"":L("Open Start Studio AI.command to use it","打开 Start Studio AI.command 即可使用")}[stCase];
   const stAct=(stCase==="ok"||stCase==="starting")?btn("stop-local",L("Stop","停止"),{tip:L("Stop the local model and free memory","停止本地模型并释放内存")})
     :(stCase==="idle"||stCase==="error")?btn("wake",stCase==="error"?L("Retry","重试"):L("Start","启动"),{tip:L("Load the local model","加载本地模型")})
     :stCase==="offline"&&studioLauncher?btn("launch-studio",L("Start","启动"),{tip:L("Open Studio AI and load the local model","打开 Studio AI 并加载本地模型")}):"";
@@ -10522,7 +10523,7 @@ function renderStudioPop(){
       <button type="button" class="sys-sw" role="switch" aria-checked="${!idle}" aria-labelledby="sp-ai-l" data-sp="ai"></button>
     </div>
     <div class="sp-services${idle?" idle":""}">
-      ${row({name:L("Local AI","本地模型"),state:stState,detail:stDetail,acts:stAct,extra:modelsHtml+progHtml})}
+      ${row({name:L("Local AI","本地模型"),state:stState,detail:stDetail,wrap:stCase==="error",acts:stAct,extra:modelsHtml+progHtml})}
       ${row({name:L("Cloud API","云端 API"),state:apiState,detail:apiDetail,detailTip:hasApi()?`${apiCfg.model} · ${apiHostOf(apiCfg.baseUrl)}`:"",acts:apiAct})}
       ${showFirst?`<div class="sp-first"><span id="sp-first-l">${L("Use first","优先使用")}</span><div class="sp-seg sm" role="group" aria-labelledby="sp-first-l"><button type="button" data-sp="first" data-val="auto" aria-pressed="${firstPref!=="api"}">${L("Local AI","本地模型")}</button><button type="button" data-sp="first" data-val="api" aria-pressed="${firstPref==="api"}">${L("Cloud API","云端 API")}</button></div></div>`:""}
     </div>
@@ -11774,6 +11775,18 @@ async function execAdvisorLift(nodeId,pinId,opts={}){
 
 /* ── AI bridge: local Studio AI (59631), Claude artifact bridge, local rules ── */
 const STUDIO_URL="http://127.0.0.1:59631";
+/* The launcher's error is whatever its model server said: a Python dict, a traceback or a file path. Show
+   people one plain sentence about what to do; the raw text stays in the launcher's log. A short sentence the
+   launcher wrote itself (no braces, paths or tracebacks) is already plain, so it passes through. */
+function studioErrorText(raw){
+  const s=String(raw||"").trim();
+  if(!s)return "";
+  if(/out of memory|insufficient memory|OutOfMemory|MemoryError|\bOOM\b/i.test(s))return L("Not enough free memory for this model. Close a few apps or pick a smaller model.","内存不足，装不下这个模型。关掉几个应用，或换一个小一点的模型。");
+  if(/MTLCompilerService|Unable to load kernel/i.test(s))return L("Your Mac stopped letting Studio AI use the graphics chip. Quit Vellum and open it again to restart it.","Mac 不再让 Studio AI 使用图形芯片。退出 Vellum 再重新打开，即可重启它。");
+  if(/download|HTTPError|ConnectionError|timed out|resolve host|huggingface/i.test(s))return L("The model download didn't finish. Check your connection and retry.","模型没有下载完。检查网络后重试。");
+  if(s.length<=140&&!/[{}[\]<>]|Traceback|\/Users\/|\\|Error:/.test(s))return s;
+  return L("The local model didn't load. Retry, or pick another model.","本地模型没有加载成功。重试，或换一个模型。");
+}
 let studioState={reachable:false,status:"offline",model:"",modelId:"",vision:true,progress:"",error:"",models:[],latency:null,checked:0};
 let sampleFn=null,studioPollT=0;
 

@@ -256,6 +256,13 @@ const overflow = p => p.evaluate(() => { const bad = []; for (const c of documen
       check('a stored drawing is cleaned again when shown (no script survives)', !r.script && r.drawn, JSON.stringify(r));
       check('the photo search uses the object, not the whole request', r.nouns.join('|') === 'desk lamp|reading glasses|小电水壶', r.nouns.join('|'));
       check('object pick labels over 4 words or 8 Chinese characters go back for repair; short ones pass', r.long && !r.short, JSON.stringify(r));
+      const asked = await p.evaluate(async () => {
+        const seen = [], real = askAI, rc = connSummary; connSummary = () => ({ ...rc(), engine: 'api' }); askAI = async o => { seen.push(o.prompt); return { v: { svg: '<rect x="20" y="20" width="60" height="60"/>' }, live: true }; };
+        const n = alignCreate({ qs: [{ kind: 'pick', key: 'form', q: '壶身?', options: [{ label: '圆润' }, { label: '方正' }] }, { kind: 'text', key: 'name', q: '字样?' }], then: { act: 'image', prompt: '画一个小电水壶', count: 1 }, title: '小电水壶', live: true });
+        try { await alignDraw(n, '小电水壶', 'electric kettle'); } finally { askAI = real; connSummary = rc; }
+        return { seen, drawn: n.qs[0].options.every(o => o.art) };
+      });
+      check('a Chinese request is drawn from the object\'s English name', asked.drawn && asked.seen.length === 2 && asked.seen.every(x => /a electric kettle in the form/.test(x)), JSON.stringify(asked));
       check('no page errors (fit and clean)', p.errors.length === 0, p.errors);
       await p.context().close();
     }

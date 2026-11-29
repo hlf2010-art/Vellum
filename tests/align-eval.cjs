@@ -58,19 +58,19 @@ function serve() { return new Promise(res => { const s = http.createServer((q, r
   const rows = [];
   for (const cs of pick) {
     calls = 0; const t0 = Date.now();
-    const q = await p.evaluate(async cs => { store.set('.lang', /[一-鿿]/.test(cs.prompt) ? 'zh' : 'en'); const got = await alignQuestions(cs.kind, cs.prompt, null); return got && { live: got.live, subject: alignSubject(cs.kind, cs.prompt), qs: got.qs }; }, cs);
-    const row = { id: cs.id, prompt: cs.prompt, kind: cs.kind, live: !!q?.live, subject: q?.subject, qs: q?.qs || [], qSeconds: (Date.now() - t0) / 1000, qCalls: calls };
+    const q = await p.evaluate(async cs => { store.set('.lang', /[一-鿿]/.test(cs.prompt) ? 'zh' : 'en'); const got = await alignQuestions(cs.kind, cs.prompt, null); return got && { live: got.live, subject: alignSubject(cs.kind, cs.prompt), qs: got.qs, name: got.name }; }, cs);
+    const row = { id: cs.id, prompt: cs.prompt, kind: cs.kind, live: !!q?.live, subject: q?.subject, name: q?.name, qs: q?.qs || [], qSeconds: (Date.now() - t0) / 1000, qCalls: calls };
     console.log(`${cs.id}  questions ${row.live ? 'from the model' : 'FELL BACK to built-in'}  ${row.qSeconds.toFixed(0)} s, ${calls} call(s): ${row.qs.map(x => `${x.kind}:${x.q}`).join(' | ')}`);
     if (q?.subject === 'object') {
       for (const mode of args['no-ref'] ? ['plain'] : ['plain', 'ref']) {
         calls = 0; const t1 = Date.now();
-        const d = await p.evaluate(async ([cs, qs, mode]) => {
+        const d = await p.evaluate(async ([cs, qs, mode, name]) => {
           ALIGN_ART = mode;
           const n = alignCreate({ qs: JSON.parse(JSON.stringify(qs)), then: { act: 'image', prompt: cs.prompt, count: 3 }, title: alignTitle(cs.kind, cs.prompt) + (mode === 'ref' ? ' · B ref' : ' · A plain'), live: true });
-          await alignDraw(n, alignTitle(cs.kind, cs.prompt).toLowerCase());
+          await alignDraw(n, alignTitle(cs.kind, cs.prompt).toLowerCase(), name);
           const pk = n.qs.find(x => x.kind === 'pick'), sp = n.qs.find(x => x.kind === 'spectrum');
           return { id: n.id, drawn: n.drawn || null, pickDrawn: !!pk && pk.options.every(o => o.art), specDrawn: !!sp?.art, refs: pk ? pk.options.filter(o => o.ref).length : 0, credits: pk ? pk.options.map(o => o.credit).filter(Boolean) : [] };
-        }, [cs, row.qs, mode]);
+        }, [cs, row.qs, mode, row.name]);
         row[mode] = { ...d, seconds: (Date.now() - t1) / 1000, calls };
         await shot(d.id, `${cs.id}-${mode}-spectrum.png`);
         if (d.pickDrawn) { await p.evaluate(id => { const n = byId(id); n.step = n.qs.findIndex(x => x.kind === 'pick'); renderAll(); }, d.id); await shot(d.id, `${cs.id}-${mode}-pick.png`); }
@@ -97,7 +97,7 @@ function serve() { return new Promise(res => { const s = http.createServer((q, r
     `| B · with reference: photos found / options drawn | ${sum.refFound} / ${sum.refDrawn} of ${sum.objects} · median ${sum.medianRefSeconds.toFixed(0)} s |`,
     `| Page errors | ${sum.pageErrors} |`, '', '## Each request', ''];
   for (const r of rows) {
-    md.push(`### ${r.id}: “${r.prompt}”`, '', `- ${r.live ? 'From the model' : '**Fell back to built-in questions**'} · ${r.qSeconds.toFixed(0)} s · ${r.qCalls} call(s)`);
+    md.push(`### ${r.id}: “${r.prompt}”`, '', `- ${r.live ? 'From the model' : '**Fell back to built-in questions**'} · ${r.qSeconds.toFixed(0)} s · ${r.qCalls} call(s)${r.name ? ` · object: ${r.name}` : ''}`);
     for (const x of r.qs) md.push(`- ${x.kind} · ${x.q}${x.kind === 'spectrum' ? ` (${x.left} ↔ ${x.right})` : x.options ? ` (${x.options.map(o => o.label + (o.sketch ? ` [${o.sketch}]` : '')).join(' / ')})` : x.steps ? ` (${x.steps.map(s => s.label).join(' → ')})` : ''}`);
     for (const m of ['plain', 'ref']) if (r[m]) md.push(`- ${m === 'plain' ? 'A · no reference' : 'B · reference'}: ${r[m].pickDrawn ? 'drawn' : 'words only'}${r[m].specDrawn ? ', slider drawn' : ''}${m === 'ref' ? `, ${r[m].refs} photo(s)` : ''} · ${r[m].seconds.toFixed(0)} s · ![](${r.id}-${m}-${r[m].pickDrawn ? 'pick' : 'spectrum'}.png)`);
     md.push('');

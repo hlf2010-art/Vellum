@@ -13262,18 +13262,21 @@ async function alignDraw(n,subject,name=""){
     const v=res?.live?res.v:null;return alFit(alSafeSVG(typeof v==="string"?v:v?.svg));
   };
   /* "ref": Scout looks for a real photo of each option, then of the object in general, and the drawing traces it */
+  /* a small model draws from English far better: a Chinese request is drawn from the object's English name
+     (eval 2026-11-29: "给宿舍用的小电水壶" came out as cabinets and tables, and then not at all) */
+  const thing=/^[\x00-\x7f]+$/.test(subject)||!name?subject:name;
   const noun=name||alNoun(subject),last=noun.split(/\s+/).pop(),tries=label=>[...new Set([/^[\x00-\x7f]+$/.test(label)?`${label} ${noun}`:"",noun,last])].filter(Boolean);
   const photoFor=async label=>{if(ALIGN_ART!=="ref")return null;for(const q of tries(label)){const ph=await alPhoto(q);if(ph)return ph}return null};
   let refN=0;
   if(spec){
-    const l=await one(`a ${subject} that feels "${spec.left}"`),r=l&&byId(n.id)?await one(`the same ${subject}, but feeling "${spec.right}"`):"";
+    const l=await one(`a ${thing} that feels "${spec.left}"`),r=l&&byId(n.id)?await one(`the same ${thing}, but feeling "${spec.right}"`):"";
     if(l&&r)spec.art={left:l,right:r};
   }
   if(pick&&byId(n.id)){
     const arts=[],refs=[];
     for(const o of pick.options){
       const ph=await photoFor(o.label),img=ph?await nodeImageDataURL({data:ph.img},384):null;
-      const a=await one(`a ${subject} in the form "${o.label}"`,img);if(!a||!byId(n.id))break;
+      const a=await one(`a ${thing} in the form "${o.label}"`,img);if(!a||!byId(n.id))break;
       arts.push(a);refs.push(img?ph:null);
     }
     if(arts.length===pick.options.length)pick.options.forEach((o,i)=>{o.art=arts[i];if(refs[i]){o.ref=refs[i].src;o.credit=refs[i].credit;refN++}});

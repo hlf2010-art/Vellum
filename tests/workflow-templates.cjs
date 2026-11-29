@@ -62,7 +62,7 @@ function head(t) { results.push('', `── ${t}`); }
 const media = { on: false, posts: [] };
 async function page(browser, base, { model = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.route('http://127.0.0.1:59631/**', r => r.abort()); // Studio AI (local LLM) is never used here
+  await ctx.route('http://127.0.0.1:59631/**', r => r.abort()); // the local model (local LLM) is never used here
   await ctx.route(/wikipedia\.org|wikimedia\.org|openverse\.org|archive\.org|algolia\.com/, r => r.abort());
   await ctx.route('http://127.0.0.1:59639/**', r => {
     const u = new URL(r.request().url());

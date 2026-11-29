@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Checks the Studio AI launch endpoint of serve_vellum.py with a stand-in script.
+"""Checks the local model launch endpoint of serve_vellum.py with a stand-in script.
 
 Run: python3 studio/macos-app/test_serve_launch.py
 """
@@ -66,7 +66,7 @@ try:
         if marker.exists():
             break
         time.sleep(0.1)
-    check("the page's own origin starts Studio AI", code == 200 and body == {"ok": True, "started": True} and marker.exists())
+    check("the page's own origin starts the local model", code == 200 and body == {"ok": True, "started": True} and marker.exists())
     code, body = post(own)
     check("a second press doesn't start a second copy", code == 200 and body == {"ok": True, "started": False})
     child = subprocess.run(["pgrep", "-f", str(fake)], capture_output=True, text=True).stdout.split()
@@ -74,7 +74,7 @@ try:
     srv.wait(timeout=5)
     time.sleep(0.5)
     alive = [p for p in child if subprocess.run(["kill", "-0", p], capture_output=True).returncode == 0]
-    check("quitting the server stops the Studio AI it started", bool(child) and not alive)
+    check("quitting the server stops the local model it started", bool(child) and not alive)
 finally:
     if srv.poll() is None:
         srv.kill()

@@ -120,7 +120,7 @@ const dirs = tag => ({ directions: ['A', 'B', 'C'].map(l => ({ title: `${tag} ${
 
 async function page(browser, base, { model = true, theme = 'dark' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
-  // Studio AI may be running on this machine; the suite must not depend on it (section 9 routes its own)
+  // the local model may be running on this machine; the suite must not depend on it (section 9 routes its own)
   await ctx.route('http://127.0.0.1:59631/**', r => r.abort());
   await ctx.route(/wikipedia\.org/, r => r.abort()); // the suite never reaches the real Wikipedia
   const p = await ctx.newPage();
@@ -929,7 +929,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.waitForFunction(() => document.querySelector('#studioPop [data-api-health="ok"]'), null, { timeout: 4000 }).catch(() => {});
       const ok = await p.evaluate(() => ({ h: document.querySelector('#studioPop [data-api-health]')?.textContent, headTxt: document.querySelector('#studioPop .sp-head').textContent.trim(), sub: document.querySelector('#studioPop .sp-ai small')?.textContent || '', acts: [...document.querySelectorAll('#studioPop .sp-mini')].map(b => b.textContent), dot: document.getElementById('crewModeBtn').className, sw: document.querySelector('#studioPop .sp-ai [role="switch"]')?.getAttribute('aria-checked'), first: !!document.querySelector('#studioPop .sp-first'), order: [...document.querySelectorAll('#studioPop .sp-svc-top > span:first-child')].map(s => s.textContent), apiDetail: [...document.querySelectorAll('#studioPop .sp-svc')][1]?.querySelector('.sp-svc-sub')?.textContent }));
       check('opening Connection tests the Cloud API for real; the engine in use says "In use" once, the header is just the title', ok.h === 'In use' && ok.headTxt === 'Connection' && ok.sub === '' && ok.apiDetail === 'smoke' && probes.length >= 1 && probes.at(-1).auth === 'Bearer smoke' && requests.every(r => !/^ping$/.test(r.full)), JSON.stringify(ok));
-      check('actions match real state (no Start while Studio AI is closed), the AI switch leads the engines, no "Use first" with one engine, Scout search and media are grouped apart', ok.acts.join() === 'Edit,Set up' && ok.sw === 'true' && !ok.first && ok.order.join() === 'Local AI,Cloud API,Scout search,Media Studio', JSON.stringify(ok));
+      check('actions match real state (no Start while the local model is closed), the AI switch leads the engines, no "Use first" with one engine, Scout search and media are grouped apart', ok.acts.join() === 'Edit,Set up' && ok.sw === 'true' && !ok.first && ok.order.join() === 'Local model,Cloud API,Scout search,Media Studio', JSON.stringify(ok));
       probe.status = 401;
       await p.click('#studioPop [data-sp="refresh"]');
       await p.waitForFunction(() => document.querySelector('#studioPop [data-api-health="auth"]'), null, { timeout: 4000 }).catch(() => {});
@@ -942,7 +942,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.evaluate(() => apiChat({ prompt: 'heal-me' }));
       await p.waitForTimeout(200);
       check('a real successful call clears the error', await p.evaluate(() => apiHealthNow().k === 'ok' && document.getElementById('crewModeBtn').classList.contains('claude')));
-      check('while Local AI is starting, the header and the trigger both name the engine actually answering (Cloud API)', await p.evaluate(() => { const s = studioState; studioState = { ...s, status: 'loading' }; const c = connSummary(), h = connHealth(), src = aiSource(); studioState = s; return c.engine === 'api' && src.kind === 'api' && src.live && c.mode.startsWith('Using Cloud API') && /Local AI starting/.test(c.issue) && h.k === 'ok'; }));
+      check('while Local model is starting, the header and the trigger both name the engine actually answering (Cloud API)', await p.evaluate(() => { const s = studioState; studioState = { ...s, status: 'loading' }; const c = connSummary(), h = connHealth(), src = aiSource(); studioState = s; return c.engine === 'api' && src.kind === 'api' && src.live && c.mode.startsWith('Using Cloud API') && /Local model starting/.test(c.issue) && h.k === 'ok'; }));
       await p.evaluate(() => { apiCfg = { ...apiCfg, baseUrl: 'http://127.0.0.1:9/v1' }; });
       await p.click('#studioPop [data-sp="refresh"]');
       await p.waitForFunction(() => document.querySelector('#studioPop [data-api-health="unreachable"]'), null, { timeout: 6000 }).catch(() => {});
@@ -951,16 +951,16 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.click('#studioPop [data-sp="ai"]'); await p.waitForTimeout(200);
       check('AI off: the switch says it, with no extra text; the engines step back', await p.evaluate(() => document.querySelector('#studioPop .sp-head').textContent.trim() === 'Connection' && !document.querySelector('#studioPop .sp-ai small') && document.querySelector('#studioPop [data-sp="ai"]').getAttribute('aria-checked') === 'false' && document.querySelector('#studioPop .sp-services').classList.contains('idle') && /Rules only/.test(document.getElementById('crewModeBtn').innerText)));
       check('turning AI back on restores the previous preference; "Use first" appears once both engines exist and sets it', await p.evaluate(async () => { setAiPref('api'); setAiPref('local'); document.querySelector('#studioPop [data-sp="ai"]').click(); const restored = aiPref === 'api'; setAiPref('auto'); studioState = { ...studioState, reachable: true }; renderStudioPop(); const seg = document.querySelector('#studioPop .sp-first'); seg?.querySelector('[data-val="api"]').click(); const chose = aiPref === 'api'; setAiPref('auto'); studioState = { ...studioState, reachable: false }; renderStudioPop(); return restored && !!seg && chose && !document.querySelector('#studioPop .sp-first'); }));
-      // Local AI Start: a button when the local server can open Studio AI, the instruction otherwise
-      check('without a launcher, Local AI explains how to open it and offers no Start', await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')][0]; return /Start Studio AI\.command/.test(r.textContent) && !r.querySelector('[data-sp="launch-studio"],[data-sp="wake"]'); }));
+      // Local model Start: a button when the local server can open the local model, the instruction otherwise
+      check('without a launcher, Local model explains how to open it and offers no Start', await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')][0]; return /Start Local Model\.command/.test(r.textContent) && !r.querySelector('[data-sp="launch-studio"],[data-sp="wake"]'); }));
       launcher.on = true;
       await p.evaluate(() => { studioLauncher = null; toggleStudioPopover(false); toggleCrewPop(true); });
       await p.click('#crewModeBtn');
       await p.waitForSelector('#studioPop [data-sp="launch-studio"]', { timeout: 3000 }).catch(() => {});
-      check('with a launcher, Local AI offers Start instead of the command line', await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')][0]; return !!r.querySelector('[data-sp="launch-studio"]') && !/\.command/.test(r.textContent); }));
+      check('with a launcher, Local model offers Start instead of the command line', await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')][0]; return !!r.querySelector('[data-sp="launch-studio"]') && !/\.command/.test(r.textContent); }));
       await p.click('#studioPop [data-sp="launch-studio"]'); await p.waitForTimeout(300);
       const launched = await p.evaluate(() => [...document.querySelectorAll('#studioPop .sp-svc')][0].textContent);
-      check('Start asks the page\'s own server to open Studio AI and shows Starting…', launcher.posts.length === 1 && launcher.posts[0].client === 'canvas' && launcher.posts[0].origin === 'http://' + launcher.posts[0].host && /Starting…/.test(launched), JSON.stringify({ posts: launcher.posts, launched }));
+      check('Start asks the page\'s own server to open the local model and shows Starting…', launcher.posts.length === 1 && launcher.posts[0].client === 'canvas' && launcher.posts[0].origin === 'http://' + launcher.posts[0].host && /Starting…/.test(launched), JSON.stringify({ posts: launcher.posts, launched }));
       await p.evaluate(() => { studioLaunching = 0; }); launcher.on = false;
       check('no page errors in the crew-level flows', p.errors.length === 0, p.errors.join(' | '));
       await p.context().close();
@@ -1049,12 +1049,12 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('no page errors around the island', p.errors.length === 0, p.errors.join(' | '));
       await p.context().close();
     }
-    // 9. Local AI: JSON asked for in words, small-model prompt and repair, questions first for an open idea,
+    // 9. Local model: JSON asked for in words, small-model prompt and repair, questions first for an open idea,
     //    and running out of time is not Stop
     {
       const p = await page(browser, base, { model: false });
       const gens = [];
-      let local = () => ({ text: '', delay: 0 }); // decides each Local AI reply from the request
+      let local = () => ({ text: '', delay: 0 }); // decides each Local model reply from the request
       const kindOf = b => { const u = JSON.stringify(b.messages || []); return /three quick questions/.test(u) ? 'ask' : /Fix only these problems/.test(u) ? 'fix' : /senior colleague looking at a card/.test(u) ? 'talk' : 'fork'; };
       const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
       await p.route('http://127.0.0.1:59631/**', async route => {
@@ -1071,7 +1071,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
         return route.fulfill({ status: 404, headers: cors, body: '' });
       });
       await p.evaluate(async () => { await checkStudioHealth({ wake: false, quiet: true }); window.__toasts = []; const t = toast; toast = (m, ...a) => { __toasts.push(String(m)); return t(m, ...a); }; });
-      check('Local AI reads as ready', await p.evaluate(() => studioState.status === 'ready' && connSummary().engine === 'local'));
+      check('Local model reads as ready', await p.evaluate(() => studioState.status === 'ready' && connSummary().engine === 'local'));
       const Q = { questions: [{ q: 'Who do you play?', options: ['A translator in 1930s Shanghai', 'A dock worker', 'A rich heir', 'A street vendor'] }, { q: 'When is it?', options: ['1937', 'The 1990s', 'Today', '2049'] }, { q: 'How does it play?', options: ['Conversations', 'Tactics', 'Running a business', 'Investigation'] }] };
       // answer: true picks the first option of each question, false skips, undefined expects no questions
       const forkOn = async (label, answer) => {
@@ -1090,12 +1090,12 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       // answering in prose around fenced JSON still gives directions
       local = b => ({ text: b.kind === 'ask' ? JSON.stringify(Q) : 'Here are three:\n```json\n' + JSON.stringify(dirs('Loc')) + '\n```' });
       let r = await forkOn('A local game set in Shanghai', true);
-      check('on Local AI, an open idea gets three one-click questions first', JSON.stringify(r.asked) === JSON.stringify(Q.questions.map(q => q.q)), JSON.stringify(r));
+      check('on Local model, an open idea gets three one-click questions first', JSON.stringify(r.asked) === JSON.stringify(Q.questions.map(q => q.q)), JSON.stringify(r));
       check("the designer's choices go into the fork and stay on the idea", /The designer chose: Who do you play\? A translator in 1930s Shanghai; When is it\? 1937; How does it play\? Conversations/.test(userText(lastFork())) && r.clarified?.length === 3, userText(lastFork()).slice(0, 400));
       const g = lastFork();
-      check('Local AI is asked for plain text, never grammar-constrained JSON', g.response_format?.type === 'text' && g.json === true, JSON.stringify({ rf: g.response_format, json: g.json }));
+      check('Local model is asked for plain text, never grammar-constrained JSON', g.response_format?.type === 'text' && g.json === true, JSON.stringify({ rf: g.response_format, json: g.json }));
       check('the JSON instruction is in the system message instead', /JSON object only/.test((g.messages || [])[0]?.content || '') && g.messages[0].role === 'system');
-      check('directions arrive from Local AI answering in prose around JSON', r.titles === 'Loc A,Loc B,Loc C' && r.engines === 'model,model,model' && r.task === 'done', JSON.stringify(r));
+      check('directions arrive from Local model answering in prose around JSON', r.titles === 'Loc A,Loc B,Loc C' && r.engines === 'model,model,model' && r.task === 'done', JSON.stringify(r));
       // unreadable questions: Strategist uses its own; Skip branches without choices
       local = b => ({ text: b.kind === 'ask' ? 'not json at all' : JSON.stringify(dirs('Own')) });
       r = await forkOn('Shanghai game', false);
@@ -1123,14 +1123,14 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       r = await forkOn('An RPG set in Shanghai about rival police forces in the 1930s and the translators caught between them.');
       const sf = gens.filter(x => x.kind === 'fork').at(-1), fx = gens.filter(x => x.kind === 'fix').at(-1);
       check('a full idea is branched without questions', !r.asked, JSON.stringify(r.asked));
-      check('Local AI gets the small-model Strategist prompt', /Think like a game designer/.test(sf?.messages?.[0]?.content || '') && /stay in Shanghai/.test(userText(sf)) && /the experience it depends on/.test(userText(sf)), userText(sf).slice(0, 300));
+      check('Local model gets the small-model Strategist prompt', /Think like a game designer/.test(sf?.messages?.[0]?.content || '') && /stay in Shanghai/.test(userText(sf)) && /the experience it depends on/.test(userText(sf)), userText(sf).slice(0, 300));
       check('obvious errors get one targeted repair', !!fx && /direction 2 is set in Beijing, but the idea is in Shanghai/.test(userText(fx)) && /impossible number/.test(userText(fx)) && r.titles === 'Fixed A,Fixed B,Fixed C', JSON.stringify({ r, fix: fx && userText(fx).slice(-300) }));
       check('one closing question, no promised work', await p.evaluate(() => tidySmallReply("Yes.\n\n- **A:** b\n\nWhat first?\n\n— or —\n\nDo you want X?") === "Yes.\n\n- **A:** b\n\nWhat first?" && tidySmallReply("Yes.\n\n(If this is what you want, I'll start drafting the structure.)\n\nWhich one? Or that one?") === "Yes.\n\nWhich one?"));
       check('a famous street names its city (Wangfujing is in Beijing; Nanjing Road is in Shanghai)', await p.evaluate(() => placesIn('You patrol Wangfujing Street').join() === 'Beijing' && placesIn('a shop on Nanjing Road in Shanghai').join() === 'Shanghai'));
       check('a test that checks memory is sent back', await p.evaluate(() => forkProblems({ directions: [{ title: 'A', plan: 'p', test: 'If fewer than two remember the route, it fails.' }] }, 1, 'Shanghai').some(x => /remember/.test(x))));
-      check("Wright's prototype on Local AI is checked for things its era can't hold", await p.evaluate(() => { const ok = [1, 2, 3, 4].map(i => ({ title: 't' + i, body: 'A neighbour waits by the telephone.' })); return buildProblems({ title: 'T', items: [...ok.slice(0, 3), { title: 'x', body: 'Your phone needs charging.' }] }, 'A lilong in 1937 Shanghai').some(x => /does not exist in 1937/.test(x)) && buildProblems({ title: 'T', items: ok }, 'A lilong in 1937 Shanghai').length === 0; }));
+      check("Wright's prototype on Local model is checked for things its era can't hold", await p.evaluate(() => { const ok = [1, 2, 3, 4].map(i => ({ title: 't' + i, body: 'A neighbour waits by the telephone.' })); return buildProblems({ title: 'T', items: [...ok.slice(0, 3), { title: 'x', body: 'Your phone needs charging.' }] }, 'A lilong in 1937 Shanghai').some(x => /does not exist in 1937/.test(x)) && buildProblems({ title: 'T', items: ok }, 'A lilong in 1937 Shanghai').length === 0; }));
       check('an English idea gets English answers: Chinese characters and run-together words are sent back', await p.evaluate(() => { const d = { directions: [{ title: 'A', plan: 'A runner in上海的法租界1947年', test: 'If fewer than two feel watched, it fails.' }, { title: 'B', plan: 'You patrol the Bund in1937.', test: 'If fewer than two feel watched, it fails.' }] }; const p = forkProblems(d, 2, 'An RPG set in Shanghai'); return p.some(x => /direction 1: write everything in English/.test(x)) && p.some(x => /direction 2: words run together \("in1937"\)/.test(x)) && forkProblems(d, 2, '上海 RPG').every(x => !/English/.test(x)) && /Simplified Chinese/.test(smallForkPrompt('上海 RPG', 3, '', [], '').prompt); }));
-      check('Copilot on Local AI: placeholder labels go, a loose chips line becomes chips', await p.evaluate(() => tidySmallReply('Yes.\n\n**Label: Story**\n- a\n\n**Label:** Anchor\n- b\n\nWhich one?') === 'Yes.\n\n**Story**\n- a\n\n**Anchor**\n- b\n\nWhich one?' && JSON.stringify(looseChips('Which one?\n\nchips ["Tie it", "Drop it"]')) === JSON.stringify({ text: 'Which one?', chips: ['Tie it', 'Drop it'] })));
+      check('Copilot on Local model: placeholder labels go, a loose chips line becomes chips', await p.evaluate(() => tidySmallReply('Yes.\n\n**Label: Story**\n- a\n\n**Label:** Anchor\n- b\n\nWhich one?') === 'Yes.\n\n**Story**\n- a\n\n**Anchor**\n- b\n\nWhich one?' && JSON.stringify(looseChips('Which one?\n\nchips ["Tie it", "Drop it"]')) === JSON.stringify({ text: 'Which one?', chips: ['Tie it', 'Drop it'] })));
       {
         const wq = []; await wikiRoute(p, wq); await p.evaluate(() => { SCOUT_GROUNDING = true; });
         local = b => ({ text: JSON.stringify(dirs('Grounded')) });
@@ -1160,7 +1160,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
         await p.evaluate(() => { searchCfg = { provider: 'wikipedia', key: '', mode: 'pro' }; store.set('.searchCfg', searchCfg); });
         await p.evaluate(() => { SCOUT_GROUNDING = false; });
       }
-      check('Strategist asks Local AI to create', lastFork().stance === 'create');
+      check('Strategist asks Local model to create', lastFork().stance === 'create');
       local = b => ({ text: b.kind === 'fork' ? '<think>Plan three directions first.</think>' + JSON.stringify(dirs('Thought')) : JSON.stringify(Q) });
       r = await forkOn('An RPG set in Shanghai about the Shanghai Race Club and the bets placed on it in the 1930s by clerks.');
       check("a thinking model's thoughts are not taken as its answer", r.titles === 'Thought A,Thought B,Thought C', JSON.stringify(r));
@@ -1169,9 +1169,9 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.evaluate(() => { AI_TIMEOUT_MS = 1500; LOCAL_AI_MS = 1500; });
       r = await forkOn('Slow idea', false);
       await p.evaluate(() => { LOCAL_AI_MS = 240000; });
-      check('a Local AI timeout falls back to built-in rules instead of failing', r.titles === 'Walk it through,Lay it all out,Cut to one moment' && r.engines === 'rules,rules,rules' && r.task === 'done', JSON.stringify(r));
+      check('a Local model timeout falls back to built-in rules instead of failing', r.titles === 'Walk it through,Lay it all out,Cut to one moment' && r.engines === 'rules,rules,rules' && r.task === 'done', JSON.stringify(r));
       check('and says which engine ran out of time and which answered', r.toasts.some(t => /^The model didn't finish within 2 s\. Built-in rules drafted this instead; a faster model or fewer cards helps\.$/.test(t)), JSON.stringify(r.toasts));
-      check('no page errors in the Local AI flows', p.errors.length === 0, p.errors.join(' | '));
+      check('no page errors in the Local model flows', p.errors.length === 0, p.errors.join(' | '));
       await p.context().close();
     }
     // 10. Copilot: a timeout keeps the partial answer and says it is cut off; Stop still just stops
@@ -1338,7 +1338,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('no page errors in these flows', p.errors.length === 0, p.errors.join(' | '));
       await p.context().close();
     }
-    // 12. Auto picks the engine per task: heavy work to the Cloud API first, light work on Local AI, a failed
+    // 12. Auto picks the engine per task: heavy work to the Cloud API first, light work on Local model, a failed
     //     local draft redone in the cloud, a daily cloud budget with a heavy-only reserve, and a note on who answered
     {
       const p = await page(browser, base);
@@ -1372,10 +1372,10 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
         out.limits = [cloudDailyLimit({ baseUrl: g }), cloudDailyLimit({ baseUrl: g, daily: 1500 }), cloudDailyLimit({ baseUrl: 'https://openrouter.ai/api/v1' })];
         return out;
       });
-      check('Auto: heavy work goes to the Cloud API first, light work stays on Local AI', plans.open.join() === 'api>studio,studio>api', JSON.stringify(plans));
+      check('Auto: heavy work goes to the Cloud API first, light work stays on Local model', plans.open.join() === 'api>studio,studio>api', JSON.stringify(plans));
       check('in the last quarter of the budget, heavy work starts locally (cloud only to redo it) and light work stays local', plans.reserve.join() === 'studio>api,studio', JSON.stringify(plans));
       check('with the budget spent, nothing goes to the cloud', plans.out.join() === 'studio,studio', JSON.stringify(plans));
-      check('without Local AI the cloud does everything until the reserve, then only heavy work', plans.noLocal.join() === 'api,api' && plans.noLocalReserve.join() === 'api,-', JSON.stringify(plans));
+      check('without Local model the cloud does everything until the reserve, then only heavy work', plans.noLocal.join() === 'api,api' && plans.noLocalReserve.join() === 'api,-', JSON.stringify(plans));
       check('"Cloud API" mode still pins every task to the cloud', plans.pinned.join() === 'api,api', JSON.stringify(plans));
       check('Gemini gets its free-tier preset of 20 a day, a set limit wins, other providers have none', JSON.stringify(plans.limits) === '[20,1500,null]', JSON.stringify(plans.limits));
       const isl = () => p.evaluate(() => ({ note: ISL.tasks.filter(t => t.kind === 'directions').at(-1)?.note, titles: board.nodes.filter(n => n.type === 'direction').map(n => n.title).join(','), toasts: __toasts.splice(0) }));
@@ -1389,24 +1389,24 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.evaluate(() => select([board.nodes.find(n => n.type === 'idea').id])); await p.type('/fork 3'); await p.idle();
       const open = await p.evaluate(() => ({ dialog: board.nodes.some(n => n.type === 'align'), titles: board.nodes.filter(n => n.type === 'direction').map(n => n.title).join() }));
       check('an open idea is branched by the cloud without the small-model questions', !open.dialog && open.titles === 'Open A,Open B,Open C', JSON.stringify(open));
-      // heavy: the fork goes to the cloud, Local AI is not asked
+      // heavy: the fork goes to the cloud, Local model is not asked
       let n0 = sgens.length;
       queue = [{ id: 'cfork', match: '"directions"', text: dirs('Cloud') }];
       await forkIdea();
       let r = await isl();
-      check('a fork in Auto is drafted by the Cloud API, not Local AI', r.titles === 'Cloud A,Cloud B,Cloud C' && !sgens.slice(n0).some(g => g.kind === 'fork'), JSON.stringify({ r, local: sgens.slice(n0).map(g => g.kind) }));
+      check('a fork in Auto is drafted by the Cloud API, not Local model', r.titles === 'Cloud A,Cloud B,Cloud C' && !sgens.slice(n0).some(g => g.kind === 'fork'), JSON.stringify({ r, local: sgens.slice(n0).map(g => g.kind) }));
       check('the island says which model answered and why', r.note === 'Smoke · heavy task', JSON.stringify(r.note));
-      // the cloud fails on a heavy task: Local AI covers, and says why
+      // the cloud fails on a heavy task: Local model covers, and says why
       queue = [{ id: 'cdown', match: '"directions"', status: 503 }];
       sreply = b => b.json ? JSON.stringify(dirs('Local')) : 'Local reply.';
       await forkIdea();
       r = await isl();
-      check('when the cloud fails a heavy task, Local AI answers and the toast says why', r.titles === 'Local A,Local B,Local C' && r.toasts.includes('Cloud API returned HTTP 503, so Local AI answered instead.') && r.note === 'Local AI · smoke-local', JSON.stringify(r));
-      // light: Copilot chat on Local AI, a merge on the cloud
+      check('when the cloud fails a heavy task, Local model answers and the toast says why', r.titles === 'Local A,Local B,Local C' && r.toasts.includes('Cloud API returned HTTP 503, so Local model answered instead.') && r.note === 'Local model · smoke-local', JSON.stringify(r));
+      // light: Copilot chat on Local model, a merge on the cloud
       n0 = requests.length;
       await p.evaluate(() => sendCopilotMessage('Which of these feels most like an RPG to you?'));
       let m = await p.evaluate(() => ({ text: board.copilot.at(-1).text, route: board.copilot.at(-1).route, shown: document.querySelector('.cp-msg.ai:last-of-type .cp-route')?.textContent || [...document.querySelectorAll('.cp-route')].at(-1)?.textContent }));
-      check('a Copilot question stays on Local AI', m.text === 'Local reply.' && requests.length === n0 && m.route === 'Local AI · smoke-local', JSON.stringify(m));
+      check('a Copilot question stays on Local model', m.text === 'Local reply.' && requests.length === n0 && m.route === 'Local model · smoke-local', JSON.stringify(m));
       queue = [{ id: 'merge', match: 'merge-check', text: 'Fold the ledger into the lane.' }];
       await p.evaluate(() => sendCopilotMessage('merge-check: can we merge A and B into one game?'));
       m = await p.evaluate(() => ({ text: board.copilot.at(-1).text, route: board.copilot.at(-1).route, shown: [...document.querySelectorAll('.cp-route')].map(e => e.textContent) }));
@@ -1420,15 +1420,15 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await forkIdea();
       r = await isl();
       const kinds = sgens.slice(n0).map(g => g.kind).join();
-      check('near the end of the budget a fork starts on Local AI, with one repair', kinds === 'fork,fix', kinds);
-      check('a local draft still wrong after its repair is redone by the Cloud API', r.titles === 'Rescued A,Rescued B,Rescued C' && r.toasts.some(t => /^Local AI's draft had problems \(.*Beijing.*\), so Cloud API answered instead\.$/.test(t)), JSON.stringify(r));
-      check('the note says the cloud redid it, and how many calls are left', r.note === "Smoke · redid Local AI's draft · 0 of 4 cloud calls left today", JSON.stringify(r.note));
+      check('near the end of the budget a fork starts on Local model, with one repair', kinds === 'fork,fix', kinds);
+      check('a local draft still wrong after its repair is redone by the Cloud API', r.titles === 'Rescued A,Rescued B,Rescued C' && r.toasts.some(t => /^The local model's draft had problems \(.*Beijing.*\), so Cloud API answered instead\.$/.test(t)), JSON.stringify(r));
+      check('the note says the cloud redid it, and how many calls are left', r.note === "Smoke · redid the local model's draft · 0 of 4 cloud calls left today", JSON.stringify(r.note));
       // the cloud can't redo it: the flawed draft beats built-in rules
       await p.evaluate(() => { cloudBudget = { day: '', by: {} }; cloudUse().used = 3; });
       queue = [{ id: 'nope', match: '"directions"', status: 503 }];
       await forkIdea();
       r = await isl();
-      check("if the cloud can't redo it, the local draft stays (not built-in rules) and the toast says so", /^Beat A,Northern Ledger,Dock Clerk$/.test(r.titles) && r.toasts.some(t => /^Local AI's draft had problems \(.*\), and Cloud API returned HTTP 503, so the local draft stays\.$/.test(t)), JSON.stringify(r));
+      check("if the cloud can't redo it, the local draft stays (not built-in rules) and the toast says so", /^Beat A,Northern Ledger,Dock Clerk$/.test(r.titles) && r.toasts.some(t => /^The local model's draft had problems \(.*\), and Cloud API returned HTTP 503, so the local draft stays\.$/.test(t)), JSON.stringify(r));
       // light work never spends the reserve
       n0 = requests.length;
       await p.evaluate(() => { cloudBudget = { day: '', by: {} }; cloudUse().used = 3; });

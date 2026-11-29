@@ -9,7 +9,7 @@ What a visitor gets:
 - The crew replays one real run, recorded beforehand. The note says "recorded re-check", the decision view says "Crew re-check · recorded", and the crew menu says which model it was and when.
 - Everything that needs no model works for real: cards, relations, snapping, the decision view, board checks, Undo.
 - Nothing leaves the browser. Boards, settings and files live in memory, and a refresh starts over. The headers (`site/_headers`) only allow requests to the page's own origin.
-- No local AI setup, no Studio AI or Media Studio, and no download.
+- No local model setup, no Media Studio, and no download.
 
 ## Files
 
@@ -28,7 +28,7 @@ What a visitor gets:
 
 The current `recording.json` is a placeholder written by hand to build the replay. A release build refuses it.
 
-On the Mac mini with Studio AI running (Local AI, Qwen 3.5 9B):
+On the Mac mini with the local model running (Qwen 3.5 9B):
 
 ```bash
 npm install

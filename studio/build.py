@@ -107,6 +107,6 @@ import shutil
 from integrate import upgrade
 s=upgrade(s)
 (project/'Infinite Canvas - Studio.html').write_text(s)
-launcher=project/'Start Studio AI.command'
+launcher=project/'Start Local Model.command'
 shutil.copyfile(w/'engine.py',launcher)
 launcher.chmod(0o755)

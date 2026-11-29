@@ -3617,7 +3617,8 @@ body.snap-skip #wall{cursor:copy}
 .tour-card.tour-in{animation:tourIn .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes tourIn{from{opacity:0;transform:translateY(4px)}}
 .tour-t{margin:0 0 4px;font:650 14px/1.35 var(--ui);color:var(--label)}
-.tour-b{margin:0;font:500 13px/1.5 var(--ui);color:var(--label-2)}
+.tour-b{margin:0;font:500 13px/1.5 var(--ui);color:var(--label-2);text-wrap:pretty}
+:lang(zh) .tour-b{word-break:keep-all;overflow-wrap:anywhere}  /* Chinese breaks at punctuation, never mid-phrase */
 .tour-foot{display:flex;align-items:center;gap:8px;margin-top:14px}
 .tour-foot .sp{flex:1}
 .tour-dots{display:flex;gap:5px}
@@ -4685,9 +4686,9 @@ const ic=(n,c="ico")=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">
    in 1000 px zones are first moved over to 1400 by fitZones, then reflowZones sizes each zone to its cards. */
 const BAY=1400,ZONE_W0=1000,ZONE_IN=36,ZONE_MIN=880,ZONE_PAD=56;
 const BAYS=[
-  {n:"01",name:"Gather",zh:"收集素材",sub:"Evidence: what people did and said",zhSub:"证据：用户做了什么、说了什么",icon:'<path d="M4 7.5 6 4h12l2 3.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 8h16M10 12h4"/>',empty:["No evidence yet","Drag recordings, screenshots, notes or text files here, then rate how strong each source is."],zhEmpty:["还没有素材","将文档、录屏、截图或便签拖到这里，并标注每份素材的证据可信度。"]},
-  {n:"02",name:"Explore",zh:"探索方向",sub:"Judgments, and directions to test them",zhSub:"判断，以及检验它的方向",icon:'<path d="M12 20V11M12 11 6 4M12 11l6-7"/><circle cx="12" cy="20" r="1.5"/>',empty:["No idea yet","Write your idea in the bar below. Strategist can branch it into directions worth testing."],zhEmpty:["还没有想法","在下方输入框写下你的想法，Strategist 会帮你拆出多个待验证方向。"]},
-  {n:"03",name:"Prototype",zh:"制作原型",sub:"Prototypes branched from a direction",zhSub:"从方向分支出的原型",icon:'<rect x="3.5" y="5" width="17" height="13" rx="3"/><path d="M8 21h8M3.5 9h17"/>',empty:["No prototypes yet","Adopt a direction and Wright will build a working prototype from the sources it rests on."],zhEmpty:["还没有原型","采纳一个方向后，Wright 会基于上游素材直接生成可交互原型。"]},
+  {n:"01",name:"Gather",zh:"收集证据",sub:"Evidence: what people did and said",zhSub:"证据：用户做了什么、说了什么",icon:'<path d="M4 7.5 6 4h12l2 3.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 8h16M10 12h4"/>',empty:["No evidence yet","Drag recordings, screenshots, notes or text files here, then rate how strong each source is."],zhEmpty:["还没有证据","将文档、录屏、截图或便签拖到这里，并标注每份证据的可信度。"]},
+  {n:"02",name:"Explore",zh:"探索方向",sub:"Claims, and directions to test them",zhSub:"论点，以及检验它的方向",icon:'<path d="M12 20V11M12 11 6 4M12 11l6-7"/><circle cx="12" cy="20" r="1.5"/>',empty:["No claim yet","Write your claim in the bar below. Strategist can branch it into directions worth testing."],zhEmpty:["还没有论点","在下方输入框写下你的论点，Strategist 会帮你拆出多个待验证方向。"]},
+  {n:"03",name:"Prototype",zh:"制作原型",sub:"Prototypes branched from a direction",zhSub:"从方向分支出的原型",icon:'<rect x="3.5" y="5" width="17" height="13" rx="3"/><path d="M8 21h8M3.5 9h17"/>',empty:["No prototypes yet","Adopt a direction and Wright will build a working prototype from the sources it rests on."],zhEmpty:["还没有原型","采纳一个方向后，Wright 会基于上游证据直接生成可交互原型。"]},
   {n:"04",name:"Snapshot",zh:"定稿分享",sub:"Frozen editions to share",zhSub:"锁定版本，用于分享",icon:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/>',empty:["No snapshots yet","A snapshot is a frozen standalone HTML edition of a prototype. Open any prototype and choose Snapshot."],zhEmpty:["还没有定稿快照","定稿快照是锁定某版原型的独立 HTML，打开任意原型点击 Snapshot 即可生成。"]},
 ];
 const bayName=b=>uiLang()==="zh"?b.zh:b.name;
@@ -5711,7 +5712,7 @@ function partSync(){
   if(lv!==crewSpeak){crewSpeak=lv;advisorMode=lv!=="never";advisorAuto=lv==="often";advQuietMs=SPEAK_QUIET[lv];if(!advisorMode){for(const t of advTimers.values())clearTimeout(t);advTimers.clear();advBurst.clear();clearTimeout(advBurstT)}}
 }
 function partTip(k){
-  const d={never:L("AI stays quiet until you ask. What it notices waits for you","AI 保持安静，只在你开口时回答。它注意到的会先攒着"),matters:L("After you pause, a small dot on the card it is about. Opens only when you click","你停下几秒后，相关卡片旁亮一个小点，点开才展开"),often:L("The crew joins in: evidence, counterpoints and decisions worth a second look","成员主动参与：补证据、提反对意见、提醒重新审视决策")}[k];
+  const d={never:L("AI stays quiet until you ask. What it notices waits for you","AI 保持安静，只在你开口时回答。它注意到的会先攒着"),matters:L("After you pause, a small dot on the card it is about. Opens only when you click","你停下几秒后，相关卡片旁亮一个小点，点开才展开"),often:L("The crew joins in: evidence, counterpoints and decisions worth a second look","成员主动参与：补证据、提反对意见、提醒重新审视决定")}[k];
   return `${L(...SPEAK_LABEL[k])} · ${d}${k==="never"||crewSpeak==="never"?` (${PART_KEY})`:""}`;
 }
 function paintPart(){
@@ -7535,7 +7536,7 @@ function sampleDemo(){
     :node("source",{kind:L("Interview","访谈"),weight:"observed",title:L("Editor","剪辑师"),text:quote},{x:60,y:480}),260);
 
   /* Explore */
-  const j1=at(node("idea",{kind:L("Judgment","判断"),text:L("Editors want the busywork done and the moments left to them.","剪辑师要它干杂活，关键瞬间留给自己。")},{x:1060,y:100}),240);
+  const j1=at(node("idea",{kind:L("Claim","论点"),text:L("Editors want the busywork done and the moments left to them.","剪辑师要它干杂活，关键瞬间留给自己。")},{x:1060,y:100}),240);
   [e1,e2,e3].forEach(e=>rel(e,j1,"supports"));
   const dA=at(node("direction",{idea:j1.id,letter:"A",mode:"story",by:"muse",weight:"proposed",title:L("One-click final cut","一键成片"),text:L("Upload, get a finished video.","上传素材，直接出成片。"),
     whyNot:L("Fast, but it chooses the moments for you.","快，但替你决定了瞬间。"),test:L("Ten editors upload a real shoot; it passes if eight publish the cut unchanged.","十位剪辑师上传真实素材；八位原样发布成片才算通过。")},{x:1490,y:100}),200);
@@ -7582,7 +7583,7 @@ function sampleDemo(){
   b.log=[
     {t:T-300*min,who:"you",html:L("Added <b>Session logs</b> and the editor interview","添加了<b>操作日志</b>和剪辑师访谈"),node:e1.id},
     {t:T-280*min,who:"scout",html:L("Pulled <b>Reviews</b> from the store export","从导出里整理了<b>用户评论</b>"),node:e2.id},
-    {t:T-240*min,who:"you",html:L("Wrote the judgment","写下判断"),node:j1.id},
+    {t:T-240*min,who:"you",html:L("Wrote the claim","写下论点"),node:j1.id},
     {t:T-200*min,who:"muse",html:L("Suggested directions <b>A</b>, <b>B</b> and <b>C</b>","提出了方向 <b>A</b>、<b>B</b>、<b>C</b>"),node:dB.id},
     {t:T-190*min,who:"critic",html:L("Countered <b>One-click final cut</b>","反驳了<b>一键成片</b>"),node:st.id},
     {t:T-120*min,who:"you",html:L("Adopted <b>B Rough cut, moments marked</b>","采纳了 <b>B 初剪 + 标出关键瞬间</b>"),node:dB.id},
@@ -7745,14 +7746,14 @@ function bayStartHTML(i){
     L("Drop a recording, screenshot or note","拖入一条录音、截图或笔记"),L("Then say what it is: watched first-hand, or what someone told you.","再标明它是什么：亲眼看到的，还是别人告诉你的。"),
     `<div class="bs-acts"><button type="button" class="bs-btn" data-bay-go="note">${esc(L("Write a note","写一条笔记"))}</button><button type="button" class="bs-btn solid" data-bay-go="files">${esc(L("Choose files","选择文件"))}</button></div>`);
   if(i===1)return tile("bs-write","claim",'<svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
-    L("Write your core judgment","写下你的核心判断"),L("One sentence you believe and could be wrong about. Evidence you drag beside it backs it or counters it.","一句你相信、但可能是错的话。拖到它旁边的证据会支持或反驳它。"));
+    L("Write your core claim","写下你的核心论点"),L("One sentence you believe and could be wrong about. Evidence you drag beside it backs it or counters it.","一句你相信、但可能是错的话。拖到它旁边的证据会支持或反驳它。"));
   if(i===2){const ds=ink("direction").filter(d=>!setAsideFor(d)&&!outputsOf(d.id).some(o=>o.type==="proof")).slice(0,4);
     const ico='<svg class="ico" viewBox="0 0 24 24"><path d="M6 4v6a4 4 0 0 0 4 4h8"/><path d="m15 10.5 3.5 3.5-3.5 3.5"/><circle cx="6" cy="4" r="1.6"/></svg>';
     if(ds.length)return tile("bs-pick","",ico,L("Pick a direction to prototype","选一个方向做原型"),L("The prototype branches from it and keeps what it rests on.","原型会从它分支出来，并带上它依据的证据。"),
       `<div class="bs-acts">${ds.map(d=>chip(d,"build",`<b>${esc(d.letter||"")}</b>${esc(clip(d.title,34))}`)).join("")}</div>`);
     /* no direction yet: offer to branch a judgment, which is where directions come from */
     const cs=ink("idea").slice(0,3);if(!cs.length)return "";
-    return tile("bs-pick","",ico,L("Branch a judgment into directions","把一个判断分支成几个方向"),L("Each direction comes with a test it could fail. Pick one, and its prototype starts here.","每个方向都带一个可能失败的测试。选定一个，原型就从这里开始。"),
+    return tile("bs-pick","",ico,L("Branch a claim into directions","把一个论点分成几个方向"),L("Each direction comes with a test it could fail. Pick one, and its prototype starts here.","每个方向都带一个可能失败的测试。选定一个，原型就从这里开始。"),
       `<div class="bs-acts">${cs.map(c=>chip(c,"fork",esc(clip(c.text||titleOf(c),40)))).join("")}</div>`)}
   const ps=ink("proof").slice(0,4);if(!ps.length)return "";
   return tile("bs-pick","",'<svg class="ico" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
@@ -17411,8 +17412,8 @@ function relatedForCopilot(ctx,excludeIds){
   const add=(n,why)=>{if(!n||n.archived||n.hidden||seen.has(n.id))return;seen.add(n.id);out.push({n,why})};
   for(const c of (ctx||[]).slice(0,3)){
     if(c.type==="direction"){
-      add(byId(c.idea),L("its claim","它的主张"));
-      board.nodes.filter(n=>n.type==="direction"&&n.idea===c.idea).forEach(n=>add(n,L("another direction from the same claim","同一主张的另一个方向")));
+      add(byId(c.idea),L("its claim","它的论点"));
+      board.nodes.filter(n=>n.type==="direction"&&n.idea===c.idea).forEach(n=>add(n,L("another direction from the same claim","同一论点的另一个方向")));
       board.nodes.filter(n=>n.type==="proof"&&n.dir===c.id).slice(-1).forEach(n=>add(n,L("its latest proof","它最新的原型")));
     }else if(["idea","note","notepad","treemap"].includes(c.type)){
       board.nodes.filter(n=>n.type==="direction"&&n.idea===c.id).forEach(n=>add(n,L("a direction forked from it","由它发散的方向")));
@@ -23197,16 +23198,21 @@ function showWelcome(){
 /* ── First-run walkthrough: one step at a time, each pointing at what it explains. Never blocks the board:
    the spotlight is a feathered shadow with no hit area, and every step can be done for real or skipped. */
 const TOUR_STEPS=[
-  {k:"lanes",t:["Four stages, left to right","四个阶段，从左到右"],b:["Gather evidence, explore directions, build a prototype, keep a snapshot. Move between them any time.","收集素材、探索方向、制作原型、定稿快照。随时可以来回走。"],
+  {k:"lanes",t:["Four stages, left to right","四个阶段，从左到右"],b:["Evidence backs a claim, a claim branches into directions, and the direction you adopt becomes a decision. Move between stages any time.","证据撑起论点，论点分出方向，你采纳的方向成为决定。随时可以来回走。"],
    rect:()=>{const hs=qsa(".bay-head").map(e=>e.getBoundingClientRect()).filter(r=>r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight);if(!hs.length)return null;return {l:Math.max(8,Math.min(...hs.map(r=>r.left))),t:Math.min(...hs.map(r=>r.top)),r:Math.min(innerWidth-8,Math.max(...hs.map(r=>r.right))),b:Math.max(...hs.map(r=>r.bottom))}}},
   {k:"sticky",t:["Double-click for a sticky","双击，新建便签"],b:["Try it on any empty spot. Write whatever is on your mind.","在任意空白处试一下，想到什么写什么。"],
    rect:()=>{const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true}:null}},
-  {k:"palette",t:["⌘K finds everything","⌘K 什么都能找到"],b:["Every command and every kind of card, from tables to tree maps.","所有命令和所有卡片类型，从表格到树状图。"],
-   rect:()=>{const e=qs("#line .pal-hint");const r=e?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom,pill:true}:null}},
+  /* the board's grammar, in the words the cards use: evidence, claim, direction, decision; snaps and lines are the only relations */
+  {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That says it supports, counters or refines it. Cards that only sit close count for nothing.","表示支持、反驳或细化它。只是放得近，不算数。"],
+   rect:()=>{const e=board?.edges?.find(e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b));if(!e)return null;
+     const rs=[nodeEl(e.a),nodeEl(e.b)].map(x=>x.getBoundingClientRect());const r={l:Math.min(...rs.map(r=>r.left)),t:Math.min(...rs.map(r=>r.top)),r:Math.max(...rs.map(r=>r.right)),b:Math.max(...rs.map(r=>r.bottom))};
+     return r.r>0&&r.l<innerWidth&&r.b>0&&r.t<innerHeight&&r.r-r.l<innerWidth*.8&&r.b-r.t<innerHeight*.6?r:null}},
+  {k:"decisions",t:["Every decision keeps its why","每个决定都留着理由"],b:["Press D to see what you chose, which evidence it rests on and what you set aside.","按 D 查看：选了什么、靠哪些证据、放下了什么。"],
+   rect:()=>{const r=$("decBtn")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom,pill:true}:null}},
   {k:"crew",t:["Your crew","你的 AI 成员"],b:["Scout, Strategist, Wright and Critic help at each step. Without an AI model they use simple built-in rules, and say so.","Scout、Strategist、Wright 和 Critic 在每一步协助你。没连 AI 模型时，它们只用简单的内置规则，并会说明。"],
    rect:()=>{const r=$("crewSetBtn")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom,pill:true}:null}}
 ];
-let tourAt=-1,tourTick=0,tourSpotPt=null,tourDirty=false;
+let tourAt=-1,tourTick=0,tourSpotPt=null,tourDirty=false,tourRels=0;
 const tourOn=()=>tourAt>=0;
 function tourWhenClear(){setTimeout(()=>{if(tourOn()||store.get(".tourDone",false))return;if(dlg.open){dlg.addEventListener("close",()=>setTimeout(tourWhenClear,420),{once:true});return}startTour()},60)}
 function tourSpot(){
@@ -23242,6 +23248,10 @@ function paintTour(fresh){
   if(st.k==="palette"&&busy&&!dlg.open){tourAt++;tourSpotPt=null;tourDirty=true;root.classList.add("tour-away");return}  /* opening ⌘K is the step done */
   root.classList.toggle("tour-away",busy);if(busy)return;
   if(tourDirty){fresh=true;tourDirty=false}
+  /* doing the step for real is the step done: making a relation, or opening the decisions */
+  const rels=()=>board?.edges?.filter(e=>e.by==="you").length||0;
+  if(st.k==="snap"){if(fresh)tourRels=rels();else if(rels()>tourRels){tourNext();return}}
+  if(st.k==="decisions"&&!fresh&&typeof decOpen!=="undefined"&&decOpen){tourNext();return}
   if(fresh){
     const n=TOUR_STEPS.length,last=tourAt===n-1;
     card.innerHTML=`<p class="tour-t">${esc(L(st.t[0],st.t[1]))}</p><p class="tour-b">${esc(L(st.b[0],st.b[1]))}</p>

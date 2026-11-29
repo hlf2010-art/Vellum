@@ -1,7 +1,7 @@
 <!-- Generated from components/index.d.ts by scripts/build_api.py. -->
 # EvidenceWeight
 
-How much a source can carry, shown as a pill: Observed, Reported, Proposal or Illustration.
+The source label: how much a card can carry, shown as one pill.
 
 `Vellum.EvidenceWeight` · Lineage
 
@@ -16,6 +16,9 @@ How much a source can carry, shown as a pill: Observed, Reported, Proposal or Il
 | prop | type | note |
 | --- | --- | --- |
 | `weight` | `Weight` |  |
+| `suggested` | `boolean` | Scout's suggestion, not yet kept: dashed ring, Scout's mark, the word with a question mark. |
+| `lang` | `'en' \| 'zh'` | UI language for the word: Observed 实测, Reported 转述, Estimate 估算, Proposal 设想, Illustration 示意. |
+| `onClick` | `() => void` | Makes it a button that opens the label menu. |
 
 ## More
 

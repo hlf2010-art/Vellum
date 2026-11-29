@@ -1,0 +1,70 @@
+# Builds the in-browser demo (tools/demo/build.mjs --release → dist/demo) and publishes it to Cloudflare Pages
+# on every merge to main that touches the app or the demo, and on demand from the Actions tab.
+# Same secret as the website: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit). Without it the run skips
+# with a warning. The release build fails on purpose if demo/recording.json is not a real recorded run.
+name: Deploy demo
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "Vellum-Lumen.html"
+      - "demo/**"
+      - "tools/demo/**"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/deploy-demo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-demo
+  cancel-in-progress: true
+
+env:
+  PROJECT: sympo-demo
+  ACCOUNT_ID: d8cb67a08c3ed7d61518210e061b2d86
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build the demo (release)
+        run: |
+          npm ci --ignore-scripts
+          node tools/demo/build.mjs --release
+
+      - name: Check Cloudflare secrets
+        id: keys
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"
+          else echo "::warning::No repository secret named CLOUDFLARE_API_TOKEN, so the demo was built but not published."; echo "ready=false" >> "$GITHUB_OUTPUT"; fi
+          echo "account=${ACCOUNT:-$ACCOUNT_ID}" >> "$GITHUB_OUTPUT"
+
+      - name: Create the Pages project (first run only)
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.keys.outputs.account }}
+        run: |
+          if npx --yes wrangler@4 pages project list | grep -qw "$PROJECT"; then echo "Project $PROJECT exists."
+          else npx --yes wrangler@4 pages project create "$PROJECT" --production-branch main; fi
+
+      - name: Publish
+        if: steps.keys.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ steps.keys.outputs.account }}
+        run: npx --yes wrangler@4 pages deploy dist/demo --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"

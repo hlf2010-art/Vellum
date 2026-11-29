@@ -9,7 +9,7 @@ What a visitor gets:
 - The crew replays one real run, recorded beforehand. The note says "recorded re-check", the decision view says "Crew re-check · recorded", and the crew menu says which model it was and when.
 - Everything that needs no model works for real: cards, relations, snapping, the decision view, board checks, Undo.
 - Nothing leaves the browser. Boards, settings and files live in memory, and a refresh starts over. The headers (`site/_headers`) only allow requests to the page's own origin.
-- No local AI setup, no Studio AI or Media Studio, and no download.
+- No local model setup, no Media Studio, and no download.
 
 ## Files
 
@@ -28,7 +28,7 @@ What a visitor gets:
 
 The current `recording.json` is a placeholder written by hand to build the replay. A release build refuses it.
 
-On the Mac mini with Studio AI running (Local AI, Qwen 3.5 9B):
+On the Mac mini with the local model running (Qwen 3.5 9B):
 
 ```bash
 npm install
@@ -45,16 +45,9 @@ It records English and Chinese, keeps the answers exactly as the model gave them
 
 ## Deploying on Cloudflare Pages
 
-Not deployed yet. When you want it: Workers & Pages → Create → Pages → Connect to Git → this repository, then:
+`.github/workflows/deploy-demo.yml` builds the release and publishes it to the Pages project `sympo-demo` (https://sympo-demo.pages.dev) on every merge to `main` that touches the app or the demo, with the same `CLOUDFLARE_API_TOKEN` secret the website uses. The release build fails on purpose if `recording.json` isn't a real run, so nothing half-done goes out.
 
-- Production branch: `main`
-- Build command: `npm run build:demo`
-- Build output directory: `dist/demo`
-- Environment variable: `NODE_VERSION` = `20`
-
-Every push to `main` then rebuilds the demo, and pull requests get preview links. A private repository works the same way. Pages serves from Cloudflare's network, which is generally reachable from mainland China but not guaranteed; if it is slow there, the same `dist/demo` folder can be served from the VPS behind any static server (copy `_headers` rules into its config).
-
-When the URL exists, set `CONFIG.demo` in `website/site.js` to it, and `site` in `config.json` to the website, so "Join the waitlist" in the demo goes back to the site.
+The website's Try the demo button points there (`CONFIG.demo` in `website/site.js`), and "Join the waitlist" in the demo goes back to the website (`site` in `config.json`). Pages serves from Cloudflare's network, which is generally reachable from mainland China but not guaranteed; if it is slow there, the same `dist/demo` folder can be served from the VPS behind any static server (copy the `_headers` rules into its config).
 
 ## What the build strips, and what it can't
 

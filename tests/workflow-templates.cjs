@@ -62,7 +62,7 @@ function head(t) { results.push('', `── ${t}`); }
 const media = { on: false, posts: [] };
 async function page(browser, base, { model = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  await ctx.route('http://127.0.0.1:59631/**', r => r.abort()); // Studio AI (local LLM) is never used here
+  await ctx.route('http://127.0.0.1:59631/**', r => r.abort()); // the local model (local LLM) is never used here
   await ctx.route(/wikipedia\.org|wikimedia\.org|openverse\.org|archive\.org|algolia\.com/, r => r.abort());
   await ctx.route('http://127.0.0.1:59639/**', r => {
     const u = new URL(r.request().url());
@@ -86,7 +86,7 @@ async function page(browser, base, { model = true } = {}) {
   p.newBoard = async (tpl = 'blank', { variant, brief, constraints } = {}) => {
     await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.waitForTimeout(300);
     await p.click(`[data-tpl="${tpl}"]`); if (variant) await p.click(`[data-var="${variant}"]`);
-    if (brief) await p.fill('#tplBrief', brief); if (constraints) await p.fill('#tplCons', constraints);
+    if (brief) await p.fill('#tplBrief', brief); if (constraints) { if (await p.isVisible('[data-tpl-more]')) await p.click('[data-tpl-more]'); await p.fill('#tplCons', constraints); }
     await p.click('[data-tpl-go]'); await p.waitForTimeout(800);
   };
   p.stage = () => p.evaluate(() => boardStage().stage);
@@ -412,7 +412,7 @@ async function picker(browser, base) {
   const startId = await p.evaluate(() => board.id);
   await open();
   const d0 = await p.evaluate(() => ({ open: dlg.open, cards: [...dlg.querySelectorAll('[data-tpl]')].map(b => b.dataset.tpl), on: dlg.querySelector('[data-tpl][aria-checked="true"]')?.dataset.tpl, variant: !dlg.querySelector('[data-tpl-variant]').hidden }));
-  check('New board opens the template picker with product design, short video, AI product and blank', d0.open && d0.cards.join() === 'product,video,aiproduct,blank', JSON.stringify(d0));
+  check('New board opens the template picker with product design, short video, AI product, business decision and blank', d0.open && d0.cards.join() === 'product,video,aiproduct,decision,blank', JSON.stringify(d0));
   check('product design is picked by default, with physical or digital to choose', d0.on === 'product' && d0.variant, JSON.stringify(d0));
   await p.click('[data-tpl="video"]');
   const d1 = await p.evaluate(() => ({ variant: !dlg.querySelector('[data-tpl-variant]').hidden, brief: dlg.querySelector('#tplBrief').placeholder, cons: dlg.querySelector('#tplCons').placeholder }));

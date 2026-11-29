@@ -8,7 +8,7 @@ node tests/vellum-smoke.cjs                               # from the repo root
 node tests/vellum-smoke.cjs --headed                      # watch it run
 ```
 
-It checks that every inline script parses, the sample board loads and every card type can be selected without errors, every argument-free command runs from the composer (and text commands wait for their text), free text becomes an idea card, Try again keeps or replaces drafts correctly (including work done meanwhile and Undo), provenance and the change log are recorded, and the Task Island shows a running crew move, reports what arrived, selects it on Show and cancels on Stop (without falling back to rules). Local AI is mocked at `127.0.0.1:59631` to check that JSON is asked for in words rather than grammar-constrained JSON mode, and that running out of time is not treated as Stop: a crew move falls back to built-in rules and says why, and Copilot keeps the partial answer marked as cut off. It also checks Auto routing with both engines mocked: heavy work (forks, builds, merges) goes to the Cloud API first and light work stays on Local AI, a local draft still wrong after its repair is redone in the cloud (and kept if the cloud fails), the daily cloud budget keeps its last quarter for heavy work, and the island and Copilot say which model answered. Exit code 0 means all checks passed.
+It checks that every inline script parses, the sample board loads and every card type can be selected without errors, every argument-free command runs from the composer (and text commands wait for their text), free text becomes an idea card, Try again keeps or replaces drafts correctly (including work done meanwhile and Undo), provenance and the change log are recorded, and the Task Island shows a running crew move, reports what arrived, selects it on Show and cancels on Stop (without falling back to rules). The local model is mocked at `127.0.0.1:59631` to check that JSON is asked for in words rather than grammar-constrained JSON mode, and that running out of time is not treated as Stop: a crew move falls back to built-in rules and says why, and Copilot keeps the partial answer marked as cut off. It also checks Auto routing with both engines mocked: heavy work (forks, builds, merges) goes to the Cloud API first and light work stays on the local model, a local draft still wrong after its repair is redone in the cloud (and kept if the cloud fails), the daily cloud budget keeps its last quarter for heavy work, and the island and Copilot say which model answered. Exit code 0 means all checks passed.
 
 It also checks that what you type reaches the model: words typed on a crew draft revise it (the request carries your words and the draft), Critic answers the question you typed, and a question or an @mention of someone else is not taken as a revision. A source you add can be rated on its card (an Unrated pill) and in its sheet. A reply that hits its length limit or time limit says it was cut off, a timeout is never mistaken for Stop, and a timed-out crew move falls back to built-in rules with a message saying why. The scripted endpoint can send `finish_reason` (`finish`) and stream slowly (`slow`, ms per chunk) for these.
 
@@ -32,6 +32,8 @@ Run it before committing a change to `Vellum-Lumen.html`.
 
 `tests/decision-view.cjs` checks the one place for every decision on a board: the Decisions entry beside the board name (and D) opens a panel, and the tools and map step aside while it is open; each decision shows the claim, the chosen direction, your reason (also on the adopted card), what it rests on with counters apart, and the directions set aside with their reasons; reasons typed in the panel are saved, logged and undoable; evidence kept after the decision that bears on it shows as new, and a counter marks the decision Countered (a dot on the entry, but not in Focus); Still holds keeps the decision with an optional reason, Reopen the choice clears the adoption, and nothing changes on its own; claims with directions and nothing adopted are listed under Still open; the board switcher says how many decisions are made and open instead of counting cards.
 
+`tests/tree-board.cjs` checks a board shaped like an issue tree: relation labels never sit on a card (a line behind stacked cards slides its label clear), a notepad brief is not a claim until a direction is built on it, an adopted direction's foot keeps its counter whole beside its button, a claim names the sub-claims it leans on that have nothing behind them ("1 claim unbacked", gone once backed), the decision view's Copy as a memo (choice, why, rests on, counters apart, unbacked claims, set aside), and the Business decision template.
+
 `tests/rollup-counters.cjs` checks that evidence is read correctly through a tree of judgments: material that counters a sub-claim is never backing for the claim it supports, its directions or the decision. It shows on them as a counter, and the walk does not pass through it, so what backs the counter backs nothing above it. Material tied straight to a card says what it does there.
 
 `tests/assumption-flag.cjs` checks that directions resting on assumptions are flagged from one reading of the board (`groundOf`: nothing behind it, proposals only, not rated yet, or backed by something observed or reported), so the claim's evidence line, the flag on a direction, the evidence card, the decision view and the board check always say the same thing. Before a choice, a direction is flagged only when a sibling is better backed; once adopted it keeps "Proposals only" on its test until evidence or a test result backs it; a direction set aside never carries it; unrated sources are not called assumptions. Adopting one is never blocked: after a pause the Critic says it once as a board check, naming the direction's test, and the note comes down once it is no longer true. Focus keeps the Critic waiting for the catch-up while the flag, a fact, stays. Runs in English and Chinese, light and dark (`SHOTS=dir` saves screenshots).
@@ -44,7 +46,7 @@ Run it before committing a change to `Vellum-Lumen.html`.
 
 `tests/recheck.cjs` checks that evidence kept after a decision is re-checked by the crew when a model is connected (scripted model, no network): Strategist reasons from a numbered pack of the board's cards (the decision, its claim, what it rests on, options set aside, the new evidence) and Critic reviews when the evidence counters the decision or the verdict moves; one note on the decision gives the verdict, why, Critic's objection with a fix, the cheapest check, and that the decision stays; the decision view shows the same reading. Several pieces of evidence on one decision become one re-check and one note. Critic works in steps: a survey (which cards cut against the decision, which assumptions it rests on and what backs them) that ends with Critic's own verdict, formed before it sees Strategist's reading (an unreadable survey is asked once more); the same news as Strategist's (or both saying the decision stands) ends the review, and only a disagreement goes on to step 3, an objection with cards and a fix or "no strong objection", which the note and the decision view say in one short line. Two mistakes are caught from the board without a model: a reading that moves the decision on reported evidence alone while what it rests on was observed, and a reading that says the decision stands while new evidence speaks to the reason an option was set aside (also on "still holds", where no model call is made). The watchdog repairs a flawed answer once (ids not in the pack, claiming to have changed the decision, the wrong language) and otherwise shows the board check's own words; an objection is dropped when it is thin, cites no S, X, A or N card, says nothing its cited cards say, does not follow from Critic's own survey, only repeats Strategist, or has no fix the designer can do (a check, a count, a question to ask, a test to run); pack ids never reach the designer. Focus runs it quietly and keeps the note for the catch-up; a crew move pre-empts it; with no model the board check speaks at once.
 
-`tests/recheck-eval.cjs` runs the same flow against a real model on eight boards whose right reading is known (backs it, counters the core reason, removes the reason an option was set aside, one anecdote, an unsourced claim, unrelated; two in Chinese) and writes a report with the before (board check) and after (crew re-check) notes, the verdicts, the watchdog's part and the model's raw replies. `--api http://127.0.0.1:8090/v1 --model <id>` for any OpenAI-compatible server (MLX, Ollama, a cloud API), or Studio AI by default. `tests/recheck-shots.cjs` saves screenshots of the note and the decision view.
+`tests/recheck-eval.cjs` runs the same flow against a real model on eight boards whose right reading is known (backs it, counters the core reason, removes the reason an option was set aside, one anecdote, an unsourced claim, unrelated; two in Chinese) and writes a report with the before (board check) and after (crew re-check) notes, the verdicts, the watchdog's part and the model's raw replies. `--api http://127.0.0.1:8090/v1 --model <id>` for any OpenAI-compatible server (MLX, Ollama, a cloud API), or the local model by default. `tests/recheck-shots.cjs` saves screenshots of the note and the decision view.
 
 `tests/critic-eval.cjs` measures Critic alone on a real model: Strategist's reading is fixed, half of the readings are wrong in a known way (an observed counter called "holds", one forum post reopening a decision, an unsourced blog treated as a flaw, a set-aside option whose reason is gone) and half are sound; two boards are in Chinese. The report scores wrong readings caught, sound readings left alone, whether shown objections cite the card that shows the problem and give a fix to do, and time and calls per review. `--file` runs another build (it also works with the older one-call Critic), so before and after compare on the same cases. The boards both evals use are in `tests/eval-boards.cjs`.
 
@@ -74,16 +76,16 @@ The change log keeps 500 entries, but a decision (adopt, keep, discard, accept o
 python3 studio/macos-app/test_serve_backup.py
 ```
 
-## Studio AI launcher (local server)
+## Local model launcher (local server)
 
-`serve_vellum.py` can open Studio AI for the Connection panel's Start button. Its endpoint is tested
+`serve_vellum.py` can open the local model for the Connection panel's Start button. Its endpoint is tested
 with a stand-in script, so nothing real is launched:
 
 ```bash
 python3 studio/macos-app/test_serve_launch.py
 ```
 
-`Start Studio AI.command` takes the sampling temperature from Vellum's stance (fact answers cold, creative forks warm):
+`Start Local Model.command` takes the sampling temperature from Vellum's stance (fact answers cold, creative forks warm):
 
 ```bash
 python3 tests/test_studio_ai.py
@@ -142,13 +144,13 @@ holds the data.
 `tests/model-eval.cjs` drives the real page against a real model and runs four tasks from a first-time session ("I want to make an RPG set in Shanghai"): Strategist branches the idea, Copilot answers the designer's pushback, Copilot merges two directions, Wright writes the scene the designer asked for. It flags obvious errors (wrong count, another city or a famous street of one, an impossible number, a memory test, a copied example, a rules fallback, an anachronism, promised work) and writes a report beside reference answers from Claude Sonnet 5.5.
 
 ```bash
-node tests/model-eval.cjs --n 3                                   # Local AI: Studio AI must be running with a model loaded
+node tests/model-eval.cjs --n 3                                   # Local model: it must be running with a model loaded
 VELLUM_EVAL_KEY=sk-... node tests/model-eval.cjs --api https://openrouter.ai/api/v1 --model anthropic/claude-sonnet-5.5 --n 2
 node tests/model-eval.cjs --recheck model-eval-results/local-ai.json   # re-apply the current checks to saved outputs
 VELLUM_EVAL_KEY=... node tests/model-eval.cjs --auto --api https://generativelanguage.googleapis.com/v1beta/openai --model gemini-4-hydrogen --n 2 --label auto
 ```
 
-`--auto` runs Local AI and the Cloud API together, as Auto routes them for a designer; each line shows which model answered. Each sample starts a fresh page, so the daily budget starts fresh too: the reserve never kicks in during an eval. On Gemini's free tier (20 requests a day per model), `--n 2` across four tasks uses about half a day's quota.
+`--auto` runs the local model and the Cloud API together, as Auto routes them for a designer; each line shows which model answered. Each sample starts a fresh page, so the daily budget starts fresh too: the reserve never kicks in during an eval. On Gemini's free tier (20 requests a day per model), `--n 2` across four tasks uses about half a day's quota.
 
 The checks catch obvious errors only. For quality, `tests/model-eval-judge.py` blind-scores every output with a strong model (five criteria per task, 0-2 each) and compares runs with a reference run:
 
@@ -160,7 +162,7 @@ Judges differ a lot in strictness: in one comparison a free 550B judge gave 4B o
 
 ### Thinking on vs off
 
-Studio AI offers Qwen3-VL 8B Thinking beside the 8B Instruct model: same size, but it reasons before every answer (its thoughts never reach Vellum). To see whether thinking is worth the time, run the same eval on both with the same, longer time limit, then compare:
+The local model offers Qwen3-VL 8B Thinking beside the 8B Instruct model: same size, but it reasons before every answer (its thoughts never reach Vellum). To see whether thinking is worth the time, run the same eval on both with the same, longer time limit, then compare:
 
 ```bash
 curl -s -X POST http://127.0.0.1:59631/studio/model -H 'X-Studio-Client: canvas' -H 'Content-Type: application/json' -d '{"id":"qwen3-vl-8b"}'
@@ -240,6 +242,8 @@ node tests/reasoning-ink.cjs
 
 ## Workflow templates (the ideal designer workflows, end to end)
 
+`tests/start-board.cjs` checks the Start a board dialog is cut to what starting needs: a title and ×, no badge or subtitle, four template tiles in one row with the blurb only as a tooltip (two rows on a phone), one brief box with no helper line, Constraints folded behind one quiet button that opens the field with the cursor in it (hidden on Blank), and one primary button on the right; `/template` keeps its one warning line and shows constraints open. Light and dark, English and Chinese (`SHOTS=dir` saves screenshots).
+
 `tests/workflow-templates.cjs` walks the lead workflows from a brief to something a designer can hand on, in the real page, through the stages Vellum is built around (Gather → Explore → Prototype → Snapshot). Each one starts from its template in the New board picker (`product`, `video`, `aiproduct`), with constraints typed there, and checks that the template's test standard, deliverable, Critic focus, Copilot suggestions and constraints reach the prompts, and that with no model the drafts come from the template instead of generic rules. A fourth part, `P`, covers the picker itself: four choices, physical or digital, Escape keeps your board, `/constraint`, `/template` on an existing board, the Memory sheet and the Chinese UI.
 
 - **A. Product design (a physical product):** brief → evidence by weight → fork three directions → keep two, discard one with a reason → Critic answers the designer's question against the sources → adopt (the other is recorded as passed over) → Wright's proof (a test kit) → task board → Snapshot → the exported file carries the decision trail and a reload keeps it.
@@ -280,7 +284,7 @@ node tests/design-pass.cjs
 
 ## Crew marks in the top bar
 
-`tests/crew-rings.cjs` checks that each crew member has its own pale identity colour; that the marks are whole circles at rest; that a ring appears only while a member works (turning) or while its drafts wait for you (closed), and keeps clear of its neighbours; that hovering spreads the marks without changing the pill's width and opens a bubble that says what the member is doing, whose Stop stops it; that Local AI never shows a meter and its bubble says there are no limits; and that a daily cloud limit shows nothing at rest while plenty is left, a count under 20% and red at none, with what is left and when it resets in its bubble.
+`tests/crew-rings.cjs` checks that each crew member has its own pale identity colour; that the marks are whole circles at rest; that a ring appears only while a member works (turning) or while its drafts wait for you (closed), and keeps clear of its neighbours; that hovering spreads the marks without changing the pill's width and opens a bubble that says what the member is doing, whose Stop stops it; that local model never shows a meter and its bubble says there are no limits; and that a daily cloud limit shows nothing at rest while plenty is left, a count under 20% and red at none, with what is left and when it resets in its bubble.
 
 ## The in-browser demo
 

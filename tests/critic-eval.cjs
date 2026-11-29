@@ -17,7 +17,7 @@
  *   - time and model calls per review
  *
  *   node tests/critic-eval.cjs --api http://127.0.0.1:8090/v1 --model <model id>   # any OpenAI-compatible server
- *   node tests/critic-eval.cjs                      # Vellum's Studio AI at 127.0.0.1:59631, ready with a model
+ *   node tests/critic-eval.cjs                      # Vellum's the local model at 127.0.0.1:59631, ready with a model
  *   options: --n 2 (runs per case)  --cases a,b  --out recheck-eval-results  --label name  --file path/to/Vellum-Lumen.html
  * Works with this build's Critic (rcCriticReview) and with the older one-call Critic (rcCritic), so before/after runs compare.
  * Exit code is 0 when it ran; the score is in the report. */
@@ -64,7 +64,7 @@ function serve() { return new Promise(res => { const s = http.createServer((q, r
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2500);
   if (args.api) await p.evaluate(([baseUrl, model, key]) => { apiCfg = { enabled: true, baseUrl, model, key, daily: 100000 }; aiPref = 'api'; setApiHealth('ok', {}); }, [args.api, args.model, process.env.VELLUM_EVAL_KEY || 'local']);
-  else { const ok = await p.evaluate(async () => { await checkStudioHealth({ wake: false, quiet: true }); aiPref = 'auto'; apiCfg = { ...apiCfg, enabled: false }; return studioState.status === 'ready'; }); if (!ok) throw new Error('Studio AI is not ready at 127.0.0.1:59631. Start it and load a model, or pass --api.'); }
+  else { const ok = await p.evaluate(async () => { await checkStudioHealth({ wake: false, quiet: true }); aiPref = 'auto'; apiCfg = { ...apiCfg, enabled: false }; return studioState.status === 'ready'; }); if (!ok) throw new Error('The local model is not ready at 127.0.0.1:59631. Start it and load a model, or pass --api.'); }
   /* only Critic is measured: the page's own background re-check stays off */
   await p.evaluate(() => { try { AI_TIMEOUT_MS = 300000; LOCAL_AI_MS = 300000; } catch {} kickRechecks = () => {}; });
   const engine = await p.evaluate(() => connSummary().mode), build = await p.evaluate(() => typeof rcCriticReview === 'function' ? 'stepped' : 'one-call');

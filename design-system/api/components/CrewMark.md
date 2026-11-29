@@ -1,7 +1,7 @@
 <!-- Generated from components/index.d.ts by scripts/build_api.py. -->
 # CrewMark
 
-A crew member's avatar orb: Scout, Strategist, Wright or Critic.
+A crew member's mark: its glyph on a pastel identity plate.
 
 `Vellum.CrewMark` · Crew
 

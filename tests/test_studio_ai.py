@@ -1,11 +1,11 @@
-"""Studio AI (Start Studio AI.command) picks the sampling temperature from Vellum's stance.
+"""The local model (Start Local Model.command) picks the sampling temperature from Vellum's stance.
 
 Run: python3 tests/test_studio_ai.py
 """
 import ast
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parent.parent / "Start Studio AI.command"
+SRC = Path(__file__).resolve().parent.parent / "Start Local Model.command"
 
 
 def load():

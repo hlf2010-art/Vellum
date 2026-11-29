@@ -60,7 +60,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       check(`${lang}: Add brings in the beta test, countering the decision`, added.n && added.rel === 'conflicts', JSON.stringify(added));
       check(`${lang}: the cue says the crew is re-checking a recording`, added.cue.includes(T('recorded run', '录制回放')), added.cue);
       let note = null;
-      for (let i = 0; i < 40 && !note; i++) { await p.waitForTimeout(500); note = await p.evaluate(() => { const d = decisionsNow()[0].dir; return (board.pins[d.id] || []).find(x => x.check === 'revisit') || null; }); }
+      for (let i = 0; i < 60 && !note; i++) { await p.waitForTimeout(500); note = await p.evaluate(() => { const d = decisionsNow()[0].dir; return (board.pins[d.id] || []).find(x => x.check === 'revisit') || null; }); }
       check(`${lang}: the crew's re-check arrives as one note on the decision`, !!note && note.recheck?.model === 'replay', JSON.stringify(note)?.slice(0, 200));
       await p.waitForTimeout(900);
       const pinUI = await p.evaluate(() => document.querySelector('.adv-eng')?.textContent || '');

@@ -128,9 +128,9 @@ const overflow = p => p.evaluate(() => { const bad = []; for (const c of documen
       check('a link inside a group is dropped, a plain transform is kept, a strange one is not', /<g transform="translate\(2,3\)"><path d="M0 0L10 10"\/><\/g>/.test(r.nested) && !/transform/.test(r.evilT), r);
       for (const broken of [false, true]) {
         await p.evaluate(broken => {
-          window.__asked = null;
+          window.__asked = null; window.__forms = 0;
           if (!window.__cs) { window.__cs = connSummary; connSummary = () => ({ ...window.__cs(), engine: 'studio' }); }
-          if (!window.__ask) window.__ask = askAI; askAI = async (o, local) => { if (/line drawings/.test(o.system)) { window.__asked = o; const one = '<rect x="30" y="20" width="40" height="60" rx="8"/>'; const v = { pick: [one, one, broken ? '<script/>' : one, one], left: '<circle cx="50" cy="50" r="30"/>', right: '<rect x="25" y="25" width="50" height="50"/>' }; const probs = o.check(v); return broken ? (probs.length ? null : { v, live: true }) : { v, live: true }; } return window.__ask(o, local); };
+          if (!window.__ask) window.__ask = askAI; askAI = async (o, local) => { if (/line drawing/.test(o.system)) { window.__asked = o; window.__forms = (window.__forms || 0) + (/in the form/.test(o.prompt) ? 1 : 0); const svg = /in the form/.test(o.prompt) ? (broken && window.__forms === 3 ? '<script/>' : '<rect x="30" y="20" width="40" height="60" rx="8"/>') : /but feeling/.test(o.prompt) ? '<rect x="25" y="25" width="50" height="50"/>' : '<circle cx="50" cy="50" r="30"/>'; const v = { svg }; return o.check(v).length ? null : { v, live: true }; } return window.__ask(o, local); };
           board.nodes.filter(n => n.type === 'align').forEach(n => n.tombstone = true);
           generateImages = async () => {}; return alignOrMake('image', broken ? 'a pair of glasses' : 'a desk lamp', null);
         }, broken);
@@ -236,6 +236,40 @@ const overflow = p => p.evaluate(() => { const bad = []; for (const c of documen
       await p.locator('[data-lantern]').click(); await p.waitForTimeout(400);
       check(`${tag}: reset puts the card back at its first question`, await p.evaluate(() => board.nodes.find(n => n.type === 'align').step === 0));
       check(`${tag}: no page errors (sample)`, p.errors.length === 0, p.errors);
+      await p.context().close();
+    }
+    // A8. drawings are framed the same way, named objects find photos, labels stay short, stored drawings are cleaned when shown
+    {
+      const p = await open(browser, base, {});
+      const r = await p.evaluate(() => {
+        const off = alFit('<rect x="60" y="10" width="80" height="50"/>'), inside = '<rect x="15" y="15" width="70" height="70"/>';
+        const box = art => { const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg'); s.setAttribute('viewBox', '0 0 100 100'); s.innerHTML = art; document.body.appendChild(s); const g = document.createElementNS(ns, 'g'); while (s.firstChild) g.appendChild(s.firstChild); s.appendChild(g); const m = g.getBBox(), t = g.firstChild.getCTM && g.firstChild.transform?.baseVal?.consolidate()?.matrix; const b = t ? { x: t.a * g.firstChild.getBBox().x + t.e, w: t.a * g.firstChild.getBBox().width } : { x: m.x, w: m.width }; s.remove(); return b; };
+        const fb = box(off);
+        const n = alignCreate({ qs: [{ kind: 'pick', key: 'form', q: 'Form?', options: [{ label: 'a', art: '<rect x="1" y="1" width="9" height="9"/><script>alert(1)</script>' }, { label: 'b', art: '<rect x="1" y="1" width="9" height="9"/>' }] }, { kind: 'text', key: 'name', q: 'Name?' }], then: { act: 'image', prompt: 'x', count: 1 }, title: 'x', live: true }); renderAll();
+        const html = document.querySelector(`.card[data-id="${n.id}"]`)?.innerHTML || '';
+        return { offIn: fb.x >= 0 && fb.x + fb.w <= 100, insideSame: alFit(inside) === inside, script: /script/i.test(html), drawn: (html.match(/<rect/g) || []).length >= 2,
+          nouns: [alNoun('a desk lamp for a small studio flat'), alNoun('reading glasses that fold flat'), alNoun('画一个给宿舍用的小电水壶')],
+          long: alignProblems({ questions: [{ kind: 'pick', q: '壶身?', options: [{ label: '子弹头，流线圆润，一触即热' }, { label: '方正块' }] }, { kind: 'text', q: 'x' }] }, '', 'object').some(x => /at most 4 words/.test(x)),
+          short: alignProblems({ questions: [{ kind: 'pick', q: 'Body?', options: [{ label: 'slim cylinder' }, { label: 'wide cube' }] }, { kind: 'text', q: 'x' }] }, '', 'object').some(x => /at most 4 words/.test(x)) };
+      });
+      check('a drawing that runs past the box is fitted inside it; one already inside is left alone', r.offIn && r.insideSame, JSON.stringify(r));
+      check('a stored drawing is cleaned again when shown (no script survives)', !r.script && r.drawn, JSON.stringify(r));
+      check('the photo search uses the object, not the whole request', r.nouns.join('|') === 'desk lamp|reading glasses|小电水壶', r.nouns.join('|'));
+      check('object pick labels over 4 words or 8 Chinese characters go back for repair; short ones pass', r.long && !r.short, JSON.stringify(r));
+      const asked = await p.evaluate(async () => {
+        const seen = [], real = askAI, rc = connSummary; connSummary = () => ({ ...rc(), engine: 'api' }); askAI = async o => { seen.push(o.prompt); return { v: { svg: '<rect x="20" y="20" width="60" height="60"/>' }, live: true }; };
+        const n = alignCreate({ qs: [{ kind: 'pick', key: 'form', q: '壶身?', options: [{ label: '圆润' }, { label: '方正' }] }, { kind: 'text', key: 'name', q: '字样?' }], then: { act: 'image', prompt: '画一个小电水壶', count: 1 }, title: '小电水壶', live: true });
+        try { await alignDraw(n, '小电水壶', 'electric kettle'); } finally { askAI = real; connSummary = rc; }
+        return { seen, drawn: n.qs[0].options.every(o => o.art) };
+      });
+      check('a Chinese request is drawn from the object\'s English name', asked.drawn && asked.seen.length === 2 && asked.seen.every(x => /a electric kettle in the form/.test(x)), JSON.stringify(asked));
+      const nm = await p.evaluate(async () => {
+        const real = askAI, seen = []; askAI = async o => { seen.push(o.prompt); if (/^Name this object/.test(o.prompt)) return { v: { name: 'Electric kettle' }, live: true };
+          return { v: { name: '小电水壶', questions: [{ kind: 'spectrum', key: 'feel', q: '感觉?', left: '极简', right: '复古', reads: ['a', 'b', 'c'] }, { kind: 'pick', key: 'form', q: '壶身?', options: [{ label: '圆润' }, { label: '方正' }] }] }, live: true }; };
+        try { const got = await alignQuestions('image', '画一个给宿舍用的小电水壶', null); return { name: got?.name, calls: seen.length, seen: seen.map(x => String(x).slice(0, 60)) }; } finally { askAI = real; }
+      });
+      check('when the model names the object in Chinese, one short call gets the English name', nm.name === 'electric kettle' && nm.calls === 2, JSON.stringify(nm));
+      check('no page errors (fit and clean)', p.errors.length === 0, p.errors);
       await p.context().close();
     }
     // A6. screenshots of the built-in questions and the agreed card, light/dark × en/zh

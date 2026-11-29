@@ -231,7 +231,11 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .card .foot-l,.card .foot-r{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .card .foot-l{flex:0 1 auto}
 .card .foot-r{flex:0 0 auto;justify-content:flex-end}
-.card .foot-r>.foot-link+.foot-by,.card .foot-r>.foot-branch+.foot-by{margin-left:4px}   /* who and when never get squeezed; the left side gives way */
+.card .foot-r>.foot-link+.foot-by,.card .foot-r>.foot-branch+.foot-by{margin-left:4px}
+/* a foot with an action button keeps the evidence words: the seal shows only its face (its title still names who) */
+.card .foot-r:has(>.foot-branch,>.foot-link) .by-seal.in-foot .by-seal-t{display:none}
+/* and with a counter on the left too, the counter outranks the time (the decision view keeps the date) */
+.card .foot:has(.foot-l .ev-ctr):has(.foot-r>.foot-branch,.foot-r>.foot-link) .foot-by>time{display:none}   /* who and when never get squeezed; the left side gives way */
 .card .foot-l,.card .foot>span:first-child{overflow:hidden}
 .card .foot-l>.weight{flex:none}
 .card .foot-l>.foot-txt{min-width:0;overflow:hidden;text-overflow:ellipsis}   /* a count beside the weight gives way first */
@@ -9391,6 +9395,17 @@ function lineageCardHTML(n){
   }
   return"";
 }
+/* A relation's label sits at the middle of its line, unless a card is there (a line between cards stacked in one column
+   runs behind the cards between them). Then it slides along the line to the nearest point clear of every card. */
+function relTagPoint(ep,a,b){
+  const at=t=>{const u=1-t;return {x:u*u*u*ep.x1+3*u*u*t*ep.cx1+3*u*t*t*ep.cx2+t*t*t*ep.x2,y:u*u*u*ep.y1+3*u*u*t*ep.cy1+3*u*t*t*ep.cy2+t*t*t*ep.y2}};
+  const mid=at(.5),pad=14;
+  const cards=visibleNodes().filter(n=>n.type!=="group");
+  const covered=pt=>cards.some(n=>{const w=nodeW(n),h=nodeH(n);return pt.x>n.x-pad-36&&pt.x<n.x+w+pad+36&&pt.y>n.y-pad&&pt.y<n.y+h+pad});
+  if(!covered(mid))return mid;
+  for(let k=1;k<=9;k++)for(const t of [.5-k*.05,.5+k*.05]){const pt=at(t);if(!covered(pt))return pt}
+  return mid;
+}
 function drawWires(){
   let h="",hits="";const outSide=new Map(),inSide=new Map();
   const visEdges=[],bonds=[],tags=[];
@@ -9411,7 +9426,7 @@ function drawWires(){
     const faded=b.type==="direction"&&board.adopted[b.idea]&&board.adopted[b.idea]!==b.id;
     const ep=edgeEndpoints(a,b,...wireSides(a,b,outSide.get(a.id),inSide.get(b.id))),d=`M${ep.x1},${ep.y1} C${ep.cx1},${ep.cy1} ${ep.cx2},${ep.cy2} ${ep.x2},${ep.y2}`,dt=edgeDepType(e,a,b);
     const cls=["w",e.kind==="src"||dt==="reference"?"src":"",L&&e.kind!=="src"?"pg"+L:"",sk?"sk":"",faded?"faded":"",selectedEdgeId===e.id?"edge-sel":"",freshEdges.has(e.id)?"grow":"",e.rel?"rel rel-"+e.rel:"",Math.abs(bayOf(a)-bayOf(b))>1?"far":""].filter(Boolean).join(" ");
-    if(e.rel&&(e.rel!=="related"||e.note))tags.push({e,x:.125*ep.x1+.375*ep.cx1+.375*ep.cx2+.125*ep.x2,y:.125*ep.y1+.375*ep.cy1+.375*ep.cy2+.125*ep.y2});
+    if(e.rel&&(e.rel!=="related"||e.note))tags.push({e,...relTagPoint(ep,a,b)});
     const far=Math.abs(bayOf(a)-bayOf(b))>1?"far":"";
     const rcls=["w-root",L&&e.kind!=="src"?"pg"+L:"",faded?"faded":"",far].filter(Boolean).join(" ");
     const fcls=["w-flow",L&&e.kind!=="src"?"pg"+L:"",faded?"faded":"",far].filter(Boolean).join(" ");
@@ -18454,8 +18469,9 @@ const DIRECTION_TITLE=/^\s*(?:direction|option|approach)\b|^\s*(?:方向|方案|
    stage-role-contract.md. Drafts do not count: only what the designer kept. */
 function boardStage(){
   const kept=visibleNodes().filter(n=>n.status==="ink");
-  const claims=kept.filter(n=>n.type==="idea"||n.type==="notepad");
   const dirs=kept.filter(n=>n.type==="direction");
+  /* a notepad is a brief or notes until something is built on it: it counts as a claim only once it has directions */
+  const claims=kept.filter(n=>n.type==="idea"||(n.type==="notepad"&&dirs.some(d=>d.idea===n.id)));
   const adopted=Object.values(board.adopted||{}).map(byId).filter(d=>d&&!d.tombstone&&!d.archived&&d.status==="ink");
   const proofs=kept.filter(n=>n.type==="proof"),prints=kept.filter(n=>n.type==="print");
   const evidence={};for(const n of kept)if(n.weight&&WEIGHTS[n.weight])evidence[n.weight]=(evidence[n.weight]||0)+1;

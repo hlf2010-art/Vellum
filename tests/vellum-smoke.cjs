@@ -129,7 +129,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
   await p.evaluate(() => { SCOUT_GROUNDING = false; ALIGN_BEFORE = false; }); // sections that test Scout's look-up or asking first turn them on
   if (model) await p.evaluate(url => { apiCfg = { enabled: true, baseUrl: url + '/v1', model: 'smoke', key: 'smoke' }; }, base);
   p.type = async (t, enter = true) => { await p.click('#lineInput'); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.press('Backspace'); await p.keyboard.type(t); if (enter) await p.keyboard.press('Enter'); };
-  p.idle = async () => { await p.waitForTimeout(400); for (let i = 0; i < 100 && await p.evaluate(() => crewBusy()); i++) await p.waitForTimeout(250); await p.waitForTimeout(500); };
+  p.idle = async () => { await p.waitForTimeout(400); for (let i = 0; i < 100 && await p.evaluate(() => crewBusy() || (typeof advReplying !== 'undefined' && advReplying > 0)); i++) await p.waitForTimeout(250); await p.waitForTimeout(500); };
   p.toast = () => p.evaluate(() => [...document.querySelectorAll('#toasts > *')].map(t => t.innerText.replace(/\s+/g, ' ')).join(' / '));
   p.newBoard = async () => { await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(800); };
   return p;
@@ -330,6 +330,13 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       queue.push({ id: 'pin-r1', match: 'Initial pin you left', text: withActions }, { id: 'pin-r2', match: 'Initial pin you left', text: 'Plain answer with no buttons.' }, { id: 'pin-r3', match: 'Initial pin you left', text: withActions });
       const reply = async t => { await p.evaluate(([id, t]) => replyToAdvPin(id, 'pin-r', t), [id, t]); await p.idle(); };
       const ui = () => p.evaluate(() => ({ txt: [...document.querySelectorAll('#advPop .adv-rep-tx')].map(e => e.textContent).at(-1), picks: [...document.querySelectorAll('#advPop .adv-picks .adv-lift')].map(b => b.textContent.trim()), lift: document.querySelectorAll('#advPop [data-adv-lift]').length }));
+      // a comment reply is a quiet chat message: no crew run, no reading glow; the bubble's own dots are the only sign
+      queue.unshift({ id: 'pin-q', match: 'Initial pin you left', delay: 1500, text: 'Quiet answer.' });
+      await p.evaluate(id => { replyToAdvPin(id, 'pin-r', 'Quick one'); }, id); await p.waitForTimeout(600);
+      const quiet = await p.evaluate(() => ({ crew: crewBusy(), glow: !!document.querySelector('.card.reading'), cursor: [...document.querySelectorAll('.cursor.on')].length, dots: !!document.querySelector('#advPop .adv-rep-tx.waiting') }));
+      check('replying to a comment shows only the breathing dots in the reply bubble (no crew run, glow or cursor)', !quiet.crew && !quiet.glow && !quiet.cursor && quiet.dots, JSON.stringify(quiet));
+      await p.idle();
+      check('the dots give way to the reply', await p.evaluate(() => !document.querySelector('#advPop .adv-rep-tx.waiting') && [...document.querySelectorAll('#advPop .adv-rep-tx')].at(-1).textContent === 'Quiet answer.'));
       await reply('Era setting, 2026');
       const a = await ui(), req = requests.find(r => r.matched === 'pin-r1');
       check('a reply shows its sentences without the ACTIONS line', /street-level/.test(a.txt) && !/ACTIONS/.test(a.txt), a.txt);

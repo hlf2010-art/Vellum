@@ -86,7 +86,7 @@ async function page(browser, base, { model = true } = {}) {
   p.newBoard = async (tpl = 'blank', { variant, brief, constraints } = {}) => {
     await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.waitForTimeout(300);
     await p.click(`[data-tpl="${tpl}"]`); if (variant) await p.click(`[data-var="${variant}"]`);
-    if (brief) await p.fill('#tplBrief', brief); if (constraints) await p.fill('#tplCons', constraints);
+    if (brief) await p.fill('#tplBrief', brief); if (constraints) { if (await p.isVisible('[data-tpl-more]')) await p.click('[data-tpl-more]'); await p.fill('#tplCons', constraints); }
     await p.click('[data-tpl-go]'); await p.waitForTimeout(800);
   };
   p.stage = () => p.evaluate(() => boardStage().stage);

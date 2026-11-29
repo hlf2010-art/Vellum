@@ -240,6 +240,8 @@ node tests/reasoning-ink.cjs
 
 ## Workflow templates (the ideal designer workflows, end to end)
 
+`tests/start-board.cjs` checks the Start a board dialog is cut to what starting needs: a title and ×, no badge or subtitle, four template tiles in one row with the blurb only as a tooltip (two rows on a phone), one brief box with no helper line, Constraints folded behind one quiet button that opens the field with the cursor in it (hidden on Blank), and one primary button on the right; `/template` keeps its one warning line and shows constraints open. Light and dark, English and Chinese (`SHOTS=dir` saves screenshots).
+
 `tests/workflow-templates.cjs` walks the lead workflows from a brief to something a designer can hand on, in the real page, through the stages Vellum is built around (Gather → Explore → Prototype → Snapshot). Each one starts from its template in the New board picker (`product`, `video`, `aiproduct`), with constraints typed there, and checks that the template's test standard, deliverable, Critic focus, Copilot suggestions and constraints reach the prompts, and that with no model the drafts come from the template instead of generic rules. A fourth part, `P`, covers the picker itself: four choices, physical or digital, Escape keeps your board, `/constraint`, `/template` on an existing board, the Memory sheet and the Chinese UI.
 
 - **A. Product design (a physical product):** brief → evidence by weight → fork three directions → keep two, discard one with a reason → Critic answers the designer's question against the sources → adopt (the other is recorded as passed over) → Wright's proof (a test kit) → task board → Snapshot → the exported file carries the decision trail and a reload keeps it.

@@ -59,6 +59,13 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.click('[data-dv-memo]'); await p.waitForTimeout(400);
     check('Copy as a memo says it copied', await p.evaluate(() => /Copied as a memo/.test(document.body.innerText)));
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    /* the Business decision template */
+    const tp = await p.evaluate(() => { createBoardFromTemplate('decision', { brief: 'Mid-market finance teams will pay for a close agent', constraints: '18 months of runway' });
+      const claim = board.nodes.find(n => n.type === 'idea'); const dirs = templateDirections(claim, 3);
+      return { id: board.template?.id, claim: !!claim, stage: boardStage().stage, brief: templateBrief('explore'), dirs: dirs?.map(d => d.title), plan: dirs?.[0]?.plan || '', build: templateBuildNote(), chips: templateChips('gather') }; });
+    check('Business decision makes a board whose brief is the first claim', tp.id === 'decision' && tp.claim && tp.stage === 'explore', JSON.stringify(tp));
+    check('the crew is told to ask what would have to be true and keep estimates apart', /what would have to be true/.test(tp.brief) && /estimates/i.test(tp.brief), tp.brief);
+    check('offline it offers options about the topic, each with a test that could fail', tp.dirs?.length === 3 && /close agent|finance/.test(tp.plan) && /Who, How long/.test(tp.build) && tp.chips.length === 2, JSON.stringify(tp));
     check('no page errors', !errs.length, errs.join(' | '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(`\n${results.length - failures}/${results.length} passed`); process.exit(failures ? 1 : 0);

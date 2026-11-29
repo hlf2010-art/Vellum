@@ -18590,6 +18590,29 @@ const WORKFLOW_TEMPLATES={
       {title:"2–9 s proof",body:"Show the claim working, close up, with captions that carry any words.",tag:"Shot 2"},
       {title:"9–13 s reveal",body:"Pull back to show the whole product in its setting.",tag:"Shot 3"},
       {title:"13–15 s end card",body:"Product name and one line people can repeat.",tag:"Shot 4"}]}}},
+  /* a business call: the key question becomes the claim, the claims it needs are tied to it as support, each option has
+     a test that could fail it, and the pilot is the proof. Made from the ex-consultant simulation (2026-11-28). */
+  decision:{id:"decision",name:["Business decision","商业判断"],icon:"claim",
+    blurb:["A call to make: where to play, what to build first, whether to go. Each option gets a test it could fail.","一个要拍板的问题：打哪里、先做什么、做不做。每个选项都带一个可能失败的测试。"],
+    brief:["Mid-market finance teams will pay for an agent that cuts month-end close from 10 days to 4","中型企业财务团队愿意为一个把月结从 10 天压到 4 天的 agent 付费"],
+    constraints:["Runway, budget, deadline for the call, what you will not do. One per line.","现金跑道、预算、拍板期限、不做的事。每行一条。"],
+    evidence:"customer interviews and what people were seen doing, data (usage, spend, prices paid), expert calls, desk research; say which claim each piece bears on, and keep estimates apart from what was observed",
+    test:"Each option's test is the cheapest real-world signal that could prove it wrong, with a number that counts as failure (for example: 20 trial sign-ups in 4 weeks; it fails if fewer than 4 convert to paid).",
+    deliverable:"a pilot plan: who it runs with, for how long, the one number that decides it, what would make you stop, and what it costs",
+    critic:"Ask what would have to be true for each option, and which of those claims has nothing observed behind it. Separate estimates from what was observed. Name the claim the decision leans on most.",
+    chips:{gather:[["Break the question into the claims it needs","把问题拆成它需要成立的几个论点"],["Which claim has no evidence yet?","哪个论点还没有依据？"]],explore:[["What would have to be true for each option?","每个选项要成立，什么必须是真的？"]],prototype:[["Plan the cheapest pilot","设计最便宜的试点"],["What would make us stop?","出现什么我们就停？"]],snapshot:[["Write the decision memo","写决定纪要"]]},
+    dirs:[
+      {mode:"story",title:"Go narrow first",plan:"Start {tp} with one segment and one use, and win it before widening.",test:"Run it with 10 customers in that segment for 6 weeks. It fails if fewer than 3 pay."},
+      {mode:"story",title:"Partner for reach",plan:"Reach {tp}'s first customers through a partner who already sells to them.",test:"Pitch 5 partners. It fails if none agrees to a paid pilot in 6 weeks."},
+      {mode:"story",title:"Sell to the top",plan:"Sell {tp} to the budget owner, as a larger deal with a longer cycle.",test:"Meet 5 budget owners. It fails if fewer than 2 agree to a paid design partnership."},
+      {mode:"story",title:"Wait and learn",plan:"Hold {tp} for one quarter and run the cheapest test of the riskiest claim first.",test:"Name the riskiest claim and its test. It fails if the test cannot be run within a month."},
+    ],
+    proof(dir){return {title:dir.title+" · pilot plan",kicker:"Option "+dir.letter+", ready to pilot",lede:dir.text,cta:"Start the pilot",items:[
+      {title:"Who",body:"The customers or partners the pilot runs with, and how they are found.",tag:"Plan"},
+      {title:"How long",body:"The length of the pilot and the date the call is made.",tag:"Plan"},
+      {title:"The number",body:dir.test,tag:"Test"},
+      {title:"Stop if",body:"What would make you stop early, written before it starts.",tag:"Plan"},
+      {title:"Cost",body:"Money and time it takes, and what it leaves undone.",tag:"Plan"}]}}},
   aiproduct:{id:"aiproduct",name:["AI product design","AI 产品设计"],icon:"sparkles",
     blurb:["An AI feature. Failure cases are the evidence, evals are the tests, and Copilot helps at each step.","AI 功能。失败案例就是证据，评测就是测试，Copilot 每一步都在旁边。"],
     brief:["An AI assistant that drafts replies to client emails for freelance designers, never sends a price on its own","帮自由设计师起草客户邮件回复的 AI 助手，绝不自己报价"],
@@ -18612,7 +18635,7 @@ const WORKFLOW_TEMPLATES={
       {title:"No model",body:"Says plainly that no AI is connected and leaves the work untouched.",tag:"State"},
       {title:"Eval",body:dir.test,tag:"Test"}]}}},
 };
-const TPL_ORDER=["product","video","aiproduct","blank"];
+const TPL_ORDER=["product","video","aiproduct","decision","blank"];
 /* the board's template, with its variant resolved; null for a blank or older board */
 function boardTpl(b=board){
   const t=b?.template,def=t&&WORKFLOW_TEMPLATES[t.id];
@@ -18659,7 +18682,7 @@ function templateChips(stage){
 function templateBuildNote(){
   const t=boardTpl();if(!t)return "";
   const c=boardConstraints();
-  return `\nThis is a ${t.nameEn} project. Make the page ${t.pick(t.def.deliverable)}.${t.id==="video"?" Write each item as a timed beat (\"0–2 s hook\", ...) whose body is the shot to generate.":""}${t.id==="aiproduct"?" Items must include the states Normal, Wrong, Unsure and No model.":""}${c.length?` Respect these constraints: ${c.join("; ")}.`:""}\n`;
+  return `\nThis is a ${t.nameEn} project. Make the page ${t.pick(t.def.deliverable)}.${t.id==="video"?" Write each item as a timed beat (\"0–2 s hook\", ...) whose body is the shot to generate.":""}${t.id==="aiproduct"?" Items must include the states Normal, Wrong, Unsure and No model.":""}${t.id==="decision"?" Items must include Who, How long, The number that decides it, Stop if, and Cost.":""}${c.length?` Respect these constraints: ${c.join("; ")}.`:""}\n`;
 }
 function templateForkNote(){
   const t=boardTpl();if(!t)return "";

@@ -868,7 +868,9 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       const add = async list => { for (const t of list) { await p.evaluate(() => select([])); await p.type('note: ' + t); await p.waitForTimeout(120); } await p.waitForTimeout(1400); await p.idle(); };
       check('defaults: speaks up when it matters, acts only with drafts', await p.evaluate(() => crewSpeak === 'matters' && crewAct === 'drafts' && perm('create') === 'suggest' && perm('edit') === 'suggest' && perm('delete') === 'suggest' && advisorMode && !advisorAuto));
       let before = advReqs().length;
+      await p.evaluate(() => { advQuietMs = 1500; advMaxWaitMs = 10000; }); // typing five cards can take longer than 300 ms each on a busy machine
       await add(['Wukong sold about 30M copies', 'GTA VI launches in November', 'Ananta launches in January', 'Mainland rules bar organised crime', 'Sleeping Dogs was praised for melee']);
+      await p.waitForTimeout(1600); await p.idle(); await p.evaluate(() => { advQuietMs = 300; advMaxWaitMs = 2000; });
       const burst = advReqs().slice(before);
       check('a burst of five new cards gets one look', burst.length === 1, `${burst.length} looks`);
       check('the other cards in the burst are given as context', burst.length === 1 && /also just added/.test(burst[0].full));

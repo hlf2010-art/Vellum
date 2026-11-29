@@ -99,7 +99,7 @@ function serve() { return new Promise(res => { const s = http.createServer((q, r
   for (const r of rows) {
     md.push(`### ${r.id}: “${r.prompt}”`, '', `- ${r.live ? 'From the model' : '**Fell back to built-in questions**'} · ${r.qSeconds.toFixed(0)} s · ${r.qCalls} call(s)`);
     for (const x of r.qs) md.push(`- ${x.kind} · ${x.q}${x.kind === 'spectrum' ? ` (${x.left} ↔ ${x.right})` : x.options ? ` (${x.options.map(o => o.label + (o.sketch ? ` [${o.sketch}]` : '')).join(' / ')})` : x.steps ? ` (${x.steps.map(s => s.label).join(' → ')})` : ''}`);
-    for (const m of ['plain', 'ref']) if (r[m]) md.push(`- ${m === 'plain' ? 'A · no reference' : 'B · reference'}: ${r[m].pickDrawn ? 'drawn' : 'words only'}${r[m].specDrawn ? ', slider drawn' : ''}${m === 'ref' ? `, ${r[m].refs} photo(s)` : ''} · ${r[m].seconds.toFixed(0)} s · ![](${r.id}-${m}-pick.png)`);
+    for (const m of ['plain', 'ref']) if (r[m]) md.push(`- ${m === 'plain' ? 'A · no reference' : 'B · reference'}: ${r[m].pickDrawn ? 'drawn' : 'words only'}${r[m].specDrawn ? ', slider drawn' : ''}${m === 'ref' ? `, ${r[m].refs} photo(s)` : ''} · ${r[m].seconds.toFixed(0)} s · ![](${r.id}-${m}-${r[m].pickDrawn ? 'pick' : 'spectrum'}.png)`);
     md.push('');
   }
   fs.writeFileSync(path.join(OUT, `align-${LABEL}.md`), md.join('\n'));

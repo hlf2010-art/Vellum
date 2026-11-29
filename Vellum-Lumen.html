@@ -12031,7 +12031,7 @@ async function viaClaude(remote,local,opts={}){
       try{const v=await opts.studio({escalate:cloudAfter});if(v!=null){said(L("Local AI","本地模型"));return {v,live:true,engine:"studio",why,route:routeNote("studio",{weight,plan})}}}
       catch(e){if(e?.name==="AbortError")throw e;if(e?.draft!=null)draft=e.draft;note(L("Local AI","本地模型"),e)}
     }else{
-      try{const v=await apiChat(opts.apiArgs||{prompt:opts.prompt||"",system:opts.system,json:!!opts.json});if(v!=null){said(L("Cloud API","云端 API"));return {v,live:true,engine:"api",why,route:routeNote("api",{weight,plan,rescued:draft!=null})}}}
+      try{let v=await apiChat(opts.apiArgs||{prompt:opts.prompt||"",system:opts.system,json:!!opts.json});if(v!=null&&opts.apiCheck)v=await apiRepair(v,opts.apiArgs,opts.apiCheck);if(v!=null){said(L("Cloud API","云端 API"));return {v,live:true,engine:"api",why,route:routeNote("api",{weight,plan,rescued:draft!=null})}}}
       catch(e){if(e?.name==="AbortError")throw e;note(L("Cloud API","云端 API"),e)}
     }
   }
@@ -12050,6 +12050,16 @@ async function viaClaude(remote,local,opts={}){
 }
 /* One retry when the model ran out of room before it said anything usable, with 2.5× the budget (at most 4600). */
 let apiLengthRetries=0;
+/* the same one targeted repair Local AI gets: an answer with obvious errors (a drawing with the wrong shapes, a
+   question list of the wrong length) is sent back once with the problems named, and the repair is kept only if it
+   has fewer of them. A small model behind an OpenAI-style server needs this as much as Studio AI does. */
+async function apiRepair(v,args,check){
+  let probs=[];try{probs=check(v)||[]}catch{return v}
+  if(!probs.length||!args?.json)return v;
+  try{const fixed=await apiChat({...args,images:[],prompt:undefined,messages:[{role:"user",content:args.prompt},{role:"assistant",content:JSON.stringify(v)},{role:"user",content:`Fix only these problems and return the whole JSON again: ${probs.join("; ")}.`}]});if(fixed!=null&&check(fixed).length<probs.length)return fixed}
+  catch(e){if(e?.name==="AbortError")throw e}
+  return v;
+}
 async function apiChat(args){
   try{return await apiChatOnce(args)}
   catch(e){
@@ -12805,7 +12815,7 @@ async function askAI({system,prompt,images=[],json=false,maxTokens=2000,onText,m
   return viaClaude(
     ()=>json?sampleFn.json(`${fullSys}\n\n${prompt}`,{modelTier}):sampleFn(`${fullSys}\n\n${prompt}`,{modelTier,cache:false,onText}).then(r=>r.text),
     local,
-    {studio,apiArgs:{system:fullSys,prompt,images,json,maxTokens,onText,signal,stance},quiet,weight}
+    {studio,apiArgs:{system:fullSys,prompt,images,json,maxTokens,onText,signal,stance},apiCheck:check,quiet,weight}
   );
 }
 
@@ -13159,7 +13169,7 @@ function alignClean(q,lang){
   return o;
 }
 /* what the model must get right; anything left wrong falls back to the built-in questions */
-function alignProblems(v,ctx){
+function alignProblems(v,ctx,subj=""){
   const qs=Array.isArray(v?.questions)?v.questions:null;if(!qs)return ['reply with {"questions": [...]}'];
   const out=[];if(qs.length<2||qs.length>3)out.push("ask 2 or 3 questions");
   qs.forEach((q,i)=>{const k=String(q?.kind||"");
@@ -13167,6 +13177,7 @@ function alignProblems(v,ctx){
     if(!String(q?.q||"").trim())out.push(`question ${i+1} needs "q"`);
     if(k==="spectrum"&&(!q.left||!q.right||String(q.left).split(/\s+/).length>5||String(q.right).split(/\s+/).length>5))out.push(`question ${i+1}: "left" and "right" are 2-4 words each`);
     if(k==="spectrum"&&(!Array.isArray(q.reads)||q.reads.length!==3))out.push(`question ${i+1}: "reads" has exactly 3 short lines`);
+    if(k==="pick"&&subj==="object"&&(Array.isArray(q.options)&&q.options.some(x=>x?.sketch||AL_GLYPH[String(x?.label||x||"").toLowerCase()])||/\b(shot|frame|framed|framing|camera|close-?up|layout|scene|composition|image)\b|画面|镜头|构图|特写|场景|排版/i.test(String(q.q||""))))out.push(`question ${i+1}: for a physical object, the "pick" options are different forms of the object itself (its shape or build), not how a picture is framed, and have no "sketch"`);
     if(k==="pick"){const o=Array.isArray(q.options)?q.options:[];if(o.length<2||o.length>4)out.push(`question ${i+1} needs 2-4 options`);if(o.some(x=>x?.sketch&&!AL_GLYPH[x.sketch]))out.push(`question ${i+1}: "sketch" must be one of ${Object.keys(AL_GLYPH).join(", ")}`)}
     const bad=inventedSpecifics(JSON.stringify(q),ctx);if(bad)out.push(`question ${i+1} brings in "${bad}", which the request never mentioned`)});
   return out;
@@ -13175,9 +13186,9 @@ async function alignQuestions(kind,prompt,from){
   const lang=textLang(prompt),subj=alignSubject(kind,prompt),fallback=()=>({questions:AL_TEMPLATES[subj][lang]});
   const ctx=`${prompt} ${from?fullTextOf(from)||from.text||"":""}`;
   const sketches=Object.keys(AL_GLYPH).join(", ");
-  const sys=`You are Wright on a small creative crew, about to make ${kind==="video"?"a video":"concept images"} for a designer. First ask 2 or 3 quick questions whose answers would most change what you make, and that words alone settle poorly. Use "spectrum" (a slider between two ends) for feel, mood or pace. Use "pick" for form, layout or framing. Only for a screen layout or a video frame, give each option a "sketch" from: ${sketches}; for anything else leave "sketch" out. End with a "text" question about anything it must keep. Ask about the request itself; never bring in places, years, brands or people it does not mention. Plain, concrete words.`;
+  const sys=`You are Wright on a small creative crew, about to make ${kind==="video"?"a video":"concept images"} for a designer. First ask 2 or 3 quick questions whose answers would most change what you make, and that words alone settle poorly. Use "spectrum" (a slider between two ends) for feel, mood or pace. ${subj==="object"?'Use "pick" for the form of the object itself: 2-4 different shapes or builds of it (never how the picture is framed).':'Use "pick" for layout or framing.'} Only for a screen layout or a video frame, give each option a "sketch" from: ${sketches}; for anything else leave "sketch" out. End with a "text" question about anything it must keep. Ask about the request itself; never bring in places, years, brands or people it does not mention. Plain, concrete words.`;
   const p=`The request: "${prompt}"\n${from?`It is about this card: "${clip(fullTextOf(from)||from.text||titleOf(from),300)}"\n`:""}Return {"questions": [{"kind": "spectrum", "key": "one word", "q": "...", "left": "2-4 words", "right": "2-4 words", "reads": ["what the left end looks like", "the middle", "the right end"]}, {"kind": "pick", "key": "one word", "q": "...", "options": [{"label": "2-4 words"}]}, {"kind": "text", "key": "one or two words", "q": "..."}]}. ${langLine(lang)}`;
-  const res=await runAgent("wright",{read:from?[from]:[],places:[],label:L("asking first","先问几个问题"),work:()=>askAI({system:sys,prompt:p,json:true,stance:"create",maxTokens:900,small:{system:sys,prompt:p},check:v=>alignProblems(v,ctx)},fallback)});
+  const res=await runAgent("wright",{read:from?[from]:[],places:[],label:L("asking first","先问几个问题"),work:()=>askAI({system:sys,prompt:p,json:true,stance:"create",maxTokens:900,small:{system:sys,prompt:p},check:v=>alignProblems(v,ctx,subj)},fallback)});
   if(!res)return null;
   let qs=(Array.isArray(res.v?.questions)?res.v.questions:[]).map(q=>alignClean(q,lang)).filter(Boolean).slice(0,3);
   if(qs.length<2)qs=fallback().questions.map(q=>alignClean(q,lang));
@@ -13216,19 +13227,33 @@ async function alignDraw(n,subject){
   if(ALIGN_ART==="off"||!n||connSummary().engine==="rules")return;
   const pick=(n.qs||[]).find(x=>x.kind==="pick"&&!x.options.some(o=>o.sketch)),spec=(n.qs||[]).find(x=>x.kind==="spectrum");
   if(!pick&&!spec)return;
-  const t0=performance.now();let refs=[];
-  if(ALIGN_ART==="ref"&&pick){const found=await Promise.all(pick.options.map(o=>alPhoto(`${o.label} ${subject}`)));if(found.every(Boolean))refs=found}
-  const imgs=refs.length?(await Promise.all(refs.map(r=>nodeImageDataURL({data:r.img},384)))).filter(Boolean):[];
-  const ask=[pick?`"pick": one drawing for each of these options, in order: ${pick.options.map(o=>`"${o.label}"`).join(", ")}${imgs.length===pick.options.length?" (photo "+pick.options.map((_,i)=>i+1).join(", ")+" shows each one in turn: trace its silhouette)":""}`:"",spec?`"left" and "right": the same ${subject} drawn at each end of "${spec.left}" ↔ "${spec.right}"`:""].filter(Boolean).join("; ");
-  const sys=`You draw simple line drawings as SVG code for a designer's card. Each drawing is the inside of an <svg viewBox="0 0 100 100">: 3 to 12 elements, only <path>, <rect>, <circle>, <ellipse>, <line>, <polyline>, <polygon> and <g>, outlines only, no text, no colours, no styles. Centre the object, fill about 70% of the box, front view, clear silhouette, a few inner lines for key parts.`;
-  const p=`The object: ${subject}.\nDraw ${ask}.\nReturn {${pick?`"pick": ["<path d=\\"...\\"/>...", ...]`:""}${pick&&spec?", ":""}${spec?`"left": "...", "right": "..."`:""}}.`;
-  const res=await askAI({system:sys,prompt:p,images:imgs,json:true,maxTokens:2600,quiet:true,stance:"create",small:{system:sys,prompt:p},check:v=>{const out=[];if(pick&&(!Array.isArray(v?.pick)||v.pick.length!==pick.options.length||v.pick.some(x=>!alSafeSVG(x))))out.push(`"pick" needs ${pick.options.length} drawings made only of the allowed shapes`);if(spec&&(!alSafeSVG(v?.left)||!alSafeSVG(v?.right)))out.push(`"left" and "right" each need a drawing made only of the allowed shapes`);return out}},()=>null).catch(()=>null);
-  const v=res?.live?res.v:null;   /* askAI answers {v, live}; a fallback draws nothing, so the options stay in words */
-  if(!v||!byId(n.id))return;
-  const ms=Math.round(performance.now()-t0);
-  if(pick&&Array.isArray(v.pick)){const arts=v.pick.map(alSafeSVG);if(arts.length===pick.options.length&&arts.every(Boolean))pick.options.forEach((o,i)=>{o.art=arts[i];if(refs[i]){o.ref=refs[i].src;o.credit=refs[i].credit}})}
-  if(spec){const l=alSafeSVG(v.left),r=alSafeSVG(v.right);if(l&&r)spec.art={left:l,right:r}}
-  n.drawn={ms,ref:refs.length>0,by:connSummary().engine};
+  const t0=performance.now();
+  /* One drawing per call: a 9B model asked for four drawings in one JSON reply got the count or the shapes wrong
+     every time (eval 2026-11-29: 0 of 4 objects drawn), while single drawings came back clean. */
+  const sys=`You draw one simple line drawing as SVG code for a designer's card. The drawing is the inside of an <svg viewBox="0 0 100 100">: 3 to 12 elements, only <path>, <rect>, <circle>, <ellipse>, <line>, <polyline>, <polygon> and <g>, outlines only, no text, no colours, no styles. Centre the object, fill about 70% of the box, front view, clear silhouette, a few inner lines for key parts.`;
+  const one=async(what,img)=>{
+    const p=`Draw ${what}.${img?" The photo shows a real one: trace its silhouette and main parts.":""}\nReturn {"svg": "<path d=\\"...\\"/>..."}.`;
+    const res=await askAI({system:sys,prompt:p,images:img?[img]:[],json:true,maxTokens:900,quiet:true,stance:"create",small:{system:sys,prompt:p},check:v=>alSafeSVG(typeof v==="string"?v:v?.svg)?[]:[`"svg" must be one drawing made only of the allowed shapes`]},()=>null).catch(()=>null);
+    const v=res?.live?res.v:null;return alSafeSVG(typeof v==="string"?v:v?.svg);
+  };
+  /* "ref": Scout looks for a real photo of each option, then of the object in general, and the drawing traces it */
+  const photoFor=async label=>ALIGN_ART==="ref"?(await alPhoto(`${label} ${subject}`))||(await alPhoto(subject)):null;
+  let refN=0;
+  if(spec){
+    const l=await one(`a ${subject} that feels "${spec.left}"`),r=l&&byId(n.id)?await one(`the same ${subject}, but feeling "${spec.right}"`):"";
+    if(l&&r)spec.art={left:l,right:r};
+  }
+  if(pick&&byId(n.id)){
+    const arts=[],refs=[];
+    for(const o of pick.options){
+      const ph=await photoFor(o.label),img=ph?await nodeImageDataURL({data:ph.img},384):null;
+      const a=await one(`a ${subject} in the form "${o.label}"`,img);if(!a||!byId(n.id))break;
+      arts.push(a);refs.push(img?ph:null);
+    }
+    if(arts.length===pick.options.length)pick.options.forEach((o,i)=>{o.art=arts[i];if(refs[i]){o.ref=refs[i].src;o.credit=refs[i].credit;refN++}});
+  }
+  if(!byId(n.id))return;
+  n.drawn={ms:Math.round(performance.now()-t0),ref:refN>0,by:connSummary().engine};
   n.updated=NOW();renderAll();persist();
 }
 function alignTitle(kind,prompt){const t=clip(String(prompt||"").replace(/^(?:please\s+)?(?:draw|render|paint|sketch|make|generate|create)\s+(?:me\s+)?(?:an?\s+|some\s+|\d+\s+)?/i,"").replace(/^(?:画|生成|做)(?:一?[张个幅段])?/,""),48);return t?t[0].toUpperCase()+t.slice(1):L("New concepts","新概念")}

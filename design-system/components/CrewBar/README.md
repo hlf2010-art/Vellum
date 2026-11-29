@@ -1,10 +1,12 @@
-The crew cluster at the top right: four crew seats, the crew settings button, and the model pill.
+The crew hub in the top bar: the four crew plates, a ring only on a member that is doing something, and a chevron that opens Crew settings.
 
-Hand-written from `Vellum-Lumen.html` on branch `claude/lumen-v2` (commit `92098dc`). (`.crew-group`, `.crew-set`, `.crew-mode`).
+From `.hub`, `.hub-mk` and `.ring` in `Vellum-Lumen.html` (PR 63, merged 29 Nov).
 
-- **Seats** are 36px `CrewMark` orbs. Each has a state: *free* (pale crew tint), *working* (warm light + `bloom`), or *waiting for you* (warm light + that member's glow).
-- **Crew settings** is a 36px glass button with a sliders icon and a 9px connection dot: none (`label-4`), connected (`ok`), built-in rules (`warn`) or error (`D`). The tooltip spells out the current settings, e.g. *“Crew settings · Speaks up: When it matters · Acts: Only drafts”*.
-- **Model pill** shows which engine the crew uses (*Offline*, or a model name) with a status dot. The dot is green (`C`) when live.
-- **Quiet:** when the crew is set to *Never* speak up, or has no model, the seats dim to 72% and desaturate. The crew still answers when asked.
+- **Plates, not letters.** Each member is its glyph on a 26px pastel plate (`crew-*-plate`, glyph in `crew-*`): Scout teal, Strategist orchid, Wright sage, Critic periwinkle. The hues sit between the meaning hues, so identity never reads as A–D, supports or counters. Identity colour appears only on the plate and the member's own ring: never on lines, text or badges.
+- **At rest** the plates sit 1px apart and never overlap. On hover they ease apart (staggered 20ms, a soft spring), with no layout shift.
+- **Rings say what a member is doing, nothing else.** Idle: no ring. Working: the member slides out with 8px of room and a 1.5px ring in its own ink fills by step. Done: the ring closes and stays until you look. The hover bubble says what it is doing, the steps, the model and Stop; when ready, the result with Later and **Show** (primary, rightmost).
+- **At rest the hub is just the plates and a chevron.** The engine's name is in the tooltip and in Crew settings; it shows as words only when the crew is offline (*Offline* / *离线*).
+- **Budget belongs to the engine, not to members.** Everyday asks have no meter. Under 20% of hosted deep checks, a small amber ring and the count appear before the chevron; red only at zero. A local model says *On this Mac · No limits* and never shows a meter.
+- The pill is `pill` + `shadow-pill`, 40px tall, no hairline.
 
-**Consumer provides:** `seats {scout, strategist, wright, critic}` with a state each, `connection`, `mode`, `quiet`. Opening the button shows `CrewSettings`.
+**Consumer provides:** `seats` (free, working, ready), `progress`, `live`, `model`, `left` + `limit` (only when under 20%), `quiet`, `lang`.

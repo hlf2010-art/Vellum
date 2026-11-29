@@ -1,6 +1,6 @@
 /** Vellum components. Hand-written from Vellum-Lumen.html (branch claude/lumen-v2 @ 92098dc); global `window.Vellum`. */
 export type Lineage = 'A' | 'B' | 'C' | 'D';
-export type Weight = 'observed' | 'reported' | 'proposed' | 'illustrative';
+export type Weight = 'observed' | 'reported' | 'estimated' | 'proposed' | 'illustrative';
 export type CrewMember = 'scout' | 'strategist' | 'wright' | 'critic';
 
 export interface CardProps {
@@ -73,9 +73,9 @@ export interface CardProps {
   tabIndex?: number;
 }
 export interface LineageChipProps { lineage?: Lineage; size?: 'md' | 'lg'; /** Ring around the chip, e.g. the active filter. */ selected?: boolean; }
-export interface EvidenceWeightProps { weight?: Weight; }
+export interface EvidenceWeightProps { weight?: Weight; /** Scout's suggestion, not yet kept: dashed ring, Scout's mark, the word with a question mark. */ suggested?: boolean; /** UI language for the word: Observed 实测, Reported 转述, Estimate 估算, Proposal 设想, Illustration 示意. */ lang?: 'en' | 'zh'; /** Makes it a button that opens the label menu. */ onClick?: () => void; }
 /** `thinking`: the member answering you breathes on `--duration-breath`. */
-export type CrewState = 'free' | 'working' | 'waiting' | 'thinking';
+export type CrewState = 'free' | 'working' | 'waiting' | 'thinking' | 'ready';
 export interface CrewMarkProps { member?: CrewMember; state?: CrewState; working?: boolean; size?: 'md' | 'sm' | 'xs'; }
 export interface ButtonProps {
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger';
@@ -124,7 +124,7 @@ export interface ToastProps { member?: CrewMember; children?: React.ReactNode; /
 export interface DraftBarProps { member?: CrewMember; /** e.g. "1 direction", "3 proofs" */ what?: string; count?: number; index?: number; onDiscard?: () => void; onRetry?: () => void; onKeep?: () => void; }
 export interface IslandTask { member: CrewMember; title: string; /** Present-tense verb: "Rendering", "Reading 4 sources" */ phase: string; pct?: number | null; elapsed?: string; /** Default `running`. `done` and `failed` stay visible until dismissed. */ state?: 'running' | 'queued' | 'done' | 'failed'; /** Replaces the phase line, e.g. "Model timed out". */ note?: string; /** Failed tasks: shows Retry. */ onRetry?: () => void; }
 export interface TaskIslandProps { tasks?: IslandTask[]; open?: boolean; }
-export interface CrewBarProps { seats?: Partial<Record<CrewMember, CrewState>>; connection?: 'none' | 'ok' | 'rules' | 'error'; /** Model pill text, e.g. "Offline"; false hides it. */ mode?: string | false; quiet?: boolean; }
+export interface CrewBarProps { /** free: plate only. working: a ring that fills by step. ready: a closed ring until seen. */ seats?: Partial<Record<CrewMember, 'free' | 'working' | 'ready'>>; /** 0–1 per working member. */ progress?: Partial<Record<CrewMember, number>>; /** Default true. false shows the model label in words ("Offline"). */ live?: boolean; /** Engine name for the tooltip, e.g. "This Mac · Qwen 9B". */ model?: string; /** Hosted deep checks left: pass only when under 20%; draws a small amber ring and the count. Local engines never get one. */ left?: number; limit?: number; quiet?: boolean; lang?: 'en' | 'zh'; }
 export interface CrewSettingsProps { status?: string; /** Initial value; the control is interactive (arrow keys move between options). */ speaks?: 'Never' | 'When it matters' | 'Often'; acts?: 'Only drafts' | 'Can create cards'; lanes?: string[]; locked?: string[]; onChange?: (v: { speaks: string; acts: string; locked: string[] }) => void; }
 export interface CardMenuItem { label: string; icon?: string; key?: string; danger?: boolean; onClick?: () => void; }
 export interface CardMenuProps { title?: string; kind?: string; locked?: boolean; items?: (CardMenuItem | '-')[]; /** Escape. Arrow keys, Home and End move between items. */ onClose?: () => void; /** Focus the first item on open. Use when the menu opens from a right-click or keypress. */ autoFocus?: boolean; }
@@ -175,7 +175,7 @@ export interface OverviewProps {
   cards?: [number, number, number, number, number, 0 | Lineage | 'note'][];
   onStage?: (i: number) => void;
 }
-export interface WireProps { from?: [number, number]; to?: [number, number]; lineage?: Lineage; state?: 'hover' | 'reference' | 'stale'; width?: number; height?: number; absolute?: boolean; }
+export interface WireProps { from?: [number, number]; to?: [number, number]; /** A relation: related (neutral), supports (green), counters (red, dashed), refines (blue). One per card pair. */ rel?: 'related' | 'supports' | 'counters' | 'refines'; lineage?: Lineage; state?: 'hover' | 'reference' | 'stale'; width?: number; height?: number; absolute?: boolean; }
 export interface PortProps { side?: 'left' | 'right' | 'top' | 'bottom'; kind?: 'in' | 'out'; connected?: boolean; /** Force visible (otherwise shown on card hover or focus). */ visible?: boolean; }
 export interface StageHeaderProps { step?: string; name?: string; sub?: string; locked?: boolean; onLock?: (locked: boolean) => void; }
 export interface StripItem { label: string; icon?: string; iconOnly?: boolean; danger?: boolean; lineage?: boolean; key?: string; onClick?: () => void; }
@@ -314,3 +314,9 @@ export declare function EvidenceLine(p: EvidenceLineProps): JSX.Element;
 export declare function EvidenceCard(p: EvidenceCardProps): JSX.Element;
 export declare function Avatar(p: AvatarProps): JSX.Element;
 export declare function AvatarGroup(p: AvatarGroupProps): JSX.Element;
+export interface RelationPickerProps { value?: 'related' | 'supports' | 'counters' | 'refines'; onChange?: (rel: string) => void; lang?: 'en' | 'zh'; }
+export declare function RelationPicker(p: RelationPickerProps): JSX.Element;
+export interface CoverCardProps { /** Titles under the cloth; the peek lists up to five. */ titles?: string[]; /** Default "3 cards" / "3 张". "Old versions" for tucked proofs. */ label?: string; /** Show the peek open. */ peek?: boolean; lang?: 'en' | 'zh'; }
+export declare function CoverCard(p: CoverCardProps): JSX.Element;
+export interface StartBoardDialogProps { /** product | video | ai | blank */ value?: string; brief?: string; /** Show the constraints field open (it is folded behind "+ Constraints" otherwise, and hidden on Blank). */ constraints?: boolean; onClose?: () => void; lang?: 'en' | 'zh'; }
+export declare function StartBoardDialog(p: StartBoardDialogProps): JSX.Element;

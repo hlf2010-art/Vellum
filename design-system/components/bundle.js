@@ -1,4 +1,4 @@
-/* @ds-bundle: {"format":4,"namespace":"Vellum","components":[{"name":"Card"},{"name":"LineageChip"},{"name":"EvidenceWeight"},{"name":"CrewMark"},{"name":"Button"},{"name":"ReviewPill"},{"name":"ToolRail"},{"name":"Composer"},{"name":"Toast"},{"name":"DraftBar"},{"name":"TaskIsland"},{"name":"CrewBar"},{"name":"CrewSettings"},{"name":"CardMenu"},{"name":"Sheet"},{"name":"SourceRow"},{"name":"EvidenceBlocks"},{"name":"Overview"},{"name":"Wire"},{"name":"Port"},{"name":"StageHeader"},{"name":"SelectionStrip"},{"name":"CrewCursor"},{"name":"CommandMenu"},{"name":"Dialog"},{"name":"Segmented"},{"name":"Tooltip"},{"name":"Kbd"},{"name":"Tag"},{"name":"TextField"},{"name":"Checkbox"},{"name":"Switch"},{"name":"Tabs"},{"name":"Progress"},{"name":"Skeleton"},{"name":"EmptyState"},{"name":"InlineAlert"},{"name":"ProofCard"},{"name":"SelectionBar"},{"name":"CopilotButton"},{"name":"EvidenceLine"},{"name":"EvidenceCard"},{"name":"Avatar"},{"name":"AvatarGroup"}]} */
+/* @ds-bundle: {"format":4,"namespace":"Vellum","components":[{"name":"Card"},{"name":"LineageChip"},{"name":"EvidenceWeight"},{"name":"CrewMark"},{"name":"Button"},{"name":"ReviewPill"},{"name":"ToolRail"},{"name":"Composer"},{"name":"Toast"},{"name":"DraftBar"},{"name":"TaskIsland"},{"name":"CrewBar"},{"name":"CrewSettings"},{"name":"CardMenu"},{"name":"Sheet"},{"name":"SourceRow"},{"name":"EvidenceBlocks"},{"name":"Overview"},{"name":"Wire"},{"name":"Port"},{"name":"StageHeader"},{"name":"SelectionStrip"},{"name":"CrewCursor"},{"name":"CommandMenu"},{"name":"Dialog"},{"name":"Segmented"},{"name":"Tooltip"},{"name":"Kbd"},{"name":"Tag"},{"name":"TextField"},{"name":"Checkbox"},{"name":"Switch"},{"name":"Tabs"},{"name":"Progress"},{"name":"Skeleton"},{"name":"EmptyState"},{"name":"InlineAlert"},{"name":"ProofCard"},{"name":"SelectionBar"},{"name":"CopilotButton"},{"name":"EvidenceLine"},{"name":"EvidenceCard"},{"name":"Avatar"},{"name":"AvatarGroup"},{"name":"CoverCard"},{"name":"StartBoardDialog"},{"name":"RelationPicker"}]} */
 (function(){
   var React = window.React, h = React.createElement;
   function cx(){ return Array.prototype.filter.call(arguments, Boolean).join(' '); }
@@ -43,10 +43,10 @@
     group: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5" stroke-dasharray="3.5 2.5"/><path d="M7.5 8.5h9M7.5 12h6"/>'
   };
   var CREW = {
-    scout: { name: 'Scout', ink: 'var(--crew-scout)', svg: '<circle cx="12" cy="12" r="8.2"/><path d="M15.6 8.4 13.2 13.2 8.4 15.6 10.8 10.8Z"/><circle class="f" cx="12" cy="12" r="1.1"/>' },
-    strategist: { name: 'Strategist', ink: 'var(--crew-strategist)', svg: '<path d="M12 20.6v-8M12 12.6C12 9.2 8.7 8.1 6.3 5.8M12 12.6c0-3.4 3.3-4.5 5.7-6.8M12 12.6V5"/><circle class="f" cx="6" cy="5.5" r="1.6"/><circle class="f" cx="18" cy="5.5" r="1.6"/><circle class="f" cx="12" cy="4" r="1.6"/>' },
-    wright: { name: 'Wright', ink: 'var(--crew-wright)', svg: '<rect x="3.8" y="12.6" width="7.2" height="7.2" rx="1.7"/><rect x="13" y="12.6" width="7.2" height="7.2" rx="1.7"/><rect x="8.4" y="4.2" width="7.2" height="7.2" rx="1.7"/>' },
-    critic: { name: 'Critic', ink: 'var(--crew-critic)', svg: '<path d="M12 5v14.6M8.4 19.6h7.2M4.8 7.8h14.4"/><path d="M4.8 7.8 2.7 12.9a2.2 2.2 0 0 0 4.2 0zM19.2 7.8l-2.1 5.1a2.2 2.2 0 0 0 4.2 0z"/><circle class="f" cx="12" cy="4.3" r="1.35"/>' }
+    scout: { name: 'Scout', hue: 200, ink: 'var(--crew-scout)', svg: '<circle cx="12" cy="12" r="8.2"/><path d="M15.6 8.4 13.2 13.2 8.4 15.6 10.8 10.8Z"/><circle class="f" cx="12" cy="12" r="1.1"/>' },
+    strategist: { name: 'Strategist', hue: 305, ink: 'var(--crew-strategist)', svg: '<path d="M12 20.6v-8M12 12.6C12 9.2 8.7 8.1 6.3 5.8M12 12.6c0-3.4 3.3-4.5 5.7-6.8M12 12.6V5"/><circle class="f" cx="6" cy="5.5" r="1.6"/><circle class="f" cx="18" cy="5.5" r="1.6"/><circle class="f" cx="12" cy="4" r="1.6"/>' },
+    wright: { name: 'Wright', hue: 100, ink: 'var(--crew-wright)', svg: '<rect x="3.8" y="12.6" width="7.2" height="7.2" rx="1.7"/><rect x="13" y="12.6" width="7.2" height="7.2" rx="1.7"/><rect x="8.4" y="4.2" width="7.2" height="7.2" rx="1.7"/>' },
+    critic: { name: 'Critic', hue: 262, ink: 'var(--crew-critic)', svg: '<path d="M12 5v14.6M8.4 19.6h7.2M4.8 7.8h14.4"/><path d="M4.8 7.8 2.7 12.9a2.2 2.2 0 0 0 4.2 0zM19.2 7.8l-2.1 5.1a2.2 2.2 0 0 0 4.2 0z"/><circle class="f" cx="12" cy="4.3" r="1.35"/>' }
   };
 
   function Icon(p){ return h('svg', { className: cx('vl-ico', p.className), viewBox: '0 0 24 24', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: ICONS[p.name] || '' } }); }
@@ -57,21 +57,32 @@
     return h('span', { className: cx('vl-chip', p.size === 'lg' && 'is-lg', p.selected && 'is-selected'), style: { '--pg': 'var(--' + l + ')' }, 'aria-label': 'Direction ' + l }, l);
   }
 
-  var WEIGHT = { observed: [3, 'Observed', 'Watched in real use or a test session.'], reported: [2, 'Reported', 'Someone told us. Nobody has watched it happen.'], proposed: [1, 'Proposal', 'Our own idea. It is not evidence of behaviour.'], illustrative: [0, 'Illustration', 'Shows the product. Says nothing about people.'] };
-  var ILLU = '<rect x="1.5" y="2.25" width="9" height="7.5" rx="1.75"/><circle cx="4.25" cy="4.9" r=".7" fill="currentColor" stroke="none"/><path d="M2.2 8.75 4.8 6.4l1.9 1.6 1.3-1.2 1.8 1.95"/>';
+  /* Source label: the one label on a card, saying how much it can carry. Each has its own glyph, so it never relies on colour. */
+  var WEIGHT = { observed: [3, 'Observed', 'Watched in real use or a test session.', '实测'], reported: [2, 'Reported', 'Someone told us. Nobody has watched it happen.', '转述'], estimated: [1.5, 'Estimate', 'Worked out from data, like a market size or a unit cost. Not watched or told.', '估算'], proposed: [1, 'Proposal', 'Our own idea. It is not evidence of behaviour.', '设想'], illustrative: [0, 'Illustration', 'Shows the product. Says nothing about people.', '示意'] };
+  var W_GLYPH = {
+    observed: '<path d="M1.1 6S3.1 2.5 6 2.5 10.9 6 10.9 6 8.9 9.5 6 9.5 1.1 6 1.1 6Z"/><circle cx="6" cy="6" r="1.55"/>',
+    reported: '<path d="M2.6 2.2h6.8a1.2 1.2 0 0 1 1.2 1.2v3.9a1.2 1.2 0 0 1-1.2 1.2H5.4L3.2 10.1V8.5h-.6a1.2 1.2 0 0 1-1.2-1.2V3.4a1.2 1.2 0 0 1 1.2-1.2Z"/>',
+    estimated: '<path d="M2.2 10.1h7.6"/><path d="M3.4 8.1V6.2M6 8.1V3.6M8.6 8.1V5.1"/>',
+    proposed: '<path d="M4.4 8.1A3.4 3.4 0 1 1 7.6 8.1v.8H4.4Z"/><path d="M4.7 10.6h2.6"/>',
+    illustrative: '<rect x="1.5" y="2.25" width="9" height="7.5" rx="1.75"/><circle cx="4.25" cy="4.9" r=".7" fill="currentColor" stroke="none"/><path d="M2.2 8.75 4.8 6.4l1.9 1.6 1.3-1.2 1.8 1.95"/>',
+    none: '<circle cx="6" cy="6" r="4.2" stroke-dasharray="2 1.6"/>'
+  };
+  function WGlyph(p){ return h('svg', { className: cx('vl-wg', p.className), viewBox: '0 0 12 12', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: W_GLYPH[p.k] || '' } }); }
   function EvidenceWeight(p){
-    var key = p.weight || 'observed', w = WEIGHT[key];
-    var mark = key === 'illustrative'
-      ? h('svg', { className: 'vl-ico vl-illu', viewBox: '0 0 12 12', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: ILLU } })
-      : h('span', { className: 'vl-wbars', 'aria-hidden': 'true' }, [0, 1, 2].map(function(i){ return h('i', { key: i, className: i < w[0] ? 'on' : '' }); }));
-    return h('span', { className: cx('vl-weight', 'is-' + key), title: w[2], role: 'img', 'aria-label': w[1] + ': ' + w[2] }, mark, w[1]);
+    var zh = p.lang === 'zh', key = p.weight || 'observed', w = WEIGHT[key];
+    var word = zh ? w[3] : w[1];
+    if (p.suggested) return h('button', { type: 'button', className: cx('vl-weight', 'is-sug'), 'aria-haspopup': 'menu', onClick: p.onClick, 'aria-label': zh ? 'Scout 建议标为「' + w[3] + '」。打开以保留或更改' : 'Scout suggests ' + w[1] + '. Open to keep or change' },
+      h('span', { className: 'vl-mk is-xs is-plain', style: { '--crew': CREW.scout.ink, '--plate': 'var(--crew-scout-plate)' } }, h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: CREW.scout.svg } })),
+      h(WGlyph, { k: key, className: 'is-' + key }), word + (zh ? '？' : '?'));
+    return h(p.onClick ? 'button' : 'span', { type: p.onClick ? 'button' : undefined, className: cx('vl-weight', 'is-' + key), title: w[2], role: p.onClick ? undefined : 'img', 'aria-label': w[1] + ': ' + w[2], onClick: p.onClick }, h(WGlyph, { k: key }), word);
   }
 
+  /* CrewMark: a crew member, always by glyph, never a letter. Its pastel plate is identity only. */
   function CrewMark(p){
     var c = CREW[p.member || 'scout'];
     var state = p.state || (p.working ? 'working' : 'free');
-    var label = { free: 'free', working: 'working', waiting: 'waiting for you', thinking: 'thinking' }[state] || state;
-    return h('span', { className: cx('vl-mk', state !== 'free' && 'is-' + state, p.size === 'sm' && 'is-sm', p.size === 'xs' && 'is-xs', p.size === 'isl' && 'is-isl'), style: { '--crew': c.ink }, title: c.name + ': ' + label, role: 'img', 'aria-label': c.name + ': ' + label },
+    var label = { free: 'free', working: 'working', waiting: 'waiting for you', thinking: 'thinking', ready: 'done, not seen yet' }[state] || state;
+    return h('span', { className: cx('vl-mk', state !== 'free' && 'is-' + state, p.size === 'sm' && 'is-sm', p.size === 'xs' && 'is-xs', p.size === 'isl' && 'is-isl'), style: { '--crew': c.ink, '--plate': 'var(--crew-' + (p.member || 'scout') + '-plate)' }, title: c.name + ': ' + label, role: 'img', 'aria-label': c.name + ': ' + label },
       h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: c.svg } }));
   }
 
@@ -311,14 +322,28 @@
       }));
   }
 
+  /* CrewBar: the crew hub in the top bar. Four 26px plates, a thin ring only on a member that is doing something,
+     the engine's label, and a chevron to Crew settings. Budget lives on the engine label, never on members. */
+  function HubRing(p){
+    var r = 16.5, c = 2 * Math.PI * r, f = p.state === 'ready' ? 1 : Math.max(.08, Math.min(1, p.progress == null ? .5 : p.progress));
+    return h('svg', { className: cx('vl-hub-ring', p.state === 'ready' && 'is-ready'), viewBox: '0 0 36 36', 'aria-hidden': 'true' },
+      h('circle', { className: 'tr', cx: 18, cy: 18, r: r }), h('circle', { className: 'ar', cx: 18, cy: 18, r: r, style: { strokeDasharray: c, strokeDashoffset: c * (1 - f) } }));
+  }
   function CrewBar(p){
-    var seats = p.seats || { scout: 'free', strategist: 'waiting', wright: 'free', critic: 'free' };
-    var conn = p.connection || 'none';
-    var connLabel = { none: 'No model connected', ok: 'Connected', rules: 'Using built-in rules', error: 'Connection problem' }[conn];
-    return h('div', { className: cx('vl-crewbar', p.quiet && 'is-quiet'), role: 'group', 'aria-label': 'Crew' },
-      h('div', { className: 'vl-crew', role: 'group', 'aria-label': 'AI Crew' }, Object.keys(seats).map(function(k){ return h('button', { key: k, type: 'button', className: 'vl-seat' }, h(CrewMark, { member: k, state: seats[k] })); })),
-      h('button', { type: 'button', className: 'vl-crew-set', 'aria-haspopup': 'dialog', title: 'Crew settings · ' + connLabel, 'aria-label': 'Crew settings · ' + connLabel }, h(Icon, { name: 'sliders' }), h('i', { className: 'vl-conn ' + conn, 'aria-hidden': 'true' })),
-      p.mode !== false ? h('button', { type: 'button', className: cx('vl-crew-mode', conn === 'ok' && 'live'), 'aria-haspopup': 'menu' }, h('b', { 'aria-hidden': 'true' }), p.mode || 'Offline', h(Icon, { name: 'chevron' })) : null);
+    var seats = p.seats || { scout: 'working', strategist: 'ready', wright: 'free', critic: 'free' };
+    var zh = p.lang === 'zh', model = p.model || (p.live === false ? (zh ? '离线' : 'Offline') : (zh ? '本机 · Qwen 9B' : 'This Mac · Qwen 9B'));
+    var lbl = function(k, st){ var n = CREW[k].name; return n + ': ' + ({ free: zh ? '空闲' : 'free', working: zh ? '正在做' : 'working', ready: zh ? '做完了，等你看' : 'done, ready to show' }[st] || st); };
+    return h('div', { className: cx('vl-hub', p.quiet && 'is-quiet'), role: 'group', 'aria-label': zh ? '助手' : 'Crew' },
+      h('span', { className: 'vl-hub-mks' }, Object.keys(seats).map(function(k, i){
+        var st = seats[k], on = st === 'working' || st === 'ready';
+        return h('button', { key: k, type: 'button', className: cx('vl-hub-mk', on && 'is-rg'), style: { '--crew': CREW[k].ink, '--plate': 'var(--crew-' + k + '-plate)', '--i': i }, 'aria-label': lbl(k, st), title: lbl(k, st) },
+          on ? h(HubRing, { state: st, progress: p.progress && p.progress[k] }) : null,
+          h('span', { className: 'vl-mk is-plain' }, h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: CREW[k].svg } })));
+      })),
+      h('button', { type: 'button', className: cx('vl-hub-model', p.live === false && 'is-off'), 'aria-haspopup': 'dialog', 'aria-label': (zh ? '助手设置 · ' : 'Crew settings · ') + model + (p.left != null ? (zh ? ' · 剩 ' + p.left + ' 次深度检查' : ' · ' + p.left + ' deep checks left') : ''), title: model },
+        p.live === false ? h('span', null, p.model || (zh ? '离线' : 'Offline')) : null,
+        p.left != null ? h('span', { className: 'vl-hub-q' }, h('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' }, h('circle', { className: 'tr', cx: 8, cy: 8, r: 6.5 }), h('circle', { className: 'ar', cx: 8, cy: 8, r: 6.5, style: { strokeDasharray: (40.84 * Math.max(0, p.left) / (p.limit || 30)).toFixed(2) + ' 40.84' } })), p.left) : null,
+        h(Icon, { name: 'chevron' })));
   }
 
   function Seg(p){
@@ -462,12 +487,22 @@
   }
 
   /* Wire + Port: how cards connect. A wire is a mark, so lineage wires use the *-fill hue. */
+  /* Wire: a relation between two cards, or a lineage link. rel = related | supports | counters | refines.
+     Colour carries the meaning, and counters is also dashed so it never relies on colour. One relation per card pair. */
   function Wire(p){
     var a = p.from || [0, 0], b = p.to || [200, 80], dx = Math.max(40, Math.abs(b[0] - a[0]) * .5);
     var d = 'M' + a[0] + ' ' + a[1] + ' C' + (a[0] + dx) + ' ' + a[1] + ' ' + (b[0] - dx) + ' ' + b[1] + ' ' + b[0] + ' ' + b[1];
     var w = Math.max(a[0], b[0]) + 8, ht = Math.max(a[1], b[1]) + 8;
-    return h('svg', { className: cx('vl-wire', p.lineage && 'is-pg', p.state && 'is-' + p.state), width: p.width || w, height: p.height || ht, style: { '--pg': p.lineage ? 'var(--' + p.lineage + '-mark)' : undefined, position: p.absolute ? 'absolute' : undefined, left: 0, top: 0 }, 'aria-hidden': 'true' },
-      h('path', { d: d }), h('circle', { cx: b[0], cy: b[1], r: 3 }));
+    return h('svg', { className: cx('vl-wire', p.lineage && 'is-pg', p.rel && 'is-rel is-' + p.rel, p.state && 'is-' + p.state), width: p.width || w, height: p.height || ht, style: { '--pg': p.lineage ? 'var(--' + p.lineage + '-fill)' : undefined, position: p.absolute ? 'absolute' : undefined, left: 0, top: 0 }, 'aria-hidden': 'true' },
+      h('path', { d: d }), p.rel ? null : h('circle', { cx: b[0], cy: b[1], r: 3 }));
+  }
+  /* RelationPicker: what a relation means, picked on the line or on the seam of two snapped cards. */
+  var REL = [['related', 'Related', '有关'], ['supports', 'Supports', '支持'], ['counters', 'Counters', '反驳'], ['refines', 'Refines', '细化']];
+  function RelationPicker(p){
+    var zh = p.lang === 'zh', vs = React.useState(p.value || 'related'), v = vs[0], setV = vs[1];
+    return h('div', { className: 'vl-relpick', role: 'radiogroup', 'aria-label': zh ? '关系类型' : 'What this relation means' },
+      h('span', { className: 'vl-relpick-k' }, zh ? '关系' : 'Relation'),
+      REL.map(function(r){ return h('button', { key: r[0], type: 'button', role: 'radio', 'aria-checked': String(v === r[0]), className: cx('is-' + r[0], v === r[0] && 'is-on'), onClick: function(){ setV(r[0]); if (p.onChange) p.onChange(r[0]); } }, h('i', { 'aria-hidden': 'true' }), zh ? r[2] : r[1]); }));
   }
   function Port(p){
     return h('span', { className: cx('vl-port', p.kind === 'in' && 'is-in', p.connected && 'is-connected', p.visible && 'is-visible'), 'data-side': p.side || 'right', role: 'button', tabIndex: 0, 'aria-label': p.kind === 'in' ? 'Drop a wire here' : 'Drag to connect' });
@@ -655,7 +690,7 @@
   }
 
   /* ── 27 Nov: the pieces the app gained after the design pass ── */
-  ICONS.copilot = '<path d="M12 4.6 19.2 17.6H4.8Z"/><path d="M2.8 13.6 8.8 11.4"/><path d="M16 11.4 21.2 9.4"/>';
+  ICONS.copilot = '<path d="M20 11.4c0 4.05-3.58 7.33-8 7.33-1.12 0-2.18-.21-3.15-.59L4.6 19.4l1.13-3.37C4.64 14.77 4 13.15 4 11.4 4 7.35 7.58 4.07 12 4.07s8 3.28 8 7.33Z"/><path class="f" d="M12 8.2c.28 1.75 1.27 2.74 3.02 3.02-1.75.28-2.74 1.27-3.02 3.02-.28-1.75-1.27-2.74-3.02-3.02 1.75-.28 2.74-1.27 3.02-3.02Z"/>';
   ICONS.relate = '<path d="M10 14a3.5 3.5 0 0 0 5 0l3-3a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M14 10a3.5 3.5 0 0 0-5 0l-3 3a3.5 3.5 0 0 0 5 5l1-1"/>';
   ICONS.more = '<circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>';
   ICONS.fork = '<circle cx="6" cy="5.5" r="2"/><circle cx="18" cy="5.5" r="2"/><circle cx="12" cy="18.5" r="2"/><path d="M6 7.5V9a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3V7.5M12 12v4.5"/>';
@@ -695,9 +730,8 @@
 
   /* EvidenceLine: one plain verdict on a judgment card (idea, synthesis, direction, question) instead of "x/y rated".
      The mark is the weight's own glyph; hovering or focusing it opens the breakdown (EvidenceCard). */
-  var EV_GLYPH = { observed: '<path d="M1.1 6S3.1 2.5 6 2.5 10.9 6 10.9 6 8.9 9.5 6 9.5 1.1 6 1.1 6Z"/><circle cx="6" cy="6" r="1.55"/>', reported: '<path d="M2.6 2.2h6.8a1.2 1.2 0 0 1 1.2 1.2v3.9a1.2 1.2 0 0 1-1.2 1.2H5.4L3.2 10.1V8.5h-.6a1.2 1.2 0 0 1-1.2-1.2V3.4a1.2 1.2 0 0 1 1.2-1.2Z"/>', proposed: '<path d="M4.4 8.1A3.4 3.4 0 1 1 7.6 8.1v.8H4.4Z"/><path d="M4.7 10.6h2.6"/>', none: '<circle cx="6" cy="6" r="4.2" stroke-dasharray="2 1.6"/>' };
   var EV_VERDICT = { mostly: ['observed', 'Mostly observed'], partly: ['observed', 'Partly observed'], secondhand: ['reported', 'Mostly second-hand'], hearsay: ['reported', 'Second-hand only'], thin: ['proposed', 'No evidence yet'], unrated: ['none', 'Not rated yet'] };
-  function EvGlyph(p){ return h('svg', { className: cx('vl-ev-ico', 'is-' + p.k), viewBox: '0 0 12 12', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: EV_GLYPH[p.k] } }); }
+  function EvGlyph(p){ return h('svg', { className: cx('vl-ev-ico', 'is-' + p.k), viewBox: '0 0 12 12', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: W_GLYPH[p.k] } }); }
   function EvidenceLine(p){
     var v = EV_VERDICT[p.verdict || 'mostly'], n = p.sources == null ? 3 : p.sources;
     var os = React.useState(!!p.open), open = os[0], setOpen = os[1];
@@ -709,7 +743,7 @@
   }
   function EvidenceCard(p){
     var v = EV_VERDICT[p.verdict || 'mostly'], c = p.counts || { observed: 2, reported: 1, proposed: 0 };
-    var rows = [['observed', 'Observed', 'Watched in real use or a test'], ['reported', 'Reported', 'Someone told us'], ['proposed', 'Proposal', 'Our own idea, not evidence']].filter(function(r){ return c[r[0]]; });
+    var rows = [['observed', 'Observed', 'Watched in real use or a test'], ['reported', 'Reported', 'Someone told us'], ['estimated', 'Estimate', 'Worked out from data'], ['proposed', 'Proposal', 'Our own idea, not evidence']].filter(function(r){ return c[r[0]]; });
     var total = rows.reduce(function(s, r){ return s + c[r[0]]; }, 0) + (c.none || 0);
     return h('div', { className: 'vl-evc', role: 'dialog', 'aria-label': 'Evidence' },
       h('div', { className: 'vl-evc-head' }, h(EvGlyph, { k: v[0] }), h('b', null, v[1])),
@@ -722,7 +756,7 @@
      On hover or focus the avatars ease apart and a card lists who did what. A check on an avatar: drafted by the crew, confirmed by you. */
   function Avatar(p){
     var c = p.member && CREW[p.member];
-    var inner = c ? h('span', { className: 'vl-av-mk' }, h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: c.svg } }))
+    var inner = c ? h('span', { className: 'vl-av-mk is-crew', style: { '--crew': c.ink, '--plate': 'var(--crew-' + p.member + '-plate)' } }, h('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: c.svg } }))
       : h('span', { className: cx('vl-av-mk', 'is-person', !p.initials && 'is-anon') }, p.initials || '?');
     var st = Object.assign({}, p.style, p.color && !c ? { '--person': p.color, '--person-ink': '#fff' } : null);
     return h('span', { className: cx('vl-av', p.size === 'md' && 'is-md'), style: st }, inner,
@@ -743,5 +777,47 @@
         h('ul', null, ppl.map(function(x, i){ return h('li', { key: i, style: { '--i': i } }, h(Avatar, Object.assign({ size: 'md' }, x)), h('span', { className: 'vl-avc-t' }, h('b', null, name(x)), h('small', null, x.role)), x.when ? h('time', null, x.when) : null); }))) : null);
   }
 
-  window.Vellum = { SelectionBar: SelectionBar, CopilotButton: CopilotButton, EvidenceLine: EvidenceLine, EvidenceCard: EvidenceCard, Avatar: Avatar, AvatarGroup: AvatarGroup, ProofCard: ProofCard, Segmented: Segmented, Tooltip: Tooltip, Kbd: Kbd, Tag: Tag, TextField: TextField, Checkbox: Checkbox, Switch: Switch, Tabs: Tabs, Progress: Progress, ProgressRing: ProgressRing, Skeleton: Skeleton, EmptyState: EmptyState, InlineAlert: InlineAlert, Sheet: Sheet, SheetSection: SheetSection, SourceRow: SourceRow, EvidenceBlocks: EvidenceBlocks, Overview: Overview, Wire: Wire, Port: Port, StageHeader: StageHeader, SelectionStrip: SelectionStrip, CrewCursor: CrewCursor, CommandMenu: CommandMenu, Dialog: Dialog, Card: Card, LineageChip: LineageChip, EvidenceWeight: EvidenceWeight, CrewMark: CrewMark, Button: Button, ReviewPill: ReviewPill, ToolRail: ToolRail, Composer: Composer, Toast: Toast, DraftBar: DraftBar, TaskIsland: TaskIsland, CrewBar: CrewBar, CrewSettings: CrewSettings, CardMenu: CardMenu, Icon: Icon, Root: Root, CREW: CREW };
+
+  /* CoverCard: cards put under a cloth for now (⇧H). They keep their place in the reasoning: lines stop, dashed, at the
+     cloth, the crew still reads them and evidence still counts. Hover peeks; Uncover puts every card back where it was. */
+  function clothPath(w, ht){
+    var b = ht - 10, n = 4, d = 'M14,10 Q16,3 26,3 L' + w * .42 + ',3 Q' + w * .47 + ',0 ' + w * .52 + ',3 L' + (w - 26) + ',3 Q' + (w - 16) + ',3 ' + (w - 14) + ',10 Q' + (w - 4) + ',' + ht * .5 + ' ' + w + ',' + b;
+    for (var i = n; i > 0; i--){ var x0 = w * i / n, x1 = w * (i - 1) / n; d += ' Q' + (x0 + x1) / 2 + ',' + (b + (i % 2 ? 8 : 4)) + ' ' + x1 + ',' + b; }
+    return d + ' Q4,' + ht * .5 + ' 14,10 Z';
+  }
+  function CoverCard(p){
+    var zh = p.lang === 'zh', titles = p.titles || ['Playtest clip · Neon alley', 'Eye-tracking audit', 'Voice debrief P07'];
+    var w = 240, ht = 96, d = clothPath(w, ht), id = React.useRef('clS' + (++uidN)).current;
+    var fold = 'M' + w * .30 + ',6 Q' + w * .24 + ',' + ht * .55 + ' ' + w * .25 + ',' + (ht - 6) + 'M' + w * .50 + ',4 Q' + w * .52 + ',' + ht * .5 + ' ' + w * .50 + ',' + (ht - 4) + 'M' + w * .72 + ',6 Q' + w * .78 + ',' + ht * .55 + ' ' + w * .75 + ',' + (ht - 6);
+    var corner = 'M' + (w - 30) + ',3 L' + (w - 26) + ',3 Q' + (w - 16) + ',3 ' + (w - 14) + ',10 Q' + (w - 9) + ',' + ht * .26 + ' ' + (w - 7) + ',' + ht * .4 + ' Q' + (w - 26) + ',' + ht * .36 + ' ' + (w - 40) + ',' + ht * .2 + ' Q' + (w - 36) + ',6 ' + (w - 30) + ',3Z';
+    var k = titles.length, label = p.label || (zh ? k + ' 张' : (k === 1 ? '1 card' : k + ' cards'));
+    var os = React.useState(!!p.peek), peek = os[0], setPeek = os[1];
+    return h('div', { className: 'vl-cloth-wrap' },
+      h('div', { className: cx('vl-cloth', peek && 'is-peek'), tabIndex: 0, role: 'button', 'aria-label': (zh ? '盖着的卡片：' : 'Covered cards: ') + label, onMouseEnter: function(){ setPeek(true); }, onMouseLeave: function(){ if (!p.peek) setPeek(false); }, onFocus: function(){ setPeek(true); } },
+        h('svg', { viewBox: '0 0 ' + w + ' ' + ht, width: w, height: ht, preserveAspectRatio: 'none', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html:
+          '<defs><linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s0"/><stop offset=".6" class="s1"/></linearGradient></defs><path class="fab" d="' + d + '"/><path fill="url(#' + id + ')" d="' + d + '"/><path class="fold" d="' + fold + '"/><path class="rim" d="' + d + '"/><g class="corner"><path d="' + corner + '"/><path class="fold" d="M' + (w - 7) + ',' + ht * .4 + ' Q' + (w - 30) + ',' + ht * .34 + ' ' + (w - 40) + ',' + ht * .2 + '"/></g>' } }),
+        h('span', { className: 'vl-cloth-lbl' }, label)),
+      peek ? h('div', { className: 'vl-cloth-peek', role: 'dialog', 'aria-label': zh ? '布下面' : 'Under the cloth' },
+        titles.slice(0, 5).map(function(t, i){ return h('button', { key: i, type: 'button', className: 'vl-cp-row' }, h('b', null, t), h('span', null, zh ? '拿出来' : 'Take out')); }),
+        h('div', { className: 'vl-cp-foot' }, h(Button, { variant: 'primary', size: 'sm' }, zh ? '掀开' : 'Uncover'))) : null);
+  }
+
+  /* StartBoardDialog: cut to what starting needs. Title and ×, four name-only tiles, a brief, constraints folded, one primary. */
+  var TPL = [['product', 'Product design', '产品设计', 'organize'], ['video', 'Short video', '短视频', 'video'], ['ai', 'AI product design', 'AI 产品设计', 'enhance'], ['blank', 'Blank', '空白画板', 'plus']];
+  function StartBoardDialog(p){
+    var zh = p.lang === 'zh', ps = React.useState(p.value || 'product'), pick = ps[0], setPick = ps[1];
+    var cs = React.useState(!!p.constraints), cons = cs[0], setCons = cs[1];
+    return h('div', { className: 'vl-dlg vl-tpl', role: 'dialog', 'aria-label': zh ? '新建画板' : 'Start a board' },
+      h('div', { className: 'vl-dlg-head' }, h('h2', null, zh ? '新建画板' : 'Start a board'), h(Button, { variant: 'ghost', icon: 'x', 'aria-label': zh ? '关闭 · Esc' : 'Close · Esc', onClick: p.onClose })),
+      h('div', { className: 'vl-tpl-body' },
+        h('div', { className: 'vl-tpl-grid', role: 'radiogroup', 'aria-label': zh ? '画板类型' : 'Kind of board' }, TPL.map(function(t){
+          return h('button', { key: t[0], type: 'button', role: 'radio', 'aria-checked': String(pick === t[0]), className: cx('vl-tpl-card', pick === t[0] && 'is-on'), onClick: function(){ setPick(t[0]); } }, h('span', { className: 'vl-tpl-ico' }, h(Icon, { name: t[3] })), h('b', null, zh ? t[2] : t[1]));
+        })),
+        h('textarea', { className: 'vl-tpl-brief', rows: 2, 'aria-label': zh ? '简述' : 'Brief', placeholder: zh ? '想弄清楚什么？' : 'What are you trying to figure out?', defaultValue: p.brief }),
+        cons ? h('textarea', { className: 'vl-tpl-brief is-cons', rows: 2, 'aria-label': zh ? '约束' : 'Constraints', placeholder: zh ? '预算、时间、必须遵守的规则' : 'Budget, deadline, rules it must follow', autoFocus: !p.constraints })
+          : (pick === 'blank' ? null : h('button', { type: 'button', className: 'vl-tpl-more', onClick: function(){ setCons(true); } }, h(Icon, { name: 'plus' }), zh ? '约束' : 'Constraints'))),
+      h('div', { className: 'vl-dlg-acts' }, h(Button, { variant: 'primary' }, zh ? '创建画板' : 'Create board')));
+  }
+
+  window.Vellum = { CoverCard: CoverCard, StartBoardDialog: StartBoardDialog, RelationPicker: RelationPicker, WeightGlyph: WGlyph, SelectionBar: SelectionBar, CopilotButton: CopilotButton, EvidenceLine: EvidenceLine, EvidenceCard: EvidenceCard, Avatar: Avatar, AvatarGroup: AvatarGroup, ProofCard: ProofCard, Segmented: Segmented, Tooltip: Tooltip, Kbd: Kbd, Tag: Tag, TextField: TextField, Checkbox: Checkbox, Switch: Switch, Tabs: Tabs, Progress: Progress, ProgressRing: ProgressRing, Skeleton: Skeleton, EmptyState: EmptyState, InlineAlert: InlineAlert, Sheet: Sheet, SheetSection: SheetSection, SourceRow: SourceRow, EvidenceBlocks: EvidenceBlocks, Overview: Overview, Wire: Wire, Port: Port, StageHeader: StageHeader, SelectionStrip: SelectionStrip, CrewCursor: CrewCursor, CommandMenu: CommandMenu, Dialog: Dialog, Card: Card, LineageChip: LineageChip, EvidenceWeight: EvidenceWeight, CrewMark: CrewMark, Button: Button, ReviewPill: ReviewPill, ToolRail: ToolRail, Composer: Composer, Toast: Toast, DraftBar: DraftBar, TaskIsland: TaskIsland, CrewBar: CrewBar, CrewSettings: CrewSettings, CardMenu: CardMenu, Icon: Icon, Root: Root, CREW: CREW };
 })();

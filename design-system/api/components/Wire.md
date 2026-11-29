@@ -1,7 +1,7 @@
 <!-- Generated from components/index.d.ts by scripts/build_api.py. -->
 # Wire
 
-How cards connect on the board: a soft cubic curve from an out-port to an in-port, ending in a small dot.
+How two cards relate, and how a card connects to the direction it came from.
 
 `Vellum.Wire` · Board
 
@@ -17,6 +17,7 @@ How cards connect on the board: a soft cubic curve from an out-port to an in-por
 | --- | --- | --- |
 | `from` | `[number, number]` |  |
 | `to` | `[number, number]` |  |
+| `rel` | `'related' \| 'supports' \| 'counters' \| 'refines'` | A relation: related (neutral), supports (green), counters (red, dashed), refines (blue). One per card pair. |
 | `lineage` | `Lineage` |  |
 | `state` | `'hover' \| 'reference' \| 'stale'` |  |
 | `width` | `number` |  |

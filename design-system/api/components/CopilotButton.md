@@ -1,7 +1,7 @@
 <!-- Generated from components/index.d.ts by scripts/build_api.py. -->
 # CopilotButton
 
-Copilot's button: a 36px round button at the end of the top bar, right above the panel it opens.
+Copilot's button: a 40px round top-bar pill at the end of the top bar, right above the panel it opens.
 
 `Vellum.CopilotButton` · Canvas chrome
 

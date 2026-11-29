@@ -59,6 +59,20 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.click('[data-dv-memo]'); await p.waitForTimeout(400);
     check('Copy as a memo says it copied', await p.evaluate(() => /Copied as a memo/.test(document.body.innerText)));
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+    /* the Estimate label: worked out from data, between Reported and Proposal */
+    const est = await p.evaluate(() => { persistNow(); board = blank('Est'); sel = [];
+      const c = node('idea', { text: 'The market is big enough.' }, { x: BAY + 60, y: 100 });
+      const e = node('source', { title: 'Top-down TAM', text: '42k firms x $18k.', weight: 'estimated' }, { x: 60, y: 100 });
+      makeRelation(e.id, c.id, { rel: 'supports' }); renderAll();
+      const g = groundOf(c), pill = nodeEl(e.id)?.querySelector('.weight')?.textContent || '';
+      const order = WEIGHT_ORDER.join();
+      const p2 = node('source', { title: 'Our guess', text: 'x', weight: 'proposed' }, { x: 60, y: 400 }); makeRelation(p2.id, c.id, { rel: 'supports' });
+      const g2 = groundOf(c);
+      store.set('.lang', 'zh'); const zh = { label: weightLabel('estimated'), v: groundOf(c).txt }; store.set('.lang', 'en');
+      return { k: g.k, txt: g.txt, flag: g.flag, pill, order, txt2: g2.txt, zh }; });
+    check('Estimate sits between Reported and Proposal in the label menu', est.order === 'observed,reported,estimated,proposed,illustrative', est.order);
+    check('a claim resting on an estimate reads "Estimates only", not "Proposals only", and is not flagged as an assumption', est.k === 'grounded' && est.txt === 'Estimates only' && !est.flag && /Estimate/.test(est.pill), JSON.stringify(est));
+    check('estimates with proposals read "Mostly estimates"; Chinese says 估算', est.txt2 === 'Mostly estimates' && est.zh.label === '估算' && est.zh.v === '多为估算', JSON.stringify(est));
     /* the Business decision template */
     const tp = await p.evaluate(() => { createBoardFromTemplate('decision', { brief: 'Mid-market finance teams will pay for a close agent', constraints: '18 months of runway' });
       const claim = board.nodes.find(n => n.type === 'idea'); const dirs = templateDirections(claim, 3);

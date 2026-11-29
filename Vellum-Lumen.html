@@ -246,6 +246,7 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .ev-obs .ev-ico,.ev-part .ev-ico,.ev-k-observed .ev-ico{color:var(--C)}
 .ev-rep .ev-ico,.ev-k-reported .ev-ico{color:var(--A)}
 .ev-k-proposed .ev-ico{color:var(--B)}
+.ev-k-estimated .ev-ico,.ev-est .ev-ico{color:var(--label-2)}
 .ev-k-none .ev-ico,.ev-none .ev-ico{color:var(--label-4)}
 .by-pop.is-ev{width:300px;max-width:calc(100vw - 16px);padding:12px 6px 6px}
 .by-pop .ev-head{display:flex;align-items:center;gap:8px;padding:0 10px;color:var(--label);font:inherit;letter-spacing:0}
@@ -357,6 +358,9 @@ button.weight:active{transform:scale(.96)}
 .weight.unrated{color:var(--label-2);background:var(--hover)}
 .weight.unrated:hover{color:var(--label);background:color-mix(in srgb,var(--hover) 80%,var(--label) 8%)}
 .weight.illustrative{color:var(--label-2);background:color-mix(in srgb,var(--hover) 72%,transparent);box-shadow:none}
+/* an estimate carries no colour of its own (no new meaning colour): the label ink, a hairline, and its own glyph */
+.weight.estimated{color:var(--label);background:none;box-shadow:inset 0 0 0 1px var(--hair-strong,var(--hair))}
+button.weight.estimated:hover{background:var(--hover)}
 button.weight.observed:hover{background:color-mix(in srgb,var(--C) 18%,transparent)}
 button.weight.reported:hover{background:color-mix(in srgb,var(--A) 18%,transparent)}
 button.weight.proposed:hover{background:color-mix(in srgb,var(--B) 18%,transparent)}
@@ -804,6 +808,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .scale i{display:block;border-radius:var(--radius-pill);background:var(--C-fill)}
 .scale i.r{background:var(--A-fill)}
 .scale i.p{background:var(--B-fill)}
+.scale i.e{background:var(--label-3);opacity:.6}
 .scale i.l{background:var(--label-4);opacity:.72}
 .scale i.n{background:var(--press)}
 
@@ -5109,10 +5114,11 @@ function stopAgent(k){
 const WEIGHTS={
   observed:{label:"Observed",zh:"实测",n:3,desc:"Watched in real use or a test session.",zhDesc:"在真实使用或测试中亲眼观察到的事实"},
   reported:{label:"Reported",zh:"转述",n:2,desc:"Someone told us. Nobody has watched it happen.",zhDesc:"由用户或他人转述，尚未亲眼验证"},
+  estimated:{label:"Estimate",zh:"估算",n:1.5,desc:"Worked out from data, like a market size or a unit cost. Not watched or told.",zhDesc:"从数据推算出来的，比如市场规模、单位成本；不是亲眼看到，也不是别人说的"},
   proposed:{label:"Proposal",zh:"设想",n:1,desc:"Our own idea. It is not evidence of behaviour.",zhDesc:"团队自己的设计假设，不能当作用户证据"},
   illustrative:{label:"Illustration",zh:"示意",n:0,desc:"Shows the product. Says nothing about people.",zhDesc:"仅用于展示外观或概念，不代表用户行为"},
 };
-const WEIGHT_ORDER=["observed","reported","proposed","illustrative"];
+const WEIGHT_ORDER=["observed","reported","estimated","proposed","illustrative"];
 function weightLabel(w){const o=WEIGHTS[w];return o?(uiLang()==="zh"?o.zh:o.label):""}
 function weightDesc(w){const o=WEIGHTS[w];return o?(uiLang()==="zh"?o.zhDesc:o.desc):""}
 /* ── pasted text: format per block, one source label per card ─────────────────────
@@ -5268,7 +5274,7 @@ function closeWeightMenu(){if(!wMenu)return;const m=wMenu;wMenu=null;m.el.classL
 function openWeightMenu(n,anchor){
   closeWeightMenu();closeByPop(0);if(!n||n.status==="sketch")return;
   const pick=n.wSug?.w,cur=n.weight||pick||WEIGHT_ORDER[0];
-  const row=w=>`<button type="button" role="menuitemradio" class="wm-i${n.weight===w?" on":""}" data-w="${w}" aria-checked="${n.weight===w}"><span class="wm-g ${w}">${evIconHTML(w,"wm-ico")}</span><span class="wm-t"><b>${esc(weightLabel(w))}</b><small>${esc(L(...{observed:["Watched in real use or a test","亲眼看到或测出来"],reported:["Someone told us","别人告诉我们的"],proposed:["Our own idea","我们自己的想法"],illustrative:["Shows the product, not people","只展示产品，不代表用户"]}[w]))}</small></span>${pick===w?`<span class="wm-s">${AV.scout}<span>Scout</span></span>`:n.weight===w?`<span class="wm-s on">${ic("check")}</span>`:""}</button>`;
+  const row=w=>`<button type="button" role="menuitemradio" class="wm-i${n.weight===w?" on":""}" data-w="${w}" aria-checked="${n.weight===w}"><span class="wm-g ${w}">${evIconHTML(w,"wm-ico")}</span><span class="wm-t"><b>${esc(weightLabel(w))}</b><small>${esc(L(...{observed:["Watched in real use or a test","亲眼看到或测出来"],reported:["Someone told us","别人告诉我们的"],estimated:["Worked out from data","从数据推算出来的"],proposed:["Our own idea","我们自己的想法"],illustrative:["Shows the product, not people","只展示产品，不代表用户"]}[w]))}</small></span>${pick===w?`<span class="wm-s">${AV.scout}<span>Scout</span></span>`:n.weight===w?`<span class="wm-s on">${ic("check")}</span>`:""}</button>`;
   const fmt=hasBlocks(n.text)?`<div class="wm-sep" role="separator"></div><button type="button" role="menuitem" class="wm-i wm-fmt" data-fmt="1"><span class="wm-g">${ic(n.fmtOff?"sparkles":"notepad")}</span><span class="wm-t"><b>${esc(n.fmtOff?L("Show formatting","显示格式"):L("Show as plain text","显示为纯文本"))}</b></span></button>`:"";
   const clear=n.weight?`<button type="button" role="menuitemradio" class="wm-i wm-clear" data-w=""><span class="wm-g">${evIconHTML("none","wm-ico")}</span><span class="wm-t"><b>${esc(L("Unrated","未标注"))}</b></span></button>`:"";
   const el=document.createElement("div");el.className="w-menu";el.setAttribute("role","menu");el.setAttribute("aria-label",L("How much can this carry?","这张卡能算多少分量？"));
@@ -7749,6 +7755,7 @@ function mediaSrc(key){return MEDIA[key]||userMedia.get(key)||""}
 const EV_ICON={
   observed:'<path d="M1.1 6S3.1 2.5 6 2.5 10.9 6 10.9 6 8.9 9.5 6 9.5 1.1 6 1.1 6Z"/><circle cx="6" cy="6" r="1.55"/>',
   reported:'<path d="M2.6 2.2h6.8a1.2 1.2 0 0 1 1.2 1.2v3.9a1.2 1.2 0 0 1-1.2 1.2H5.4L3.2 10.1V8.5h-.6a1.2 1.2 0 0 1-1.2-1.2V3.4a1.2 1.2 0 0 1 1.2-1.2Z"/>',
+  estimated:'<path d="M2.2 10.1h7.6"/><path d="M3.4 8.1V6.2M6 8.1V3.6M8.6 8.1V5.1"/>',
   proposed:'<path d="M4.4 8.1A3.4 3.4 0 1 1 7.6 8.1v.8H4.4Z"/><path d="M4.7 10.6h2.6"/>',
   illustrative:'<rect x="1.5" y="2.25" width="9" height="7.5" rx="1.75"/><circle cx="4.25" cy="4.9" r=".7" fill="currentColor" stroke="none"/><path d="M2.2 8.75 4.8 6.4l1.9 1.6 1.3-1.2 1.8 1.95"/>',
   none:'<circle cx="6" cy="6" r="4.2" stroke-dasharray="2 1.6"/>',
@@ -9140,13 +9147,13 @@ function openCopilotFullMsgModal(msgId){
   openDialog(L("Full breakdown · Copilot","完整分析 · Copilot"),`<div class="cp-bubble" style="max-height:66vh;overflow-y:auto;padding:4px 2px 8px;font:430 14px/1.6 var(--ui)">${html}</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-d="close">${L("Close","关闭")}</button></div>`);
 }
 function byAgentLabel(n){return n.by&&AGENTS[n.by]?"Drawn by "+AGENTS[n.by].name:"Yours"}
-function tally(ns){const t={observed:0,reported:0,proposed:0,illustrative:0,none:0};for(const s of ns){if(s.weight&&t[s.weight]!==undefined)t[s.weight]++;else t.none++}return t}
-function weighedCount(t){return t?(t.observed||0)+(t.reported||0)+(t.proposed||0)+(t.illustrative||0):0}
-function scaleSummary(t){if(!t)return"";const parts=[["observed",L("observed","实测")],["reported",L("reported","转述")],["proposed",L("proposal","设想")],["illustrative",L("illustration","示意")]].filter(([k])=>t[k]).map(([k,l])=>`${t[k]} ${l}`);if(t.none)parts.push(`${t.none} ${L("unrated","未标证据")}`);return parts.join(" · ")}
+function tally(ns){const t={observed:0,reported:0,estimated:0,proposed:0,illustrative:0,none:0};for(const s of ns){if(s.weight&&t[s.weight]!==undefined)t[s.weight]++;else t.none++}return t}
+function weighedCount(t){return t?(t.observed||0)+(t.reported||0)+(t.estimated||0)+(t.proposed||0)+(t.illustrative||0):0}
+function scaleSummary(t){if(!t)return"";const parts=[["observed",L("observed","实测")],["reported",L("reported","转述")],["estimated",L("estimate","估算")],["proposed",L("proposal","设想")],["illustrative",L("illustration","示意")]].filter(([k])=>t[k]).map(([k,l])=>`${t[k]} ${l}`);if(t.none)parts.push(`${t.none} ${L("unrated","未标证据")}`);return parts.join(" · ")}
 function scaleHTML(t){if(!weighedCount(t)&&!(t?.none))return"";
   const total=weighedCount(t)+(t.none||0),each=total<=16;
   const seg=(k,c)=>{const n=t[k]||0;if(!n)return"";const tip=`${n} ${weightLabel(k)||L("unrated","未标证据")}`;return each?Array.from({length:n},()=>`<i class="${c}" title="${esc(tip)}"></i>`).join(""):`<i class="${c}" style="flex:${n}" title="${esc(tip)}"></i>`};
-  return `<div class="scale${each?" is-count":""}" role="img" aria-label="${esc(L("Evidence: ","证据：")+scaleSummary(t))}">${seg("observed","")}${seg("reported","r")}${seg("proposed","p")}${seg("illustrative","l")}${seg("none","n")}</div>`}
+  return `<div class="scale${each?" is-count":""}" role="img" aria-label="${esc(L("Evidence: ","证据：")+scaleSummary(t))}">${seg("observed","")}${seg("reported","r")}${seg("estimated","e")}${seg("proposed","p")}${seg("illustrative","l")}${seg("none","n")}</div>`}
 function scaleLabeledHTML(t){if(!weighedCount(t))return"";const tip=L("Every source this card rests on, including those behind linked directions and questions. One block per source.","这张卡片依据的所有来源，包括关联方向和问题背后的来源。每格代表一个来源。");return `<div class="scale-cap" title="${esc(tip)}"><span>${L("Evidence behind it","背后的证据")}</span><span>${esc(scaleSummary(t))}</span></div>${scaleHTML(t)}`}
 /* The evidence line on a card's bottom row answers one question: how well is this backed?
    The sign of the dominant kind (the same signs as a source's rating) and a plain verdict; how many sources it rests on is in the card it opens.
@@ -9160,6 +9167,8 @@ function evidenceVerdict(t){
   if(r)return o?{k:"rep",ico:"reported",txt:L("Mostly second-hand","多为转述")}:{k:"rep",ico:"reported",txt:L("Second-hand only","只有转述")};
   /* nothing observed or reported: unrated sources might still be either, so rating them comes first */
   if(t.none)return {k:"none",ico:"none",txt:L("Not rated yet","尚未评估")};
+  /* worked out from data: not watched or told, but not an idea either */
+  if(t.estimated)return {k:"est",ico:"estimated",txt:t.proposed||t.illustrative?L("Mostly estimates","多为估算"):L("Estimates only","只有估算")};
   return {k:"thin",ico:"proposed",txt:t.proposed?L("Proposals only","只靠设想"):L("Illustrations only","只有示意")};
 }
 function evSentence(t,n){
@@ -9168,6 +9177,7 @@ function evSentence(t,n){
   if(v.k==="none")x=L(`None of the ${n} sources has been rated. Rate them to see how strong this is.`,`${n} 个来源都还没评估。评估后才能看出这张卡站不站得住。`);
   else if(v.k==="obs"||v.k==="part")x=L(`${o} of ${n} sources ${o===1?"was":"were"} watched first-hand.`,`${n} 个来源中，有 ${o} 个是亲眼观察到的。`);
   else if(v.k==="rep")x=o?L(`${r} of ${n} sources are what someone told us; only ${o} was watched.`,`${n} 个来源中有 ${r} 个是别人的转述，只有 ${o} 个是亲眼看到的。`):L(`Nobody has watched this happen yet; ${r} of ${n} sources are what someone told us.`,`还没有人亲眼看到过；${n} 个来源中有 ${r} 个是别人的转述。`);
+  else if(v.k==="est")x=L(`Nobody has watched or reported this yet; ${t.estimated} of ${n} sources are worked out from data. Check the inputs before leaning on it.`,`还没有人亲眼看到或转述过；${n} 个来源中有 ${t.estimated} 个是从数据推算的。依赖它之前，先核对输入。`);
   else x=L("These sources are ideas and pictures. They say nothing yet about what people actually do.","这些来源都是想法或示意图，还说明不了真实用户会怎么做。");
   return x;
 }
@@ -13953,7 +13963,7 @@ function critiqueLocal(n){
   if(!s.length)out.push("Nothing on the wall feeds this yet. Wire at least one source into it before anyone builds on it.");
   else{
     const props=s.filter(x=>x.weight==="proposed"),ill=s.filter(x=>x.weight==="illustrative");
-    if(!t.observed)out.push(`None of its ${s.length} sources was observed: ${t.reported} reported, ${t.proposed} proposal${t.proposed===1?"":"s"}, ${t.illustrative} illustration${t.illustrative===1?"":"s"}.`);
+    if(!t.observed)out.push(`None of its ${s.length} sources was observed: ${t.reported} reported, ${t.estimated||0} estimate${t.estimated===1?"":"s"}, ${t.proposed} proposal${t.proposed===1?"":"s"}, ${t.illustrative} illustration${t.illustrative===1?"":"s"}.`);
     else out.push(`${t.observed} of ${s.length} sources were observed directly. That is solid ground.`);
     if(props.length)out.push(`“${props[0].title}” is our own proposal. It can motivate a test, but it cannot confirm one.`);
     if(ill.length&&!props.length)out.push(`“${ill[0].title}” shows the product; it says nothing about how people decide.`);

@@ -1091,6 +1091,7 @@ header.top .copilot-btn .cp-ear-orb svg{stroke-width:1.6}
 .sp-svc-main{flex:1;min-width:0}
 .sp-svc-top{display:flex;align-items:center;gap:7px;font:600 13px/1.2 var(--ui);color:var(--label);min-width:0}
 .sp-svc-sub{margin-top:3px;font:450 11px/1.3 var(--ui);color:var(--label-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-svc-sub.wrap{white-space:normal;overflow:visible;text-overflow:clip}
 .sp-state{display:inline-flex;align-items:center;gap:5px;font:500 11px/1 var(--ui);color:var(--label-3);white-space:nowrap}
 .sp-state i{width:5px;height:5px;border-radius:50%;background:var(--label-4)}
 .sp-state.ok{color:var(--ok)}
@@ -3858,7 +3859,7 @@ body.snap-skip #wall{cursor:copy}
   </button>
   <aside id="copilotPanel" class="copilot-panel" hidden aria-label="Copilot"></aside>
   <aside id="decPanel" class="dec-panel" hidden aria-label="Decisions" role="dialog" tabindex="-1"></aside>
-  <section id="studioPop" class="studio-pop" hidden role="dialog" aria-label="Studio AI and local engines"></section>
+  <section id="studioPop" class="studio-pop" hidden role="dialog" aria-label="Local model and engines"></section>
   <section id="reviewPop" class="review-pop" hidden role="dialog" aria-label="Pending drafts"></section>
   <section id="crewPop" class="review-pop crew-pop" hidden role="dialog" aria-label="Crew"></section>
   <section id="catchUp" class="review-pop catch-pop" hidden role="dialog" aria-label="Catch-up"></section>
@@ -10189,7 +10190,7 @@ function connSummary(){
   const ready=studioState.status==="ready",starting=studioState.status==="loading";
   const h=apiHealthNow();
   const engine=aiPref==="local"?"rules":aiPref==="auto"&&ready?"local":apiRoutable()?"api":sampleFn?"claude":"rules";
-  const name={local:L("Local AI","本地模型"),api:L("Cloud API","云端 API"),claude:"Claude",rules:L("built-in rules","内置规则")}[engine];
+  const name={local:L("Local model","本地模型"),api:L("Cloud API","云端 API"),claude:"Claude",rules:L("built-in rules","内置规则")}[engine];
   const model=engine==="local"?(studioState.model||"").split("/").pop():engine==="api"?(apiCfg.model||"").split("/").pop():"";
   let issue="",tone="";
   if(aiPref==="local"){issue=L("AI models are off","AI 模型已关闭");tone="off"}
@@ -10197,7 +10198,7 @@ function connSummary(){
   else if(engine==="api"&&h.k==="unreachable"){issue=L("Retrying Cloud API","正在重试云端 API");tone="busy"}
   else if(engine==="api"&&h.k==="error"){issue=L("Cloud API returned an error","云端 API 返回错误");tone="warn"}
   else if(aiPref==="api"&&!hasApi()){issue=L("Cloud API not configured","云端 API 未配置");tone="warn"}
-  else if(aiPref==="auto"&&starting){issue=L("Local AI starting…","本地模型启动中…");tone="busy"}
+  else if(aiPref==="auto"&&starting){issue=L("Local model starting…","本地模型启动中…");tone="busy"}
   else if(engine==="api"&&h.k==="checking"){issue=L("Checking Cloud API…","正在检测云端 API…");tone="busy"}
   else if(engine==="api"&&h.k==="ratelimit"){issue=L("Cloud API rate limited","云端 API 被限流");tone="warn"}
   else if(engine==="rules"){issue=L("No AI connected","未连接 AI");tone="warn"}
@@ -10212,7 +10213,7 @@ function aiSource(){
   /* Built on connSummary so the trigger, Copilot and the Connection header can never disagree. */
   const c=connSummary(),tip=c.mode+(c.issue?" · "+c.issue:"");
   if(c.engine==="replay")return {live:true,kind:"replay",cls:"live",label:L("Recorded run","录制回放"),title:demoRunLine()};
-  if(c.engine==="local")return {live:true,kind:"studio",cls:"live",label:L("Local AI","本地模型"),title:tip};
+  if(c.engine==="local")return {live:true,kind:"studio",cls:"live",label:L("Local model","本地模型"),title:tip};
   if(c.engine==="api")return {live:true,kind:"api",cls:apiHealthNow().k==="ok"?"claude":"",label:apiModelName(),title:tip};
   if(c.engine==="claude")return {live:true,kind:"claude",cls:"claude",label:"Claude",title:tip};
   if(aiPref==="local"){const p=studioState.status==="ready";return {live:false,kind:p?"paused":"local",cls:p?"paused":"",label:L("Rules only","仅规则"),title:tip}}
@@ -10249,7 +10250,7 @@ function crewBubHTML(who){
     if(!q)return head+(where?`<div class="cb-sub">${esc(c.engine==="local"?L("Nothing leaves this computer","数据不离开这台电脑"):where)}</div>`:"");
     const low=q.left/q.lim<.2;
     return head+`<div class="cb-lim"><div class="r"><span>${L("Cloud calls today","今日云端调用")}</span><small>${esc(L(`${q.left} of ${q.lim} left`,`还剩 ${q.left}/${q.lim}`))}</small></div><div class="cb-bar${q.left<=0?" out":low?" low":""}"><b style="width:${(q.left/q.lim*100).toFixed(1)}%"></b></div></div>`
-      +(low?`<div class="cb-sub" style="margin-top:10px">${esc(studioState.status==="ready"?L("After that the crew keeps working on Local AI.","用完后小组改用本地模型继续工作。"):L("After that the crew falls back to board checks.","用完后小组只做看板检查。"))}</div>`:"");
+      +(low?`<div class="cb-sub" style="margin-top:10px">${esc(studioState.status==="ready"?L("After that the crew keeps working on the local model.","用完后小组改用本地模型继续工作。"):L("After that the crew falls back to board checks.","用完后小组只做看板检查。"))}</div>`:"");
   }
   const a=AGENTS[who];if(!a)return "";const st=crewState[who],drafts=crewDrafts(who);
   const hd=`<div class="cb-hd"><span class="mk">${a.mk}</span>${esc(a.name)}<small>${st?.busy?L("Working","进行中"):drafts.length?L("Ready","已完成"):L("Free","空闲")}</small></div>`;
@@ -10510,7 +10511,7 @@ async function stopLocalStudio(){
     renderCrew();renderStudioPop();
     toast(L("Local model stopped; memory freed","本地模型已停止，已释放内存"));
   }catch(e){
-    toast(L("Stop failed: ","停止失败：")+(e?.message||L("Check Studio AI service","请检查 Studio AI 服务")));
+    toast(L("Stop failed: ","停止失败：")+(e?.message||L("Check the local model","请检查本地模型")));
   }
 }
 /* Media Studio is ComfyUI on a computer with an NVIDIA GPU, reached through the image service on this one.
@@ -10543,24 +10544,24 @@ function renderStudioPop(){
   const showFirst=(hasApi()&&(studioState.reachable||studioLauncher===true))||firstPref==="api";
   const st=(cls,txt,tip="",attr="")=>`<span class="sp-state ${cls}"${tip?` title="${esc(tip)}"`:""}${attr}><i></i>${esc(txt)}</span>`;
   const btn=(sp,txt,{kind="",tip=""}={})=>`<button type="button" class="sp-mini${kind?" "+kind:""}" data-sp="${sp}"${tip?` title="${esc(tip)}"`:""}>${esc(txt)}</button>`;
-  const row=({name,state,detail,detailTip,acts,extra="",attr=""})=>`<div class="sp-svc${extra?" col":""}"${attr}>
+  const row=({name,state,detail,detailTip,wrap=false,acts,extra="",attr=""})=>`<div class="sp-svc${extra?" col":""}"${attr}>
         <div class="sp-svc-row">
           <div class="sp-svc-main">
             <div class="sp-svc-top"><span>${name}</span>${state}</div>
-            ${detail?`<div class="sp-svc-sub" title="${esc(detailTip||detail)}">${esc(detail)}</div>`:""}
+            ${detail?`<div class="sp-svc-sub${wrap?" wrap":""}" title="${esc(detailTip||detail)}">${esc(detail)}</div>`:""}
           </div>
           <div class="sp-hdr-acts">${acts}</div>
         </div>${extra}
       </div>`;
   const models=Array.isArray(studioState.models)?studioState.models:[];
-  /* Local AI — Start only when the Studio AI service is up to receive it */
+  /* Local model — Start only when the local model service is up to receive it */
   const stDl=stLoad&&studioState.progress&&studioState.progress.startsWith("Downloading");
   const stCase=studioLaunching&&!studioState.reachable?"launching":studioChecking&&(manual||!studioState.checked)?"checking":stReady?"ok":stLoad?"starting":studioState.reachable&&studioState.error?"error":studioState.reachable?"idle":"offline";
   const stState={launching:st("busy",L("Starting…","启动中…")),checking:st("busy",L("Checking…","检测中…")),ok:st("ok",sum.engine==="local"?L("In use","使用中"):L("Connected","已连接")),starting:st("busy",stDl?L("Downloading…","下载中…"):L("Starting…","启动中…")),error:st("err",L("Error","出错")),idle:st("",L("Not running","未运行")),offline:st("",L("Not running","未运行"))}[stCase];
-  const stDetail={launching:L("Opening Studio AI…","正在打开 Studio AI…"),checking:"",ok:models.length?"":modelShort,starting:models.length?"":modelShort,error:studioState.error||"",idle:"",offline:studioLauncher?"":L("Open Start Studio AI.command to use it","打开 Start Studio AI.command 即可使用")}[stCase];
+  const stDetail={launching:L("Starting the local model…","正在启动本地模型…"),checking:"",ok:models.length?"":modelShort,starting:models.length?"":modelShort,error:studioErrorText(studioState.error),idle:"",offline:studioLauncher?"":L("Open Start Local Model.command to use it","打开 Start Local Model.command 即可使用")}[stCase];
   const stAct=(stCase==="ok"||stCase==="starting")?btn("stop-local",L("Stop","停止"),{tip:L("Stop the local model and free memory","停止本地模型并释放内存")})
     :(stCase==="idle"||stCase==="error")?btn("wake",stCase==="error"?L("Retry","重试"):L("Start","启动"),{tip:L("Load the local model","加载本地模型")})
-    :stCase==="offline"&&studioLauncher?btn("launch-studio",L("Start","启动"),{tip:L("Open Studio AI and load the local model","打开 Studio AI 并加载本地模型")}):"";
+    :stCase==="offline"&&studioLauncher?btn("launch-studio",L("Start","启动"),{tip:L("Start the local model and load it","启动并加载本地模型")}):"";
   const gb=b=>b?(b/1e9).toFixed(1)+" GB":"";
   const modelsHtml=models.length?`<div class="sp-models">${models.map(m=>{
     const meta=[m.tier,gb(m.bytes)].filter(Boolean).join(" · ");
@@ -10616,9 +10617,9 @@ function renderStudioPop(){
       <button type="button" class="sys-sw" role="switch" aria-checked="${!idle}" aria-labelledby="sp-ai-l" data-sp="ai"></button>
     </div>
     <div class="sp-services${idle?" idle":""}">
-      ${row({name:L("Local AI","本地模型"),state:stState,detail:stDetail,acts:stAct,extra:modelsHtml+progHtml})}
+      ${row({name:L("Local model","本地模型"),state:stState,detail:stDetail,wrap:stCase==="error",acts:stAct,extra:modelsHtml+progHtml})}
       ${row({name:L("Cloud API","云端 API"),state:apiState,detail:apiDetail,detailTip:hasApi()?`${apiCfg.model} · ${apiHostOf(apiCfg.baseUrl)}`:"",acts:apiAct})}
-      ${showFirst?`<div class="sp-first"><span id="sp-first-l">${L("Use first","优先使用")}</span><div class="sp-seg sm" role="group" aria-labelledby="sp-first-l"><button type="button" data-sp="first" data-val="auto" aria-pressed="${firstPref!=="api"}">${L("Local AI","本地模型")}</button><button type="button" data-sp="first" data-val="api" aria-pressed="${firstPref==="api"}">${L("Cloud API","云端 API")}</button></div></div>`:""}
+      ${showFirst?`<div class="sp-first"><span id="sp-first-l">${L("Use first","优先使用")}</span><div class="sp-seg sm" role="group" aria-labelledby="sp-first-l"><button type="button" data-sp="first" data-val="auto" aria-pressed="${firstPref!=="api"}">${L("Local model","本地模型")}</button><button type="button" data-sp="first" data-val="api" aria-pressed="${firstPref==="api"}">${L("Cloud API","云端 API")}</button></div></div>`:""}
     </div>
     <div class="sp-group">
       <div class="sp-subhdr">${L("Research","资料检索")}</div>
@@ -10632,7 +10633,7 @@ function renderStudioPop(){
         ${row({name:L("Media Studio","媒体工作室"),state:imState,detail:imDetail,detailTip:imCase==="off"&&!imgSvc.connected?mediaStudioHint().tip:"",acts:imAct,extra:imgModelsHtml+vidModelsHtml})}
       </div>
     </div>
-    ${stReady&&!models.length?`<div class="sp-hint">${L("Relaunch","重新启动")} <code>Start Studio AI.command</code> ${L("to switch models.","以切换本地模型。")}</div>`:""}
+    ${stReady&&!models.length?`<div class="sp-hint">${L("Relaunch","重新启动")} <code>Start Local Model.command</code> ${L("to switch models.","以切换本地模型。")}</div>`:""}
 `;
 }
 function toggleStudioPopover(force){
@@ -10814,7 +10815,7 @@ function tblSortClick(b){
   const block=tbl.closest(".tbl-block"),ch=block?.querySelector(".tbl-chart");if(ch&&!ch.hidden)tblChart(block,+ch.dataset.col);
   const cn=byId(block?.closest(".card")?.dataset.id);if(cn){if(next==="none")delete cn.tblSort;else cn.tblSort={col:ci,dir:next};persist()}}
 let connManualCheck=false;
-/* Studio AI launcher: the local page server (Vellum app / serve_vellum.py) can open the bundled
+/* Local model launcher: the local page server (Vellum app / serve_vellum.py) can open the bundled
    service. A page opened any other way can't start programs, so it keeps the instruction. */
 let studioLauncher=null,studioLaunching=0;
 async function probeStudioLauncher(){
@@ -10828,11 +10829,11 @@ async function launchStudio(){
     const r=await fetch("/launch/studio-ai",{method:"POST",headers:{"X-Studio-Client":"canvas"},signal:timeoutSignal(5000)});
     const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.ok)throw new Error(d.error||"HTTP "+r.status);
-  }catch{studioLaunching=0;renderStudioPop();toast(L("Couldn't start Studio AI","无法启动 Studio AI"));return}
+  }catch{studioLaunching=0;renderStudioPop();toast(L("Couldn't start the local model","无法启动本地模型"));return}
   for(let i=0;i<40&&studioLaunching;i++){await wait(750);await checkStudioHealth({quiet:true});if(studioState.reachable)break}
   const up=studioState.reachable;studioLaunching=0;
   if(up)await checkStudioHealth({wake:true,quiet:true}); // Start means "run the model", not just open the service
-  else toast(L("Studio AI didn't respond","Studio AI 没有响应"));
+  else toast(L("The local model didn't respond","本地模型没有响应"));
   renderCrew();renderStudioPop();
 }
 async function refreshStudioFromPop({wake=true}={}){
@@ -11568,7 +11569,7 @@ function localAdvisorForNode(n){
       ],
       pins:[{
         id:"pin-"+uid(),agent:"scout",t:NOW(),
-        note:`Ooh, dropped **“${clip(title,32)}”** on the board I’m on offline rules right now so I can’t actually see inside the photo yet — wake **Studio AI (Qwen3-VL)** or add a **Cloud API key** and I’ll give you real visual feedback`,
+        note:`Ooh, dropped **“${clip(title,32)}”** on the board I’m on offline rules right now so I can’t actually see inside the photo yet — wake the **local model (Qwen3-VL)** or add a **Cloud API key** and I’ll give you real visual feedback`,
         liftAct:"open-ai",liftLabel:"Open AI engines"
       }]
     };
@@ -11866,8 +11867,20 @@ async function execAdvisorLift(nodeId,pinId,opts={}){
 
 /* Part 3 · the crew: choreography, Claude bridge, offline generators, proof pages */
 
-/* ── AI bridge: local Studio AI (59631), Claude artifact bridge, local rules ── */
+/* ── AI bridge: local model (59631), Claude artifact bridge, local rules ── */
 const STUDIO_URL="http://127.0.0.1:59631";
+/* The launcher's error is whatever its model server said: a Python dict, a traceback or a file path. Show
+   people one plain sentence about what to do; the raw text stays in the launcher's log. A short sentence the
+   launcher wrote itself (no braces, paths or tracebacks) is already plain, so it passes through. */
+function studioErrorText(raw){
+  const s=String(raw||"").trim();
+  if(!s)return "";
+  if(/out of memory|insufficient memory|OutOfMemory|MemoryError|\bOOM\b/i.test(s))return L("Not enough free memory for this model. Close a few apps or pick a smaller model.","内存不足，装不下这个模型。关掉几个应用，或换一个小一点的模型。");
+  if(/MTLCompilerService|Unable to load kernel/i.test(s))return L("Your Mac stopped letting the local model use the graphics chip. Quit Vellum and open it again to restart it.","Mac 不再让本地模型使用图形芯片。退出 Vellum 再重新打开，即可重启它。");
+  if(/download|HTTPError|ConnectionError|timed out|resolve host|huggingface/i.test(s))return L("The model download didn't finish. Check your connection and retry.","模型没有下载完。检查网络后重试。");
+  if(s.length<=140&&!/[{}[\]<>]|Traceback|\/Users\/|\\|Error:/.test(s))return s;
+  return L("The local model didn't load. Retry, or pick another model.","本地模型没有加载成功。重试，或换一个模型。");
+}
 let studioState={reachable:false,status:"offline",model:"",modelId:"",vision:true,progress:"",error:"",models:[],latency:null,checked:0};
 let sampleFn=null,studioPollT=0;
 
@@ -11898,9 +11911,9 @@ async function checkStudioHealth({wake=false,quiet=true}={}){
   if(prev!==studioState.status||prevModel!==studioState.model){renderCrew();if(typeof renderGenOpts==="function"&&!$("genOpts")?.hidden)renderGenOpts(true)}
   else if(studioPopOpen)renderStudioPop();
   if(!quiet){
-    if(studioState.status==="ready")toast(`Studio AI ready (${studioState.model||"local model"})`);
-    else if(studioState.status==="loading")toast("Starting Studio AI on 127.0.0.1:59631…");
-    else toast("Studio AI offline at 127.0.0.1:59631 — using on-device rules.");
+    if(studioState.status==="ready")toast(`Local model ready (${studioState.model||"local model"})`);
+    else if(studioState.status==="loading")toast("Starting the local model on 127.0.0.1:59631…");
+    else toast("Local model offline at 127.0.0.1:59631 — using on-device rules.");
   }
   return studioState;
 }
@@ -11990,7 +12003,7 @@ async function buildChatMessages({system,prompt,messages,images}){
   return msgs;
 }
 /* A model that runs out of time or tokens must not look finished. */
-let LOCAL_AI_MS=240000; // matches Studio AI's own upstream limit; a model on this machine can be slow
+let LOCAL_AI_MS=240000; // matches the local model's own upstream limit; a model on this machine can be slow
 const isLocalBase=u=>/^https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[::1\]|[^/:]+\.local)(?::|\/|$)/i.test(String(u||""));
 /* Running out of time is not the designer pressing Stop: only the caller's signal ends in an AbortError. */
 function aiTimeoutError(ms){const e=new Error(L(`The model didn't finish within ${Math.round(ms/1000)} s`,`模型在 ${Math.round(ms/1000)} 秒内没有完成`));e.name="TimeoutError";e.reason=e.message;return e}
@@ -12054,7 +12067,7 @@ function failReason(who,e){
   return L(`${who} failed (${clip(e?.message||"error",60)})`,`${who}出错（${clip(e?.message||"error",60)}）`);
 }
 const JSON_ONLY="Reply with one JSON object only: no prose before or after it, no code fences.";
-let AI_TIMEOUT_MS=95000; // a Cloud API call's time limit (Local AI uses LOCAL_AI_MS); the smoke test shortens both
+let AI_TIMEOUT_MS=95000; // a Cloud API call's time limit (local model uses LOCAL_AI_MS); the smoke test shortens both
 /* Two stances. "fact": answer only from sources, low temperature, every claim checked against them. "create":
    invent freely, higher temperature, but anything presented as real must agree with the sources. */
 const STANCE_TEMP={fact:{text:.15,json:.15},create:{text:.9,json:.7}};
@@ -12062,7 +12075,7 @@ const CREATE_RULE="Invent freely: characters, smaller places, events, rules and 
 async function studioChat({system,prompt,messages,images=[],json=false,maxTokens=2200,timeoutMs=AI_TIMEOUT_MS,onText,signal,stance=""}){
   if(NOAI)throw aiFailError(L("Live AI isn't part of the demo","演示不包含实时 AI"));
   let msgs=await buildChatMessages({system,prompt,messages,images});
-  /* No grammar-constrained JSON mode for Local AI: llama.cpp samples it about 16x slower (one Strategist
+  /* No grammar-constrained JSON mode for local model: llama.cpp samples it about 16x slower (one Strategist
      fork took 443 s against 27 s as plain text on a 4-core CPU), so crew moves hit the time limit.
      Ask for JSON in words instead; readChatStream parses it with parseAIJson either way. */
   if(json)msgs=msgs[0]?.role==="system"?[{...msgs[0],content:msgs[0].content+"\n"+JSON_ONLY},...msgs.slice(1)]:[{role:"system",content:JSON_ONLY},...msgs];
@@ -12079,12 +12092,12 @@ async function studioChat({system,prompt,messages,images=[],json=false,maxTokens
     });
     if(!res.ok){
       if(res.status===503){studioState.status="loading";renderCrew()}
-      throw aiFailError(res.status===503?L(`Local AI is not ready (HTTP 503)`,`本地模型尚未就绪（HTTP 503）`):L(`Local AI returned HTTP ${res.status}`,`本地模型返回 HTTP ${res.status}`));
+      throw aiFailError(res.status===503?L(`The local model is not ready (HTTP 503)`,`本地模型尚未就绪（HTTP 503）`):L(`The local model returned HTTP ${res.status}`,`本地模型返回 HTTP ${res.status}`));
     }
     return await readChatStream(res,ctrl,{json,onText,timedOut:()=>timedOut,timeoutMs});
   }catch(e){
     if(timedOut&&e?.name==="AbortError")throw aiTimeoutError(timeoutMs);
-    if(e instanceof TypeError&&!signal?.aborted)throw aiFailError(L("Local AI is not running","本地模型未运行"));
+    if(e instanceof TypeError&&!signal?.aborted)throw aiFailError(L("The local model is not running","本地模型未运行"));
     throw e;
   }finally{clearTimeout(timer);signal?.removeEventListener("abort",onAbort)}
 }
@@ -12213,7 +12226,7 @@ function autoPlan(weight="light"){
 }
 function engineName(eng){
   if(eng==="replay")return demoRunLine();
-  if(eng==="studio"){const m=(studioState.model||"").split("/").pop();return L("Local AI","本地模型")+(m?` · ${m}`:"")}
+  if(eng==="studio"){const m=(studioState.model||"").split("/").pop();return L("Local model","本地模型")+(m?` · ${m}`:"")}
   if(eng==="api")return (apiCfg.model||"").split("/").pop().replace(/[-_]+/g," ").replace(/\b[a-z]/g,c=>c.toUpperCase())||L("Cloud API","云端 API");
   return eng;
 }
@@ -12221,7 +12234,7 @@ function engineName(eng){
 function routeNote(eng,{weight,plan,rescued}){
   const parts=[engineName(eng)];
   if(eng==="api"){
-    if(rescued)parts.push(L("redid Local AI's draft","重做了本地模型的草稿"));
+    if(rescued)parts.push(L("redid the local model's draft","重做了本地模型的草稿"));
     else if(plan?.why==="heavy")parts.push(L("heavy task","重任务"));
     const b=cloudBudgetLine();if(b)parts.push(b);
   }else if(eng==="studio"&&weight==="heavy"&&plan?.why==="reserve")parts.push(L("saving cloud calls","节省云端调用"));
@@ -12248,8 +12261,8 @@ async function viaClaude(remote,local,opts={}){
   const cloudAfter=order.includes("studio")&&order.indexOf("api")>order.indexOf("studio");
   if(opts.studio)for(const eng of order){
     if(eng==="studio"){
-      try{const v=await opts.studio({escalate:cloudAfter});if(v!=null){said(L("Local AI","本地模型"));return {v,live:true,engine:"studio",why,route:routeNote("studio",{weight,plan})}}}
-      catch(e){if(e?.name==="AbortError")throw e;if(e?.draft!=null)draft=e.draft;note(L("Local AI","本地模型"),e)}
+      try{const v=await opts.studio({escalate:cloudAfter});if(v!=null){said(L("Local model","本地模型"));return {v,live:true,engine:"studio",why,route:routeNote("studio",{weight,plan})}}}
+      catch(e){if(e?.name==="AbortError")throw e;if(e?.draft!=null)draft=e.draft;note(L("Local model","本地模型"),e)}
     }else{
       try{const v=await apiChat(opts.apiArgs||{prompt:opts.prompt||"",system:opts.system,json:!!opts.json});if(v!=null){said(L("Cloud API","云端 API"));return {v,live:true,engine:"api",why,route:routeNote("api",{weight,plan,rescued:draft!=null})}}}
       catch(e){if(e?.name==="AbortError")throw e;note(L("Cloud API","云端 API"),e)}
@@ -12438,7 +12451,7 @@ async function vellumPlComplete({messages,maxTokens=2200,signal,timeoutMs=180000
     const out=await apiChat({messages,maxTokens,timeoutMs,onText:streamText,signal});
     if(out&&String(out).trim())return String(out);
   }
-  throw new Error(L("Connect Local AI or a Cloud API key in Settings to use Reverse Prompt.","请先在设置中连接 Local AI 或 Cloud API Key，再运行反推提示词。"));
+  throw new Error(L("Connect the local model or a Cloud API key in Settings to use Reverse Prompt.","请先在设置中连接本地模型或云端 API Key，再运行反推提示词。"));
 }
 function plCleanField(v){
   if(v==null)return "";
@@ -12686,7 +12699,7 @@ async function reversePromptNode(n,{force=false,lang="en",stylePreset="balanced"
     task.done(res.quality==="partial"?{tone:"warn",note:L("Partial pack — the full pass did not finish","部分结果：完整解析未完成")}:{});
     return res;
   }catch(err){
-    const msg=err?.name==="AbortError"||crewState.scout.cancel?"Reverse prompt stopped.":err?.name==="TimeoutError"?`${err.message}. Try Retry or check Studio AI in Settings.`:(err?.message||"Could not reverse prompt");
+    const msg=err?.name==="AbortError"||crewState.scout.cancel?"Reverse prompt stopped.":err?.name==="TimeoutError"?`${err.message}. Try Retry or check the local model in Settings.`:(err?.message||"Could not reverse prompt");
     n.plError=msg;
     plBusyNodes.delete(n.id);
     plStreamText.delete(n.id);
@@ -12902,7 +12915,7 @@ function memoryDialog(opts={}){
   if(!bMem.trim()&&!sMem.trim())setTimeout(()=>bIn.focus(),30);
   else d.focus();
 }
-/* Small local models (Local AI) get prompts written for them and a check-and-repair pass. In Vellum's model
+/* Small local models (local model) get prompts written for them and a check-and-repair pass. In Vellum's model
    eval (tests/model-eval.cjs) a 4B model given the crew prompts wrote generic directions and made obvious
    errors: a direction set in another city, a test passing if "fewer than one" player did something, two
    closing questions, promises of work it would not do. Cloud models keep the crew prompts unchanged. */
@@ -13013,7 +13026,7 @@ async function askAI({system,prompt,images=[],json=false,maxTokens=2000,onText,m
   if(NOAI)return demoAsk({tag,key,signal},local);
   const fullSys=withMemorySystem(system,memoryMode);
   const sSys=small?withMemorySystem(small.system,memoryMode):fullSys,sPrompt=small?small.prompt:prompt;
-  /* Local AI: an unreadable answer is asked once more; a readable one with obvious errors gets one targeted
+  /* Local model: an unreadable answer is asked once more; a readable one with obvious errors gets one targeted
      repair, kept only if it has fewer problems. The caller fills any remaining gap from built-in rules. */
   const studio=async({escalate=false}={})=>{
     const ask=msgs=>studioChat({system:sSys,...(msgs?{messages:msgs}:{prompt:sPrompt}),images:msgs?[]:images,json,maxTokens,onText,signal,stance});
@@ -13025,7 +13038,7 @@ async function askAI({system,prompt,images=[],json=false,maxTokens=2000,onText,m
       catch(e){if(e?.name==="AbortError")throw e}
       // still flawed after the repair: in Auto, hand the task to the Cloud API (the draft is kept if that fails)
       const left=escalate?check(v):[];
-      if(left.length){const e=aiFailError(L(`Local AI's draft had problems (${clip(left[0],70)})`,`本地模型的草稿有问题（${clip(left[0],70)}）`));e.draft=v;throw e}
+      if(left.length){const e=aiFailError(L(`The local model's draft had problems (${clip(left[0],70)})`,`本地模型的草稿有问题（${clip(left[0],70)}）`));e.draft=v;throw e}
     }
     return v;
   };
@@ -13201,7 +13214,7 @@ async function runAgent(k,{read=[],places=[],label,work,task:tk={}}){
   for(const n of toRead){if(stopped()||fin)break;voice("reading "+clip(titleOf(n),34));moveCursor(k,n.x+(W[n.type]||300)*.62,n.y+46);const el=nodeEl(n.id);if(el){el.dataset.extra="reading";el.classList.add("reading")}await wait(calm()?0:260)}
   const outlines=[];
   // with both engines in Auto, either may draft: the note at the end says which one did
-  const aiLbl=aiPref==="auto"&&studioState.status==="ready"&&apiRoutable()&&cloudState()!=="out"?"drafting":aiPref!=="local"&&studioState.status==="ready"?"drafting with Studio AI":aiPref!=="local"&&sampleFn?"drafting with Claude":"drafting";
+  const aiLbl=aiPref==="auto"&&studioState.status==="ready"&&apiRoutable()&&cloudState()!=="out"?"drafting":aiPref!=="local"&&studioState.status==="ready"?"drafting with the local model":aiPref!=="local"&&sampleFn?"drafting with Claude":"drafting";
   // after the reading, the pill says what the job is doing (it used to keep saying "reading" for a job with no drafts to place)
   if(!stopped()&&!fin)voice(places.length?aiLbl:label);
   // then the work itself, in the words of the job (media jobs report their own steps as they go)
@@ -16456,7 +16469,7 @@ function describeConfigPatch(p){
   if(p.zoom)parts.push(p.zoom==="fit"?"fit board":p.zoom==="100"?"100% zoom":`zoom ${p.zoom}`);
   if(p.tidy)parts.push("tidy cards");
   if(p.bay>=0)parts.push(bayName(BAYS[p.bay]));
-  if(p.refreshAI)parts.push("refresh Studio AI");
+  if(p.refreshAI)parts.push("refresh the local model");
   if(p.refreshImg)parts.push("refresh image service");
   if(p.openDialog)parts.push(`open ${p.openDialog}`);
   return parts.join(" · ")||"configure settings";
@@ -16509,7 +16522,7 @@ function applyConfigPatch(rawPatch,{source="line",silent=false}={}){
   else if(p.zoom==="out"){const r=wall.getBoundingClientRect();zoomAt(.8,r.width/2,r.height/2);applied.push("Zoomed out")}
   if(p.tidy){tidy();applied.push("Tidied cards")}
   if(typeof p.bay==="number"&&p.bay>=0&&p.bay<=3){flyToBay(p.bay);applied.push(`Moved to ${bayName(BAYS[p.bay])}`)}
-  if(p.refreshAI){checkStudioHealth({wake:true,quiet:false});applied.push("Checking Studio AI")}
+  if(p.refreshAI){checkStudioHealth({wake:true,quiet:false});applied.push("Checking the local model")}
   if(p.refreshImg){refreshImageService({quiet:false});applied.push("Checking image service")}
   if(p.openDialog==="memory"){memoryDialog();applied.push("Opened memory")}
   else if(p.openDialog==="mcp"){mcpDialog();applied.push("Opened MCP sources")}
@@ -17141,7 +17154,7 @@ async function studioMcpReq(path,body=null,timeoutMs=30000){
     return d;
   }catch(e){
     if(e?.name==="AbortError")throw new Error("MCP request timed out");
-    if(/failed to fetch|networkerror|load failed/i.test(String(e?.message||e)))throw new Error("Studio AI bridge offline (run Start Studio AI.command)");
+    if(/failed to fetch|networkerror|load failed/i.test(String(e?.message||e)))throw new Error("Local model bridge offline (run Start Local Model.command)");
     throw e;
   }finally{clearTimeout(timer)}
 }
@@ -17310,7 +17323,7 @@ function mcpDialog(startProv="",opts={}){
   const render=()=>{
     const p=mcpMeta(mcpActiveTab),c=mcpCfg[p.id]||(mcpCfg[p.id]={});
     const results=mcpPullResults[p.id]||[],tools=mcpDiscoveredTools[p.id]||[],ctxList=mcpBoardCtx();
-    const bridgeTxt=mcpBridgeInfo?.mcp?`Studio MCP bridge online · ${(mcpBridgeInfo.transports||[]).join(", ")}`:"Studio bridge offline (GitHub public & manual import work; start Studio AI for Notion/Figma/stdio MCP)";
+    const bridgeTxt=mcpBridgeInfo?.mcp?`Studio MCP bridge online · ${(mcpBridgeInfo.transports||[]).join(", ")}`:"Studio bridge offline (GitHub public & manual import work; start the local model for Notion/Figma/stdio MCP)";
     dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="mcp-badge">${ic("plug")}</span>`}
       <div class="sh-id"><h2>MCP Sources &amp; Connectors</h2><small>Pull context from GitHub, Google Notebook (NotebookLM), Notion, Figma &amp; MCP servers</small></div>
       <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
@@ -18199,7 +18212,7 @@ function copilotLocalReply(text,ctx){
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   if(/\b(what\s+settings?|system\s+settings?|preferences?|configure)\b/i.test(q)){
-    reply=`Current setup — ${systemConfigSummary()}.\n\nTell me any change in natural language (for example: *"Switch to dark mode and set image ratio to 16:9"*, *"Use 4 square images by default"*, *"Rename this board to Fit Study v2"*, or *"Reconnect Studio AI"*).`;
+    reply=`Current setup — ${systemConfigSummary()}.\n\nTell me any change in natural language (for example: *"Switch to dark mode and set image ratio to 16:9"*, *"Use 4 square images by default"*, *"Rename this board to Fit Study v2"*, or *"Reconnect the local model"*).`;
     proposals.push({kind:"config",title:"Dark workspace & 16:9 images",text:"Example preset: Dark theme · 16:9 ratio",changes:{theme:"dark",ratio:"16:9"},placed:false});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
@@ -18494,7 +18507,7 @@ async function sendCopilotMessage(raw,ctxOverride=null){
         :withMemorySystem(`You are Lumen Copilot — the Orchestrator coordinating 4 specialized sub-agents (Scout=evidence/search, Strategist=directions/tradeoffs, Wright=builds/docs/assets, Critic=verification/risks).\n${STYLE}\nMode: ${copilotMode}. ${systemConfigSummary()}\nSelected cards:\n${selectedText}\n\n${digestBlock}${traceSummaryBlock}\n\n${forced?`The designer is addressing ${AGENTS[forced].name} directly (${AGENTS[forced].craft}) Answer as ${AGENTS[forced].name}, in first person, and stay in that role.\n\n`:""}CONTEXT GOVERNANCE:\n- STRICT GROUNDING: Never roleplay as a human teammate, never claim you were running tests or writing code in the background, and NEVER invent off-board technical details, APIs, game engines, or data not present in the board cards.\n- PROPORTIONAL LENGTH: Keep prose scannable (~60–130 words unless drafting a brief). Lead with a 1–2 sentence takeaway + 2–4 bullets (**label:** insight). No \`---\`, no emoji headings, no sign-offs.\n- CONVERSATIONAL CLOSE: For substantive answers, design critiques, and card analyses, conclude naturally with exactly 1 brief, relevant follow-up question or creative angle connecting back to the board (e.g. asking whether to fork a visual direction, test an alternative aesthetic, or anchor on a specific layout element). Keep casual/small-talk answers short and quiet without asking questions.\n- Never repeat card bodies verbatim; synthesize concisely. Cite full-text docs only when expanded.\n- Default to clear markdown prose + an optional populated proposal card. Emit a \`\`\`ui block ONLY when the user explicitly asks for a data chart or side-by-side comparison table.\n\nCANVAS ACTION PROTOCOL (\`\`\`actions [...] \`\`\` before proposals):\nYou and your subagents have direct permission to operate the whiteboard! When the user asks to add, create, edit, tag, connect, or delete cards, or when changes should land directly on the board, emit a \`\`\`actions [...] \`\`\` block:\n- Add card: {"action":"create","cardType":"note|notepad|list|kanban|treemap|direction","title":"...","text":"...","tag":"...","from":"nodeId or title","by":"scout|muse|wright|critic"}\n- Edit card: {"action":"edit","target":"nodeId or title","field":"text|title|tag","value":"..."}\n- Add tasks to a kanban that already exists: {"action":"add_cards","target":"kanban nodeId or title","cards":[{"title":"...","col":0}]}\n- ONE KANBAN PER PROJECT: if a kanban is already on the board, add tasks to it with add_cards and never create a second one. Only when the designer asks for a separate or phased board, create it with "separate":true. A kanban holds tasks to do: a design direction or option is a "direction" card, not a kanban.\n- THREE ROLES, ONE VOICE: when you inspire, offer options the designer can ignore, and never commit anything; when you facilitate, help the designer decide, ask only if you cannot guess, and end with choices; when you execute, act only on what the designer decided or asked for, and add to what exists instead of starting again. The STAGE line in the board summary says which fits now.\n- CHOOSING A DIRECTION IS NOT PLANNING: while nothing is adopted yet ("Adopted: none") and the designer is exploring or asking for options, offer 2-3 options as "direction" cards, each with a one-line test it could fail. Do not use a kanban or list for options. A kanban or list is for tasks, once a direction is adopted or when the designer asks for a plan.\n- Never emit the same card as both an action and a proposal. An action lands on the board directly, so leave it out of the proposals.\n- Delete card: {"action":"erase","targets":["nodeId or title"]}\n- Connect: {"action":"connect","from":"nodeId or title","to":"nodeId or title","depType":"live|reference|frozen"}\n- Start editing: {"action":"startEdit","target":"nodeId or title","field":"text|tag"}\n- ${autonomyPromptLine()}\n\nOPTIONAL UI BLOCKS (\`\`\`ui [...] \`\`\` before \`\`\`proposals — ONLY when explicitly comparing options or charting metrics):\n- "chart": {"kind":"chart","title":"...","subtitle":"...","unit":"cards|%","mode":"bar|donut","items":[{"label":"...","value":4,"tone":"B|C|A|D","note":"..."}]}\n- "compare": {"kind":"compare","title":"...","left":"Option A","right":"Option B","rows":[{"dim":"...","a":"...","b":"...","winner":"left|right|tie","note":"..."}]}\n\nPROPOSALS (\`\`\`proposals [...] \`\`\` at END): kinds = config, memory, direction, note (MUST include non-empty "title" and "text"), notepad (MUST include non-empty "title" and "text"), list, kanban, treemap, generate_media (with [{"kind":"generate_media","media_kind":"image"|"video","prompt":"..."}]), gif, search. Never emit a proposal without a concrete title and text/prompt. Optional \`\`\`chips ["..."] \`\`\` at the very end (2–3 short verb-first prompts under 36 chars, never card titles).`);
 
       const maxTok=isCasual?64:3000;
-      /* Auto routing, as for the crew: a merge is heavy (cloud first), everything else is light (Local AI first).
+      /* Auto routing, as for the crew: a merge is heavy (cloud first), everything else is light (local model first).
          An engine that fails hands over to the next one, and the designer is told why. */
       const cpWeight=!isCasual&&/\b(merge|combine|fold|blend|fuse|unify|synthesi[sz]e)\w*|合并|融合|结合|整合/i.test(text)?"heavy":"light";
       const cpPlan=autoPlan(cpWeight);let cpDone=false,cpWhy="";
@@ -18507,12 +18520,12 @@ async function sendCopilotMessage(raw,ctxOverride=null){
           aiMsg.text=isCasual?trimCasual(parsed.text||full):eng==="studio"?tidySmallReply(body):body;aiMsg.visuals=isCasual?[]:enrichCopilotVisuals(aiMsg.text,text,ctx,parsed.visuals);aiMsg.proposals=isCasual?[]:parsed.proposals;aiMsg.chips=parsed.chips;aiMsg.actions=isCasual?[]:(parsed.actions||[]);
           if(!isCasual&&eng==="studio"){const lc=looseChips(aiMsg.text);aiMsg.text=lc.text;if(!(aiMsg.chips||[]).length&&lc.chips.length)aiMsg.chips=lc.chips}
           if(!isCasual)aiMsg.route=routeNote(eng,{weight:cpWeight,plan:cpPlan});
-          if(cpWhy)toast(L(`${cpWhy}, so ${eng==="studio"?"Local AI":"Cloud API"} answered instead.`,`${cpWhy}，已改用${eng==="studio"?"本地模型":"云端 API"}。`));
+          if(cpWhy)toast(L(`${cpWhy}, so ${eng==="studio"?"the local model":"Cloud API"} answered instead.`,`${cpWhy}，已改用${eng==="studio"?"本地模型":"云端 API"}。`));
           cpDone=true;break;
         }catch(e){
           // a Stop ends here and is handled below (a time-out with part of an answer returns it, marked as cut off)
           if(e?.name==="AbortError")throw e;
-          if(!cpWhy)cpWhy=failReason(eng==="studio"?L("Local AI","本地模型"):L("Cloud API","云端 API"),e);
+          if(!cpWhy)cpWhy=failReason(eng==="studio"?L("Local model","本地模型"):L("Cloud API","云端 API"),e);
           aiMsg.text="";
         }
       }
@@ -18545,7 +18558,7 @@ async function sendCopilotMessage(raw,ctxOverride=null){
       aiMsg.text=left()?(kept?kept+"\n\n":"")+"_"+L("Stopped here because you switched to another board.","你切换了画板，这条回答停在这里。")+"_":(kept||"Stopped.");
       if(left()){aiMsg.proposals=[];aiMsg.actions=[];aiMsg.chips=[];aiMsg.stoppedBy="board-switch"}
     }else{
-      const r=failReason(aiPref==="auto"&&studioState.status==="ready"?L("Local AI","本地模型"):L("Cloud API","云端 API"),e);
+      const r=failReason(aiPref==="auto"&&studioState.status==="ready"?L("Local model","本地模型"):L("Cloud API","云端 API"),e);
       const loc=copilotLocalReply(text,ctx);aiMsg.text=offlineLead(r)+loc.text;aiMsg.route=L("Built-in rules","内置规则");aiMsg.visuals=loc.visuals||[];aiMsg.proposals=loc.proposals;aiMsg.chips=loc.chips;
     }
   }finally{
@@ -19350,7 +19363,7 @@ function initCopilot(){
   });
 }
 
-/* voice: Claude dictation, Studio AI Whisper (/studio/transcribe), or Web Speech */
+/* voice: Claude dictation, the local model Whisper (/studio/transcribe), or Web Speech */
 let dict=null,recog=null,listening=false,voiceTarget=null,wavRec=null;
 function encodeWav16k(samples,inRate){
   const ratio=Math.max(1,inRate/16000),len=Math.max(1,Math.floor(samples.length/ratio));
@@ -19392,7 +19405,7 @@ async function toggleWavVoice(){
     try{
       const r=await fetch(`${STUDIO_URL}/studio/transcribe`,{method:"POST",headers:{"Content-Type":"audio/wav","X-Studio-Client":"canvas"},body:wav,signal:timeoutSignal(25000)});
       const d=await r.json();if(r.ok&&d.text)insertDictated(d.text);else toast(d.error||"Could not transcribe audio.");
-    }catch{toast("Studio AI transcription unavailable.")}
+    }catch{toast("Local transcription unavailable.")}
     return;
   }
   try{
@@ -23658,7 +23671,7 @@ const ZH_ATTR={
   "Canvas tools":"画布工具","Switch boards · Double-click to rename":"切换画板 · 双击重命名","Switch board":"切换画板","Archived cards":"已归档的卡片",
   "System Settings":"系统设置","Crew":"成员","Background tasks":"后台任务","Pending drafts":"待处理的草稿","Activity":"动态","Agent board activity":"成员动态",
   "Actions for the selected card":"所选卡片的操作","Card actions":"卡片操作","Catch-up":"回顾","Crew thoughts":"成员的想法","How much the crew joins in on this board":"成员在这个画板上参与多少",
-  "Studio AI and local engines":"Studio AI 与本地引擎","Relation type":"关系类型","Search results":"搜索结果","Open card":"打开卡片","Preview":"预览",
+  "Local model and engines":"本地模型与引擎","Relation type":"关系类型","Search results":"搜索结果","Open card":"打开卡片","Preview":"预览",
   "Next match":"下一个","Next match (↓)":"下一个 (↓)","Previous match":"上一个","Previous match (↑)":"上一个 (↑)","Clear":"清除","Add":"添加","Send":"发送",
   "Dictate":"语音输入","Enhance prompt":"润色提示词","Enhance prompt (⌘E or Tab)":"润色提示词 (⌘E 或 Tab)","Add files, a note or an idea":"添加文件、便签或想法",
   "Back to Command Mode":"回到命令","Back to Command Mode (Esc)":"回到命令 (Esc)","Bar mode":"输入模式","Commands":"命令","Copilot":"Copilot",
@@ -23715,8 +23728,8 @@ document.fonts?.ready?.then(()=>setTimeout(spaceSample,60));
 /* Messages written before the interface spoke Chinese, said again in Chinese (written for Chinese, not word for word) */
 const ZH_TOAST={
   "Nothing to redo":"没有可以重做的了","Turned into Kanban":"已转成看板","Turned into Action list":"已转成行动清单","Turned into Tree Map":"已转成树状图",
-  "Saved HTML changes":"HTML 修改已保存","Saved notepad":"记事本已保存","Starting Studio AI on 127.0.0.1:59631…":"正在启动 Studio AI…",
-  "Studio AI offline at 127.0.0.1:59631 — using on-device rules.":"Studio AI 没在运行，先用本机规则。","Claude access was declined. Falling back to local rules.":"Claude 拒绝了访问，改用本机规则。",
+  "Saved HTML changes":"HTML 修改已保存","Saved notepad":"记事本已保存","Starting the local model on 127.0.0.1:59631…":"正在启动本地模型…",
+  "Local model offline at 127.0.0.1:59631 — using on-device rules.":"本地模型没在运行，先用本机规则。","Claude access was declined. Falling back to local rules.":"Claude 拒绝了访问，改用本机规则。",
   "Claude is busy. Drawn on device.":"Claude 正忙，已在本机完成。","Copied prompt":"提示词已复制","Could not copy prompt":"没能复制提示词","Prompt pack ready":"提示词包已备好",
   "Already analyzing this image":"这张图片正在分析","No image data available to analyze":"没有可以分析的图片","No video attached to split":"没有可以拆帧的视频","Already splitting shots…":"正在拆帧…",
   "Removed saved memory":"这条记忆已删除","Board details are already included":"画板信息已经带上了","Cleared project memory":"项目记忆已清空","Cleared studio rules":"工作室规则已清空",
@@ -23732,7 +23745,7 @@ const ZH_TOAST={
   "Say what to look for, for example: /search calm checkout screen":"说说要找什么，比如：/search 安静的结账页面","Restored previous settings":"之前的设置已恢复",
   "Try natural settings like “dark mode”, “16:9 ratio, 4 images”, or “rename board to Study 2”.":"直接说就行，比如“深色模式”“16:9，4 张图”“把画板改名为 研究 2”。",
   "Write your question after /question":"请在 /question 后面写上问题","Select an image or frame card first":"先选中一张图片或帧","Select a recording card first":"先选中一段录屏",
-  "Transcribing…":"正在转写…","Studio AI transcription unavailable.":"Studio AI 暂时转写不了。","Microphone permission was not granted.":"没有麦克风权限。","The microphone is not available here.":"这里用不了麦克风。",
+  "Transcribing…":"正在转写…","Local transcription unavailable.":"本地转写暂时不可用。","Microphone permission was not granted.":"没有麦克风权限。","The microphone is not available here.":"这里用不了麦克风。",
   "Copied link URL":"链接已复制","Could not copy URL":"没能复制链接","No attachment available.":"没有附件。","Attachment is no longer in browser storage.":"附件已经不在浏览器里了。",
   "Enter a valid http(s) URL.":"请输入有效的 http(s) 网址。","Converted to Notepad — Copilot reads the full document":"已转成记事本，Copilot 会读整份文档","Note deleted":"便签已删除",
   "That source is no longer on the wall.":"这个来源已经不在画板上了。","Invalid board file.":"画板文件无效。","Could not read board JSON file.":"没能读取画板文件。",
@@ -23741,7 +23754,7 @@ const ZH_TOAST={
 };
 const ZH_TOAST_RX=[
   [/^This proof already has Snapshot No\. (\d+)$/,"这个原型已经有第 $1 号快照了"],
-  [/^Cleared (\d+) completed (?:item|card)s?$/,"已清除 $1 个已完成项"],[/^Studio AI ready \((.*)\)$/,"Studio AI 已就绪（$1）"],
+  [/^Cleared (\d+) completed (?:item|card)s?$/,"已清除 $1 个已完成项"],[/^Local model ready \((.*)\)$/,"本地模型已就绪（$1）"],
   [/^Keep this Tree Map before building from it\.$/,"先保留这个树状图，再基于它制作。"],[/^Keep this direction before building from it\.$/,"先保留这个方向，再基于它制作。"],
   [/^Created (\d+) adoptable Directions? from branches$/,"已从分支生成 $1 个可采纳的方向"],[/^Kept (\d+) suggestions$/,"已保留 $1 份草稿"],[/^Kept (.+)$/,"已保留「$1」"],
   [/^Snapshot No\. (\d+) is ready\. It won’t change, even if the proof does\.$/,"第 $1 号快照已生成。原型之后再改，它也不会变。"],

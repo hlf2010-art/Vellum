@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Studio AI: loopback model service for Vellum (Local AI). Double-click the .command copy on macOS: it starts the service and opens Vellum."""
+"""Local model: loopback model service for Vellum. Double-click the .command copy on macOS: it starts the service and opens Vellum."""
 import atexit
 import base64
 import contextlib
@@ -243,7 +243,7 @@ def model_server(spec, gen):
         if not tool:
             brew = shutil.which("brew")
             if not brew:
-                raise RuntimeError("Install llama.cpp, then reopen Start Studio AI.command.")
+                raise RuntimeError("Install llama.cpp, then reopen Start Local Model.command.")
             subprocess.run([brew, "install", "llama.cpp"], check=True)
             tool = shutil.which("llama-server")
         if not ensure_weights(spec, gen):
@@ -284,7 +284,7 @@ def model_server(spec, gen):
                     if res.status == 200 and gen == SWITCH_GEN:
                         PROGRESS_TEXT = ""
                         READY.set()
-                        print("Studio AI ready ·", spec["model"], flush=True)
+                        print("Local model ready ·", spec["model"], flush=True)
                         return
             except (OSError, URLError):
                 time.sleep(1)
@@ -1089,7 +1089,7 @@ def main():
                     return
         raise
     start_model()
-    print(f"Studio AI · http://127.0.0.1:{PORT}/ · opening {SITE.name}", flush=True)
+    print(f"Local model · http://127.0.0.1:{PORT}/ · opening {SITE.name}", flush=True)
     if not silent:
         open_studio()
     try:

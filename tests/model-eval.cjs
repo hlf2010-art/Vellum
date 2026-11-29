@@ -10,7 +10,7 @@
  * Each output gets automated checks for obvious errors. Quality is for a person to judge: the report puts
  * every output next to reference answers from Claude Sonnet 5.5 (same tasks, same board).
  *
- *   node tests/model-eval.cjs                          # Studio AI (Local AI) must be running and ready
+ *   node tests/model-eval.cjs                          # the local model (Local model) must be running and ready
  *   node tests/model-eval.cjs --api https://openrouter.ai/api/v1 --model anthropic/claude-sonnet-5.5
  *                                                     # key from VELLUM_EVAL_KEY
  *   options: --n 3 (samples per task)  --tasks fork,push,merge,build  --out model-eval-results  --label name
@@ -128,13 +128,13 @@ async function open(browser, base) {
   p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2500);
   if (args.api && args.auto) {
-    // Auto: Local AI and the Cloud API together, each task routed as the designer would get it
+    // Auto: Local model and the Cloud API together, each task routed as the designer would get it
     const ok = await p.evaluate(async ([baseUrl, model, key]) => { apiCfg = { enabled: true, baseUrl, model, key }; setApiHealth('ok', {}); await checkStudioHealth({ wake: false, quiet: true }); aiPref = 'auto'; return studioState.status === 'ready'; }, [args.api, args.model, process.env.VELLUM_EVAL_KEY || 'placeholder']);
-    if (!ok) throw new Error('--auto needs Studio AI ready at ' + STUDIO + ' as well as --api.');
+    if (!ok) throw new Error('--auto needs the local model ready at ' + STUDIO + ' as well as --api.');
   } else if (args.api) await p.evaluate(([baseUrl, model, key]) => { apiCfg = { enabled: true, baseUrl, model, key }; aiPref = 'api'; }, [args.api, args.model, process.env.VELLUM_EVAL_KEY || 'placeholder']);
   else {
     const ok = await p.evaluate(async () => { await checkStudioHealth({ wake: false, quiet: true }); aiPref = 'auto'; apiCfg = { ...apiCfg, enabled: false }; return studioState.status === 'ready'; });
-    if (!ok) throw new Error('Studio AI is not ready at ' + STUDIO + '. Start it (Start Studio AI.command) and load a model first.');
+    if (!ok) throw new Error('The local model is not ready at ' + STUDIO + '. Start it (Start Local Model.command) and load a model first.');
   }
   if (args.timeout) await p.evaluate(ms => { AI_TIMEOUT_MS = ms; LOCAL_AI_MS = ms; }, Math.round(+args.timeout * 1000));
   if (args.search === 'keenable') await p.evaluate(key => { searchCfg = { provider: 'keenable', key, mode: 'pro' }; }, process.env.KEENABLE_API_KEY || 'proxy-injected');

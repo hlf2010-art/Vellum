@@ -7,7 +7,7 @@
  * Nothing is edited by hand: if the watchdog rejects an answer, the run fails and nothing is written.
  *
  * Which model answers:
- *   - Local AI (Studio AI on 127.0.0.1:59631) when it is running, as on the Mac mini:  node tools/demo/record-run.cjs
+ *   - the local model (127.0.0.1:59631) when it is running, as on the Mac mini:  node tools/demo/record-run.cjs
  *   - or any OpenAI-compatible API:  API_BASE=https://openrouter.ai/api/v1 API_MODEL=qwen/qwen3.5-9b API_KEY=… node tools/demo/record-run.cjs
  *   --lang=en (or zh) records one language only and keeps the other from the existing file.  --headed shows the browser.
  */
@@ -49,7 +49,7 @@ function serve() {
         await p.evaluate(() => checkStudioHealth({ wake: true, quiet: true }));
         const t0 = Date.now();
         while (!(await p.evaluate(() => studioState.status === 'ready')) && Date.now() - t0 < 180e3) await p.waitForTimeout(1500);
-        if (!(await p.evaluate(() => studioState.status === 'ready'))) throw new Error('No model: start Studio AI (Local AI) or pass API_KEY / API_BASE / API_MODEL');
+        if (!(await p.evaluate(() => studioState.status === 'ready'))) throw new Error('No model: start the local model or pass API_KEY / API_BASE / API_MODEL');
       }
       const engine = await p.evaluate(() => { const c = connSummary(); return { engine: c.engine, mode: c.mode, model: c.engine === 'local' ? (studioState.model || '').split('/').pop() : c.engine === 'api' ? apiCfg.model : '' }; });
       if (engine.engine === 'rules' || engine.engine === 'replay') throw new Error('No live engine: ' + JSON.stringify(engine));

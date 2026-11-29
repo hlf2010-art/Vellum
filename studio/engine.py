@@ -187,7 +187,7 @@ def model_server(spec, gen):
         if not tool:
             brew = shutil.which("brew")
             if not brew:
-                raise RuntimeError("Install llama.cpp, then reopen Start Studio AI.command.")
+                raise RuntimeError("Install llama.cpp, then reopen Start Local Model.command.")
             subprocess.run([brew, "install", "llama.cpp"], check=True)
             tool = shutil.which("llama-server")
         if not ensure_weights(spec, gen):
@@ -220,7 +220,7 @@ def model_server(spec, gen):
                     if res.status == 200 and gen == SWITCH_GEN:
                         PROGRESS_TEXT = ""
                         READY.set()
-                        print("Studio AI ready ·", spec["model"], flush=True)
+                        print("Local model ready ·", spec["model"], flush=True)
                         return
             except (OSError, URLError):
                 time.sleep(1)

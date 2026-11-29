@@ -10,7 +10,7 @@
  * and screenshots both cards side by side, with the time each took.
  *
  *   node tests/align-eval.cjs --api http://127.0.0.1:8090/v1 --model /path/to/Qwen3.5-9B-4bit
- *   node tests/align-eval.cjs                # Vellum's Studio AI at 127.0.0.1:59631, ready with a model
+ *   node tests/align-eval.cjs                # Vellum's the local model at 127.0.0.1:59631, ready with a model
  *   options: --cases lamp,glasses  --out align-eval-results  --label name  --timeout 300  --no-ref
  * Exit code is 0 when it ran; the scores are in the report. */
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -46,7 +46,7 @@ function serve() { return new Promise(res => { const s = http.createServer((q, r
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2500);
   if (args.api) await p.evaluate(([baseUrl, model, key]) => { apiCfg = { enabled: true, baseUrl, model, key, daily: 100000 }; aiPref = 'api'; setApiHealth('ok', {}); }, [args.api, args.model, process.env.VELLUM_EVAL_KEY || 'local']);
-  else { const ok = await p.evaluate(async () => { await checkStudioHealth({ wake: false, quiet: true }); aiPref = 'auto'; apiCfg = { ...apiCfg, enabled: false }; return studioState.status === 'ready'; }); if (!ok) throw new Error('Studio AI is not ready at 127.0.0.1:59631. Start it and load a model, or pass --api.'); }
+  else { const ok = await p.evaluate(async () => { await checkStudioHealth({ wake: false, quiet: true }); aiPref = 'auto'; apiCfg = { ...apiCfg, enabled: false }; return studioState.status === 'ready'; }); if (!ok) throw new Error('The local model is not ready at 127.0.0.1:59631. Start it and load a model, or pass --api.'); }
   if (args.timeout) await p.evaluate(ms => { AI_TIMEOUT_MS = ms; LOCAL_AI_MS = ms; }, Math.round(+args.timeout * 1000));
   const engine = await p.evaluate(() => connSummary().mode);
   let calls = 0; p.on('request', q => { if (/chat\/completions|studio\/generate/.test(q.url()) && q.method() === 'POST') calls++; });

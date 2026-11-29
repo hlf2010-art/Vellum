@@ -2324,7 +2324,7 @@ async function streamProposal(t,pictures,signal){
   if(t.format==="video"&&t.intent!=="suggest")result.shots.forEach(s=>{s.color=safeColor(s.color);s.seconds=clamp(Number(s.seconds)||3,1,20);});
   return result;
 }
-function offlineMessage(){return choose("请打开随 Studio 提供的「Start Studio AI.command」，待本机模型就绪后重试。","Open the included Start Studio AI.command, then retry when the local model is ready.");}
+function offlineMessage(){return choose("请打开随 Studio 提供的「Start Local Model.command」，待本机模型就绪后重试。","Open the included Start Local Model.command, then retry when the local model is ready.");}
 async function checkHealth(){
   try{const res=await fetch(ENGINE_URL+"/studio/health",{signal:AbortSignal.timeout(3200)});const data=await res.json();health=data.service==="infinite-canvas"?data.status:"offline";}
   catch{health="offline";}
@@ -3365,7 +3365,7 @@ async function mwGenerate(n,q,sample){
  if(!result.claim||!result.scope?.plan||!result.receipt?.test)throw Error('Incomplete response.');
  if(board!==owner||mwRun!==ctrl||mwFingerprint()!==fingerprint)return;
  mwPending={result,q,fingerprint,claimId:n.id,sample,visual};mwOpenTrace(n);mwImpact();
- }catch(e){if(status)status.textContent=ctrl.signal.aborted?'Request stopped.':'Could not generate a revision. Start the local Studio AI helper and retry.'}
+ }catch(e){if(status)status.textContent=ctrl.signal.aborted?'Request stopped.':'Could not generate a revision. Start the local model and retry.'}
  finally{clearTimeout(timer);if(mwRun===ctrl)mwRun=null}
 }
 function mwImpact(){

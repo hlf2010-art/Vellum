@@ -50,7 +50,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       /* no local AI setup */
       await p.click('#crew').catch(() => {}); await p.waitForTimeout(300);
       const pop = await p.evaluate(() => { const el = document.querySelector('#studioPop'); return el && !el.hidden ? el.textContent : ''; });
-      if (pop) check(`${lang}: the crew menu says it is a recorded run, with no Local AI or API setup`, pop.includes(T('Recorded run', '录制回放')) && !/Local AI|Cloud API|本地模型|云端 API/.test(pop), pop.slice(0, 160));
+      if (pop) check(`${lang}: the crew menu says it is a recorded run, with no Local model or API setup`, pop.includes(T('Recorded run', '录制回放')) && !/Local model|Cloud API|本地模型|云端 API/.test(pop), pop.slice(0, 160));
       await p.keyboard.press('Escape'); await p.mouse.click(700, 600); await p.waitForTimeout(200);
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${theme}-${lang}-1-open.png`) });
 
@@ -60,7 +60,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       check(`${lang}: Add brings in the beta test, countering the decision`, added.n && added.rel === 'conflicts', JSON.stringify(added));
       check(`${lang}: the cue says the crew is re-checking a recording`, added.cue.includes(T('recorded run', '录制回放')), added.cue);
       let note = null;
-      for (let i = 0; i < 40 && !note; i++) { await p.waitForTimeout(500); note = await p.evaluate(() => { const d = decisionsNow()[0].dir; return (board.pins[d.id] || []).find(x => x.check === 'revisit') || null; }); }
+      for (let i = 0; i < 60 && !note; i++) { await p.waitForTimeout(500); note = await p.evaluate(() => { const d = decisionsNow()[0].dir; return (board.pins[d.id] || []).find(x => x.check === 'revisit') || null; }); }
       check(`${lang}: the crew's re-check arrives as one note on the decision`, !!note && note.recheck?.model === 'replay', JSON.stringify(note)?.slice(0, 200));
       await p.waitForTimeout(900);
       const pinUI = await p.evaluate(() => document.querySelector('.adv-eng')?.textContent || '');

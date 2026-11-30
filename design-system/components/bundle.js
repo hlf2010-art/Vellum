@@ -845,19 +845,19 @@
         sec(T('Set aside', '已搁置'), h('div', { className: 'vl-dv-aside' }, h(LineageChip, { lineage: 'A' }), h('span', null, T('Corner toast and audio chime', '角落提示与提示音')), h('small', null, T('Corner toasts were missed by 9 of 12.', '12 人里有 9 人没注意到角落提示。'))))));
   }
 
-  /* AssumptionFlag: a direction that rests on proposals only says so in its Test header. A fact, not AI, so it shows in every mode.
+  /* AssumptionFlag: a direction that rests on proposals only says so at the right of its card head. A fact, not AI, so it shows in every mode.
      Before choosing it appears only when a sibling is grounded; after adopting it stays until the direction is backed. */
   function AssumptionFlag(p){
     var zh = p.lang === 'zh', T = function(e, c){ return zh ? c : e; };
-    var lbl = p.adopted ? T('Decided on proposals only', '这个决定只靠设想') : T('Rests on proposals', '只靠设想');
+    var lbl = p.adopted ? T('Decided on assumptions: Proposals only', '这个决定的依据：只靠设想') : T('Rests on assumptions: Proposals only', '依据：只靠设想');
+    var flag = h('span', { className: cx('vl-evl', 'vl-af-flag'), tabIndex: 0, role: 'button', 'aria-haspopup': 'dialog', 'aria-label': lbl }, h(EvGlyph, { k: 'proposed' }), h('span', null, T('Proposals only', '只靠设想')));
     return h('div', { className: 'vl-af' },
       h('div', { className: 'vl-af-card' },
-        h('div', { className: 'vl-af-top' }, h(LineageChip, { lineage: p.lineage || 'C' }), h('span', { className: 'vl-af-kind' }, T('Direction', '方向'))),
+        h('div', { className: 'vl-af-top' }, h(LineageChip, { lineage: p.lineage || 'C' }), h('span', { className: 'vl-af-kind' }, T('Direction', '方向')), h('span', { className: 'vl-sp' }), flag),
         h('h4', null, p.title || T('Audio-first alerts', '以声音为先的提醒')),
         h('p', null, T('Faction shifts arrive as a short motif; visuals only confirm.', '阵营变化先用一段短旋律提示，画面只做确认。')),
         h('div', { className: 'vl-af-test' },
-          h('div', { className: 'vl-af-th' }, h('span', null, T('The Test', '验证标准')), h('span', { className: cx('vl-evl', 'vl-af-flag'), tabIndex: 0, role: 'button', 'aria-haspopup': 'dialog', 'aria-label': lbl }, h(EvGlyph, { k: 'proposed' }), h('span', null, T('Rests on proposals', '只靠设想')))),
-          h('p', null, T('Run with 6 players in rain; pass if 5 react within 1.2s.', '6 人雨天试玩，5 人 1.2 秒内反应即通过。')))));
+          h('p', null, h('b', null, T('Test', '验证标准')), T('Run with 6 players in rain; pass if 5 react within 1.2s.', '6 人雨天试玩，5 人 1.2 秒内反应即通过。')))));
   }
 
   /* ReviewBar: a fresh set of directions is a single choice. Go with A, B or C (the rest stay, set aside), or Decide later.

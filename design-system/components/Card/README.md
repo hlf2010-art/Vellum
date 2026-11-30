@@ -10,7 +10,7 @@ The kind line at the top of a card is **one word for what the card is**, with no
 - The word is `card-kind` in `label-3`, truncated before it ever wraps.
 
 ## The footer: evidence, people, time
-Left to right: the `EvidenceLine` on judgment cards (idea, synthesis, question; a direction says it once, in its Test header, through `AssumptionFlag`) or `EvidenceWeight` on material, then the `AvatarGroup` of everyone who worked on the card, then the time. Nothing else; counts like “5/7 rated” are gone.
+Left to right: the `EvidenceLine` on judgment cards (idea, synthesis, question; a direction says it once, at the right of its head, through `AssumptionFlag`) or `EvidenceWeight` on material, then the `AvatarGroup` of everyone who worked on the card, then the time. Nothing else; counts like “5/7 rated” are gone.
 
 ## Kinds by stage
 

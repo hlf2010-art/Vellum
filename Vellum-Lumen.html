@@ -238,6 +238,7 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .card .foot:has(.foot-l .ev-ctr):has(.foot-r>.foot-branch,.foot-r>.foot-link) .foot-by>time{display:none}   /* who and when never get squeezed; the left side gives way */
 .card .foot-l,.card .foot>span:first-child{overflow:hidden}
 .card .foot-l>.weight{flex:none}
+.card.direction .card-k>.dir-flag{flex:0 1 auto;min-width:0;font:500 12px/1 var(--ui);color:var(--label-3);margin:-3px -6px -3px 0}
 .card .foot-l>.foot-txt{min-width:0;overflow:hidden;text-overflow:ellipsis}   /* a count beside the weight gives way first */
 .ev-line{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:100%;padding:2px 6px 2px 4px;margin:-2px -6px -2px -4px;border-radius:var(--radius-xs);cursor:default;outline:none;transition:background var(--d-quick)}
 .ev-line:hover,.ev-line.is-open{background:var(--hover)}
@@ -273,11 +274,6 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 @keyframes dirFlagIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.dir-flag{animation:none}}
 .ev-test{display:grid;gap:3px;margin:8px 0 0;padding:8px 10px;border-radius:var(--radius-xs);background:color-mix(in srgb,var(--label) 5%,transparent);font:12.5px/1.45 var(--ui);color:var(--label-2)}
-.card.direction .test-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
-.card.direction .test-h b{margin:0}
-.card.direction .dir-flag-row{margin-top:12px;font:500 12px/1 var(--ui);color:var(--label-3)}
-.card.direction .dir-flag-row .dir-flag{margin-left:0}
-.card.direction .test-h .dir-flag{flex:none;font:500 12px/1 var(--ui);color:var(--label-3);margin:-3px -6px -3px 0}
 .ev-ctr{flex:none;display:inline-flex;align-items:center;gap:5px;font:600 12px/1 var(--ui);color:var(--danger);white-space:nowrap}
 .ev-ctr::before{content:"";width:12px;height:0;border-top:1.5px dashed currentColor}
 .ev-weak{flex:none;display:inline-flex;align-items:center;gap:5px;font:600 12px/1 var(--ui);color:var(--label-2);white-space:nowrap}
@@ -546,7 +542,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .pgname{color:var(--label-3)}
 .card.direction h4{font:650 21px/1.18 var(--ui);letter-spacing:-.032em;margin-top:10px}
 .card.direction .test{margin-top:12px;padding:11px 13px;background:var(--card-2);border-radius:var(--radius-md);font:14px/1.45 var(--ui);color:var(--label-2)}
-.card.direction .test b{display:block;font:600 12px/1 var(--ui);color:var(--pg);margin-bottom:6px}
+.card.direction .test b{display:inline;font:600 13px/18px var(--ui);color:var(--pg);margin-right:5px}   /* label and test on one line */
 .card.direction.passed{opacity:.42;filter:saturate(.4)}
 #wall:not(.hover-off) .card.direction.passed:hover{opacity:.9;filter:none}
 /* paths: a direction's test result, and the cards built on a direction that failed */
@@ -8124,7 +8120,7 @@ function setAsideHTML(n){const w=setAsideFor(n);if(!w)return "";const zh=uiLang(
 function proofResults(n){const items=(n?.spec?.items||[]).filter(it=>/^(passed|failed|waiting)$/i.test(String(it.tag||"").trim()));if(!items.length)return null;const t=k=>items.filter(it=>String(it.tag).trim().toLowerCase()===k);return {passed:t("passed").length,failed:t("failed").length,waiting:t("waiting").length,failedTitles:t("failed").map(it=>it.title)}}
 function cardBody(n){
   const sk=n.status==="sketch",L=lin(n),tm0=timeTag(n),seal=contribGroupHTML(n),tm=seal&&tm0?`<span class="foot-by">${seal}${tm0}</span>`:tm0;
-  const head=k=>sk?sketchHead(n):`<div class="card-k">${k}<span class="sp"></span>${cardVotesHTML(n)}</div>`;
+  const head=(k,r="")=>sk?sketchHead(n):`<div class="card-k">${k}<span class="sp"></span>${r}${cardVotesHTML(n)}</div>`;
   const group=(cls,...xs)=>{const a=xs.filter(Boolean);return a.length?`<span class="${cls}">${a.join('<span class="foot-sep" aria-hidden="true">·</span>')}</span>`:""};
   const fL=(...xs)=>group("foot-l",...xs);
   const fR=(...xs)=>{const g=group("foot-r",...xs);const t=sk?"":tm;return t?(g?g.replace(/<\/span>$/,t+"</span>"):`<span class="foot-r">${t}</span>`):g};   // the byline needs no dot: the avatars already set it apart
@@ -8209,11 +8205,11 @@ function cardBody(n){
     const keptH=kept?`<span class="dig-kept" data-dig-twin="${n.id}">${ic("check")}${Lang("Brought back","已带回")}</span>`:"";
     return `<div class="in">${head(ebHTML(n))}<h4 data-edit="title">${esc(n.title||"")}</h4>${ans}${foot(fL(keptH),fR(threadCount(n)))}</div>`}
   case"direction":{const adopted=board.adopted[n.idea]===n.id,hasProof=outputsOf(n.id).some(o=>o.type==="proof"),mode=esc(modeLabel(n.mode));
-    /* the flag sits on the test when there is one: the test is how the assumption gets settled */
-    const flagH=sk?"":dirFlagHTML(n),flagInTest=!!(flagH&&n.test);
+    /* the flag says what the whole direction rests on, so it sits at the right of the card head, opposite its name */
+    const flagH=sk?"":dirFlagHTML(n);
     const res=!sk&&n.outcome?.result,resHTML=res?`<span class="res ${res}"><b>${outcomeWord(res)}</b>${n.outcome.note?` · ${esc(n.outcome.note)}`:""}</span>`:"";
-    return `<div class="in">${head(`<span class="chip">${esc(n.letter)}</span><span class="pgname">${uiLang()==="zh"?"探索方向":"Direction"}</span>`)}
-    <h4 data-edit="title">${esc(n.title)}</h4><p data-edit="text">${esc(n.text)}</p>${n.test||resHTML?`<div class="test">${n.test?`${flagH?`<div class="test-h"><b>${uiLang()==="zh"?"验证标准":"The Test"}</b>${flagH}</div>`:`<b>${uiLang()==="zh"?"验证标准":"The Test"}</b>`}<span data-edit="test">${esc(n.test)}</span>`:""}${resHTML}</div>`:""}${flagH&&!flagInTest?`<div class="dir-flag-row">${flagH}</div>`:""}${sk?"":setAsideHTML(n)+choseHTML(n)}
+    return `<div class="in">${head(`<span class="chip">${esc(n.letter)}</span><span class="pgname">${uiLang()==="zh"?"探索方向":"Direction"}</span>`,flagH)}
+    <h4 data-edit="title">${esc(n.title)}</h4><p data-edit="text">${esc(n.text)}</p>${n.test||resHTML?`<div class="test">${n.test?`<b>${uiLang()==="zh"?"验证标准":"Test"}</b><span data-edit="test">${esc(n.test)}</span>`:""}${resHTML}</div>`:""}${sk?"":setAsideHTML(n)+choseHTML(n)}
     ${sk?sketchActs(n):foot(fL(adopted?`<span class="stamp" data-stamp="${n.id}">${uiLang()==="zh"?"已采纳":"Adopted"}</span>`:"",counterMark(restsOn(n).ctr)),fR(hasProof?`<button type="button" class="foot-link" data-a="goto-proof" title="${uiLang()==="zh"?"跳到这个方向的原型":"Go to this direction's proof"}">${uiLang()==="zh"?"看原型":"See proof"}${ic("arrow")}</button>`:adopted?`<button type="button" class="foot-branch" data-a="build" title="${uiLang()==="zh"?`从这个方向分支出一个原型（${mode}）`:`Branch a prototype from this direction (${mode})`}">${uiLang()==="zh"?"做原型":"Prototype"}${ic("arrow")}</button>`:"",threadCount(n)))}</div>`}
   case"proof":{
     /* A proof is an experiment that tests its direction: results first, thumbnail second, one next step. */
@@ -9330,7 +9326,7 @@ function dirFlagHTML(n){
   const g=groundOf(n);if(!g.flag)return "";
   const adopted=board.adopted[n.idea]===n.id;
   if(!adopted&&!board.nodes.some(s=>s.type==="direction"&&s.idea===n.idea&&s.id!==n.id&&s.status==="ink"&&!s.tombstone&&!s.archived&&groundOf(s).k==="grounded"))return "";
-  const lbl=adopted?L(`Decided on assumptions: ${g.txt}`,`这个决定只靠设想：${g.txt}`):L(`Rests on assumptions: ${g.txt}`,`只靠设想：${g.txt}`);
+  const lbl=adopted?L(`Decided on assumptions: ${g.txt}`,`这个决定的依据：${g.txt}`):L(`Rests on assumptions: ${g.txt}`,`依据：${g.txt}`);
   return `<span class="ev-line ev-${g.k==="none"?"empty":"thin"} dir-flag" tabindex="0" role="button" aria-haspopup="dialog" aria-label="${esc(lbl)}">${evIconHTML(g.ico,"ev-ico")}<span class="ev-txt">${esc(g.txt)}</span></span>`;
 }
 /* in the evidence card of a flagged direction: its own test is the quickest way to find out */

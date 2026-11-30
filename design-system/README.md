@@ -226,7 +226,7 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
 | `CommandMenu` | The palette's rows: suggestions, commands after `/`, card search results. |
 | `Dialog` | A question that needs an answer before you go on. Use rarely. |
 | `DecisionPanel` | Every decision on the board: why, rests on, reopen if, set aside, new since, the crew's re-check. |
-| `AssumptionFlag` | *Rests on proposals* on a direction's Test header, from the one `groundOf()` reading. |
+| `AssumptionFlag` | *Proposals only* at the right of a direction's card head, from the one `groundOf()` reading. |
 | `ReviewBar` | A fresh set of directions as a single choice: Go with A/B/C, or Decide later. |
 | `SpotComment` | A comment pinned to a spot on a picture, sent to the crew; acting makes a v2 beside it. |
 | `StartBoardDialog` | Start a board: four tiles, a brief, constraints folded, one primary. The pattern for every sheet. |

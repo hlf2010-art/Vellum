@@ -69,7 +69,7 @@ Left to right: the `EvidenceLine` on judgment cards (idea, synthesis, question; 
 
 ## Rules
 - **Media** sits inset 6px with `radius-media`. Badges are dark glass pills with an uppercase format (“WEBM”, “JPEG”, “FRAME”). Timecodes are in mono.
-- **Every card names who worked on it**, beside the time, with an `AvatarGroup` (one avatar alone, up to three stacked, then “+N”). A crew draft you confirmed carries a small check. Stickies have no pen button. The `by` prop still draws an 18px orb for quick mock-ups; in product screens use the footer group.
+- **Every card names who worked on it** with an `AvatarGroup`, beside the creation time when there is one maker; a group of contributors shows no time (each person's time is in its hover card) (one avatar alone, up to three stacked, then “+N”). A crew draft you confirmed carries a small check. Stickies have no pen button. The `by` prop still draws an 18px orb for quick mock-ups; in product screens use the footer group.
 - **Proofs list the sources they were built from.** Never hide that provenance.
 - **Snapshot text is white on the lineage gradient.** In light theme it passes 4.5:1 on `B`, `C` and `D` (5.1–6.4:1), and amber `A` is just under (about 4.2–4.4:1). In dark theme the lighter hues drop white to 2.5–4.0:1, which is a source issue and flagged here. Keep snapshot copy at 14px or larger and titles at 17px/600, and prefer `B` or `D` snapshots where the copy matters.
 - **Don't** fill any card except a snapshot with lineage colour, don't add coloured left borders or tint kanban columns by position, and don't hide evidence weight.

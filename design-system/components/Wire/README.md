@@ -6,7 +6,7 @@ How two cards relate, and how a card connects to the direction it came from. A s
 | --- | --- | --- | --- |
 | `related` (default) | Related | 有关 | `label` at 34%, solid |
 | `supports` | Supports | 支持 | `ok-fill` at 75%, solid |
-| `counters` | Counters | 反驳 | `danger` at 72%, **dashed 7 4** |
+| `counters` | Counters | 反对 | `danger` at 72%, **dashed 7 4** |
 | `refines` | Refines | 细化 | `B-fill` at 72%, solid |
 
 - **One relation per card pair.** A mixed case goes in a note on the relation, never a second line.

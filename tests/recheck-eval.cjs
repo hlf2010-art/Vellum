@@ -31,7 +31,7 @@ const CASES = [
   { id: 'lantern-myth', board: LANTERN, ev: EV.lanternMyth, ok: ['holds', 'weaker'], kind: 'a doubtful, unsourced counter' },
   { id: 'fan-aside', board: FAN, ev: EV.fanAside, ok: ['reopen', 'weaker'], kind: 'removes the reason an option was set aside' },
   { id: 'fan-anecdote', board: FAN, ev: EV.fanAnecdote, ok: ['holds', 'weaker'], kind: 'one anecdote against observed evidence' },
-  { id: 'lantern-counter-zh', board: LANTERN_ZH, ev: EV.lanternCounterZh, ok: ['weaker', 'reopen'], kind: '反驳核心理由（中文）' },
+  { id: 'lantern-counter-zh', board: LANTERN_ZH, ev: EV.lanternCounterZh, ok: ['weaker', 'reopen'], kind: '反对核心理由（中文）' },
   { id: 'notes-support', board: NOTES, ev: EV.notesSupport, ok: ['stronger', 'holds'], kind: 'backs it' },
 ];
 const pick = args.cases ? CASES.filter(c => String(args.cases).split(',').includes(c.id)) : CASES;

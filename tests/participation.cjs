@@ -233,7 +233,7 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     await z.settle(1500);
     await z.evaluate(() => setSpeak('matters')); await z.waitForTimeout(800);
     const zcu = await z.evaluate(() => $('catchUp').innerText);
-    check('Chinese catch-up: 你专注时，我注意到 … 件事', /你专注时，我注意到 1 件事/.test(zcu) && /专注了 12 分钟/.test(zcu) && /反驳/.test(zcu) && /未连接 AI 模型/.test(zcu), zcu);
+    check('Chinese catch-up: 你专注时，我注意到 … 件事', /你专注时，我注意到 1 件事/.test(zcu) && /专注了 12 分钟/.test(zcu) && /反对/.test(zcu) && /未连接 AI 模型/.test(zcu), zcu);
     if (SHOTS) await z.screenshot({ path: path.join(SHOTS, 'zh-catch-up.png') });
     check('no page errors (zh)', z.errors.length === 0, z.errors.join(' | '));
     await z.context().close();

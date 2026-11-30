@@ -826,7 +826,7 @@
     var zh = p.lang === 'zh', T = function(e, c){ return zh ? c : e; }, ctr = p.state === 'countered';
     var sec = function(k, body, cls){ return h('div', { className: cx('vl-dv-sec', cls) }, h('span', { className: 'vl-dv-k' }, k), body); };
     return h('aside', { className: 'vl-dv', 'aria-label': T('Decisions', '决策') },
-      h('header', { className: 'vl-dv-head' }, h('div', { className: 'vl-dv-t' }, h('b', null, T('Decisions', '决策')), h('small', null, T('What you chose, why, and what has turned up since.', '你选了什么、为什么，以及之后出现了什么。'))),
+      h('header', { className: 'vl-dv-head' }, h('div', { className: 'vl-dv-t' }, h('b', null, T('Decisions', '决策'))),
         h(Button, { variant: 'ghost', icon: 'x', 'aria-label': T('Close · Esc', '关闭 · Esc') })),
       h('article', { className: 'vl-dv-dec' },
         h('button', { type: 'button', className: 'vl-dv-q' }, T('Players read faction shifts in under 1.2s when the change shows on the world, not in a screen corner.', '当变化出现在场景里而不是屏幕角落时，玩家能在 1.2 秒内读懂阵营变化。')),

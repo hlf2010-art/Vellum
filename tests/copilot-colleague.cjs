@@ -30,6 +30,7 @@ function reply(sys, user) {
   const n = CALLS.filter(c => c.kind === call.kind).length;
   if (call.kind === 'worker' || call.kind === 'revise') {
     if (S.workerFail) return 500;
+    if (/营地走访/.test(user)) return call.kind === 'worker' ? '- 磁吸底座适合把车停在帐篷旁的人（「营地走访：车旁扎营」）。\n- 挂钩留作备选。' : '- 底座加一层毛毡垫，免得刮花车顶（「营地走访：车旁扎营」）。';
     return S.flatRevision || call.kind === 'worker' ? '- The magnetic base suits campers who park beside their tent, per “Campsite visit: car-side setups”.\n- Keep the hook as a fallback.'
       : ['- Add a felt pad so the magnet does not scratch roofs (“Campsite visit: car-side setups”).', '- Price it under $30 with a replaceable magnet ring; students said cost decides.', '- Ship a USB-C battery rated for three nights so nobody carries spares.'][(n - 1) % 3];
   }
@@ -37,7 +38,7 @@ function reply(sys, user) {
     const r = (S.reviews || ['ok'])[Math.min(n - 1, (S.reviews || ['ok']).length - 1)];
     if (r === 'ok') return '- Holds up against the cards.\nVERDICT: ok\nOBJECTION: none\nCITES: none\nCRUX: fact-now';
     const [crux, obj] = r.split('|');
-    return `- One gap.\nVERDICT: object\nOBJECTION: ${obj || 'Nobody measured whether the magnet holds on curved roofs.'}\nCITES: Campsite visit: car-side setups\nCRUX: ${crux}`;
+    return `- One gap.\nVERDICT: object\nOBJECTION: ${obj || 'Nobody measured whether the magnet holds on curved roofs.'}\nCITES: ${S.zhCite ? '营地走访：车旁扎营' : 'Campsite visit: car-side setups'}\nCRUX: ${crux}`;
   }
   return S.synth ? S.synth(sys, user) : 'Two directions are on the board. The hook works anywhere; the magnet is faster beside the car.';
 }
@@ -219,7 +220,7 @@ function reply(sys, user) {
     fs.mkdirSync(SHOTS, { recursive: true });
     for (const [theme, zh] of [['light', false], ['dark', false], ['light', true], ['dark', true]]) {
       await p.evaluate(([theme, zh]) => { document.documentElement.dataset.theme = theme; store.set('.lang', zh ? 'zh' : 'en'); renderAll(); renderCopilot(); }, [theme, zh]);
-      if (zh) { await setup(true); S = { reviews: ['fact-now|没人测过磁铁在弧形车顶上能不能吸住。', 'fact-now|没人测过磁铁在弧形车顶上能不能吸住。'], synth: () => '两个方向各有道理：挂钩适合树林，磁吸适合车旁。' }; await ask('这两个方向选哪个？'); }
+      if (zh) { await setup(true); S = { reviews: ['fact-now|没人测过磁铁在弧形车顶上能不能吸住。', 'fact-now|没人测过磁铁在弧形车顶上能不能吸住。'], zhCite: true, synth: () => '两个方向各有道理：挂钩适合树林，磁吸适合车旁。' }; await ask('这两个方向选哪个？'); }
       else { await setup(false); S = { reviews: ['fact-now|Nobody measured curved roofs.', 'fact-now|Nobody measured curved roofs again.'] }; await ask('Which of these two directions should we pick?'); }
       await p.waitForTimeout(500);
       await p.locator('#copilotPanel').screenshot({ path: path.join(SHOTS, `${theme}-${zh ? 'zh' : 'en'}-decision.png`) });

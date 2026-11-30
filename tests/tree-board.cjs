@@ -91,7 +91,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       store.set('.lang', 'zh'); const zh = { label: weightLabel('estimated'), v: groundOf(c).txt }; store.set('.lang', 'en');
       return { k: g.k, txt: g.txt, flag: g.flag, pill, order, txt2: g2.txt, zh }; });
     check('Estimate sits between Reported and Proposal in the label menu', est.order === 'observed,reported,estimated,proposed,illustrative', est.order);
-    check('a claim resting on an estimate reads "Estimates only", not "Proposals only", and is not flagged as an assumption', est.k === 'grounded' && est.txt === 'Estimates only' && !est.flag && /Estimate/.test(est.pill), JSON.stringify(est));
+    check('a claim resting on an estimate reads "Estimates only", not "Rests on proposals", and is not flagged as an assumption', est.k === 'grounded' && est.txt === 'Estimates only' && !est.flag && /Estimate/.test(est.pill), JSON.stringify(est));
     check('estimates with proposals read "Mostly estimates"; Chinese says 估算', est.txt2 === 'Mostly estimates' && est.zh.label === '估算' && est.zh.v === '多为估算', JSON.stringify(est));
     /* the Business decision template */
     const tp = await p.evaluate(() => { createBoardFromTemplate('decision', { brief: 'Mid-market finance teams will pay for a close agent', constraints: '18 months of runway' });

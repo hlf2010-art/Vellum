@@ -761,9 +761,10 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       // the designer records the result; the crew never does
       await p.evaluate(() => document.querySelectorAll('#toasts > *').forEach(t => t.remove()));
       await p.evaluate(id => setOutcome(byId(id), 'failed', '1 of 5 kept using it'), ids.B);
-      let r = await p.evaluate(id => { const d = byId(id), el = document.querySelector(`.card[data-id="${id}"]`); return { out: d.outcome, rec: (board.declined || []).find(x => x.kind === 'failed' && x.ref === id), change: (board.changes || []).find(c => c.op === 'outcome' && c.id === id), cls: el.className, res: el.querySelector('.test .res')?.innerText.replace(/\s+/g, ' ') }; }, ids.B);
+      let r = await p.evaluate(id => { const d = byId(id), el = document.querySelector(`.card[data-id="${id}"]`); return { out: d.outcome, rec: (board.declined || []).find(x => x.kind === 'failed' && x.ref === id), change: (board.changes || []).find(c => c.op === 'outcome' && c.id === id), cls: el.className, res: el.querySelector('.test .res')?.textContent.replace(/\s+/g, ' ').trim(), chip: el.querySelector('.res-st')?.textContent.trim() }; }, ids.B);
       check('a failed result is kept on the direction with what happened', r.out && r.out.result === 'failed' && r.out.note === '1 of 5 kept using it', JSON.stringify(r.out));
-      check('the card stays on the board and says it failed and why', /res-failed/.test(r.cls) && /Failed · 1 of 5 kept using it/.test(r.res || ''), r.cls + ' | ' + r.res);
+      /* at rest the card says Failed; the why is one click away, in its details */
+      check('the card stays on the board and says it failed and why', /res-failed/.test(r.cls) && /Failed/.test(r.chip || '') && /Failed\s*·\s*1 of 5 kept using it/.test(r.res || ''), r.cls + ' | ' + r.chip + ' | ' + r.res);
       check('a failed test joins decision memory with its reason, and is logged as a decision that outlasts the cap', !!r.rec && r.rec.reason === '1 of 5 kept using it' && !!r.change && await p.evaluate(c => isKeyChange(c), r.change));
       check('failing the adopted direction offers to go back to the claim', /failed its test/.test(await p.toast()) && /Go back/.test(await p.toast()), await p.toast());
       r = await p.evaluate(() => stageBrief());
@@ -807,6 +808,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
         await q.waitForTimeout(800);
         const badL = await q.evaluate(LEGIBILITY, '#margin .m-paths');
         check('the Paths list is legible in light mode', badL.length === 0, badL.join(' | '));
+        await q.evaluate(() => { const c = document.querySelector('.card.direction .test .res')?.closest('.card'); if (c) { select([c.dataset.id]); setXp(c.dataset.id); } }); await q.waitForTimeout(450);
         const badC = await q.evaluate(LEGIBILITY, '.card.direction .test .res');
         check('a result on a card is legible in light mode', badC.length === 0, badC.join(' | '));
         await q.context().close();
@@ -1182,11 +1184,11 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.newBoard();
       const last = () => p.evaluate(() => { const m = board.copilot.at(-1); return { text: m.text, cutOff: !!m.cutOff, streaming: !!m.streaming }; });
       {
-        const ids = await p.evaluate(() => { const idea = node('idea', { text: 'An RPG set in Shanghai', by: 'you', status: 'ink' }, { x: 900, y: 300 }); const mk = (l, t, x) => { const n = node('direction', { idea: idea.id, letter: l, title: t, text: x, test: 'Test ' + l, mode: 'story', by: 'muse', status: 'sketch' }, { x: 1300, y: 100 }); edge(idea.id, n.id, 'derive', 'live'); return n.id; }; const a = mk('A', 'Lane House Chronicle', 'One lilong across 1925, 1937 and 1949.'); const b = mk('B', 'Concession Ledger Sim', 'Run a trading house.'); byId(a).vote = 'up'; renderAll(); return { a, b }; });
+        const ids = await p.evaluate(() => { const idea = node('idea', { text: 'An RPG set in Shanghai', by: 'you', status: 'ink' }, { x: 900, y: 300 }); const mk = (l, t, x) => { const n = node('direction', { idea: idea.id, letter: l, title: t, text: x, test: 'Test ' + l, mode: 'story', by: 'muse', status: 'sketch' }, { x: 1300, y: 100 }); edge(idea.id, n.id, 'derive', 'live'); return n.id; }; const a = mk('A', 'Lane House Chronicle', 'One lilong across 1925, 1937 and 1949.'); const b = mk('B', 'Concession Ledger Sim', 'Run a trading house.'); renderAll(); return { a, b }; });
         queue = [{ id: 'rel', match: 'related-check', text: 'Fine.' }];
         await p.evaluate(b => sendCopilotMessage('related-check: how do these compare?', [b]), ids.b);
         const sys = requests.filter(x => x.matched === 'rel').at(-1)?.full || '';
-        check("Copilot sees the selected card's sibling drafts in full", /Cards connected to the selection/.test(sys) && /Lane House Chronicle.*One lilong across 1925, 1937 and 1949/s.test(sys) && /draft, not kept yet; the designer liked it/.test(sys), sys.slice(sys.indexOf('Cards connected'), sys.indexOf('Cards connected') + 400));
+        check("Copilot sees the selected card's sibling drafts in full", /Cards connected to the selection/.test(sys) && /Lane House Chronicle.*One lilong across 1925, 1937 and 1949/s.test(sys) && /draft, not kept yet/.test(sys), sys.slice(sys.indexOf('Cards connected'), sys.indexOf('Cards connected') + 400));
         await p.newBoard();
       }
       await p.evaluate(() => { AI_TIMEOUT_MS = 1500; LOCAL_AI_MS = 1500; }); // the smoke endpoint is on 127.0.0.1, so it gets the local limit

@@ -28,7 +28,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const z = await p.evaluate(() => ({ zones: document.querySelectorAll('#bays .bay-zone').length, steps: document.querySelectorAll('#bays .step').length,
       heads: [...document.querySelectorAll('#bays .bay-head')].map(h => h.querySelector('h2').textContent + ' | ' + h.querySelector('p').textContent),
       laneGroups: board.nodes.filter(n => n.type === 'group' && /^\d\d · (Gather|Explore|Prototype|Snapshot)/.test(n.title || '')).length }));
-    check('every lane is a zone with a header that says what lives there, and no step numbers', z.zones === 4 && z.steps === 0 && /Gather \| Evidence/.test(z.heads[0]) && /Explore \| Claims/.test(z.heads[1]) && /Prototype \| Prototypes branched from a direction/.test(z.heads[2]), JSON.stringify(z));
+    check('every lane is a zone with a header that says what lives there, and no step numbers', z.zones === 4 && z.steps === 0 && /Gather \| Evidence/.test(z.heads[0]) && /Explore \| Claims/.test(z.heads[1]) && /Prototype \| Branched from a chosen direction/.test(z.heads[2]), JSON.stringify(z));
     check('the sample has no lane-wide group repeating its lane', z.laneGroups === 0, z.laneGroups);
     check('a full sample has no lane invitations', await p.evaluate(() => !document.querySelector('#bays .bay-start')));
 
@@ -89,6 +89,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.evaluate(id => { adopt(byId(id)); }, dir); await p.waitForTimeout(300);
     check('an adopted direction offers Prototype on its card', await p.evaluate(id => nodeEl(id).querySelector('.foot-branch')?.dataset.a === 'build', dir));
     await p.evaluate(id => focusNodes([byId(id)], .9, 0), dir); await p.waitForTimeout(300);
+    await p.evaluate(id => { select([id]); setXp(id); }, dir); await p.waitForTimeout(400); /* a direction's next step lives in its expanded state */
     await p.click(`[data-id="${dir}"] .foot-branch`); await p.waitForTimeout(2500);
     check('Prototype branches a prototype off the direction, into the Prototype lane', await p.evaluate(id => { const pr = board.nodes.find(n => n.type === 'proof' && n.dir === id); return !!pr && bayOf(pr) === 2 && board.edges.some(e => e.a === id && e.b === pr.id); }, dir));
 

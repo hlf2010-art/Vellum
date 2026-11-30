@@ -109,6 +109,49 @@ for (const code of scripts) {
   const min = await esbuild.transform(stripped, { loader: 'js', minify: true, legalComments: 'none', target: 'es2020', charset: 'utf8' });
   outScripts.push(min.code.replace(/<\/script/gi, '<\\/script'));
 }
+
+/* 3b. Split the app script: what the first screen runs stays in the page, the rest loads right after it is up.
+ *     demo/lazy-functions.json (tools/demo/lazy-list.cjs) names the top-level functions the first screen never runs.
+ *     Each keeps a tiny stand-in with the same name in the page; its body moves to assets/<hash>.js, fetched once the
+ *     page has loaded. A stand-in called before that loads the file there and then (synchronously), so behaviour never
+ *     depends on timing; tests/demo-mode.cjs checks the first screen never needs to. LAZY=0 builds it unsplit. */
+let lazyStats = null;
+{
+  const listPath = path.join(DEMO_DIR, 'lazy-functions.json');
+  const want = process.env.LAZY !== '0' && fs.existsSync(listPath) ? new Set(JSON.parse(fs.readFileSync(listPath, 'utf8')).functions) : null;
+  const mi = outScripts.reduce((best, c, i) => (c.length > outScripts[best].length ? i : best), 0);
+  const code = outScripts[mi];
+  if (want && code && code.length > 100000) {
+    const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script' });
+    /* a stand-in is a plain function, so leave out anything used as a constructor or carrying properties */
+    const unsafe = new Set();
+    walk.full(ast, n => {
+      if (n.type === 'NewExpression' && n.callee.type === 'Identifier') unsafe.add(n.callee.name);
+      if (n.type === 'MemberExpression' && n.object.type === 'Identifier') unsafe.add(n.object.name);
+    });
+    const moved = [];
+    for (const n of ast.body) {
+      if (n.type !== 'FunctionDeclaration' || !want.has(n.id.name) || unsafe.has(n.id.name) || n.end - n.start < 300) continue;
+      moved.push(n);
+    }
+    if (moved.length) {
+      const chunk = '"use strict";' + moved.map(n => `__VLI.${n.id.name}=${code.slice(n.start, n.end)};`).join('') + '__VLok=1;';
+      const file = asset(Buffer.from(chunk), 'js');
+      let out = code;
+      for (const n of [...moved].reverse()) {
+        out = out.slice(0, n.start) + `function ${n.id.name}(){return __VL("${n.id.name}").apply(this,arguments)}` + out.slice(n.end);
+      }
+      /* the loader, right after the "use strict" prologue */
+      const loader = `var __VLI={},__VLok=0,__VLsync=0;function __VL(n){if(!__VLok){__VLsync++;var x=new XMLHttpRequest;x.open("GET","${file}",false);x.send();`
+        + `var s=document.createElement("script");s.textContent=x.responseText;document.head.appendChild(s)}return __VLI[n]}`
+        + `addEventListener("load",function(){setTimeout(function(){if(__VLok)return;var s=document.createElement("script");s.src="${file}";document.head.appendChild(s)},0)});`;
+      const pro = out.match(/^\s*(["'])use strict\1;?/);
+      out = pro ? out.slice(0, pro[0].length) + loader + out.slice(pro[0].length) : loader + out;
+      outScripts[mi] = out;
+      lazyStats = { n: moved.length, page: out.length, rest: chunk.length, file };
+    }
+  }
+}
 const outStyles = [];
 for (const css of styles) {
   const min = await esbuild.transform(css, { loader: 'css', minify: true, legalComments: 'none', charset: 'utf8' });
@@ -170,6 +213,7 @@ const gz = b => (b ? import('node:zlib').then(z => z.gzipSync(b, { level: 9 }).l
 const pageGz = await gz(Buffer.from(html));
 let assetBytes = 0; for (const v of assets.values()) assetBytes += v;
 log(`stubbed ${stubbed} functions, emptied ${emptied} prompt strings`);
+if (lazyStats) log(`split: ${lazyStats.n} functions the first screen never runs load after it (${(lazyStats.rest / 1e3).toFixed(0)} kB → ${lazyStats.file}); the page keeps ${(lazyStats.page / 1e3).toFixed(0)} kB of script`);
 log(`source ${(srcBytes / 1e6).toFixed(2)} MB → page ${(Buffer.byteLength(html) / 1e6).toFixed(2)} MB (${(pageGz / 1e3).toFixed(0)} kB gzipped), ${assets.size} asset files ${(assetBytes / 1e6).toFixed(2)} MB`);
 const missing = [...STUBS.keys()].filter(f => !stubbedNames.includes(f));
 if (missing.length) log('note: not found (renamed?): ' + missing.join(', '));

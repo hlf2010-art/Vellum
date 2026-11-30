@@ -21,7 +21,11 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 (async () => {
   execFileSync(process.execPath, [path.join(ROOT, 'tools/demo/build.mjs')], { stdio: 'pipe' });
-  const html = fs.readFileSync(path.join(ROOT, 'dist/demo/index.html'), 'utf8');
+  const page = fs.readFileSync(path.join(ROOT, 'dist/demo/index.html'), 'utf8');
+  /* the part of the app the first screen never runs ships as a script beside the page; the build checks read both */
+  const rest = page.match(/s\.src="(assets\/[0-9a-f]{12}\.js)"/)?.[1];
+  check('build: the first screen\'s code is in the page, the rest in one file loaded after it', !!rest && fs.existsSync(path.join(ROOT, 'dist/demo', rest)), String(rest));
+  const html = page + (rest ? '\n' + fs.readFileSync(path.join(ROOT, 'dist/demo', rest), 'utf8') : '');
   /* the build */
   check('build: no crew prompts in the page', !/You are (Scout|Strategist|Wright|Critic|Lumen Copilot)/.test(html) && !/Right now you are re-checking/.test(html));
   check('build: no local AI or cloud endpoints', !/127\.0\.0\.1:596(31|39)/.test(html) && !/chat\/completions/.test(html));
@@ -41,6 +45,8 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       p.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) errs.push('csp: ' + m.text().slice(0, 140)); });
       p.on('request', r => { const u = r.url(); if (!/^(data|blob):/.test(u)) reqs.push(u); });
       await p.goto(`${base}?lang=${lang}`); await p.waitForTimeout(2600);
+      const split = await p.evaluate(() => ({ early: window.__VLsync, loaded: window.__VLok }));
+      check(`${lang}: the first screen never waits for the rest of the code, which arrives once the page is up`, split.early === 0 && split.loaded === 1, JSON.stringify(split));
       const T = (en, zh) => lang === 'zh' ? zh : en;
       const st = await p.evaluate(() => ({ demo: !!board.demo, id: board.id, title: board.title, ev: board.nodes.filter(n => isEvidenceCard(n)).length,
         decided: decisionsNow().length, chip: !!document.querySelector('#dmChip'), cue: document.querySelector('#dmCue')?.textContent || '', welcome: !!document.querySelector('.welcome:not([hidden])') }));

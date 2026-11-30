@@ -3611,6 +3611,46 @@ body.snap-skip #wall{cursor:copy}
 .dv-since .dv-row .dv-rt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .dv-since .dv-row.ctr .dv-rt{color:inherit}
 .dv-kept{margin:6px 0 0;font:450 12.5px/1.45 var(--ui);color:var(--label-2)}
+/* time view */
+body.tv #tools,body.tv #topTools,body.tv .top,body.tv #selbar,body.tv #crew,body.tv #rail,body.tv #margin,body.tv #strip,body.tv #line,body.tv #copilotBtn{opacity:.32;pointer-events:none;transition:opacity var(--d-quick)}
+body.tv #nodes [data-id]{cursor:pointer}
+body.tv #nodes [data-id] *{cursor:inherit}
+.tv-bar{position:fixed;left:0;right:0;margin:0 auto;bottom:18px;z-index:60;width:min(760px,calc(100% - 32px));display:grid;gap:8px;padding:10px 12px;border-radius:18px;background:var(--card);box-shadow:0 0 0 1px var(--hair),0 18px 40px -18px rgba(0,0,0,.35);animation:dvIn .28s var(--smooth) both}
+.tv-row{display:flex;align-items:center;gap:8px;min-width:0}
+.tv-step{flex:none;width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--label-2);cursor:pointer}
+.tv-step:hover{background:var(--hover);color:var(--label)}
+.tv-step .ico{width:15px;height:15px;transform:rotate(90deg)}
+.tv-step.nx .ico{transform:rotate(-90deg)}
+.tv-track{position:relative;flex:1;min-width:120px;height:28px;display:flex;align-items:center}
+.tv-range{width:100%;margin:0;appearance:none;-webkit-appearance:none;background:none;height:28px;cursor:pointer;position:relative;z-index:1}
+.tv-range::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:var(--hair-2)}
+.tv-range::-moz-range-track{height:2px;border-radius:2px;background:var(--hair-2)}
+.tv-range::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-6px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1.5px var(--label),0 2px 6px rgba(0,0,0,.2)}
+.tv-range::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--card);box-shadow:0 0 0 1.5px var(--label),0 2px 6px rgba(0,0,0,.2)}
+.tv-range:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.tv-tick{position:absolute;top:50%;width:7px;height:7px;padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%);background:var(--label-3);z-index:2;cursor:pointer}
+.tv-tick::after{content:"";position:absolute;inset:-7px}
+.tv-tick:hover{background:var(--label)}
+.tv-tick.on{background:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 22%,transparent)}
+.tv-cap{flex:none;width:170px;min-width:0;display:grid;gap:1px}
+.tv-cap b{font:600 13px/16px var(--ui);color:var(--label);font-variant-numeric:tabular-nums}
+.tv-cap span{font:450 12px/15px var(--ui);color:var(--label-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-bar .dv-act{flex:none}
+.tv-pick{display:flex;align-items:center;gap:10px;padding:2px 2px 8px 6px;border-bottom:1px solid var(--hair);min-width:0}
+.tv-pk-t{min-width:0;font:600 13px/18px var(--ui);color:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-pk-s{flex:1;min-width:0;font:450 12px/16px var(--ui);color:var(--label-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv-bar .dv-act[disabled]{opacity:.45;cursor:default}
+#nodes .tv-picked{outline:2px solid var(--focus);outline-offset:3px}
+#nodes .tv-born{animation:tvBorn .6s var(--smooth) both}
+#nodes .tv-src{animation:tvSrc 1.4s ease-out both}
+#nodes .tv-lit{animation:tvLit 2.6s ease-out both}
+@keyframes tvBorn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes tvSrc{0%,100%{box-shadow:none}25%{box-shadow:0 0 0 2px color-mix(in srgb,var(--focus) 55%,transparent),0 0 24px color-mix(in srgb,var(--focus) 28%,transparent)}}
+@keyframes tvLit{0%,100%{box-shadow:none}20%,60%{box-shadow:0 0 0 2px color-mix(in srgb,var(--A) 60%,transparent),0 0 28px color-mix(in srgb,var(--A) 25%,transparent)}}
+.dv-ht-at{border:0;padding:0;background:none;cursor:pointer;color:inherit;border-radius:4px}
+.dv-ht-at:hover time{color:var(--label);text-decoration:underline;text-underline-offset:2px}
+@media (max-width:640px){.tv-cap{width:auto;flex:1 1 100%;order:5}.tv-row{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){#nodes .tv-born,#nodes .tv-src,#nodes .tv-lit{animation:none}}
 /* the decision record: a card changed since the choice was made, and the choices before this one */
 .dv-chg{flex:none;font:600 11px/1 var(--ui);color:var(--A);padding:3px 6px;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--A) 11%,transparent)}
 .dv-ev>summary .dv-cnt.dv-chg-n{color:var(--A)}
@@ -4666,7 +4706,7 @@ const ICONS={
   cut:'<circle cx="6" cy="7" r="2.6"/><circle cx="6" cy="17" r="2.6"/><path d="M8.3 8.4 20 16M8.3 15.6 20 8"/>',
   check:'<path d="M5 12.5l4.3 4.2L19 7.5"/>',
   more:'<circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>',
-  x:'<path d="M7 7l10 10M17 7 7 17"/>',check:'<path d="m5.5 12.5 4 4 9-9.5"/>',chev:'<path d="m7 9.5 5 5 5-5"/>',lineage:'<circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7.2 6c6.3 0 3.3 12 9.6 12"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  x:'<path d="M7 7l10 10M17 7 7 17"/>',clock:'<circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/>',check:'<path d="m5.5 12.5 4 4 9-9.5"/>',chev:'<path d="m7 9.5 5 5 5-5"/>',lineage:'<circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7.2 6c6.3 0 3.3 12 9.6 12"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   play:'<path d="M8 5.7v12.6a1 1 0 0 0 1.53.85l10.07-6.3a1 1 0 0 0 0-1.7L9.53 4.85A1 1 0 0 0 8 5.7z" fill="currentColor" stroke="none"/>',
   pause:'<rect x="6.5" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
   eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
@@ -5445,6 +5485,7 @@ function syncHistoryBtns(){
   if($("topRedoBtn"))$("topRedoBtn").disabled=!redoStack.length;
 }
 function persist(){
+  if(tv)return; /* looking back in time: the board shown is a reconstruction, never saved */
   clearTimeout(saveT);
   saveT=setTimeout(()=>{
     if(zoneGlide){persist();return} /* save the layout once zones have finished gliding */
@@ -5511,7 +5552,7 @@ function closeTx(){
    set, inner checkpoints join the transaction already open instead of starting new ones */
 let txHold=0;
 function oneTx(fn){checkpoint();txHold++;try{return fn()}finally{txHold--}}
-function checkpoint(){
+function checkpoint(){if(tv)return;
   if(txHold)return;
   closeTx();const author=txAuthor();
   undoStack.push({id:"tx"+(++txSeq),author,t:NOW(),before:histSnap(),patch:null});
@@ -5914,7 +5955,7 @@ const IDLE_NEED={never:Infinity,matters:4000,often:2200};
 const userIdleFor=()=>NOW()-lastUserAct;
 for(const ev of ["pointerdown","keydown","wheel"])addEventListener(ev,()=>{lastUserAct=NOW()},{capture:true,passive:true});
 function scheduleChecks(ms=1500){clearTimeout(checksT);checksT=setTimeout(tickChecks,ms)}
-function tickChecks(){
+function tickChecks(){if(tv)return scheduleChecks(4000);
   if(!board)return;
   const seen=runBoardChecks();rcPrune();if(!kickPremortem())kickRechecks();
   if(seen.length||decOpen)renderDecisions();   // a hit on a reopen sign shows on the entry and in the panel at once
@@ -9583,6 +9624,7 @@ function fromLineHTML(n,s=null){
   return `<button type="button" class="from-line" data-a="go-origin" data-oid="${esc(o.node.id)}" title="${esc(L("Show where it came from","查看它从哪来"))}"><i aria-hidden="true"></i><span>${esc(txt)}${esc(more)}</span></button>`;
 }
 function originShown(e){
+  if(tv?.show?.has(e.id))return true;   /* looking back: a card that just appeared shows the lines it was made from */
   if(sel.includes(e.a)||sel.includes(e.b))return true;
   return litSet().edges.has(e.id);
 }
@@ -11289,6 +11331,9 @@ function splitRelOrigin(){
   }
   board.edges.push(...add);board.edgesV=2;
 }
+/* Nothing from nowhere: a card the crew made must say what it was based on. One with no card behind it (no input line,
+   no live card it came from, no outside source it cites) is labelled a Proposal, with the reason on the label, so it
+   cannot pass as evidence. Linking a card into it later takes the label back off, unless a person set it. */
 function renderAll(){splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
   litCache=null;renderBays();renderNodes();drawWires();renderRail();renderCrew();renderMargin();renderSelbar();renderBars();renderLineCtx();renderWirePop?.();syncHistoryBtns?.();syncCopilotBoard?.();if(typeof renderDecisions==="function")renderDecisions();
   $("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+"Vellum";
@@ -21172,7 +21217,7 @@ function scheduleBackup(){
   if(backupState.t||backupState.busy)return; // trailing throttle: the first change starts the clock, later ones do not extend it
   backupState.t=setTimeout(()=>{backupState.t=0;runBackup()},BACKUP_EVERY_MS);
 }
-async function runBackup(){
+async function runBackup(){if(tv)return;
   if(DEMO)return;
   const b=board;if(!b||backupState.busy)return;
   if(!b.nodes.length&&!(b.copilot||[]).length)return; // an empty board is nothing to keep
@@ -21425,7 +21470,7 @@ function systemSettingsDialog(){
   });
   qs("[data-export]",d).onclick=()=>{d.close();exportCurrentBoard()};
 }
-function persistNow(){
+function persistNow(){if(tv)return;
   clearTimeout(saveT);finishZoneGlide();board.updated=NOW();
   const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
   const lsOk=store.set(".board."+board.id,slim);
@@ -21434,6 +21479,175 @@ function persistNow(){
   const list=store.get(".list",[]).filter(b=>b.id!==board.id);list.unshift({id:board.id,title:board.title,updated:board.updated});
   store.set(".list",list);store.set(".active",board.id);
 }
+/* ── time view: the board as it was ─────────────────────────────────────────
+   Drag back through time and the board shows itself as it stood then: the cards that existed, each with the words it
+   had at that moment (card versions), the links drawn by then, and the choices as they were (the decision record).
+   Ticks on the track are decision moments; ← → step between them. It is read-only: nothing can be edited, nothing is
+   saved, no check or crew runs; empty canvas still pans. Moving forward, a card that appears does not come from
+   nowhere: the cards it was made from light up and its lines draw in from them. Clicking a card shows how it read
+   then, and "Bring back as v2" makes a new version beside today's card with those words (never overwriting it).
+   Back to now, everything new or changed since the moment you were looking at glows once.
+   Honest limits: cards sit where they are today, and a card deleted for good is not there to show. */
+var tv=null;
+function tvRevAt(n,t){
+  const revs=revisionsOf(n).slice().sort((a,b)=>(a.t||0)-(b.t||0));
+  let pick=null;for(const r of revs)if((r.t||0)<=t)pick=r;
+  return pick||revs[0]||null;
+}
+function tvStart(real){return Math.min(real.created||NOW(),...real.nodes.filter(n=>!n.tombstone).map(n=>n.created||NOW()))}
+function tvMoments(real){
+  const out=[];
+  for(const c of real.nodes)for(const e of decRecOf(c))out.push({t:e.t,act:e.act,letter:e.letter||"",title:e.title||"",result:e.result||"",claim:c.id});
+  return out.sort((a,b)=>a.t-b.t);
+}
+function tvMomentLabel(m){
+  if(!m)return"";
+  if(m.act==="adopt")return L(`Chose ${m.letter} · ${clip(m.title,40)}`,`选了 ${m.letter} · ${clip(m.title,40)}`);
+  if(m.act==="hold")return L(`Kept ${m.letter}`,`保留了 ${m.letter}`);
+  if(m.act==="reopen")return L(`Reopened, leaving ${m.letter}`,`重新选择，离开 ${m.letter}`);
+  if(m.act==="outcome")return m.result==="failed"?L(`${m.letter} failed its test`,`${m.letter} 测试未通过`):L(`${m.letter} passed its test`,`${m.letter} 测试通过`);
+  return"";
+}
+/* the board at time t, rebuilt from the real one; the real board is never touched */
+function pastBoard(real,t){
+  const b=structuredClone({...real,nodes:real.nodes.map(({_h,...n})=>n)});
+  b._past=t;
+  b.nodes=b.nodes.filter(n=>!n.tombstone&&n.status==="ink"&&(n.created||0)<=t&&(!n.inked||n.inked<=t));
+  for(const n of b.nodes){
+    const r=tvRevAt(n,t);if(r&&!r.current){if(r.title)n.title=r.title;else delete n.title;if(typeof n.text==="string"||r.text)n.text=r.text||""}
+    if(n.outcome&&(n.outcome.at||0)>t)delete n.outcome;
+    delete n._sig;
+  }
+  const ids=new Set(b.nodes.map(n=>n.id));
+  b.edges=(b.edges||[]).filter(e=>ids.has(e.a)&&ids.has(e.b)&&(e.at||0)<=t);
+  /* the choices as they were: the last adopt or reopen before t, from the decision record */
+  const adopted={};
+  for(const c of b.nodes){
+    const rec=decRecOf(c).filter(e=>e.t<=t);let last=null;for(const e of rec)if(e.act==="adopt"||e.act==="reopen")last=e;
+    if(last){if(last.act==="adopt"&&ids.has(last.dir)){adopted[c.id]=last.dir;const d=b.nodes.find(x=>x.id===last.dir);if(d){if(last.why)d.whyYes=last.why;else delete d.whyYes;const held=rec.filter(e=>e.act==="hold"&&e.dir===d.id&&e.t>=last.t).at(-1);if(held)d.held={t:held.t,...(held.held?{why:held.held}:{})};else delete d.held}}}
+    else if(real.adopted?.[c.id]){const d=b.nodes.find(x=>x.id===real.adopted[c.id]);if(d&&(adoptedAt(d)||0)<=t)adopted[c.id]=d.id}
+    c.decRec=decRecOf(c).filter(e=>e.t<=t);
+  }
+  b.adopted=adopted;
+  for(const d of b.nodes)if(d.type==="direction"&&adopted[d.idea]!==d.id){delete d.held}
+  b.pins={};b.proposals=[];b.held=[];
+  return b;
+}
+function tvEnter(t=null){
+  if(DEMO)return;
+  if(tv)return tvSet(t??tv.t);
+  persistNow?.();
+  if(decOpen)openDecisions(false);if(copilotOpen)openCopilot?.(false);
+  closeAdvPop?.();select([],{menus:false});setTool?.("select");
+  const real=board,ms=tvMoments(real),start=tvStart(real);
+  tv={real,t:NOW(),start,end:NOW(),moments:ms,seen:new Set(real.nodes.map(n=>n.id)),pick:null};
+  document.body.classList.add("tv");
+  tvBar();tvSet(t??(ms.length?ms.at(-1).t:start+(NOW()-start)/2));
+}
+function tvSet(t){
+  if(!tv)return;
+  t=clamp(Math.round(t),tv.start,tv.end);
+  const forward=t>tv.t,prev=new Set(board===tv.real?tv.real.nodes.map(n=>n.id):board.nodes.map(n=>n.id));
+  tv.t=t;tv.pick=null;
+  board=pastBoard(tv.real,t);sel=[];
+  renderAll();tvPaint();
+  /* nothing from nowhere: a card that appears brings its sources with it */
+  if(forward&&!calm()){
+    const born=board.nodes.filter(n=>!prev.has(n.id));
+    if(born.length&&born.length<=40){
+      const ins=board.edges.filter(x=>born.some(n=>n.id===x.b));
+      tv.show=new Set(ins.map(e=>e.id));ins.forEach(e=>freshEdges.add(e.id));drawWires();   // the existing "grow" draw-in
+      requestAnimationFrame(()=>{for(const n of born)nodeEl(n.id)?.classList.add("tv-born");for(const e of ins)nodeEl(e.a)?.classList.add("tv-src")});
+      const shown=tv.show;
+      setTimeout(()=>{ins.forEach(e=>freshEdges.delete(e.id));qsa(".tv-born,.tv-src").forEach(el=>el.classList.remove("tv-born","tv-src"));if(tv&&tv.show===shown){tv.show=null;drawWires()}},1600);
+    }
+  }
+}
+function tvStep(dir){
+  if(!tv)return;const ts=[tv.start,...tv.moments.map(m=>m.t),tv.end];
+  const next=dir>0?ts.find(x=>x>tv.t+500):ts.slice().reverse().find(x=>x<tv.t-500);
+  if(next!=null)tvSet(next);
+}
+function tvExit({focus=null}={}){
+  if(!tv)return;
+  const past=board,real=tv.real,t=tv.t;
+  board=real;tv=null;document.body.classList.remove("tv");$("tvBar")?.remove();
+  sel=[];renderAll();
+  if(focus)return;
+  /* back to now: what is new or changed since the moment you were looking at glows once */
+  const pastById=new Map(past.nodes.map(n=>[n.id,n]));
+  const lit=board.nodes.filter(n=>!n.tombstone&&n.status==="ink"&&!isNodeHidden(n)&&(()=>{const p=pastById.get(n.id);return !p||p.text!==n.text||p.title!==n.title||(past.adopted[n.idea]===n.id)!==(board.adopted[n.idea]===n.id)})());
+  if(!lit.length||calm())return;
+  requestAnimationFrame(()=>{for(const n of lit)nodeEl(n.id)?.classList.add("tv-lit");setTimeout(()=>qsa(".tv-lit").forEach(el=>el.classList.remove("tv-lit")),2600)});
+  const added=lit.filter(n=>!pastById.has(n.id)).length,changed=lit.length-added;
+  toast(L(`Since ${exactTime(t)}: ${added} new, ${changed} changed`,`自 ${exactTime(t)} 以来：新增 ${added} 张，改过 ${changed} 张`));
+}
+function tvPick(id){
+  if(!tv)return;const p=board.nodes.find(n=>n.id===id);if(!p)return;
+  tv.pick=id;qsa("#nodes .tv-picked").forEach(el=>el.classList.remove("tv-picked"));nodeEl(id)?.classList.add("tv-picked");tvPaint();
+}
+function tvBringBack(){
+  if(!tv?.pick)return;
+  const id=tv.pick,past=board.nodes.find(n=>n.id===id),t=tv.t;if(!past)return;
+  tvExit({focus:id});
+  const n=byId(id);if(!n||n.tombstone)return toast(L("That card is no longer on the board.","这张卡已不在画板上。"));
+  const nv=createNewVersionFromNode(n);if(!nv)return;
+  const vTag=` v${nv.ver||2}`;
+  if(typeof past.text==="string")nv.text=past.text;
+  if(past.title)nv.title=String(past.title).replace(/\s+v\d+$/,"")+vTag;
+  nv.pastOf={id,t};nv.digest=digest(nv);
+  log("you",`Brought back <b>${esc(prettyTitle(nv,48))}</b> as it read on ${esc(exactTime(t))}`,nv.id);
+  const el=nodeEl(nv.id);if(el)el._sig="";renderAll();persist();
+}
+function tvSame(id){const p=board.nodes.find(n=>n.id===id),n=tv?.real.nodes.find(x=>x.id===id);return !!p&&!!n&&p.text===n.text&&p.title===n.title}
+function tvBar(){
+  $("tvBar")?.remove();
+  const bar=document.createElement("div");bar.id="tvBar";bar.className="tv-bar";bar.setAttribute("role","group");bar.setAttribute("aria-label",L("Look back in time","回看"));
+  document.body.appendChild(bar);
+  bar.addEventListener("input",e=>{if(e.target.matches(".tv-range")){const f=+e.target.value/1000;let t=tv.start+f*(tv.end-tv.start);
+    const near=tv.moments.find(m=>Math.abs(m.t-t)<(tv.end-tv.start)*.012);if(near)t=near.t;
+    tv.want=t;if(!tv.raf)tv.raf=requestAnimationFrame(()=>{const w=tv?.want;if(tv){tv.raf=0;tvSet(w)}})}});
+  bar.addEventListener("click",e=>{const b=e.target.closest("[data-tv]");if(!b)return;const k=b.dataset.tv;
+    if(k==="now")tvExit();else if(k==="prev")tvStep(-1);else if(k==="next")tvStep(1);else if(k==="back")tvBringBack();else if(k==="m")tvSet(+b.dataset.t)});
+}
+function tvPaint(){
+  const bar=$("tvBar");if(!bar||!tv)return;
+  const span=Math.max(1,tv.end-tv.start),pos=t=>((t-tv.start)/span*100).toFixed(2),on=m=>Math.abs(m.t-tv.t)<1000;
+  if(!bar.firstChild){
+    bar.innerHTML=`<div class="tv-pick" hidden></div><div class="tv-row"><button type="button" class="tv-step" data-tv="prev" aria-label="${esc(L("Previous decision","上一个决定"))}" title="${esc(L("Previous decision (←)","上一个决定（←）"))}">${ic("chev")}</button>
+    <div class="tv-track"><input class="tv-range" type="range" min="0" max="1000" step="1" aria-label="${esc(L("Point in time","时间点"))}">
+    ${tv.moments.map(m=>`<button type="button" class="tv-tick" data-tv="m" data-t="${m.t}" style="left:${pos(m.t)}%" title="${esc(exactTime(m.t)+" · "+tvMomentLabel(m))}" aria-label="${esc(tvMomentLabel(m))}"></button>`).join("")}</div>
+    <button type="button" class="tv-step nx" data-tv="next" aria-label="${esc(L("Next decision","下一个决定"))}" title="${esc(L("Next decision (→)","下一个决定（→）"))}">${ic("chev")}</button>
+    <div class="tv-cap" title="${esc(L("Cards sit where they are today. Cards deleted for good are not shown.","卡片按现在的位置显示；永久删除的卡不会出现。"))}"><b></b><span></span></div>
+    <button type="button" class="dv-act primary" data-tv="now">${esc(L("Back to now","回到现在"))}</button></div>`;
+  }
+  const at=tv.moments.filter(on),rg=qs(".tv-range",bar);
+  if(rg&&document.activeElement!==rg)rg.value=String(Math.round((tv.t-tv.start)/span*1000));
+  if(rg)rg.setAttribute("aria-valuetext",exactTime(tv.t));
+  qsa(".tv-tick",bar).forEach(b=>b.classList.toggle("on",Math.abs(+b.dataset.t-tv.t)<1000));
+  qs(".tv-cap b",bar).textContent=exactTime(tv.t);
+  const last=tv.moments.filter(m=>m.t<=tv.t+999).at(-1);
+  qs(".tv-cap span",bar).textContent=at.length?tvMomentLabel(at.at(-1)):last?L(`Last: ${tvMomentLabel(last)}`,`上一步：${tvMomentLabel(last)}`):L("Before any decision","还没有做任何决定");
+  const pk=tv.pick&&board.nodes.find(n=>n.id===tv.pick),same=pk&&tvSame(pk.id),gone=pk&&!tv.real.nodes.some(n=>n.id===pk.id&&!n.tombstone),row=qs(".tv-pick",bar);
+  row.hidden=!pk;
+  row.innerHTML=pk?`<span class="tv-pk-t">${esc(clip(titleOf(pk),60))}</span><span class="tv-pk-s">${esc(gone?L("No longer on the board","现在已不在画板上"):same?L("Reads the same today","和现在一样"):L("Read like this then","当时是这样写的"))}</span><button type="button" class="dv-act" data-tv="back"${same||gone?" disabled":""}>${esc(L("Bring back as v2","拿回来，做成 v2"))}</button>`:"";
+}
+/* read-only: only the bar, the toasts and the minimap take clicks; empty canvas still pans and wheel still zooms */
+function tvGuard(e){
+  if(!tv)return;const t=e.target;
+  if(t?.closest?.("#tvBar,#toasts,#map"))return;
+  if(e.type==="keydown"){
+    if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();tvExit();return}
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();e.stopImmediatePropagation();tvStep(e.key==="ArrowLeft"?-1:1);return}
+    if(e.key===" "||((e.metaKey||e.ctrlKey)&&["=","-","+","0"].includes(e.key)))return;
+    e.preventDefault();e.stopImmediatePropagation();return;
+  }
+  const card=t?.closest?.("#nodes [data-id]");
+  if(card){e.preventDefault();e.stopImmediatePropagation();if(e.type==="click")tvPick(card.dataset.id);return}
+  if(e.type==="pointerdown"&&t?.closest?.("#wall")&&!t.closest("button,a,input,textarea,[contenteditable]"))return;
+  e.preventDefault();e.stopImmediatePropagation();
+}
+["pointerdown","mousedown","click","dblclick","contextmenu","keydown","paste","drop","dragover"].forEach(k=>addEventListener(k,tvGuard,true));
 /* ── since you were last here ────────────────────────────────────────────────
    When a board opens, one line, only if something that arrived while you were away bears on a decision (new
    evidence, a counter, a reopen sign hit) and only on a board you have opened before. It names how much and opens
@@ -23119,7 +23333,7 @@ function decHistoryHTML(claim,dir){
   const row=e=>{const act=e.act==="outcome"?(e.result==="failed"?L("Test failed","测试未通过"):L("Test passed","测试通过")):L(...(DEC_ACT[e.act]||[e.act,e.act]));
     const what=e.act==="adopt"||e.act==="outcome"?`<span class="chip">${esc(e.letter||"")}</span><span class="dv-ht">${esc(clip(e.title||"",60))}</span>`:e.act==="reopen"?`<span class="dv-ht">${esc(L(`left ${e.letter||""}`,`离开 ${e.letter||""}`))}</span>`:`<span class="chip">${esc(e.letter||"")}</span>`;
     const why=e.act==="adopt"?decWhyThen(rec,e):e.act==="hold"?e.held:e.act==="outcome"?e.note:"";
-    return `<li class="dv-hr"><time>${esc(decWhen(e.t))}</time><span class="dv-ha">${esc(act)}</span>${what}${why?`<q class="dv-hq">${esc(clip(why,140))}</q>`:""}</li>`};
+    return `<li class="dv-hr"><button type="button" class="dv-ht-at" data-dv-time-at="${e.t}" title="${esc(L("See the board at this moment","看这一刻的画板"))}"><time>${esc(decWhen(e.t))}</time></button><span class="dv-ha">${esc(act)}</span>${what}${why?`<q class="dv-hq">${esc(clip(why,140))}</q>`:""}</li>`};
   return `<details class="dv-since calm dv-ev dv-hist" data-dv-ev="${esc(key)}"${decEvOpen.has(key)?" open":""}><summary><span>${esc(L(`Earlier choices · ${past.length}`,`之前的选择 · ${past.length}`))}</span>${ic("chev","ico dv-tw")}</summary><ul class="dv-hl">${past.map(row).join("")}</ul></details>`;
 }
 /* "Reopen if": the signs kept on the decision, each editable in place; a hit names the evidence and takes you to it */
@@ -23234,7 +23448,7 @@ function renderDecisions(){
   const sub=decided.length?L("What you chose, why, and what has turned up since.","你选了什么、为什么，以及之后出现了什么。"):"";
   const empty=!decided.length?`<div class="dv-empty"><b>${L("Nothing decided yet","还没有做出决定")}</b>${open.length?L("When you adopt a direction, it shows up here with the evidence it rests on and the options you set aside.","采纳一个方向后，它会出现在这里，连同它依据的证据和你搁置的选项。"):L("Write a claim, branch it into directions, then adopt one. Each decision is kept here with its reasons.","写下一个论点，分出几个方向，再采纳其中一个。每个决定和理由都会留在这里。")}</div>`:"";
   const openH=open.length?`<p class="dv-open-h">${L("Still open","尚未决定")}</p>${open.map(o=>`<button type="button" class="dv-open" data-dv-go="${esc(o.claim.id)}"><span class="dv-ot">${esc(clip(o.claim.text||o.claim.title||"",160))}</span><span class="dv-on" aria-label="${esc(L(`${o.dirs.length} directions`,`${o.dirs.length} 个方向`))}">${o.dirs.map(d=>`<span class="chip">${esc(d.letter||"")}</span>`).join("")}</span></button>`).join("")}`:"";
-  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b>${sub?`<small>${esc(sub)}</small>`:""}</div>${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
+  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b>${sub?`<small>${esc(sub)}</small>`:""}</div>${decided.length?`<button type="button" class="dv-x dv-time" data-dv-time aria-label="${esc(L("Look back","回看"))}" title="${esc(L("Look back: the board as it was at each decision","回看：每个决定那一刻画板的样子"))}">${ic("clock")}</button>`:""}${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
     <div class="dv-body">${decided.map(decCardHTML).join("")}${empty}${openH}</div>`;
 }
 function openDecisions(force,{focusWhy=null}={}){
@@ -23275,8 +23489,10 @@ function decGo(id){
   const pane=$("decPanel"),btn=$("decBtn");
   btn?.addEventListener("click",()=>openDecisions());
   pane?.addEventListener("click",e=>{
-    const t=e.target.closest("[data-dv-memo],[data-dv-page],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
+    const t=e.target.closest("[data-dv-time],[data-dv-time-at],[data-dv-memo],[data-dv-page],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
     if(t.dataset.dvSignX){const [did,sid]=t.dataset.dvSignX.split(":");decSaveSign(byId(did),sid,"");renderDecisions();toast(L("Sign removed","已删掉这一条"),{undo:true});return}
+    if(t.hasAttribute("data-dv-time"))return tvEnter();
+    if(t.dataset.dvTimeAt)return tvEnter(+t.dataset.dvTimeAt);
     if(t.hasAttribute("data-dv-memo"))return copyDecisionMemo();
     if(t.hasAttribute("data-dv-page"))return saveDecisionPage();
     if(t.hasAttribute("data-dv-close"))return openDecisions(false);

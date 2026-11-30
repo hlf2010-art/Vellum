@@ -4016,6 +4016,20 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .hub-q circle{fill:none;stroke-width:1.75}
 .hub-q .tr{stroke:var(--label-4)}.hub-q .ar{stroke:var(--warn-fill);stroke-linecap:round}
 .hub-q.out{color:var(--danger)}.hub-q.out .tr{stroke:var(--danger)}
+.cp-model-wrap{position:relative;display:flex;align-self:flex-end}
+.cp-model-btn{display:inline-flex;align-items:center;gap:5px;height:var(--size-md);padding:0 8px 0 9px;border-radius:999px;font:550 12px/1 var(--ui);color:var(--label-2);white-space:nowrap}
+.cp-model-btn:hover,.cp-model-btn[aria-expanded="true"]{background:var(--hover);color:var(--label)}
+.cp-mm-chev{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
+.cp-model-btn .cp-q{padding:0}
+.cp-model-pop{position:absolute;z-index:80;bottom:calc(100% + 8px);right:0;min-width:264px;padding:5px;border-radius:var(--radius-media);background:var(--card);box-shadow:var(--card-shadow-up),0 18px 40px rgba(0,0,0,.25);display:grid;gap:2px}
+.cp-model-pop[hidden]{display:none}
+.cp-model-pop button{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--radius-sm);text-align:left;color:var(--label)}
+.cp-model-pop button:hover:not(:disabled){background:var(--hover)}
+.cp-model-pop button:disabled{opacity:.5;cursor:default}
+.cp-model-pop .ico{width:14px;height:14px;margin-left:auto;color:var(--label-2);flex:none}
+.cp-mm-t{display:grid;gap:3px;font:550 13px/1.2 var(--ui);min-width:0}
+.cp-mm-t small{font:450 11.5px/1.3 var(--ui);color:var(--label-3)}
+.cp-model-pop hr{border:0;height:1px;background:var(--sep,var(--label-4));margin:3px 6px;opacity:.6}
 .cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;padding:0 4px;font:600 11px/1 var(--ui);color:var(--label-3);font-variant-numeric:tabular-nums;cursor:default}
 .cp-q svg{width:14px;height:14px;transform:rotate(-90deg)}
 .cp-q circle{fill:none;stroke-width:1.75}
@@ -10133,7 +10147,7 @@ function paintRailView(){
 
 /* ── crew ────────────────────────────────────────────────────────────── */
 const crewState={scout:{},muse:{},wright:{},critic:{}};
-let aiPref=(()=>{const v=store.get(".aiPref","auto");return v==="local"||v==="api"?v:"auto"})(),studioPopOpen=false,studioChecking=false,imgChecking=false;
+let aiPref=(()=>{const v=store.get(".aiPref","auto");return v==="local"||v==="api"||v==="studio"?v:"auto"})(),studioPopOpen=false,studioChecking=false,imgChecking=false;
 let apiCfg=(()=>{const d=store.get(".api",null)||{};return {enabled:!!d.enabled,baseUrl:String(d.baseUrl||"https://api.openai.com/v1"),model:String(d.model||"gpt-4o-mini"),key:String(d.key||"")}})();
 const hasApi=()=>!!(apiCfg.enabled&&apiCfg.key.trim()&&apiCfg.baseUrl.trim()&&apiCfg.model.trim());
 /* Cloud API health: what we actually observed, not what is configured.
@@ -10148,8 +10162,10 @@ const apiBad=()=>hasApi()&&API_BAD.has(apiHealthNow().k);
 /* Routing and display share this: skip the Cloud API only when it is known to be broken.
    A rejected key or missing model waits for new settings or a passing re-check;
    an unreachable host is retried after a minute. */
+/* auto and studio both run the local model; studio never reaches the cloud */
+const localPref=()=>aiPref==="auto"||aiPref==="studio";
 function apiRoutable(){
-  if(!hasApi())return false;
+  if(!hasApi()||aiPref==="studio")return false;
   const h=apiHealthNow();
   if(h.k==="auth"||h.k==="notfound"||h.k==="credits")return false;
   if(h.k==="unreachable"&&Date.now()-h.at<60000)return false;
@@ -10220,16 +10236,17 @@ function connSummary(){
   if(NOAI)return {engine:"replay",dot:"ok",mode:L("Recorded run","录制回放"),issue:"",tone:""};
   const ready=studioState.status==="ready",starting=studioState.status==="loading";
   const h=apiHealthNow();
-  const engine=aiPref==="local"?"rules":aiPref==="auto"&&ready?"local":apiRoutable()?"api":sampleFn?"claude":"rules";
+  const engine=aiPref==="local"?"rules":localPref()&&ready?"local":aiPref==="studio"?"rules":apiRoutable()?"api":sampleFn?"claude":"rules";
   const name={local:L("Local model","本地模型"),api:L("Cloud API","云端 API"),claude:"Claude",rules:L("built-in rules","内置规则")}[engine];
   const model=engine==="local"?(studioState.model||"").split("/").pop():engine==="api"?(apiCfg.model||"").split("/").pop():"";
   let issue="",tone="";
   if(aiPref==="local"){issue=L("AI models are off","AI 模型已关闭");tone="off"}
-  else if(hasApi()&&API_BAD.has(h.k)&&engine!=="local"&&!apiRoutable()){issue=L(`Cloud API ${apiHealthLabel(h).txt.toLowerCase()}`,`云端 API ${apiHealthLabel(h).txt}`);tone="err"}
+  else if(aiPref==="studio"&&!ready&&!starting){issue=L("Local model not running","本地模型未运行");tone="warn"}
+  else if(hasApi()&&aiPref!=="studio"&&API_BAD.has(h.k)&&engine!=="local"&&!apiRoutable()){issue=L(`Cloud API ${apiHealthLabel(h).txt.toLowerCase()}`,`云端 API ${apiHealthLabel(h).txt}`);tone="err"}
   else if(engine==="api"&&h.k==="unreachable"){issue=L("Retrying Cloud API","正在重试云端 API");tone="busy"}
   else if(engine==="api"&&h.k==="error"){issue=L("Cloud API returned an error","云端 API 返回错误");tone="warn"}
   else if(aiPref==="api"&&!hasApi()){issue=L("Cloud API not configured","云端 API 未配置");tone="warn"}
-  else if(aiPref==="auto"&&starting){issue=L("Local model starting…","本地模型启动中…");tone="busy"}
+  else if(localPref()&&starting){issue=L("Local model starting…","本地模型启动中…");tone="busy"}
   else if(engine==="api"&&h.k==="checking"){issue=L("Checking Cloud API…","正在检测云端 API…");tone="busy"}
   else if(engine==="api"&&h.k==="ratelimit"){issue=L("Cloud API rate limited","云端 API 被限流");tone="warn"}
   else if(engine==="rules"){issue=L("No AI connected","未连接 AI");tone="warn"}
@@ -10248,7 +10265,7 @@ function aiSource(){
   if(c.engine==="api")return {live:true,kind:"api",cls:apiHealthNow().k==="ok"?"claude":"",label:apiModelName(),title:tip};
   if(c.engine==="claude")return {live:true,kind:"claude",cls:"claude",label:"Claude",title:tip};
   if(aiPref==="local"){const p=studioState.status==="ready";return {live:false,kind:p?"paused":"local",cls:p?"paused":"",label:L("Rules only","仅规则"),title:tip}}
-  if(aiPref==="auto"&&studioState.status==="loading")return {live:false,busy:true,kind:"loading",cls:"busy",label:L("Starting AI…","启动中…"),title:tip};
+  if(localPref()&&studioState.status==="loading")return {live:false,busy:true,kind:"loading",cls:"busy",label:L("Starting AI…","启动中…"),title:tip};
   /* One vocabulary on the pill and in the popover: say what is wrong, not "API error" or "Offline" (which reads as no internet). */
   if(hasApi()){
     const k=apiHealthNow().k;
@@ -10342,7 +10359,7 @@ function renderCrew(){
   if(studioPopOpen)renderStudioPop();
 }
 function setAiPref(pref){
-  aiPref=pref==="local"||pref==="api"?pref:"auto";
+  aiPref=pref==="local"||pref==="api"||pref==="studio"?pref:"auto";
   store.set(".aiPref",aiPref);
   if(aiPref!=="local")store.set(".aiPrefOn",aiPref);
   renderCrew();
@@ -12248,11 +12265,28 @@ function cpQuotaHTML(){const q=cloudQuota();if(!q)return `<span id="cpQuota" hid
   const c=2*Math.PI*6.5,low=q.left/q.lim<.2,t=cloudBudgetLine();
   return `<span id="cpQuota" class="cp-q${low?" low":""}${q.left<=0?" out":""}" role="img" aria-label="${esc(t)}" title="${esc(t)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6.5"/><circle class="ar" cx="8" cy="8" r="6.5" stroke-dasharray="${(c*(q.lim-q.left)/q.lim).toFixed(2)} ${c.toFixed(2)}"/></svg>${low?`<b>${q.left}</b>`:""}</span>`}
 function paintCpQuota(){const el=document.getElementById("cpQuota");if(el)el.outerHTML=cpQuotaHTML()}
+/* Copilot's model picker, beside the composer: Auto, the local model only, or the Cloud API only. It applies from
+   the next message; an answer that is being written keeps the model it started with. */
+function cpModelPickHTML(){
+  const short=s=>String(s||"").split("/").pop();
+  const lbl={auto:L("Auto","自动"),studio:L("Local","本地"),api:L("Cloud","云端"),local:L("AI off","AI 关闭")}[aiPref];
+  const localOn=studioState.status==="ready"||studioState.status==="loading",cloudOn=hasApi();
+  const row=(val,name,sub,ok,why)=>`<button type="button" role="menuitemradio" aria-checked="${aiPref===val}" data-cp-model="${val}"${ok?"":` disabled title="${esc(why)}"`}><span class="cp-mm-t">${esc(name)}<small>${esc(ok?sub:why)}</small></span>${aiPref===val?ic("check"):""}</button>`;
+  const budget=cloudBudgetLine();
+  return `<span class="cp-model-wrap"><button type="button" class="cp-model-btn" id="cpModelBtn" aria-haspopup="menu" aria-expanded="false" title="${esc(L("Which model answers","由哪个模型作答"))}">${cpQuotaHTML()}<span>${esc(lbl)}</span><svg class="cp-mm-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 4.8 6 2.6l2.5 2.2M3.5 7.2 6 9.4l2.5-2.2"/></svg></button>
+    <div class="cp-model-pop" role="menu" hidden>
+      ${row("auto",L("Auto","自动"),L("Local first; heavy work goes to the cloud","本地模型优先，重任务交给云端"),localOn||cloudOn,L("Connect a model first","请先连接一个模型"))}
+      ${row("studio",L("Local model","本地模型")+(localOn&&studioState.model?` · ${short(studioState.model)}`:""),L("Stays on this computer; no quota","不离开这台电脑，没有额度"),localOn,L("Not running","未运行"))}
+      ${row("api",L("Cloud API","云端 API")+(cloudOn&&apiCfg.model?` · ${short(apiCfg.model)}`:""),budget||L("No daily limit set","未设每日上限"),cloudOn,L("Not set up","未配置"))}
+      <hr><button type="button" role="menuitem" data-cp-model="settings"><span class="cp-mm-t">${esc(L("Connection settings…","连接设置…"))}</span></button>
+    </div></span>`;
+}
 function cloudBudgetLine(){const lim=cloudDailyLimit();if(lim==null)return "";const left=cloudLeft();return L(`${left} of ${lim} cloud calls left today`,`今日云端调用剩 ${left}/${lim}`)}
 function autoPlan(weight="light"){
   const local=studioState.status==="ready",st=cloudState(),cloud=apiRoutable()&&st!=="out";
   if(aiPref==="local")return {order:[],why:""};
   if(aiPref==="api")return {order:cloud?["api"]:[],why:"pinned"};
+  if(aiPref==="studio")return {order:local?["studio"]:[],why:"pinned"};
   if(weight==="heavy"){
     if(cloud&&st==="open")return {order:local?["api","studio"]:["api"],why:"heavy"};
     if(cloud)return {order:local?["studio","api"]:["api"],why:"reserve"};
@@ -12278,7 +12312,7 @@ function routeNote(eng,{weight,plan,rescued}){
 }
 /* Why the Cloud API is being skipped, when it is known to be broken (no credits, refused key, unknown model). */
 function apiSkipWhy(){
-  if(aiPref==="local"||!hasApi())return "";
+  if(aiPref==="local"||aiPref==="studio"||!hasApi())return "";
   const h=apiHealthNow();if(h.k!=="credits"&&h.k!=="auth"&&h.k!=="notfound")return "";
   return apiStatusError(+((String(h.detail||"").match(/\d{3}/)||[])[0])||0,h.k).reason;
 }
@@ -12308,7 +12342,7 @@ async function viaClaude(remote,local,opts={}){
   if(!why&&!order.length){const w=apiSkipWhy();if(w)why=w}
   // the cloud couldn't redo a flawed local draft: the draft is still better than built-in rules
   if(draft!=null){if(!opts.quiet)toast(L(`${why}, so the local draft stays.`,`${why}，保留本地草稿。`));return {v:draft,live:true,engine:"studio",why,route:routeNote("studio",{weight,plan})}}
-  if(aiPref!=="local"&&sampleFn&&!(opts.apiArgs?.images?.length)){
+  if(aiPref!=="local"&&aiPref!=="studio"&&sampleFn&&!(opts.apiArgs?.images?.length)){
     try{const v=await Promise.race([remote(),wait(100000).then(()=>{throw {code:"timeout"}})]);if(v==null)throw {code:"empty"};said("Claude");return {v,live:true,engine:"claude",why}}
     catch(e){if(e&&e.code==="not_granted"){sampleFn=null;renderCrew();toast("Claude access was declined. Falling back to local rules.")}
       else if(e&&e.code==="rate_limited")toast("Claude is busy. Drawn on device.");}
@@ -12470,9 +12504,9 @@ function paintPlLiveStream(nId,raw){
     if(dHost&&dotsHTML)dHost.innerHTML=dotsHTML;
   }
 }
-const isLocalPlEngine=()=>aiPref==="auto"&&studioState.status==="ready";
+const isLocalPlEngine=()=>localPref()&&studioState.status==="ready";
 async function ensureLocalPlReady(){
-  if(aiPref!=="auto"||studioState.status==="ready")return isLocalPlEngine();
+  if(!localPref()||studioState.status==="ready")return isLocalPlEngine();
   await checkStudioHealth({wake:true,quiet:true});
   for(let i=0;i<15&&studioState.status==="loading";i++){
     await wait(1200);
@@ -12964,7 +12998,7 @@ function memoryDialog(opts={}){
    eval (tests/model-eval.cjs) a 4B model given the crew prompts wrote generic directions and made obvious
    errors: a direction set in another city, a test passing if "fewer than one" player did something, two
    closing questions, promises of work it would not do. Cloud models keep the crew prompts unchanged. */
-const smallModelOn=()=>aiPref==="auto"&&studioState.status==="ready";
+const smallModelOn=()=>localPref()&&studioState.status==="ready";
 function projectKind(text){return /\b(game|rpg|jrpg|mmo|roguelike|platformer|visual novel|players?|quests?|level design)s?\b|游戏|玩家|关卡/i.test(String(text||""))?"game":""}
 const PLACES=["Shanghai","Beijing","Peking","Tianjin","Hong Kong","Taipei","Tokyo","Guangzhou","Canton","Hangzhou","Suzhou","Chongqing","Wuhan","Singapore","Seoul","Osaka","Macau","Nanjing","Nanking","London","Paris","New York","Berlin","Lagos","Mumbai","Cairo"];
 const LANDMARK_CITY={Wangfujing:"Beijing",Tiananmen:"Beijing","Forbidden City":"Beijing",Ximending:"Taipei",Shibuya:"Tokyo",Shinjuku:"Tokyo",Ginza:"Tokyo","Mong Kok":"Hong Kong",Kowloon:"Hong Kong","Victoria Harbour":"Hong Kong"};
@@ -13259,7 +13293,7 @@ async function runAgent(k,{read=[],places=[],label,work,task:tk={}}){
   for(const n of toRead){if(stopped()||fin)break;voice("reading "+clip(titleOf(n),34));moveCursor(k,n.x+(W[n.type]||300)*.62,n.y+46);const el=nodeEl(n.id);if(el){el.dataset.extra="reading";el.classList.add("reading")}await wait(calm()?0:260)}
   const outlines=[];
   // with both engines in Auto, either may draft: the note at the end says which one did
-  const aiLbl=aiPref==="auto"&&studioState.status==="ready"&&apiRoutable()&&cloudState()!=="out"?"drafting":aiPref!=="local"&&studioState.status==="ready"?"drafting with the local model":aiPref!=="local"&&sampleFn?"drafting with Claude":"drafting";
+  const aiLbl=localPref()&&studioState.status==="ready"&&apiRoutable()&&cloudState()!=="out"?"drafting":aiPref!=="local"&&studioState.status==="ready"?"drafting with the local model":aiPref!=="local"&&sampleFn?"drafting with Claude":"drafting";
   // after the reading, the pill says what the job is doing (it used to keep saying "reading" for a job with no drafts to place)
   if(!stopped()&&!fin)voice(places.length?aiLbl:label);
   // then the work itself, in the words of the job (media jobs report their own steps as they go)
@@ -17924,7 +17958,7 @@ function renderCopilot(){
       <span class="cp-plus-wrap"><button type="button" class="lbtn" id="cpFileBtn" title="${Lang("Add","添加")}" aria-label="${Lang("Add files or sources","添加文件或数据源")}" aria-haspopup="menu">${ic("plus")}</button>
         <div class="cp-plus-pop" role="menu" hidden><button type="button" role="menuitem" data-cp-plus="files">${ic("fileImg")}${L("Upload files or images","上传文件或图片")}</button><button type="button" role="menuitem" data-cp-plus="source">${ic("plug")}${L("Add from Notion, GitHub or Figma","从 Notion、GitHub 或 Figma 添加")}</button></div></span>
       <textarea id="cpInput" rows="1" placeholder="${cpTarget?L(`Ask ${AGENTS[cpTarget].name}…`,`向 ${AGENTS[cpTarget].name} 提问…`):ctx.length?L("Ask about selection…","询问选中卡片…"):L("Ask Copilot…","向 Copilot 提问…")}"></textarea>
-      ${cpQuotaHTML()}
+      ${cpModelPickHTML()}
       <button type="button" class="lbtn" id="cpEnhBtn" title="${Lang("Polish","润色")}" aria-label="${Lang("Polish message","润色这条消息")}">${ic("sparkles")}</button>
       <button type="button" class="lbtn" id="cpMicBtn" title="${Lang("Dictate","语音输入")}" aria-label="${Lang("Dictate","语音输入")}" aria-pressed="${listening}">${$("micBtn").innerHTML}</button>
       <button type="button" class="stop-mini" id="cpStopBtn" title="${Lang("Stop","停止")}" aria-label="${Lang("Stop response","停止回答")}" hidden></button>
@@ -17942,6 +17976,10 @@ function renderCopilot(){
   }
   if($("cpForm"))$("cpForm").onsubmit=e=>{e.preventDefault();const v=$("cpInput")?.value||"";if(copilotStreaming&&!v.trim()){stopCopilot();return}sendCopilotMessage(v)};
   if($("cpFileBtn"))$("cpFileBtn").onclick=e=>{e.stopPropagation();const pop=qs(".cp-plus-pop",p);if(pop)pop.hidden=!pop.hidden};
+  if($("cpModelBtn"))$("cpModelBtn").onclick=e=>{e.stopPropagation();const pop=qs(".cp-model-pop",p);if(!pop)return;pop.hidden=!pop.hidden;$("cpModelBtn").setAttribute("aria-expanded",String(!pop.hidden))};
+  qsa("[data-cp-model]",p).forEach(b=>b.onclick=e=>{e.stopPropagation();const v=b.dataset.cpModel,pop=qs(".cp-model-pop",p);if(pop)pop.hidden=true;
+    if(v==="settings"){toggleStudioPopover(true);return}
+    if(v!==aiPref){setAiPref(v);toast(L(`${{auto:"Auto",studio:"Local model",api:"Cloud API"}[v]} answers from the next message.`,`下一条消息起由${{auto:"自动",studio:"本地模型",api:"云端 API"}[v]}作答。`))}});
   qsa("[data-cp-plus]",p).forEach(b=>b.onclick=()=>{const pop=qs(".cp-plus-pop",p);if(pop)pop.hidden=true;if(b.dataset.cpPlus==="files")pickFilesFor("canvas");else mcpDialog()});
   if($("cpStopBtn"))$("cpStopBtn").onclick=()=>stopCopilot();
   if($("cpMicBtn"))$("cpMicBtn").onclick=()=>toggleVoice($("cpInput"));
@@ -18893,7 +18931,7 @@ async function sendCopilotMessage(raw,ctxOverride=null){
       aiMsg.text=left()?(kept?kept+"\n\n":"")+"_"+L("Stopped here because you switched to another board.","你切换了画板，这条回答停在这里。")+"_":(kept||"Stopped.");
       if(left()){aiMsg.proposals=[];aiMsg.actions=[];aiMsg.chips=[];aiMsg.stoppedBy="board-switch"}
     }else{
-      const r=failReason(aiPref==="auto"&&studioState.status==="ready"?L("Local model","本地模型"):L("Cloud API","云端 API"),e);
+      const r=failReason(localPref()&&studioState.status==="ready"?L("Local model","本地模型"):L("Cloud API","云端 API"),e);
       const loc=copilotLocalReply(text,ctx);aiMsg.text=offlineLead(r)+loc.text;aiMsg.route=L("Built-in rules","内置规则");aiMsg.visuals=loc.visuals||[];aiMsg.proposals=loc.proposals;aiMsg.chips=loc.chips;
     }
   }finally{
@@ -19677,7 +19715,7 @@ function initCopilot(){
     syncCopilotContext();
   }
   $("copilotPanel")?.addEventListener("click",e=>{
-    const c=e.target.closest("[data-cp]");if(!e.target.closest(".cp-more-wrap,.cp-plus-wrap"))qsa(".cp-more-pop,.cp-plus-pop").forEach(x=>x.hidden=true);if(c){const a=c.dataset.cp;if(a==="more"){const pop=qs(".cp-more-pop");if(pop)pop.hidden=!pop.hidden;return}qsa(".cp-more-pop").forEach(x=>x.hidden=true);if(a==="close")return openCopilot(false);if(a==="memory")return memoryDialog();if(a==="mcp")return mcpDialog();if(a==="clear"){board.copilot=[];cpQueue=[];cpQueuePaused=false;renderCopilot();persist();return}}
+    const c=e.target.closest("[data-cp]");if(!e.target.closest(".cp-more-wrap,.cp-plus-wrap,.cp-model-wrap"))qsa(".cp-more-pop,.cp-plus-pop,.cp-model-pop").forEach(x=>x.hidden=true);if(c){const a=c.dataset.cp;if(a==="more"){const pop=qs(".cp-more-pop");if(pop)pop.hidden=!pop.hidden;return}qsa(".cp-more-pop").forEach(x=>x.hidden=true);if(a==="close")return openCopilot(false);if(a==="memory")return memoryDialog();if(a==="mcp")return mcpDialog();if(a==="clear"){board.copilot=[];cpQueue=[];cpQueuePaused=false;renderCopilot();persist();return}}
     const un=e.target.closest("[data-cp-unctx]");if(un){const ids=un.dataset.cpUnctx.split(",");lineExtras=lineExtras.filter(x=>!ids.includes(x));select(sel.filter(x=>!ids.includes(x)));$("cpInput")?.focus();return}
     const fc=e.target.closest("[data-cp-focus-card]");if(fc){const n=byId(fc.dataset.cpFocusCard);if(n){select([n.id],{menus:false});focusNodes([n],.95)}return}
     const fm=e.target.closest("[data-cp-full-msg]");if(fm){openCopilotFullMsgModal(fm.dataset.cpFullMsg);return}

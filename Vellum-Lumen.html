@@ -11334,7 +11334,18 @@ function splitRelOrigin(){
 /* Nothing from nowhere: a card the crew made must say what it was based on. One with no card behind it (no input line,
    no live card it came from, no outside source it cites) is labelled a Proposal, with the reason on the label, so it
    cannot pass as evidence. Linking a card into it later takes the label back off, unless a person set it. */
-function renderAll(){splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
+const NO_BASIS_SKIP=new Set(["group","proof","print","frame","research","align","question"]);
+function markUnsourced(){
+  if(!board?.nodes)return;
+  const fed=new Set((board.edges||[]).map(e=>e.b));
+  for(const n of board.nodes){
+    if(!n||n.tombstone||!AGENTS[n.by]||NO_BASIS_SKIP.has(n.type))continue;
+    const src=n._src&&byId(n._src),based=fed.has(n.id)||(src&&!src.tombstone)||!!(n.src?.url||n.url||(n.type==="source"&&n.path))||!!n.dug||(n.type==="direction"&&n.idea&&byId(n.idea));
+    if(!based&&!n.weight){n.weight="proposed";n.noBasis=true;n.wBy={who:"rules",t:NOW(),why:L("Made by the crew with no card behind it","团队成员做的，背后没有卡片支撑")}}
+    else if(based&&n.noBasis){delete n.noBasis;if(n.wBy?.who==="rules"&&n.weight==="proposed"){delete n.weight;delete n.wBy}}
+  }
+}
+function renderAll(){markUnsourced();splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
   litCache=null;renderBays();renderNodes();drawWires();renderRail();renderCrew();renderMargin();renderSelbar();renderBars();renderLineCtx();renderWirePop?.();syncHistoryBtns?.();syncCopilotBoard?.();if(typeof renderDecisions==="function")renderDecisions();
   $("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+"Vellum";
   const archCount=board.nodes.filter(n=>!n.tombstone&&n.archived).length;

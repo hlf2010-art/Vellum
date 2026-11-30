@@ -5537,6 +5537,8 @@ const store=DEMO?{
   set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v));return true}catch{return false}},
   del(k){try{localStorage.removeItem(KEY+k)}catch{}},
 };
+const pictureShapes=store.get(".pictureShapes",{});   // media key → "w/h"; kept beside the boards, never in them, so a backup never sees a change nobody made
+const pictureShape=k=>k&&/^\d+\/\d+$/.test(pictureShapes[k]||"")?pictureShapes[k]:"";
 if(DEMO){store.set(".lang",DEMO.lang);if(DEMO.theme)store.set(".theme",DEMO.theme);document.body.classList.add("is-demo")}
 function blank(title=""){return {id:uid(),title,speak:"matters",memory:"",mcpContext:[],nodes:[],edges:[],adopted:{},threads:{},pins:{},copilot:[],log:[],proposals:[],changes:[],cam:null,zoneW:BAY,zones:[ZONE_MIN,ZONE_MIN,ZONE_MIN,ZONE_MIN],created:NOW(),updated:NOW()}}
 let board, sel=[], undoStack=[], redoStack=[], saveT=0, storageOk=true, idbBoardOk=false, selectedEdgeId=null;
@@ -8323,7 +8325,7 @@ function cardBody(n){
   case"group":return `<div class="in">${head(ebHTML(n))}
     <h4 data-edit="title">${esc(n.title||Lang("Untitled group","未命名分组"))}</h4><div class="grp-body"></div></div><button type="button" class="grp-stack${n.deck?" on":""}" data-a="grp-stack" title="${n.deck?Lang("Spread the cards back out","把卡片摊开"):Lang("Gather the cards into one stack","把卡片收成一摞")}">${ic("layers")}<span>${n.deck?Lang("Spread out","展开"):Lang("Stack","收成一摞")}</span></button><span class="grp-resize" data-resize title="${Lang("Drag to resize","拖动调整大小")}" aria-hidden="true"></span>`;
   case"image":{const g=n.gen,sr=n.src,isGif=g?.format==="gif",pv=(g&&g.preview&&!isGif)||(sr&&sr.placeholder);
-    const ar=g?(RATIOS[g.ratio]||[4,3]).join("/"):sr?"3/2":/^\d+\/\d+$/.test(n.ar||"")?n.ar:"";
+    const ar=g?(RATIOS[g.ratio]||[4,3]).join("/"):sr?"3/2":pictureShape(n.media);
     const info=g?(isGif?`<span title="${esc(`GIF · ${g.dur||2}s${g.model?` · ${g.model}`:""}`)}">${g.dur||2}s</span>`:""):sr?`<span title="${esc(`${sr.source||Lang("Unknown source","来源不明")} · ${sr.license||Lang("Licence unknown","授权不明")}`)}">${esc(sr.source||Lang("Web","网络"))}</span>`:"";
     const badge=isGif?`<span class="badge">${ic("gif")}GIF</span>`:pv?`<span class="badge" title="${esc(g?Lang("No image service was available, so this is an empty frame that keeps the prompt","没有可用的图像服务，这是保留提示词的空白框"):"")}">${g?Lang("Not generated","尚未生成"):Lang("Placeholder","占位")}</span>`:"";  /* the file format lives in the eyebrow's tooltip; the picture already says "image" */
     const kindTxt=ebHTML(n,fmt);
@@ -9681,9 +9683,10 @@ function queueFarLines(){
 /* the "From …" line is a detail too: on a card that expands it opens and closes with the rest; warnings always show */
 /* A picture still on its way: its box keeps the final size and shows the quiet fill (see .media.ld), and the picture fades
    in once it has loaded. A picture already in memory just appears, with no fill and no fade. An uploaded picture's shape
-   is remembered the first time, so the next load reserves it exactly. */
+   is remembered on this device the first time, so the next load reserves it exactly. */
 function watchPictures(el,n){
-  const keepShape=im=>{if(n.type==="image"&&!n.gen&&!n.src&&!n.ar&&im.naturalWidth&&im.naturalHeight){n.ar=`${im.naturalWidth}/${im.naturalHeight}`;persist()}};
+  const keepShape=im=>{const k=n.media;if(n.type!=="image"||n.gen||n.src||!k||pictureShapes[k]||!im.naturalWidth||!im.naturalHeight)return;
+    pictureShapes[k]=`${im.naturalWidth}/${im.naturalHeight}`;const ks=Object.keys(pictureShapes);if(ks.length>400)delete pictureShapes[ks[0]];store.set(".pictureShapes",pictureShapes)};
   el.querySelectorAll(".media img,.link-thumb img").forEach(im=>{
     const box=im.parentElement,src=im.getAttribute("src");
     if(src&&im.complete&&im.naturalWidth){box.classList.add("ready");keepShape(im);return}

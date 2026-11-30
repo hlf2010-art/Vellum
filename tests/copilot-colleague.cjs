@@ -119,6 +119,8 @@ function reply(sys, user) {
   check('a pick nobody asked for is taken out, the rest stays', !/recommend|推荐/.test(u.strip) && /Both have merits/.test(u.strip) && /works anywhere/.test(u.strip), u.strip);
   check("Critic's four lines are read (verdict, objection, cites, crux)", u.ob.verdict === 'object' && u.ob.cites.length === 2 && u.ob.crux === 'preference');
   check('no lines means no objection, never an invented one', u.obNone.verdict === 'ok');
+  const cave = await p.evaluate(() => ['明白，挂钩绑带在树林里确实更灵活。', '既然你坚持这个方向，我们补上风险。', "You're right, the hook wins."].map(t => CP_CAVE_RE.test(t)).concat(['挂钩更便宜，但证据不支持。'].map(t => !CP_CAVE_RE.test(t))));
+  check('caving is caught in Chinese too (as the 9B did it)', cave.every(Boolean), JSON.stringify(cave));
   check('the same objection reworded counts as the same, in both languages', u.sim[0] >= .6 && u.sim[1] >= .6 && u.sim[2] < .2, u.sim.map(x => x.toFixed(2)).join(' '));
   check('brakes: go on / rounds / budget / a revision that barely changed', u.brakes.join(',') === ',rounds,budget,flat', u.brakes.join(','));
 
@@ -151,7 +153,7 @@ function reply(sys, user) {
     m = await ask('I disagree, the hook is better');
     check(`${tag}: pushback with nothing new runs no crew`, !m.steps.length && m.calls.every(c => c.kind === 'synth'), m.steps.join(','));
     check(`${tag}: the prompt says hold the view`, /PUSHBACK WITHOUT NEW EVIDENCE/.test(synthSys(m)));
-    check(`${tag}: a reply that caves is replaced by the hold, citing the earlier view`, m.stance === 'hold' && m.held === 'rules' && /still keep my earlier view: I'd lean to the magnetic base/.test(m.text), m.text);
+    check(`${tag}: a reply that caves is replaced by the hold, citing the earlier view`, m.stance === 'hold' && m.held === 'rules' && /I'd still lean the same way, though: I'd lean to the magnetic base/.test(m.text), m.text);
     await p.evaluate(() => { node('source', { title: 'Roof test: magnet slid off 3 of 5 curved roofs', text: 'We tried it on five cars.', weight: 'observed' }, { x: -620, y: 360 }); renderAll(); });
     S = { synth: () => 'Fair. That changes things: the hook is safer for now.' };
     m = await ask('I still think the hook is better');
@@ -189,6 +191,10 @@ function reply(sys, user) {
     S = { reviews: ['confirmed|Switch to the hook instead: magnets fail on curved roofs.'] };
     m = await ask('Draft the next steps and review them');
     const still = await p.evaluate(id => board.adopted[Object.keys(board.adopted)[0]] === id, ids.dirs[1]);
+    await setup(false, { chosen: 1 });
+    S = { reviews: ['fact-test|Untested.'], synth: undefined };
+    const swapDraft = await p.evaluate(() => cpSwapsAdopted('Switch to the Hook-and-strap lantern instead.'));
+    check(`${tag}: a draft that swaps out the adopted direction counts as touching your decision`, swapDraft);
     check(`${tag}: an objection to the adopted direction asks you, and keeps it`, m.decision?.crux === 'confirmed' && m.decision.options[0].label === 'Keep the decision' && still, `${m.decision?.crux} ${still}`);
 
     /* 5 · a member that didn't answer */

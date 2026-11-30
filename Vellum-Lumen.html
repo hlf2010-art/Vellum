@@ -4021,7 +4021,7 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .cp-model-btn:hover,.cp-model-btn[aria-expanded="true"]{background:var(--hover);color:var(--label)}
 .cp-mm-chev{width:10px;height:10px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;opacity:.7}
 .cp-model-btn .cp-q{padding:0}
-.cp-model-pop{position:absolute;z-index:80;bottom:calc(100% + 8px);right:0;min-width:264px;padding:5px;border-radius:var(--radius-media);background:var(--card);box-shadow:var(--card-shadow-up),0 18px 40px rgba(0,0,0,.25);display:grid;gap:2px}
+.cp-model-pop{position:absolute;z-index:80;bottom:calc(100% + 8px);right:0;min-width:220px;padding:5px;border-radius:var(--radius-media);background:var(--card);box-shadow:var(--card-shadow-up),0 18px 40px rgba(0,0,0,.25);display:grid;gap:2px}
 .cp-model-pop[hidden]{display:none}
 .cp-model-pop button{display:flex;align-items:center;gap:10px;padding:7px 10px;border-radius:var(--radius-sm);text-align:left;color:var(--label)}
 .cp-model-pop button:hover:not(:disabled){background:var(--hover)}
@@ -12271,7 +12271,7 @@ function cpModelPickHTML(){
   const short=s=>String(s||"").split("/").pop();
   const lbl={auto:L("Auto","自动"),studio:L("Local","本地"),api:L("Cloud","云端"),local:L("AI off","AI 关闭")}[aiPref];
   const localOn=studioState.status==="ready"||studioState.status==="loading",cloudOn=hasApi();
-  const row=(val,name,sub,ok,why)=>`<button type="button" role="menuitemradio" aria-checked="${aiPref===val}" data-cp-model="${val}"${ok?"":` disabled title="${esc(why)}"`}><span class="cp-mm-t">${esc(name)}<small>${esc(ok?sub:why)}</small></span>${aiPref===val?ic("check"):""}</button>`;
+  const row=(val,name,sub,ok,why)=>`<button type="button" role="menuitemradio" aria-checked="${aiPref===val}" data-cp-model="${val}" title="${esc(ok?sub:why)}"${ok?"":" disabled"}><span class="cp-mm-t">${esc(name)}</span>${aiPref===val?ic("check"):""}</button>`;
   const budget=cloudBudgetLine();
   return `<span class="cp-model-wrap"><button type="button" class="cp-model-btn" id="cpModelBtn" aria-haspopup="menu" aria-expanded="false" title="${esc(L("Which model answers","由哪个模型作答"))}">${cpQuotaHTML()}<span>${esc(lbl)}</span><svg class="cp-mm-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 4.8 6 2.6l2.5 2.2M3.5 7.2 6 9.4l2.5-2.2"/></svg></button>
     <div class="cp-model-pop" role="menu" hidden>
@@ -18073,7 +18073,7 @@ function renderCopilotVisual(v,msgId,vIdx){
     detail=cur?.note?`<div class="cp-ui-detail"><b>${esc(cur.dim)}:</b> ${esc(cur.note)}</div>`:(v.summary?`<div class="cp-ui-detail">${esc(v.summary)}</div>`:"");
   }
   return `<div class="cp-ui" style="--tone:${tone}" data-cp-ui-card="${vIdx}">
-    <div class="cp-ui-head"><div class="cp-ui-titles"><span class="cp-ui-kicker"><span class="cp-ui-dot"></span>${esc(kickerMap[k])}</span><h4 class="cp-ui-title">${esc(v.title)}</h4>${v.subtitle?`<div class="cp-ui-sub">${esc(v.subtitle)}</div>`:""}</div><div class="cp-ui-ctrl">${switcher}${pinBtn}</div></div>
+    <div class="cp-ui-head"><div class="cp-ui-titles"><span class="cp-ui-kicker"><span class="cp-ui-dot"></span>${esc(kickerMap[k])}</span><h4 class="cp-ui-title">${esc(v.title)}</h4></div><div class="cp-ui-ctrl">${switcher}${pinBtn}</div></div>
     ${body}${detail}
   </div>`;
 }
@@ -18206,7 +18206,7 @@ function renderCopilotMsg(m){
   const bubbleHTML=(bubbleBody||m.streaming)?`<div class="cp-bubble">${bubbleBody||(m.streaming?`<span class="cp-status">${esc(m.ack||L("Reading the board…","正在读画板…"))}</span>`:"")}</div>`:"";
   const actionsHTML=(m.actions&&m.actions.length)?renderCopilotActionsSummary(m):"";
   return `<div class="cp-msg ai${m.streaming?" is-thinking":""}" data-cp-msg-id="${m.id}">
-    <div class="cp-who"><span class="mk">${ag?ag.mk:AV.copilot}</span><span>${ag?ag.name:"Copilot"}</span>${m.route&&!m.streaming?`<span class="cp-route" title="${esc(L("Which model answered","由哪个模型作答"))}">${esc(m.route)}</span>`:""}</div>
+    <div class="cp-who"><span class="mk">${ag?ag.mk:AV.copilot}</span><span${m.route&&!m.streaming?` title="${esc(m.route)}"`:""}>${ag?ag.name:"Copilot"}</span>${m.route&&!m.streaming&&(m.fellBack||m.route===L("Built-in rules","内置规则"))?`<span class="cp-route">${esc(m.route)}</span>`:""}</div>
     ${traceHTML}
     ${bubbleHTML}
     ${actionsHTML}
@@ -18308,7 +18308,7 @@ function copilotLocalReply(text,ctx){
     }else if(/^(?:ok|okay|k|kk|cool|nice|great|awesome|yes|yep|yeah|yup|sure|got\s+it|gotcha|all\s+good|sounds\s+good|好的|好|行|嗯)\b/.test(low)){
       reply=L("Sounds good — ready whenever you are.","好的，随时待命。");
     }else{
-      reply=L("Hey! Ready whenever you want to look at a card, test a direction, or generate visuals.","你好！随时可以一起审视卡片、推演方向或生成视觉稿。");
+      reply=L("Hi. Point me at a card whenever you like.","你好，想看哪张卡随时叫我。");
     }
     return {text:reply,visuals:[],proposals:[],chips:copilotStarterChips().slice(0,3)};
   }
@@ -18423,7 +18423,7 @@ const CP_ROUNDS={cloud:3,local:2},CP_BUDGET_MS={cloud:90000,local:240000};
 const CP_PUSHBACK_RE=/\b(?:i (?:don'?t|do not) (?:agree|think so|buy (?:it|that))|i disagree|i'?m not convinced|not convinced|that'?s (?:not right|wrong)|you'?re wrong|i (?:still )?(?:prefer|think|feel) (?:that )?(?:[\w-]+ ){0,4}(?:is|was|would be) (?:better|right|fine))\b|^\s*(?:no|nope|nah),\s*(?:i|it|that|you)\b|不对|不同意|不认同|不是这样|我不觉得|我觉得不是|我还是(?:觉得|认为|倾向|喜欢)|你错了|我不这么(?:看|认为|觉得)|你确定吗/i;
 const CP_REASON_RE=/\bbecause\b|\bsince\b|\bdata\b|\bevidence\b|\bsurvey|\btest(?:ed|ing)?\b|\binterview|\busers? (?:said|told|asked|complained|did)|\bwe (?:saw|found|measured)|\d+\s*(?:%|of \d+|out of \d+)|因为|由于|数据|调研|测试|实测|访谈|用户(?:说|反馈|告诉)|证据|我们(?:看到|发现|测)|\d+\s*[%％]|\d+\s*(?:个|位|组)?人(?:里|中)/i;
 const CP_ASK_REC_RE=/\bwhat do you think\b|\bwhich (?:one )?would you (?:pick|choose|go with|take)\b|\byour (?:recommendation|pick|call|view|opinion|take)\b|\b(?:do|would|could) you recommend\b|\brecommend (?:one|which|something)\b|\bwhat would you do\b|你怎么看|你觉得(?:呢|哪个|怎么样|如何)|你(?:会)?(?:推荐|建议)(?:哪|什么)|你(?:会)?选哪|给(?:个|我)(?:建议|推荐)|你的(?:建议|看法|意见|推荐)/i;
-const CP_CAVE_RE=/\byou'?re (?:absolutely |totally |quite )?right\b|\byou are right\b|\bI was wrong\b|\bI stand corrected\b|\bfair point,? (?:I'?ll|let me) (?:change|switch|revise)|\bI'?ll (?:switch|change) (?:my|to)\b|你说得对|你是对的|我错了|我收回|那就听你的|改成你说的/i;
+const CP_CAVE_RE=/\byou'?re (?:absolutely |totally |quite )?right\b|\byou are right\b|\bI was wrong\b|\bI stand corrected\b|\bfair point,? (?:I'?ll|let me) (?:change|switch|revise)|\bI'?ll (?:switch|change) (?:my|to)\b|你说得对|你是对的|我错了|我收回|那就听你的|改成你说的|确实更(?:好|灵活|稳妥|合适|靠谱|通用)|既然你坚持|听你的|按你说的/i;
 const CP_PICK_RE=/\b(?:I(?:'d| would)? (?:recommend|go with|pick|choose|lean (?:towards?|to)|vote for)|I recommend|my (?:recommendation|pick|vote) (?:is|would be|goes)|(?:the )?recommended (?:option|direction|choice|pick) is)\b|我(?:会|更)?(?:推荐|倾向于?选?|会选)|(?:推荐|建议)(?:你)?(?:选择?|采用)\s*(?:方案|方向|选项)?\s*[A-DＡ-Ｄ一二三四]|推荐(?:方案|方向|选项)\s*[A-DＡ-Ｄ一二三四]/i;
 function cpAsksForRecommendation(t){return CP_ASK_REC_RE.test(String(t||""))}
 function cpLead(t){
@@ -18461,8 +18461,8 @@ function cpPushback(text,ctx){
 }
 function cpHoldText(prevAi){
   const lead=cpLead(prevAi?.text);
-  return L(`I'd still keep my earlier view: ${lead} Nothing new has come in since, no new card and no new reason, so I'm not changing it just because we disagree. It's your call. If a card or a number says otherwise, point me to it and I'll look again.`,
-    `我还是维持之前的看法：${lead} 这之后没有新的卡片，也没有新的理由，所以我不会只因为意见不同就改口。你来定。如果有卡片或数据说明不是这样，指给我看，我再看一遍。`);
+  return L(`I hear you. I'd still lean the same way, though: ${lead} If a card or a number points the other way, show me and I'll gladly look again. Your call either way.`,
+    `明白你的想法。不过我暂时还是原来的看法：${lead} 要是有卡片或数据指向另一边，给我看看，我很乐意再想一遍。最后你来定。`);
 }
 /* drop the sentences that pick for the designer; everything else stays as written */
 function cpStripPicks(text){
@@ -18503,6 +18503,12 @@ function cpObjection(out){
   return {verdict,objection:verdict==="object"?objection:"",cites,crux:verdict==="object"?crux:""};
 }
 function cpBody(out){return String(out||"").replace(/^\s*[*_]*(?:VERDICT|OBJECTION|CITES|CRUX)[*_]*\s*[:：].*$/gim,"").trim()}
+function cpSwapsAdopted(text){
+  const t=String(text||"").toLowerCase();if(!/\b(?:instead|switch|replace|drop|abandon)\b|换成|改成|改用|放弃|替换|不用/.test(t))return false;
+  for(const [idea,dirId] of Object.entries(board.adopted||{})){const chosen=byId(dirId);if(!chosen)continue;
+    if(board.nodes.some(n=>n.type==="direction"&&n.idea===idea&&n.id!==dirId&&n.title&&t.includes(String(n.title).toLowerCase())))return true}
+  return false;
+}
 function cpSimilar(a,b){
   const grams=s=>{const t=String(s||"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim(),set=new Set();
     for(const w of t.split(" "))if(w){if(/[㐀-鿿]/.test(w)){for(let i=0;i<w.length-1;i++)set.add(w.slice(i,i+2));if(w.length===1)set.add(w)}else if(w.length>2)set.add(w)}return set};
@@ -18537,7 +18543,7 @@ function cpDecision(ob,{worker,workerOut,why,rounds}){
     :ob.crux==="preference"?[0,L("This one is a taste call, so I don't have a better answer than yours. If pressed: nothing on the board says the first version is wrong.","这是口味问题，我的判断不会比你更好。硬要说的话：画板上没有东西说明第一版是错的。")]
     :[2,L("They disagree about a fact the board can't settle yet. One more card would end it.","他们在争一个画板还定不了的事实，再有一张卡就能结束。")];
   return {q:L(`${W} and ${C} don't agree: should it change?`,`${W} 和 ${C} 意见不同：要改吗？`),stop:stopWhy,
-    sides:[{who:worker,...(w=>({says:clip(w.says,180),cites:w.cites}))(cpWorkerSide(cpLead(cpBody(workerOut))||cpBody(workerOut)))},{who:"critic",says:obj,cites:ob.cites.slice(0,3)}],
+    sides:[{who:worker,...(w=>({says:clip(w.says,180),cites:w.cites}))(cpWorkerSide(cpLead(cpBody(workerOut))||cpBody(workerOut)))},{who:"critic",says:obj,cites:ob.cites.filter(c=>board.nodes.some(n=>titleOf(n)===c||String(titleOf(n)).toLowerCase()===c.toLowerCase())).slice(0,3)}],
     options,lean:lean[0],leanWhy:lean[1],crux:ob.crux,objection:ob.objection,worker,shown:false,chosen:null};
 }
 /* The worker cites cards inside its prose; lift the ones that are real board cards into the same "Cites" line the
@@ -18590,8 +18596,8 @@ function planCopilotDelegation(text,ctx,mode,forced=null){
 
   const wantScout=/\b(evidence|research|source|data|telemetry|heatmap|deep search|cite|what happened|unverified)\b|证据|调研|数据|依据|参考|深度搜索|查依据|找来源/i.test(t);
   const wantStrat=/\b(direction|fork|option|alternative|tradeoff|trade-off|strategy|angle|approach|should we|what if|next step|how should|recommend)\b|方向|方案|备选|取舍|对比|策略|怎么选|下一步/i.test(t);
-  const wantWright=/\b(build|draft|spec|list|checklist|kanban|steps|action|copy|prototype|outline|template|turn into)\b|清单|步骤|大纲|草案|原型|模板|怎么写|落地/i.test(t);
-  const wantCritic=/\b(critique|review|risk|flaw|weak|hole|gap|verify|sanity|reasonable|rational|missing)\b|挑刺|审查|风险|漏洞|问题|合理|靠谱|验证/i.test(t);
+  const wantWright=/\b(build|draft|spec|list|checklist|kanban|steps|action|copy|prototype|outline|template|turn into)\b|清单|步骤|大纲|草案|起草|写一份|原型|模板|怎么写|落地/i.test(t);
+  const wantCritic=/\b(critique|review|risk|flaw|weak|hole|gap|verify|sanity|reasonable|rational|missing)\b|挑刺|审查|复核|评审|审核|风险|漏洞|问题|合理|靠谱|验证/i.test(t);
   if(wantScout)roles.push("scout");
   if(wantStrat)roles.push("muse");
   if(wantWright)roles.push("wright");
@@ -18845,6 +18851,8 @@ async function sendCopilotMessage(raw,ctxOverride=null){
           if(step.kind==="revise"||(!step.handoff&&step.status==="done"))crew.revs.push(cpBody(step.output));
           if(!(step.handoff&&step.to==="critic"&&step.status==="done"&&prior&&prior.status==="done"))continue;
           const ob=cpObjection(step.output);step.verdict=ob.verdict;step.output=cpBody(step.output)||step.output;
+          /* a draft that swaps out a direction you adopted is yours to decide, whatever Critic called it */
+          if(ob.verdict==="object"&&ob.crux!=="confirmed"&&cpSwapsAdopted(crew.revs.at(-1)||prior.output))ob.crux="confirmed";
           crew.round++;
           if(ob.verdict!=="object"){crew.settled=true;continue}
           crew.objs.push(ob);
@@ -18871,7 +18879,7 @@ async function sendCopilotMessage(raw,ctxOverride=null){
       const answered=subSteps.filter(s=>s.status==="done"),silent=subSteps.filter(s=>s.status==="error");
       const traceSummaryBlock=subSteps.length?`\n[Sub-Agent Reports]\n${answered.map(s=>`- ${traceActorInfo(s.from).name} → ${traceActorInfo(s.to).name}${s.handoff?" (Review)":s.kind==="revise"?" (Revision)":""}: ${s.output}`).join("\n")||"(none answered)"}\n${silent.length?`${[...new Set(silent.map(s=>traceActorInfo(s.to).name))].join(", ")} did not answer this time. Do not invent what they would have said.\n`:""}Synthesize these sub-agent findings cleanly without repeating raw card text.${aiMsg.decision?`\nThe crew did not settle one point: "${aiMsg.decision.objection}". Give each side in one flat sentence. Do not pick a side and do not say which you prefer: a decision card with the options follows your answer.`:""}`:"";
       /* the designer decides: options come flat unless they ask for a pick; pushback moves Copilot only with new evidence */
-      const teammateBlock=isCasual?"":`\n\nA SMART TEAMMATE, NOT THE DECIDER:\n- Turn the designer's ask, even a wild one, into concrete steps. Where it matters, say the pros, cons and risks plainly and kindly, with the card each rests on.\n- ${askRec?"The designer asked for your recommendation: give one, say why in one line and name its main risk. It stays their call.":"Never decide for the designer and never say which option you would pick. Lay options out flat, each with its upside, downside and risk. Do not mark any option as recommended."}${push?(holding?`\n- PUSHBACK WITHOUT NEW EVIDENCE: the designer disagrees with your last answer but gave no new reason and no new card. Do not change your view, do not apologise and do not say they are right. In 2-4 sentences: acknowledge their view in their words, restate the card or reason your view rests on, say what would change your mind (a specific card, number or test), and say it is their call.`:`\n- PUSHBACK WITH NEW EVIDENCE: the designer disagrees and brought something new: ${push.evidence.map(e=>`"${e.title}"`).join("; ")}. Re-check your last answer against it. If it changes your view, say so plainly and name which of these changed it; if not, say why not. Their call either way.`):""}\n- Never replace a direction the designer adopted; you may question it, with evidence and a fix.`;
+      const teammateBlock=isCasual?"":`\n\nA SMART TEAMMATE, NOT THE DECIDER:\n- Turn the designer's ask, even a wild one, into concrete steps. Where it matters, say the pros, cons and risks plainly and kindly, with the card each rests on.\n- ${askRec?"The designer asked for your recommendation: pick exactly one option by its title, starting with \"I'd go with …\" (in Chinese: \"我会选…\"), even when the evidence is thin; say why in one line and name its main risk. Do not answer that it is too early to choose. It stays their call.":"Never decide for the designer and never say which option you would pick. Lay options out flat, each with its upside, downside and risk. Do not mark any option as recommended."}${push?(holding?`\n- PUSHBACK WITHOUT NEW EVIDENCE: the designer disagrees with your last answer but gave no new reason and no new card. Do not change your view, do not apologise and do not say they are right. In 2-4 sentences: acknowledge their view in their words, restate the card or reason your view rests on, say what would change your mind (a specific card, number or test), and say it is their call.`:`\n- PUSHBACK WITH NEW EVIDENCE: the designer disagrees and brought something new: ${push.evidence.map(e=>`"${e.title}"`).join("; ")}. Re-check your last answer against it. If it changes your view, say so plainly and name which of these changed it; if not, say why not. Their call either way.`):""}\n- Never replace a direction the designer adopted; you may question it, with evidence and a fix.\n- Tone: a smart colleague who is easy to work with. Warm and brief, plain words, no lecturing, no stiff or formal phrasing.`;
       if(!isCasual&&ctx[0])await ctxEnsureEmbeddings(visibleNodes().filter(x=>x.status==="ink"),{signal:ac.signal});
       const digestBlock=isCasual?"":boardDigestForCopilot({query:subSteps.length?"":text,ctx});
       const sys=isCasual
@@ -18891,7 +18899,7 @@ async function sendCopilotMessage(raw,ctxOverride=null){
           const parsed=parseCopilotBlocks(full),body=parsed.text||(parsed.proposals.length||parsed.visuals.length?"":full);
           aiMsg.text=isCasual?trimCasual(parsed.text||full):eng==="studio"?tidySmallReply(body):body;aiMsg.visuals=isCasual?[]:enrichCopilotVisuals(aiMsg.text,text,ctx,parsed.visuals);aiMsg.proposals=isCasual?[]:parsed.proposals;aiMsg.chips=parsed.chips;aiMsg.actions=isCasual?[]:(parsed.actions||[]);
           if(!isCasual&&eng==="studio"){const lc=looseChips(aiMsg.text);aiMsg.text=lc.text;if(!(aiMsg.chips||[]).length&&lc.chips.length)aiMsg.chips=lc.chips}
-          if(!isCasual)aiMsg.route=routeNote(eng,{weight:cpWeight,plan:cpPlan});
+          if(!isCasual){aiMsg.route=routeNote(eng,{weight:cpWeight,plan:cpPlan});if(cpWhy)aiMsg.fellBack=true}
           if(cpWhy)toast(L(`${cpWhy}, so ${eng==="studio"?"the local model":"Cloud API"} answered instead.`,`${cpWhy}，已改用${eng==="studio"?"本地模型":"云端 API"}。`));
           cpDone=true;break;
         }catch(e){

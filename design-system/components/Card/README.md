@@ -5,12 +5,12 @@ Hand-written from `Vellum-Lumen.html` (`.card.<kind>` and its parts). Updated on
 ## The eyebrow: one word
 The kind line at the top of a card is **one word for what the card is**, with no icon: *Idea*, *Document*, *Slides*, *Spreadsheet*, *Page*, *Video*, *Image*, *Frame*, *Audio*, *Link*, *Notepad*, *Sticky*, *Synthesis*, *Direction*, *Question*, *Proof*, *Snapshot*, *Action list*, *Kanban*, *Tree map*, *Group*. In Chinese: 想法, 文档, 视频, 方向, 快照 and so on. A person's own kind for an idea or source (*Claim*, *Core thesis*, *Brief*) replaces the word.
 
-- Only directions, snapshots and questions add a letter chip before the word (*[B] Direction*).
+- Only directions, snapshots and questions add a letter chip before the word (*[B] Direction*). The chip is a 1.25px ring in the direction colour with the letter in the same ink, never a filled block; a set-aside direction turns the ring grey, and on a snapshot it is white.
 - Everything else the old line carried (file format, model, seed, where it came from, which card a question is on) moves into the word's tooltip: *“Made with Qwen Image 2.1 · From the web”*. The format shows once, as the badge on the picture.
 - The word is `card-kind` in `label-3`, truncated before it ever wraps.
 
 ## The footer: evidence, people, time
-Left to right: the `EvidenceLine` on judgment cards (idea, synthesis, direction, question) or `EvidenceWeight` on material, then the `AvatarGroup` of everyone who worked on the card, then the time. Nothing else; counts like “5/7 rated” are gone.
+Left to right: the `EvidenceLine` on judgment cards (idea, synthesis, question; a direction says it once, in its Test header, through `AssumptionFlag`) or `EvidenceWeight` on material, then the `AvatarGroup` of everyone who worked on the card, then the time. Nothing else; counts like “5/7 rated” are gone.
 
 ## Kinds by stage
 

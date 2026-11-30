@@ -667,7 +667,8 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .card > .from-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .card > .from-line i{flex:none;width:12px;border-top:1.5px dotted currentColor;opacity:.8}
 .card > .from-line:hover{color:var(--label-2)}
-.card.note:not(.sketch) .in .from-line{display:flex;align-items:center;gap:5px;min-width:0;max-width:60%;padding:2px 0;border:0;background:none;color:color-mix(in srgb,var(--note-ink,var(--label)) 72%,transparent);font:500 11.5px/1.35 var(--ui);text-align:left;cursor:pointer;position:relative;z-index:1}
+.card.note:not(.sketch) .in .from-line{display:flex;align-items:center;gap:5px;flex:0 1 auto;min-width:0;padding:1px 0;border:0;background:none;color:color-mix(in srgb,var(--note-ink,var(--label)) 78%,transparent);font:500 12px/1.35 var(--ui);letter-spacing:.005em;text-align:left;cursor:pointer;position:relative;z-index:1}
+.card.note:not(.sketch) .card-k .note-tag+.from-line{margin-left:10px}
 .card.note:not(.sketch) .in .from-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .card.note:not(.sketch) .in .from-line i{flex:none;width:10px;border-top:1.5px dotted currentColor;opacity:.8}
 .card.note:not(.sketch) .in .from-line:hover{color:var(--note-ink,var(--label))}
@@ -8147,9 +8148,9 @@ function cardBody(n){
   const thumbBadge=f=>f?`<span class="badge">${ic(f.icon)}${esc(f.id==="link"?Lang("Link","链接"):f.label)}</span>`:"";
   switch(n.type){
   case"note":{const defNoteTag=uiLang()==="zh"?"便签":"Sticky",tagTxt=esc(n.tag||defNoteTag),tagTitle=esc(uiLang()==="zh"?"点击编辑便签标签":"Click to edit tag");
-    const noteHead=sk?head(`${byline(n)}<span class="note-tag"><span>${tagTxt}</span></span>`):`<div class="card-k">${byline(n)}<span class="note-tag" data-a="edit-tag" title="${tagTitle}"><span data-edit="tag" spellcheck="false">${tagTxt}</span></span><span class="sp"></span>${cardVotesHTML(n)}</div>`;
+    const noteHead=sk?head(`${byline(n)}<span class="note-tag"><span>${tagTxt}</span></span>`):`<div class="card-k">${byline(n)}${n.tag?"":"<!--lt-->"}<span class="note-tag" data-a="edit-tag" title="${tagTitle}"><span data-edit="tag" spellcheck="false">${tagTxt}</span></span>${n.tag?"<!--lt+-->":"<!--/lt-->"}<span class="sp"></span>${cardVotesHTML(n)}</div>`;
     return `<div class="in">${sk?"":'<span class="note-grain" aria-hidden="true"></span><span class="note-grip" aria-hidden="true"></span>'}${noteHead}
-    <h4 data-edit="text">${esc(n.text)}</h4>${sk?sketchActs(n):foot(n.weight?weightHTML(n.weight,false,n):"<!--lin-->",fR(threadCount(n)))}</div>`;}
+    <h4 data-edit="text">${esc(n.text)}</h4>${sk?sketchActs(n):foot(n.weight?weightHTML(n.weight,false,n):"",fR(threadCount(n)))}</div>`;}
   case"notepad":{const defPadTag=uiLang()==="zh"?"记事本":"Notepad",padTag=esc(n.tag||(n.dug?(uiLang()==="zh"?"来自调研":"From research"):"")||formatTagOf(n)||defPadTag),padTitle=esc(uiLang()==="zh"?"点击编辑记事本标签":"Click to edit tag");
     const npHead=sk?head(`${byline(n)}<span class="note-tag notepad-tag"><span>${padTag}</span></span>`):`<div class="card-k">${byline(n)}<span class="note-tag notepad-tag" data-a="edit-tag" title="${padTitle}"><span data-edit="tag" spellcheck="false">${padTag}</span></span><span class="sp"></span>${cardVotesHTML(n)}</div>`;
     return `<div class="in">${npHead}
@@ -9453,9 +9454,14 @@ function renderNodes(){
       const rszT=esc(Lang("Drag to resize · double-click resets","拖动调整宽度 · 双击复原")),rszHTML=RESIZABLE_TYPES.has(n.type)?`<span class="card-resize is-l" data-resize="wl" title="${rszT}" aria-hidden="true"></span><span class="card-resize is-r" data-resize="wr" title="${rszT}" aria-hidden="true"></span>`:"";
       let body=cardBody(n);
       /* a sticky's paper is its .in: "From …" below it sat in the shadow under the paper, nearly invisible (Mars, 29 Nov).
-         On a sticky it goes on the paper, in the empty left of the foot (or at the bottom of the paper when a weight is there). */
+         On a sticky the source is the top line, in place of the "Sticky" eyebrow (the yellow already says sticky; Mars,
+         30 Nov); a tag you wrote keeps its place and the source follows it. A warning bar goes at the foot of the paper. */
       let linH=lineageCardHTML(n);
-      if(n.type==="note"&&n.status!=="sketch"&&linH){body=body.includes("<!--lin-->")&&linH.startsWith('<button type="button" class="from-line"')?body.replace("<!--lin-->",linH):body.replace(/<\/div>\s*$/,linH+"</div>");linH=""}
+      if(n.type==="note"&&n.status!=="sketch"&&linH){
+        if(linH.startsWith('<button type="button" class="from-line"'))body=body.replace(/<!--lt-->[\s\S]*?<!--\/lt-->/,linH).replace("<!--lt+-->",linH);
+        else body=body.replace(/<\/div>\s*$/,linH+"</div>");
+        linH="";
+      }
       el.innerHTML=lockBadgeHTML(n)+(/class="by-(seal|group)/.test(body)?"":creatorBadgeHTML(n))+body+proposalBarHTML(n)+linH+advPinHTML(n)+'<span class="crop" aria-hidden="true"><i></i><i></i><i></i><i></i></span><span class="port port-in" data-port="in" data-side="left" title="'+esc(Lang("Drag to connect","拖出连线"))+'"></span><span class="port port-out" data-port="out" data-side="right" title="'+esc(Lang("Drag to connect","拖出连线"))+'"></span>'+rszHTML;el._sig=sig;
       mountSpots(el,n);
       const fr=el.querySelector("iframe[data-srcdoc]");if(fr){if(fr.dataset.srcdoc==="html")populateHtmlIframe(fr,n);else{fr.onload=()=>fr.parentElement?.classList.add("ready");fr.srcdoc=pageHTML(n.spec,{thumb:true})}}
@@ -9555,7 +9561,7 @@ function fromLineHTML(n,s=null){
   const t=clip(prettyTitle(o.node,40)||titleOf(o.node)||kindLabel(o.node),40);
   const txt=o.verb==="found"?L(`Found for “${t}”`,`为「${t}」找到`):o.verb==="about"?L(`About “${t}”`,`关于「${t}」`):L(`From “${t}”`,`来自「${t}」`);
   const more=o.more>0?L(` +${o.more}`,` 等 ${o.more+1} 张`):"";
-  return `<button type="button" class="from-line" data-a="go-origin" data-oid="${esc(o.node.id)}" title="${esc(L("Show where it came from","查看它从哪来"))}"><i aria-hidden="true"></i><span>${esc(txt)}${esc(more)}</span></button>`;
+  return `<button type="button" class="from-line" data-a="go-origin" data-oid="${esc(o.node.id)}" title="${esc((t.length>=40||more?`${titleOf(o.node)}${more} · `:"")+L("Show where it came from","查看它从哪来"))}"><i aria-hidden="true"></i><span>${esc(txt)}${esc(more)}</span></button>`;
 }
 function originShown(e){
   if(sel.includes(e.a)||sel.includes(e.b))return true;

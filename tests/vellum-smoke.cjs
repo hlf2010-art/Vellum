@@ -808,8 +808,12 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
         await q.waitForTimeout(800);
         const badL = await q.evaluate(LEGIBILITY, '#margin .m-paths');
         check('the Paths list is legible in light mode', badL.length === 0, badL.join(' | '));
-        await q.evaluate(() => { const c = document.querySelector('.card.direction .test .res')?.closest('.card'); if (c) { select([c.dataset.id]); setXp(c.dataset.id); } }); await q.waitForTimeout(450);
-        const badC = await q.evaluate(LEGIBILITY, '.card.direction .test .res');
+        /* a result sits in a direction's details: open each card in turn (one at a time) and read it there */
+        const badC = [];
+        for (const id of await q.evaluate(() => [...document.querySelectorAll('.card.direction .test .res')].map(r => r.closest('.card').dataset.id))) {
+          await q.evaluate(id => { select([id]); setXp(id); }, id); await q.waitForTimeout(450);
+          badC.push(...await q.evaluate(LEGIBILITY, `.card[data-id="${id}"] .test .res`));
+        }
         check('a result on a card is legible in light mode', badC.length === 0, badC.join(' | '));
         await q.context().close();
       }
@@ -1619,7 +1623,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('no key: the entry and its model row say "No AI connected", not "Offline"', (await pill()).t === 'No AI connected' && (await pill()).entry === 'No AI connected', JSON.stringify(await pill()));
       await p.evaluate(() => { studioPopOpen = true; renderStudioPop(); }); await p.waitForTimeout(200);
       const ms = await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')].find(e => /Media Studio/.test(e.innerText)); return { txt: r.innerText, tip: r.querySelector('.sp-svc-sub')?.title || '' }; });
-      check('Media Studio says what it is and what it needs, and never sends a Mac user to "your Windows PC"', !/Windows/.test(ms.txt + ms.tip) && /images and video/.test(ms.txt) && /NVIDIA GPU/.test(ms.tip), JSON.stringify(ms));
+      check('Media Studio says what it is and what it needs, and never sends a Mac user to "your Windows PC"', !/Windows/.test(ms.txt + ms.tip) && /GPU PC/.test(ms.txt) && /NVIDIA GPU/.test(ms.tip), JSON.stringify(ms));
       await p.evaluate(() => { studioPopOpen = false; renderStudioPop(); openApiDialog(); }); await p.waitForTimeout(200);
       await p.click('dialog[open] [data-ap="openrouter"]'); await p.fill('#apiKeyIn', 'sk-or-zero'); await p.click('dialog[open] [data-api-test]'); await p.waitForTimeout(800);
       const t = await p.evaluate(() => ({ txt: $('apiTestOut').innerText, href: $('apiTestOut').querySelector('a')?.href || '' }));

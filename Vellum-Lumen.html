@@ -18502,12 +18502,25 @@ function cpDecision(ob,{worker,workerOut,why,rounds}){
     :ob.crux==="preference"?[0,L("This one is a taste call, so I don't have a better answer than yours. If pressed: nothing on the board says the first version is wrong.","这是口味问题，我的判断不会比你更好。硬要说的话：画板上没有东西说明第一版是错的。")]
     :[2,L("They disagree about a fact the board can't settle yet. One more card would end it.","他们在争一个画板还定不了的事实，再有一张卡就能结束。")];
   return {q:L(`${W} and ${C} don't agree: should it change?`,`${W} 和 ${C} 意见不同：要改吗？`),stop:stopWhy,
-    sides:[{who:worker,says:clip(cpLead(cpBody(workerOut))||cpBody(workerOut),180),cites:[]},{who:"critic",says:obj,cites:ob.cites.slice(0,3)}],
+    sides:[{who:worker,...(w=>({says:clip(w.says,180),cites:w.cites}))(cpWorkerSide(cpLead(cpBody(workerOut))||cpBody(workerOut)))},{who:"critic",says:obj,cites:ob.cites.slice(0,3)}],
     options,lean:lean[0],leanWhy:lean[1],crux:ob.crux,objection:ob.objection,worker,shown:false,chosen:null};
+}
+/* The worker cites cards inside its prose; lift the ones that are real board cards into the same "Cites" line the
+   Critic gets, and drop the quoted aside from the sentence so the citation isn't said twice. */
+function cpWorkerSide(text){
+  const titles=board.nodes.map(n=>titleOf(n)).filter(t=>t&&t.length>3).sort((a,b)=>b.length-a.length);
+  const cites=[];let says=String(text||"");
+  for(const t of titles){if(says.includes(t)&&!cites.includes(t))cites.push(t)}
+  if(cites.length){
+    const q=cites.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");
+    says=says.replace(new RegExp(`\\s*[(（]\\s*(?:per\\s+|see\\s+|见|据)?[“"「『]?(?:${q})[”"」』]?\\s*[)）]`,"g"),"")
+      .replace(new RegExp(`,?\\s*(?:per|see)\\s+[“"](?:${q})[”"]`,"g"),"").replace(/\s+([.,。，])/g,"$1").trim();
+  }
+  return {says,cites:cites.slice(0,3)};
 }
 function cpDecisionHTML(m){
   const d=m.decision;if(!d)return "";
-  const side=s=>`<li><span class="mk">${traceActorInfo(s.who).mk}</span><div><b>${esc(traceActorInfo(s.who).name)}</b> ${esc(s.says)}${s.cites?.length?`<small>${esc(L("Cites ","依据"))}${s.cites.map(c=>L(`“${esc(clip(c,36))}”`,`「${esc(clip(c,36))}」`)).join(L(", ","、"))}</small>`:s.who==="critic"?`<small>${esc(L("Cites no card: an assumption","没有引用卡片：这是假设"))}</small>`:""}</div></li>`;
+  const side=s=>`<li><span class="mk">${traceActorInfo(s.who).mk}</span><div><b>${esc(traceActorInfo(s.who).name)}</b> ${esc(s.says)}${s.cites?.length?`<small>${esc(L("Cites ","依据"))}${s.cites.map(c=>L(`“${esc(clip(c,36))}”`,`「${esc(clip(c,36))}」`)).join(L(", ","、"))}</small>`:`<small>${esc(L("Cites no card: an assumption","没有引用卡片：这是假设"))}</small>`}</div></li>`;
   const chosen=d.chosen!=null?d.options[d.chosen]:null;
   return `<div class="cp-decide${chosen?" is-done":""}" data-cp-decide="${m.id}" role="group" aria-label="${esc(d.q)}">
     <p class="cp-decide-q">${esc(d.q)}</p>${d.stop?`<p class="cp-decide-why">${esc(L(`Stopped because ${d.stop}.`,`停下来，因为${d.stop}。`))}</p>`:""}

@@ -157,6 +157,11 @@ for (const css of styles) {
   const min = await esbuild.transform(css, { loader: 'css', minify: true, legalComments: 'none', charset: 'utf8' });
   outStyles.push(min.code.replace(/<\/style/gi, '<\\/style'));
 }
+/* the first paint with cards in it fades them in (see 6.): boot() renders them in this same task */
+if (process.env.FRAME !== '0' && fs.existsSync(path.join(DEMO_DIR, 'first-frame.json'))) {
+  const mi = outScripts.reduce((best, c, i) => (c.length > outScripts[best].length ? i : best), 0);
+  outScripts[mi] += ';document.documentElement.classList.add("vl-enter");setTimeout(function(){document.documentElement.classList.remove("vl-enter")},700);';
+}
 html = html.replace(/<script>\u0000(\d+)\u0000<\/script>/g, (_, i) => `<script>${outScripts[+i]}</script>`);
 html = html.replace(/<style([^>]*)>\u0000(\d+)\u0000<\/style>/g, (_, attrs, i) => `<style${attrs}>${outStyles[+i]}</style>`);
 html = html.replace(/<!--(?!\[if)[\s\S]*?-->/g, '');
@@ -201,6 +206,39 @@ const toRanges = cps => {
   }
 }
 
+/* 6. First frame: paint the board's real frame (lane bands and headers, the board title, the camera the opening shot
+ *    starts from) as soon as the page's markup arrives, instead of an empty "Untitled" canvas while the app's code is
+ *    still downloading. demo/first-frame.json comes from tools/demo/first-frame.cjs. The app then draws the same frame
+ *    over it (tests/demo-mode.cjs checks they match) and its cards, lines and cue fade in (200 ms ease-out, none under
+ *    reduced motion). No placeholder shapes: everything painted early is the real thing. FRAME=0 leaves it out. */
+let framed = false;
+{
+  const framePath = path.join(DEMO_DIR, 'first-frame.json');
+  const frame = process.env.FRAME !== '0' && fs.existsSync(framePath) ? JSON.parse(fs.readFileSync(framePath, 'utf8')) : null;
+  /* right before the page's first script: all the markup and styles are in, the app's code is not */
+  const at = html.indexOf('<script>window.VELLUM_DEMO=');
+  if (frame && at > 0) {
+    const data = JSON.stringify(frame).replace(/</g, '\\u003c');
+    /* camFor() and the camera part of paintCam() from Vellum-Lumen.html, with viewRect()'s insets; the language rule is DEMO's */
+    const js = `(function(){try{var F=${data},q=null,n=navigator.language||"";try{q=new URLSearchParams(location.search).get("lang")}catch(e){}`
+      + `var zh=q?q==="zh":(navigator.languages||[n]).some(function(l){return/^zh/i.test(l)})&&!/^en/i.test(n),f=F[zh?"zh":"en"];`
+      + `var wall=document.getElementById("wall"),world=document.getElementById("world"),r=wall.getBoundingClientRect(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;`
+      + `var b=calm?(innerWidth<=640?f.phone:f.calm):f.open,top=70,bottom=r.height<700?150:130,left=r.width<640?16:76,right=16,aw=r.width-left-right,ah=r.height-top-bottom;`
+      + `var s=Math.min(Math.max(Math.min(aw/(b[2]-b[0]),ah/(b[3]-b[1]),b[4]),.15),2),x=left+(aw-(b[2]-b[0])*s)/2-b[0]*s,y=top+(ah-(b[3]-b[1])*s)/2-b[1]*s;`
+      + `world.style.transform="translate3d("+x+"px,"+y+"px,0) scale("+s+")";world.classList.toggle("is-zoomed-out",s<.58);`
+      + `world.style.setProperty("--inv-s",Math.min(Math.max(1/Math.max(.12,s),.8),1.75).toFixed(2));world.style.setProperty("--far-s",(1/Math.max(.05,s)).toFixed(4));world.classList.toggle("far",s<.42);`
+      + `var d=document.getElementById("dots"),g=22*s;d.style.backgroundSize=g+"px "+g+"px";d.style.backgroundPosition=x+"px "+y+"px";d.style.opacity=Math.min(Math.max((s-.22)*2.2,0),1);`
+      + `document.getElementById("bays").innerHTML=f.bays;document.getElementById("projectName").textContent=f.title;`
+      + `var z=Math.round(s*100)+"%";["zoomTxt","mapZoomTxt"].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=z});window.vlFrame={x:x,y:y,s:s}}catch(e){}})()`;
+    html = html.slice(0, at) + `<script>${js}</script>` + html.slice(at);
+    const css = '@keyframes vlIn{from{opacity:0}to{opacity:1}}'
+      + '.vl-enter #nodes,.vl-enter #wires,.vl-enter #relLayer,.vl-enter #clothLayer{animation:vlIn .2s cubic-bezier(.2,.8,.2,1) both}'
+      + '@media (prefers-reduced-motion:reduce){.vl-enter #nodes,.vl-enter #wires,.vl-enter #relLayer,.vl-enter #clothLayer{animation:none}}';
+    html = html.replace('</head>', `<style>${css}</style></head>`);
+    framed = true;
+  }
+}
+
 /* 4. what must not ship */
 const LEAKS = [/127\.0\.0\.1:596/, /chat\/completions/, /https:\/\/api\.openai\.com\/v1/, /openrouter\.ai\/api/, /You are (Vellum|the|a )/, /Bearer "\s*\+\s*(apiCfg|cfg)\.key/, /sourceMappingURL/];
 const leaks = LEAKS.filter(re => re.test(html)).map(String);
@@ -213,6 +251,7 @@ const gz = b => (b ? import('node:zlib').then(z => z.gzipSync(b, { level: 9 }).l
 const pageGz = await gz(Buffer.from(html));
 let assetBytes = 0; for (const v of assets.values()) assetBytes += v;
 log(`stubbed ${stubbed} functions, emptied ${emptied} prompt strings`);
+if (framed) log('first frame: lanes, title and camera painted before the app code arrives; cards fade in');
 if (lazyStats) log(`split: ${lazyStats.n} functions the first screen never runs load after it (${(lazyStats.rest / 1e3).toFixed(0)} kB → ${lazyStats.file}); the page keeps ${(lazyStats.page / 1e3).toFixed(0)} kB of script`);
 log(`source ${(srcBytes / 1e6).toFixed(2)} MB → page ${(Buffer.byteLength(html) / 1e6).toFixed(2)} MB (${(pageGz / 1e3).toFixed(0)} kB gzipped), ${assets.size} asset files ${(assetBytes / 1e6).toFixed(2)} MB`);
 const missing = [...STUBS.keys()].filter(f => !stubbedNames.includes(f));

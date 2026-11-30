@@ -41,10 +41,16 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     for (const [lang, theme] of [['en', 'light'], ['zh', 'dark']]) {
       const c = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
       const p = await c.newPage(); const errs = [], reqs = [];
+      /* what the app itself paints first, to compare with the frame the page painted before the app's code arrived */
+      await p.addInitScript(() => { if (window !== top) return; document.addEventListener('DOMContentLoaded', () => { const w = document.getElementById('world'); window.__boot = { t: w.style.transform, bays: [...document.getElementById('bays').children].map(e => e.outerHTML).join(''), title: document.getElementById('projectName').textContent }; }); });
       p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
       p.on('console', m => { if (/Content Security Policy|Refused to/.test(m.text())) errs.push('csp: ' + m.text().slice(0, 140)); });
       p.on('request', r => { const u = r.url(); if (!/^(data|blob):/.test(u)) reqs.push(u); });
       await p.goto(`${base}?lang=${lang}`); await p.waitForTimeout(2600);
+      const fr = await p.evaluate(() => { const f = window.vlFrame, b = window.__boot, m = /translate3d\(([-\d.]+)px, ([-\d.]+)px, 0px\) scale\(([-\d.]+)\)/.exec(b?.t || '');
+        const F = JSON.parse(document.querySelector('script:not([src])')?.textContent.match(/var F=(\{.*?\}),q=/)?.[1] || 'null');
+        return { painted: !!f, cam: !!(f && m && Math.abs(f.x - m[1]) < 0.01 && Math.abs(f.y - m[2]) < 0.01 && Math.abs(f.s - m[3]) < 1e-5), bays: !!F && b.bays === F[document.documentElement.lang.startsWith('zh') ? 'zh' : 'en'].bays, title: !!F && b.title === F[document.documentElement.lang.startsWith('zh') ? 'zh' : 'en'].title }; });
+      check(`${lang}: the frame painted before the app's code (lanes, title, camera) is exactly what the app then draws`, fr.painted && fr.cam && fr.bays && fr.title, JSON.stringify(fr) + ' (stale? re-run tools/demo/first-frame.cjs)');
       const split = await p.evaluate(() => ({ early: window.__VLsync, loaded: window.__VLok }));
       check(`${lang}: the first screen never waits for the rest of the code, which arrives once the page is up`, split.early === 0 && split.loaded === 1, JSON.stringify(split));
       const T = (en, zh) => lang === 'zh' ? zh : en;

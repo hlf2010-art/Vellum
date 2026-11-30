@@ -22,6 +22,7 @@ What a visitor gets:
 | `fonts/` | The app's Chinese font cut in two: `sc-ui.woff2` (the ~900 characters the interface and demo board show) and `sc-rest.woff2` (the rest, for what visitors type). Made by `../tools/demo/slice-sc-font.py`; re-run it after Chinese copy changes or the app's font is re-subset. The build warns when they are out of date and falls back to the one full file |
 | `../tools/demo/build.mjs` | The build: `npm run build:demo` (release) or `npm run build:demo:dev` |
 | `lazy-functions.json` | The app functions the demo's first screen never runs (written by `../tools/demo/lazy-list.cjs`). The build moves their bodies into a script that loads once the page is up, leaving a same-name stand-in in the page; a stand-in called earlier loads that script on the spot, so behaviour never depends on timing. Re-run the list after big app changes; the test fails if the first screen ever has to load it early |
+| `first-frame.json` | The board's frame (lane bands and headers, title, where the opening camera starts) in English and Chinese, written by `../tools/demo/first-frame.cjs`. The page paints it before the app's code has downloaded, then the app draws the same frame and its cards fade in. Re-run after changing the demo board, lane copy or the opening shot; the test fails if it no longer matches |
 | `../tools/demo/record-run.cjs` | Records the real run |
 | `../tools/demo/serve.cjs` | Serves `dist/demo` locally with the same headers as the host |
 | `../tests/demo-mode.cjs` | The demo's test (builds first) |
@@ -53,6 +54,6 @@ The website's Try the demo button points there (`CONFIG.demo` in `website/site.j
 
 ## What the build strips, and what it can't
 
-`build.mjs` replaces the bodies of the functions that call models and local services with stubs, empties every string that reads like a crew prompt (`RC_RULES`, `ROLE`, the fork, build and Copilot prompts), removes the local and cloud endpoints, drops the other samples' embedded media, splits the fonts into files (the Chinese one in two slices), splits the app's code so the first screen only downloads what it runs (`lazy-functions.json`), and minifies everything with no comments or source maps. It fails a release if any prompt or endpoint is still in the page.
+`build.mjs` replaces the bodies of the functions that call models and local services with stubs, empties every string that reads like a crew prompt (`RC_RULES`, `ROLE`, the fork, build and Copilot prompts), removes the local and cloud endpoints, drops the other samples' embedded media, splits the fonts into files (the Chinese one in two slices), splits the app's code so the first screen only downloads what it runs (`lazy-functions.json`), paints the board's real frame before the code arrives (`first-frame.json`), and minifies everything with no comments or source maps. It fails a release if any prompt or endpoint is still in the page.
 
 That keeps the demo to what it needs. It does not make it secret: front-end code in a browser can always be read. The crew's prompts, routing and anything server-side are what's worth protecting, and they are not in the demo.

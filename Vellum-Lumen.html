@@ -17621,7 +17621,67 @@ function relatedLine({n,why}){
   const body=clip(String(fullTextOf(n)||"").replace(/\s+/g," "),420);
   return `- ${kindLabel(n)} (${why}${st?"; "+st:""}): ${prettyTitle(n,76)}${body&&body!==titleOf(n)?". "+body:""}${n.test?"\n  Test: "+clip(n.test,260):""}`;
 }
-function boardDigestForCopilot({query="",ctx=[]}={}){
+/* ── context for the model: a budget, not a pile ─────────────────────────────
+   Compress the context, not the history. What the model reads is rebuilt from the board each time, in priority
+   order, until the budget is used: the decision ledger first (each decision in one line, the ones this question is
+   about in full), then the cards tied to the selection, related cards, turned-down ideas, docs, connectors and
+   recent cards. A block that does not fit is cut at a line and says how much was left out; later blocks wait for
+   the next question. Nothing here is written by a model, so the same board always gives the same context.
+   Rough tokens: a CJK character is about one, other text about four characters to one. */
+const estTok=t=>{const s=String(t||""),cjk=(s.match(/[\u3000-\u9fff\uff00-\uffef]/g)||[]).length;return Math.ceil(cjk+(s.length-cjk)/4)};
+const CTX_BUDGET={local:1500,cloud:4000};
+function packBudget(blocks,budget){
+  let used=0;const out=[],left=[];
+  for(const b of blocks){
+    const t=String(b.text||"");if(!t.trim())continue;
+    const need=estTok(t);
+    if(used+need<=budget){out.push(t);used+=need;continue}
+    const room=budget-used;
+    if(room>=60){
+      const lines=t.split("\n"),keep=[];let u=0;
+      for(const ln of lines){const n=estTok(ln)+1;if(u+n>room-20)break;keep.push(ln);u+=n}
+      const cut=lines.length-keep.length;
+      if(keep.length>1||(keep.length===1&&cut===0)){out.push(keep.join("\n")+(cut?`\n(${cut} more line${cut>1?"s":""} left out to keep this short; ask about them by name)`:""));used+=u+12}
+      else left.push(b.key);
+    }else left.push(b.key);
+  }
+  return {text:out.join(""),used,left};
+}
+/* The decision ledger: the AI-side reading of the same decisions the Decisions panel shows (decisionList), with
+   short ids to cite. A decision this question is about (the selection touches it, or it shares words with the
+   question) gets its full line: why, what it rests on and how well, what was set aside and why, changes since, and
+   earlier choices; the rest get half a line. With three decisions or fewer, all are in full. */
+let lastDigestBudget=null;
+function decisionLedger({query="",focus=null,full=null}={}){
+  const {decided,open}=decisionList();if(!decided.length&&!open.length)return "";
+  const q=ctxTerms(query),line=t=>String(t||"").replace(/\s+/g," ").trim();
+  const touches=x=>{
+    if(focus&&[x.claim.id,x.dir.id,...x.aside.map(a=>a.id),...x.rests.sup.map(n=>n.id),...x.rests.ctr.map(n=>n.id)].includes(focus.id))return true;
+    if(!q.size)return false;
+    const t=ctxTerms([x.claim.text,x.claim.title,x.dir.title,x.dir.whyYes,...x.aside.map(a=>a.title)].join(" "));
+    let k=0;for(const key of q.keys())if(t.has(key))k++;return k>=2;
+  };
+  const st={failed:"its test failed",trip:"a reopen sign was hit",ctr:"countered by new evidence",maybe:"may touch a reopen sign",new:"new evidence since",passed:"its test passed"};
+  const all=full??decided.length<=3;
+  const rows=decided.map((x,i)=>{
+    const id=`D${i+1}`,dir=x.dir,claim=x.claim,when=x.at?new Date(x.at).toISOString().slice(0,10):"";
+    const head=`[${id}] For "${clip(line(claim.text||claim.title||titleOf(claim)),all||touches(x)?140:70)}" the designer chose ${dir.letter||""} "${clip(line(dir.title||titleOf(dir)),70)}"${when?` (${when})`:""}`;
+    if(!(all||touches(x)))return `${head}${dir.whyYes?`; why: ${clip(line(dir.whyYes),70)}`:""}${x.st?`; ${st[x.st]}`:""}.`;
+    const g=groundOf(dir),dr=decDrift(claim,dir),rec=decRecOf(claim);
+    const parts=[`${head}.`,`  Why: ${dir.whyYes?line(dir.whyYes):"no reason written"}.`,
+      `  Rests on (${g.txt.toLowerCase()}): ${x.rests.sup.length?x.rests.sup.slice(0,4).map(n=>`"${clip(line(titleOf(n)),50)}" (${WEIGHTS[n.weight]?.label?.toLowerCase()||"unrated"})`).join("; ")+(x.rests.sup.length>4?` and ${x.rests.sup.length-4} more`:""):"nothing yet"}.`];
+    if(x.rests.ctr.length)parts.push(`  Countered by: ${x.rests.ctr.slice(0,3).map(n=>`"${clip(line(titleOf(n)),50)}"`).join("; ")}.`);
+    if(x.aside.length)parts.push(`  Set aside: ${x.aside.map(a=>`${a.letter||""} "${clip(line(a.title||titleOf(a)),50)}"${a.whyNot?` because ${clip(line(a.whyNot),80)}`:" (no reason written)"}`).join("; ")}.`);
+    if(dr.changed.size||dr.gone.length)parts.push(`  Since the choice: ${dr.changed.size?`${dr.changed.size} card${dr.changed.size>1?"s":""} it rested on changed`:""}${dr.changed.size&&dr.gone.length?", ":""}${dr.gone.length?`${dr.gone.length} no longer behind it`:""}.`);
+    if(x.st)parts.push(`  Status: ${st[x.st]}${dir.held?.why?`; the designer kept it, saying "${clip(line(dir.held.why),80)}"`:""}.`);
+    if(rec.some(e=>e.act==="reopen")){const ci=rec.indexOf(decCurrentEntry(claim,dir)),past=rec.filter((e,j)=>e.act==="adopt"&&(ci<0||j<ci));
+      if(past.length)parts.push(`  Earlier: ${past.map(e=>`chose ${e.letter||""} "${clip(line(e.title),40)}"${decWhyThen(rec,e)?` because ${clip(line(decWhyThen(rec,e)),70)}`:""}, then reopened`).join("; ")}.`)}
+    return parts.join("\n");
+  });
+  const openRows=open.map(o=>`[open] "${clip(line(o.claim.text||o.claim.title||""),70)}": ${o.dirs.map(d=>d.letter).filter(Boolean).join("/")} still undecided.`);
+  return `\nDecisions (the designer's own choices and reasons; cite [D#] when asked why; never change them, you may question them with evidence):\n${[...rows,...openRows].join("\n")}`;
+}
+function boardDigestForCopilot({query="",ctx=[],budget=CTX_BUDGET.local}={}){
   const excludeIds=new Set((ctx||[]).map(n=>n.id));
   const counts={};for(const n of board.nodes)if(!n.archived)counts[n.type]=(counts[n.type]||0)+1;
   const summary=Object.entries(counts).map(([k,v])=>`${v} ${k}${v>1?"s":""}`).join(", ");
@@ -17648,7 +17708,15 @@ function boardDigestForCopilot({query="",ctx=[]}={}){
   const mcpBlock=mcpContextDigest({query,excludeIds});
   const recentBlock=recent.length?`\nOther recent cards (excluding selected & full docs):\n${wallText(recent,{shortCap:190,totalCap:1400})}`:"";
   const relatedBlock=related.length?`\nCards connected to the selection (full text; a draft is a suggestion the designer has not kept yet):\n${related.map(relatedLine).join("\n")}`:"";
-  return `Board "${board.title||"Untitled"}" (${board.nodes.length} cards: ${summary||"empty"}). Adopted: ${adopted.join(", ")||"none"}.\n${stageBrief()}${prefLine}${relatedBlock}${relBlock}${declBlock}${docsBlock}${mcpBlock}${recentBlock}`;
+  const ledger=decisionLedger({query,focus});
+  /* the ledger already names every adopted direction, so the header only lists them when there is no ledger */
+  const head=`Board "${board.title||"Untitled"}" (${board.nodes.length} cards: ${summary||"empty"}).${ledger?"":` Adopted: ${adopted.join(", ")||"none"}.`}\n${stageBrief()}`;
+  const fit=packBudget([
+    {key:"ledger",text:ledger},{key:"connected",text:relatedBlock},{key:"related",text:relBlock},{key:"declined",text:declBlock},
+    {key:"docs",text:docsBlock},{key:"mcp",text:mcpBlock},{key:"recent",text:recentBlock},{key:"feedback",text:prefLine}
+  ],Math.max(300,budget-estTok(head)));
+  lastDigestBudget={budget,used:fit.used+estTok(head),left:fit.left};
+  return head+fit.text;
 }
 const CP_SCHEMA_RE=/^(?:for (?:direction|image|search)|short title|body|string|\.\.\.|concrete 5-minute user check|detailed visual scene description|concise web search keywords|concise rule or project decision to save|action \d+)$/i;
 const UI_TONES={A:"var(--A)",B:"var(--B)",C:"var(--C)",D:"var(--D)",amber:"var(--A)",green:"var(--B)",blue:"var(--C)",coral:"var(--D)",red:"var(--D)"};
@@ -18419,7 +18487,8 @@ function scopeSubAgentContext(role,query,ctx,handoffFrom){
   if(role==="muse"){
     const claims=dedupeNodes([...ctx,...inked.filter(n=>n.type==="idea"||n.type==="direction")]).slice(0,5);
     const adopted=Object.values(board.adopted||{}).map(byId).filter(Boolean).map(d=>`${d.letter}: ${d.title}`);
-    const body=`Adopted: ${adopted.join(", ")||"none"}\nKey claims & directions:\n${wallText(claims,{docCap:1200,shortCap:240,totalCap:2400,compactDocs:true})||"(none)"}`;
+    const ledger=packBudget([{key:"ledger",text:decisionLedger({query,focus:ctx[0]||null})}],500).text;
+    const body=`Adopted: ${adopted.join(", ")||"none"}${ledger}\nKey claims & directions:\n${wallText(claims,{docCap:1200,shortCap:240,totalCap:2400,compactDocs:true})||"(none)"}`;
     return {text:body,tag:`${claims.length} claim/dir card${claims.length===1?"":"s"} · ~${body.length} chars`,docNames:[],images:[]};
   }
   if(role==="wright"){
@@ -18588,7 +18657,8 @@ async function sendCopilotMessage(raw,ctxOverride=null){
       const selectedText=ctx.length?wallText(ctx,{docCap:2200,shortCap:280,totalCap:4200}):"(none selected)";
       const traceSummaryBlock=subSteps.length?`\n[Sub-Agent Reports]\n${subSteps.map(s=>`- ${traceActorInfo(s.from).name} → ${traceActorInfo(s.to).name}${s.handoff?" (Review)":""}: ${s.output}`).join("\n")}\nSynthesize these sub-agent findings cleanly without repeating raw card text.`:"";
       if(!isCasual&&ctx[0])await ctxEnsureEmbeddings(visibleNodes().filter(x=>x.status==="ink"),{signal:ac.signal});
-      const digestBlock=isCasual?"":boardDigestForCopilot({query:subSteps.length?"":text,ctx});
+      const cpLocal=autoPlan(!isCasual&&/\b(merge|combine|fold|blend|fuse|unify|synthesi[sz]e)\w*|合并|融合|结合|整合/i.test(text)?"heavy":"light").order[0]==="studio";
+      const digestBlock=isCasual?"":boardDigestForCopilot({query:subSteps.length?"":text,ctx,budget:cpLocal?CTX_BUDGET.local:CTX_BUDGET.cloud});
       const sys=isCasual
         ?`You are Lumen Copilot, a concise design workspace assistant for board "${board.title||"Untitled"}". The user sent a brief conversational message ("${text.trim()}"). Reply in 1 short, natural sentence (under 18 words). Do NOT roleplay as a human teammate, do NOT mention playtests, synthesis docs, or background work, do NOT output multiple paragraphs, and do NOT add a sign-off.`
         :withMemorySystem(`You are Lumen Copilot — the Orchestrator coordinating 4 specialized sub-agents (Scout=evidence/search, Strategist=directions/tradeoffs, Wright=builds/docs/assets, Critic=verification/risks).\n${STYLE}\nMode: ${copilotMode}. ${systemConfigSummary()}\nSelected cards:\n${selectedText}\n\n${digestBlock}${traceSummaryBlock}\n\n${forced?`The designer is addressing ${AGENTS[forced].name} directly (${AGENTS[forced].craft}) Answer as ${AGENTS[forced].name}, in first person, and stay in that role.\n\n`:""}CONTEXT GOVERNANCE:\n- STRICT GROUNDING: Never roleplay as a human teammate, never claim you were running tests or writing code in the background, and NEVER invent off-board technical details, APIs, game engines, or data not present in the board cards.\n- PROPORTIONAL LENGTH: Keep prose scannable (~60–130 words unless drafting a brief). Lead with a 1–2 sentence takeaway + 2–4 bullets (**label:** insight). No \`---\`, no emoji headings, no sign-offs.\n- CONVERSATIONAL CLOSE: For substantive answers, design critiques, and card analyses, conclude naturally with exactly 1 brief, relevant follow-up question or creative angle connecting back to the board (e.g. asking whether to fork a visual direction, test an alternative aesthetic, or anchor on a specific layout element). Keep casual/small-talk answers short and quiet without asking questions.\n- Never repeat card bodies verbatim; synthesize concisely. Cite full-text docs only when expanded.\n- Default to clear markdown prose + an optional populated proposal card. Emit a \`\`\`ui block ONLY when the user explicitly asks for a data chart or side-by-side comparison table.\n\nCANVAS ACTION PROTOCOL (\`\`\`actions [...] \`\`\` before proposals):\nYou and your subagents have direct permission to operate the whiteboard! When the user asks to add, create, edit, tag, connect, or delete cards, or when changes should land directly on the board, emit a \`\`\`actions [...] \`\`\` block:\n- Add card: {"action":"create","cardType":"note|notepad|list|kanban|treemap|direction","title":"...","text":"...","tag":"...","from":"nodeId or title","by":"scout|muse|wright|critic"}\n- Edit card: {"action":"edit","target":"nodeId or title","field":"text|title|tag","value":"..."}\n- Add tasks to a kanban that already exists: {"action":"add_cards","target":"kanban nodeId or title","cards":[{"title":"...","col":0}]}\n- ONE KANBAN PER PROJECT: if a kanban is already on the board, add tasks to it with add_cards and never create a second one. Only when the designer asks for a separate or phased board, create it with "separate":true. A kanban holds tasks to do: a design direction or option is a "direction" card, not a kanban.\n- THREE ROLES, ONE VOICE: when you inspire, offer options the designer can ignore, and never commit anything; when you facilitate, help the designer decide, ask only if you cannot guess, and end with choices; when you execute, act only on what the designer decided or asked for, and add to what exists instead of starting again. The STAGE line in the board summary says which fits now.\n- CHOOSING A DIRECTION IS NOT PLANNING: while nothing is adopted yet ("Adopted: none") and the designer is exploring or asking for options, offer 2-3 options as "direction" cards, each with a one-line test it could fail. Do not use a kanban or list for options. A kanban or list is for tasks, once a direction is adopted or when the designer asks for a plan.\n- Never emit the same card as both an action and a proposal. An action lands on the board directly, so leave it out of the proposals.\n- Delete card: {"action":"erase","targets":["nodeId or title"]}\n- Connect: {"action":"connect","from":"nodeId or title","to":"nodeId or title","depType":"live|reference|frozen"}\n- Start editing: {"action":"startEdit","target":"nodeId or title","field":"text|tag"}\n- ${autonomyPromptLine()}\n\nOPTIONAL UI BLOCKS (\`\`\`ui [...] \`\`\` before \`\`\`proposals — ONLY when explicitly comparing options or charting metrics):\n- "chart": {"kind":"chart","title":"...","subtitle":"...","unit":"cards|%","mode":"bar|donut","items":[{"label":"...","value":4,"tone":"B|C|A|D","note":"..."}]}\n- "compare": {"kind":"compare","title":"...","left":"Option A","right":"Option B","rows":[{"dim":"...","a":"...","b":"...","winner":"left|right|tie","note":"..."}]}\n\nPROPOSALS (\`\`\`proposals [...] \`\`\` at END): kinds = config, memory, direction, note (MUST include non-empty "title" and "text"), notepad (MUST include non-empty "title" and "text"), list, kanban, treemap, generate_media (with [{"kind":"generate_media","media_kind":"image"|"video","prompt":"..."}]), gif, search. Never emit a proposal without a concrete title and text/prompt. Optional \`\`\`chips ["..."] \`\`\` at the very end (2–3 short verb-first prompts under 36 chars, never card titles).`);
@@ -21364,13 +21434,39 @@ function persistNow(){
   const list=store.get(".list",[]).filter(b=>b.id!==board.id);list.unshift({id:board.id,title:board.title,updated:board.updated});
   store.set(".list",list);store.set(".active",board.id);
 }
+/* ── since you were last here ────────────────────────────────────────────────
+   When a board opens, one line, only if something that arrived while you were away bears on a decision (new
+   evidence, a counter, a reopen sign hit) and only on a board you have opened before. It names how much and opens
+   the Decisions panel; it says nothing about other new cards. "Away" starts when you leave the board: switching to
+   another board, hiding or closing the window. Kept per browser, outside the board, so it is not history or undo. */
+const seenKey=id=>".seen."+id;
+function markBoardSeen(b=board){if(b?.id&&!DEMO)store.set(seenKey(b.id),NOW())}
+function sinceLastVisit(){
+  const seen=+store.get(seenKey(board?.id),0)||0;if(!seen)return null;
+  /* what the panel calls new since the decision, plus any material kept after you left that bears on a decision
+     (a decision older than its adopt time still counts what reached it while you were away) */
+  const hits=decisionList().decided.map(x=>{const m=new Map(x.fresh.filter(f=>(f.t||0)>seen).map(f=>[f.e.id,f]));
+    for(const e of board.nodes)if(!m.has(e.id)&&isMaterial(e)&&keptAt(e)>seen){const b=bearsOn(e,x);if(b)m.set(e.id,{e,rel:b.rel,t:keptAt(e)})}
+    return [...m.values()]}).filter(f=>f.length);
+  if(!hits.length)return null;
+  return {cards:new Set(hits.flat().map(f=>f.e.id)).size,decisions:hits.length,ctr:hits.flat().some(f=>f.rel==="conflicts")};
+}
+function greetReturn(){
+  const r=sinceLastVisit();if(!r)return null;
+  const c=r.cards,d=r.decisions;
+  toast(L(`Since you were last here: ${c} new card${c>1?"s":""} ${r.ctr?(c>1?"push back on":"pushes back on"):(c>1?"bear on":"bears on")} ${d} decision${d>1?"s":""}.`,`上次之后：${c} 张新卡片${r.ctr?"反驳了":"关系到"} ${d} 个决定。`),{onAct:()=>openDecisions(true),actLabel:L("Look","去看看"),ms:9000});
+  return r;
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")markBoardSeen()});
+addEventListener("pagehide",()=>markBoardSeen());
 async function switchBoard(id){
-  persistNow();
+  markBoardSeen();persistNow();
   const ls=store.get(".board."+id,null),idbB=await getBoardIdb(id);
   const b=(!ls||(idbB&&(idbB.updated||0)>(ls.updated||0)))?idbB:ls;
   if(!b||!Array.isArray(b.nodes))return toast("That board could not be opened.");
   board=b;board.memory=typeof b.memory==="string"?b.memory:"";board.mcpContext=Array.isArray(b.mcpContext)?b.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(b.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=b.adopted||{};
   closeAdvPop?.();sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();if(board.cam){cam=board.cam;paintCam()}else fitAll();restoreMedia();renderCopilot?.();persist();
+  setTimeout(greetReturn,700);
 }
 function activitySettingsDialog(opts={}){
   const onBack=typeof opts.onBack==="function"?opts.onBack:null;
@@ -23635,7 +23731,7 @@ function boot(){
 function syncMarginEdges(){const m=document.getElementById("margin"),b=m&&m.querySelector(".m-body");if(!b)return;m.classList.toggle("is-scrolled",b.scrollTop>2);m.classList.toggle("has-more",b.scrollTop+b.clientHeight<b.scrollHeight-2)}
 document.addEventListener("scroll",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("m-body"))syncMarginEdges()},true);
 try{new MutationObserver(()=>requestAnimationFrame(syncMarginEdges)).observe(document.getElementById("margin"),{childList:true,subtree:true})}catch(e){}
-applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";loadBoard();renderAll();syncHistoryBtns();
+applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";loadBoard();renderAll();syncHistoryBtns();setTimeout(()=>{try{greetReturn()}catch{}},1600);
   document.fonts?.ready?.then(()=>{renderNodes();drawWires();placeBars();placeMargin()});
   const firstRun=!store.get(".seen",false);
   if(board.cam&&!firstRun){cam={...board.cam};paintCam()}else{openingShot(true);store.set(".seen",true)}

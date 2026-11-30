@@ -132,16 +132,17 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pill:#1A1B1F;--pill-shadow:inset 0 .5px 0 rgba(255,255,255,.06),0 10px 30px -12px rgba(0,0,0,.7)}}
 .bay{position:absolute;top:-260px;height:4200px;pointer-events:none}
 /* lanes are zones: a tinted band under each, a hairline between them; every other lane a shade deeper */
-.bay-zone{position:absolute;left:18px;right:18px;top:64px;bottom:0;border-radius:36px 36px 0 0;background:var(--zone);box-shadow:inset 0 0 0 1px var(--zone-edge)}
+.bay-zone{position:absolute;left:18px;right:18px;top:150px;bottom:0;border-radius:36px 36px 0 0;background:var(--zone);box-shadow:inset 0 0 0 1px var(--zone-edge)}
 .bay-1 .bay-zone,.bay-3 .bay-zone{background:var(--zone-2)}
-.bay-head{position:absolute;left:62px;right:62px;top:96px;display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1.5px solid var(--zone-rule)}
+/* the lane title sits just above its cards and grows upward when zoomed out, so no empty band opens under it */
+.bay-head{position:absolute;left:62px;right:62px;bottom:calc(100% - 304px);display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1.5px solid var(--zone-rule)}
 .bay-ico{width:calc(44px * max(1, var(--inv-s,1) * .8));height:calc(44px * max(1, var(--inv-s,1) * .8));flex:none;display:grid;place-items:center;border-radius:var(--radius-media);background:var(--card);color:var(--label-2);box-shadow:0 0 0 1px var(--zone-edge)}
 .bay-ico .ico{width:calc(24px * max(1, var(--inv-s,1) * .8));height:calc(24px * max(1, var(--inv-s,1) * .8));stroke-width:1.6}
 .bay-head h2{margin:0;font:650 calc(44px * max(1, var(--inv-s,1) * .8))/1 var(--ui);flex:none;letter-spacing:-.04em;color:var(--label)}
 .bay-head p{margin:0;font:500 calc(17px * var(--inv-s,1))/1.25 var(--ui);color:var(--label-2);letter-spacing:-.012em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bay-head .bay-lock{margin-left:auto;flex:none}
 /* the way into an empty lane */
-.bay-start{position:absolute;left:62px;top:300px;width:max-content;max-width:600px;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;gap:16px;align-items:stretch;padding:30px 32px;border-radius:var(--radius-sheet);
+.bay-start{position:absolute;left:62px;top:360px;width:max-content;max-width:600px;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;gap:16px;align-items:stretch;padding:30px 32px;border-radius:var(--radius-sheet);
   background:color-mix(in srgb,var(--card) 72%,transparent);border:2px dashed var(--zone-dash);color:var(--label);text-align:left;
   transition:border-color var(--d-quick),background var(--d-quick),transform var(--t-bouncy) var(--bouncy),box-shadow var(--d-quick)}
 .bay-start[data-bay-go]{cursor:pointer}
@@ -224,7 +225,7 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .card.link .link-title-meta{display:inline-flex;align-items:center;gap:6px;flex:none;color:var(--label-3);font:450 12px/1.2 var(--ui);white-space:nowrap}
 .card.link .link-url{display:block;margin-top:2px;padding:5px 0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:450 12px/1.3 var(--mono);color:var(--label-3);text-decoration:none;transition:color var(--d-quick)}
 .card.link .link-url:hover{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
-.card h4{margin:8px 0 0;font:600 17px/1.28 var(--ui);letter-spacing:-.022em;color:var(--label);text-wrap:wrap;overflow-wrap:break-word}
+.card h4{margin:8px 0 0;font:600 17px/1.28 var(--ui);letter-spacing:-.022em;color:var(--label);text-wrap:balance;overflow-wrap:break-word}
 .card p{margin:6px 0 0;font:14px/1.45 var(--ui);color:var(--label-2);overflow-wrap:anywhere}
 .card .foot{display:flex;align-items:center;gap:8px;margin-top:14px;font:500 12px/1.2 var(--ui);color:var(--label-3);min-height:20px}
 .card .foot .sp{flex:1 1 0;min-width:0}
@@ -3655,9 +3656,9 @@ body.snap-skip #wall{cursor:copy}
 .tour-dots i{width:5px;height:5px;border-radius:50%;background:var(--label-3);opacity:.35;transition:opacity .2s,width .2s}
 .tour-dots i.on{opacity:1;width:14px;border-radius:3px}
 #tour.tour-away .tour-hole,#tour.tour-away .tour-card,#tour.tour-out .tour-hole,#tour.tour-out .tour-card{opacity:0;pointer-events:none}
-:root{--tour-dim:rgba(16,17,20,.07)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tour-dim:rgba(0,0,0,.55)}}
-:root[data-theme="dark"]{--tour-dim:rgba(0,0,0,.55)}
+:root{--tour-dim:rgba(16,17,20,.13)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--tour-dim:rgba(0,0,0,.42)}}
+:root[data-theme="dark"]{--tour-dim:rgba(0,0,0,.42)}
 @media (prefers-reduced-motion:reduce){.tour-hole,.tour-card{transition:none}.tour-card.tour-in{animation:none}}
 .tour-again{display:flex;justify-content:flex-end;margin-top:12px}
 /* cover with a cloth: a neutral linen, no brand colour; it reads as fabric by its hem and folds, not by tint */
@@ -3729,6 +3730,9 @@ body.snap-skip #wall{cursor:copy}
 .card.notepad.np-long:not(.rolled) .np-roll::before,.card.notepad.np-long:not(.rolled) .np-roll::after,.card.notepad.np-long:not(.rolled) .np-roll i{display:none}
 .card.notepad.roll-drag .np-roll{box-shadow:0 -3px 6px -4px rgba(0,0,0,.18),inset 0 0 0 1px var(--rl-edge),0 8px 16px rgba(0,0,0,.14)}
 @media (prefers-reduced-motion:reduce){.card.notepad .notepad-body{transition:none}}
+/* type that reads finished: no lone word, or lone 字 and full stop, left on a last line */
+html{text-wrap-style:pretty}
+:is(h1,h2,h3,.tour-t,.sh-id h2,.dv-t b,.dv-t small,.bs-txt h3){text-wrap-style:balance}
 </style>
 <div id="app">
   <main id="wall" aria-label="Board. Drag empty space to pan; pinch, or hold Command and scroll, to zoom.">
@@ -4423,6 +4427,8 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 #line:not(.palette) .line-row:hover~.pal-hint{color:var(--label)}
 #line:not(.palette) .line-row:active~.pal-hint{transform:scale(.97)}
 #line.palette :is(.pal-hint,#narr,#lineQueue,.line-hint){display:none!important}
+#line.pal-learned:not(.palette) .pal-hint{opacity:0;transition:opacity var(--d-quick),color var(--d-quick)}
+#line.pal-learned:not(.palette) .line-row:hover~.pal-hint{opacity:1}
 .pal-foot{display:none}
 #palScrim{position:fixed;inset:0;z-index:68;background:var(--veil-soft)}
 #palScrim[hidden]{display:none}
@@ -7347,7 +7353,7 @@ function sampleShowcase(){
   const imgRef=at(node("image",{title:"Keyframe · Kowloon Rain Sector",text:"Atmospheric target frame testing wet street bounce and warm wrist-pager emissive cue.",media:"u:sh-alley",weight:"illustrative",gen:{prompt:"Cyber-noir Kowloon rainy alley, stealth operative, warm amber wrist pager glow",ratio:"4:3",seed:8841203,model:"Qwen Image 2.1"}},{x:492,y:365}),238);
   const aud=at(node("audio",{title:"Player P07 Voice Debrief",text:"“I didn’t realize White Lotus turned hostile until guards opened fire two blocks later.”",media:"u:sh-audio",weight:"reported",path:"debrief-p07-audio.wav"},{x:60,y:865}),230);
   const imgGif=at(node("image",{title:"Animated Loop · Wrist Pager Pulse",text:"2-second diegetic waveform loop comparing calm ally shimmer vs sharp hostile spike.",media:"u:sh-gif",weight:"illustrative",gen:{format:"gif",ratio:"4:3",dur:2.0,model:"Motion Studio"}},{x:492,y:760}),224);
-  const lnk=at(node("link",{title:"GDC · Embodied Dead Space HUD Talk",text:"Reference notes on diegetic spine gauges and keeping combat state inside the world plane.",url:"https://gdcvault.com/diegetic-interface-benchmark",host:"gdcvault.com",weight:"reported"},{x:60,y:1115}),220);
+  const lnk=at(node("link",{title:"GDC · Embodied Dead Space HUD Talk",text:"Reference notes on diegetic spine gauges and keeping combat state inside the world plane.",url:"https://gdcvault.com/diegetic-interface-benchmark",host:"gdcvault.com",nopreview:true,weight:"reported"},{x:60,y:1115}),220);
 
   // 02 · DIVERGE
   const fr=at(node("frame",{from:rec.id,t:4.2,media:"u:sh-frame",weight:"observed",title:"Lifted Frame · Sightline Break"},{x:1060,y:100}),195);
@@ -7362,7 +7368,8 @@ function sampleShowcase(){
   const claim=at(node("idea",{kind:"Core Thesis",text:"Players comprehend faction shifts in < 1.2s when deltas emit from the active world plane (wrist pager + NPC posture) rather than screen corners."},{x:1060,y:720}),165);
   edge(syn.id,claim.id,"derive");
   const sqNote=at(node("note",{text:"Constraint: controller rumble cadence + diamond silhouette glyph must hold legibility in heavy cyan rain without dimming gameplay."},{x:1060,y:960}),158);
-  edge(sqNote.id,claim.id,"src");
+  /* snapped under the claim: the sample shows the one gesture that counts as a relation (the walkthrough points at it) */
+  makeRelation(sqNote.id,claim.id,{rel:"extends",via:"snap"});
 
   const dirA=at(node("direction",{idea:claim.id,letter:"A",mode:"story",by:"muse",vote:"down",title:"Corner Toast + Audio Chime",text:"Keep top-right notifications and boost alert chime volume during combat.",test:"Run 5-min ambush drill; pass only if >= 4/5 testers spot trust drop before gunfire.",
     steps:[{title:"Infiltrate Alley",body:"Complete supply tap while White Lotus lookout scans rooftop.",choices:["Heard Chime","Saw Toast","Missed Alert"]},{title:"Post-Ambush Check",body:"Identify which syndicate shifted hostility during the engagement."}]},{x:1490,y:100}),150);
@@ -7767,11 +7774,11 @@ function viewRect(){const r=wall.getBoundingClientRect();const top=70,bottom=r.h
 function bbox(ns){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const n of ns){const w=nodeW(n),h=nodeH(n);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+w);y1=Math.max(y1,n.y+h)}return {x0,y0,x1,y1}}
 function camFor(b,maxS=1){const v=viewRect(),aw=v.w-v.left-v.right,ah=v.h-v.top-v.bottom;const s=clamp(Math.min(aw/(b.x1-b.x0),ah/(b.y1-b.y0),maxS),.15,2);return {s,x:v.left+(aw-(b.x1-b.x0)*s)/2-b.x0*s,y:v.top+(ah-(b.y1-b.y0)*s)/2-b.y0*s}}
 function focusNodes(ns,maxS=1,ms=650){if(!ns.length)return;const b=bbox(ns);return flyTo(camFor({x0:b.x0-40,y0:b.y0-40,x1:b.x1+40,y1:b.y1+40},maxS),ms)}
-function fitAll(){const ns=visibleNodes();if(!ns.length){flyTo(camFor({x0:0,y0:-160,x1:zoneX(2),y1:900},.8));return}focusNodes(ns,.9)}
+function fitAll(){const ns=visibleNodes();if(!ns.length){flyTo(camFor({x0:0,y0:-120,x1:zoneX(2),y1:900},.8));return}focusNodes(ns,.9)}
 function flyToBay(i){
   const ns=visibleNodes().filter(n=>bayOf(n)===i);
-  if(ns.length){const b=bbox(ns);flyTo(camFor({x0:Math.min(b.x0,zoneX(i)+40)-30,y0:-180,x1:Math.max(b.x1,zoneX(i)+600)+30,y1:b.y1+30},.95));return}
-  flyTo(camFor({x0:zoneX(i),y0:-170,x1:zoneX(i+1),y1:780},.85));
+  if(ns.length){const b=bbox(ns);flyTo(camFor({x0:Math.min(b.x0,zoneX(i)+40)-30,y0:-120,x1:Math.max(b.x1,zoneX(i)+600)+30,y1:b.y1+30},.95));return}
+  flyTo(camFor({x0:zoneX(i),y0:-120,x1:zoneX(i+1),y1:780},.85));
 }
 
 /* Part 2 · rendering: bays, cards, wires, rail, crew, margin, proposal bars, toasts, ledger */
@@ -18991,7 +18998,7 @@ function createBoardFromTemplate(id="blank",{brief="",constraints="",variant="",
   if(def.id!=="blank")b.template={id:def.id,...(def.variants?{variant:def.variants[variant]?variant:Object.keys(def.variants)[0]}:{})};
   b.constraints=String(constraints||"").trim();
   board=b;sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();
-  renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-160,x1:zoneX(1)+240,y1:820},.85),0);
+  renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),0);
   if(String(brief||"").trim())pinCard("idea",String(brief).trim(),{kind:"Claim"});
   persist();renderCopilot?.();
   if(def.id!=="blank")log("you",`Started a <b>${esc(L(def.name[0],def.name[1]))}</b> board`);
@@ -23405,13 +23412,13 @@ function openingShot(animate=true){
   const focus=["claim","A","B","C","proof","q","fr"],vis=visibleNodes();
   const phone=innerWidth<=640;
   const ns=board.id==="modwork"?vis.filter(n=>(phone?["idea","direction"]:["idea","direction","proof","question","frame"]).includes(n.type)):vis;
-  if(!ns.length){cam={x:0,y:0,s:.85};flyTo(camFor({x0:0,y0:-160,x1:zoneX(1)+240,y1:820},.85),0);return}
+  if(!ns.length){cam={x:0,y:0,s:.85};flyTo(camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),0);return}
   // The sample opens on its first lane at a zoom you can read (the whole board was 34%, below the label-only zoom),
   // which also keeps its waiting draft tray off screen until you get there.
   const sample=board.id==="showcase"&&!phone;
   /* the demo opens on the decision: the evidence it rests on, the judgment, and the three directions */
   if(board.demo){const ex=vis.filter(n=>n.type==="idea"||n.type==="direction"),eb=bbox(ex.length?ex:vis);const t=phone?camFor({x0:eb.x0-20,y0:eb.y0-40,x1:eb.x1+20,y1:eb.y0+900},.9):camFor({x0:-20,y0:-150,x1:zoneX(2)-40,y1:1180},.9);if(!animate||calm()){cam=t;paintCam();return}const all=bbox(vis);cam=camFor({x0:all.x0-200,y0:all.y0-300,x1:all.x1+800,y1:all.y1+200},.6);paintCam();setTimeout(()=>flyTo(t,1600),350);return}
-  const b=bbox(ns),target=sample?camFor({x0:0,y0:-140,x1:clamp(bbox(ns.filter(n=>bayOf(n)===0).concat({x:0,y:0,type:'note'})).x1+60,700,zoneX(1)),y1:880},.8):camFor({x0:b.x0-30,y0:phone?b.y0-30:Math.min(b.y0-30,-170),x1:b.x1+30,y1:b.y1+30},.95);
+  const b=bbox(ns),target=sample?camFor({x0:0,y0:-120,x1:clamp(bbox(ns.filter(n=>bayOf(n)===0).concat({x:0,y:0,type:'note'})).x1+60,700,zoneX(1)),y1:880},.8):camFor({x0:b.x0-30,y0:phone?b.y0-30:Math.min(b.y0-30,-120),x1:b.x1+30,y1:b.y1+30},.95);
   if(!animate||calm()){cam=target;paintCam();return}
   const all=bbox(vis);cam=camFor({x0:all.x0-200,y0:all.y0-300,x1:all.x1+800,y1:all.y1+200},.6);paintCam();
   setTimeout(()=>flyTo(target,1600).then(()=>{
@@ -23460,7 +23467,7 @@ function showWelcome(){
   </div>`,d=>{
     qs('[data-welcome="start"]',d).onclick=()=>{d.close();
       if(typeof newBoardDialog==="function"){newBoardDialog();return tourWhenClear()}
-      persistNow();board=blank("");sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-160,x1:zoneX(1)+240,y1:820},.85),0);persist();tourWhenClear()};
+      persistNow();board=blank("");sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),0);persist();tourWhenClear()};
     qs('[data-welcome="sample"]',d).onclick=()=>{d.close();tourWhenClear()};
     setTimeout(()=>qs('[data-welcome="start"]',d)?.focus({focusVisible:false}),0);  /* Enter still starts; the ring only appears once the keyboard is used */
   });
@@ -23476,13 +23483,21 @@ const TOUR_STEPS=[
   {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That says it supports, counters or refines it. Cards that only sit close count for nothing.","表示支持、反驳或细化它。只是放得近，不算数。"],
    rect:()=>{const e=board?.edges?.find(e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b));if(!e)return null;
      const rs=[nodeEl(e.a),nodeEl(e.b)].map(x=>x.getBoundingClientRect());const r={l:Math.min(...rs.map(r=>r.left)),t:Math.min(...rs.map(r=>r.top)),r:Math.max(...rs.map(r=>r.right)),b:Math.max(...rs.map(r=>r.bottom))};
-     return r.r>0&&r.l<innerWidth&&r.b>0&&r.t<innerHeight&&r.r-r.l<innerWidth*.8&&r.b-r.t<innerHeight*.6?r:null}},
+     /* the whole pair on screen; part of it only once the glide below has had its go */
+     const whole=r.l>=8&&r.r<=innerWidth-8&&r.t>=64&&r.b<=innerHeight-8;if(!whole&&tourBrought!==tourAt)return null;
+     return r.r>0&&r.l<innerWidth&&r.b>0&&r.t<innerHeight&&r.r-r.l<innerWidth*.8&&r.b-r.t<innerHeight*.6?r:null},
+   /* no pair on screen: glide to the related pair nearest the middle, at the same zoom, so the step can point at it */
+   bring:()=>{const vis=new Set(visibleNodes()),v=viewRect(),c=toWorld((v.left+v.w-v.right)/2,(v.top+v.h-v.bottom)/2);
+     const pairs=(board?.edges||[]).filter(isRelEdge).map(e=>[byId(e.a),byId(e.b)]).filter(([a,b])=>a&&b&&vis.has(a)&&vis.has(b))
+       .map(ns=>({ns,b:bbox(ns)})).filter(p=>p.b.x1-p.b.x0<1400&&p.b.y1-p.b.y0<900)
+       .sort((p,q)=>Math.hypot((p.b.x0+p.b.x1)/2-c.x,(p.b.y0+p.b.y1)/2-c.y)-Math.hypot((q.b.x0+q.b.x1)/2-c.x,(q.b.y0+q.b.y1)/2-c.y));
+     if(!pairs.length)return false;focusNodes(pairs[0].ns,cam.s,calm()?0:650);return true}},
   {k:"decisions",t:["Every decision keeps its why","每个决定都留着理由"],b:["Press D to see what you chose, which evidence it rests on and what you set aside.","按 D 查看：选了什么、靠哪些证据、放下了什么。"],
    rect:()=>{const r=$("decBtn")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom,pill:true}:null}},
   {k:"crew",t:["Your crew","你的 AI 成员"],b:["Scout, Strategist, Wright and Critic help at each step. Without an AI model they use simple built-in rules, and say so.","Scout、Strategist、Wright 和 Critic 在每一步协助你。没连 AI 模型时，它们只用简单的内置规则，并会说明。"],
    rect:()=>{const r=$("crewSetBtn")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom,pill:true}:null}}
 ];
-let tourAt=-1,tourTick=0,tourSpotPt=null,tourDirty=false,tourRels=0;
+let tourAt=-1,tourBrought=-1,tourTick=0,tourSpotPt=null,tourDirty=false,tourRels=0;
 const tourOn=()=>tourAt>=0;
 function tourWhenClear(){setTimeout(()=>{if(tourOn()||store.get(".tourDone",false))return;if(dlg.open){dlg.addEventListener("close",()=>setTimeout(tourWhenClear,420),{once:true});return}startTour()},60)}
 function tourSpot(){
@@ -23500,7 +23515,7 @@ function startTour({force=false}={}){
   if(!force&&store.get(".tourDone",false))return;
   let root=$("tour");
   if(!root){root=document.createElement("div");root.id="tour";root.innerHTML=`<div class="tour-hole" aria-hidden="true"></div><div class="tour-card" role="dialog" aria-live="polite"></div>`;document.body.appendChild(root)}
-  tourAt=0;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
+  tourAt=0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
   paintTour(true);clearInterval(tourTick);tourTick=setInterval(()=>paintTour(),200);
 }
 function endTour(){
@@ -23530,6 +23545,8 @@ function paintTour(fresh){
     card.classList.remove("tour-in");void card.offsetWidth;card.classList.add("tour-in");
   }
   const r=st.rect();
+  if(!r&&st.bring&&tourBrought!==tourAt){tourBrought=tourAt;if(st.bring()){hole.style.opacity="0";card.style.opacity="0";return}}
+  card.style.opacity="";
   if(!r){hole.style.opacity="0";card.style.left=Math.round(innerWidth/2-card.offsetWidth/2)+"px";card.style.top=Math.round(innerHeight/2-card.offsetHeight/2)+"px";return}
   const pad=r.round?0:10,hl=r.l-pad,ht=r.t-pad,hw=r.r-r.l+pad*2,hh=r.b-r.t+pad*2;
   Object.assign(hole.style,{opacity:"1",left:hl+"px",top:ht+"px",width:hw+"px",height:hh+"px",borderRadius:r.round||r.pill?"999px":"16px"});
@@ -23556,6 +23573,7 @@ try{new MutationObserver(()=>requestAnimationFrame(syncMarginEdges)).observe(doc
 applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";loadBoard();renderAll();syncHistoryBtns();
   document.fonts?.ready?.then(()=>{renderNodes();drawWires();placeBars();placeMargin()});
   const firstRun=!store.get(".seen",false);
+  if(store.get(".palUses",0)>=3)$("line")?.classList.add("pal-learned");
   if(board.cam&&!firstRun){cam={...board.cam};paintCam()}else{openingShot(true);store.set(".seen",true)}
   if(firstRun&&!DEMO)setTimeout(showWelcome,900);
   addEventListener("resize",()=>{paintCam();renderBars();placeStrip();autoGrow();syncLineClearance()});
@@ -23614,6 +23632,8 @@ function showPalette(from=palFrom){
 }
 function openPalette({text=null,search=false,from=null}={}){
   showPalette(from);
+  /* the ⌘K hint is a first-time cue: after three opens it is learned and steps back until the pointer comes near */
+  {const n=store.get(".palUses",0)+1;store.set(".palUses",n);if(n>=3)$("line")?.classList.add("pal-learned")}
   if(search){if(!findOpen)setOmniMode("search",{focus:true});else requestAnimationFrame(()=>{$("findIn")?.focus();$("findIn")?.select()});return}
   if(findOpen)setOmniMode("cmd",{focus:false,silent:true});
   if(text!=null){lineIn.value=text;autoGrow()}
@@ -23768,12 +23788,6 @@ function syncAttrLang(){
 {const _sync=syncStaticLang;syncStaticLang=function(...a){const r=_sync.apply(this,a);syncPaletteLang();syncAttrLang();return r}}
 document.fonts?.ready?.then(syncPaletteLang);
 
-/* the sample's first view: the same framing, 70px lower, so the lane title sits clear of the top bar instead of under its fade */
-{const _os=openingShot;openingShot=function(...a){
-  if(board?.id!=="showcase"||innerWidth<=640)return _os.apply(this,a);
-  const _cf=camFor;camFor=(b,pad)=>_cf(b&&b.y0===-140&&b.y1===880?{...b,y0:-210,y1:810}:b,pad);
-  try{return _os.apply(this,a)}finally{camFor=_cf}
-}}
 /* The sample keeps a 24px gutter between stacked cards, measured from the cards as they render (heights change with
    fonts and language), so nothing in it overlaps or touches. Only the sample is respaced, once per language; a card you
    moved is yours. Cards only ever move down; snapped cards and groups stay where they are. */
@@ -23782,9 +23796,12 @@ function spaceSample(){
   const bondedIds=new Set(board.edges.filter(e=>isBonded(e)).flatMap(e=>[e.a,e.b]));
   const ns=visibleNodes().filter(n=>!n.archived&&n.type!=="group"&&!bondedIds.has(n.id)),R=new Map();
   for(const n of ns){const el=nodeEl(n.id);if(!el||!el.offsetHeight)return false;R.set(n.id,{w:el.offsetWidth,h:el.offsetHeight})}
+  /* a card the sample snaps under another rides on it, a seam's width below, so the pair reads as snapped */
+  const glue=new Map(board.edges.filter(e=>e.via==="snap"&&e.rel&&!e.line).map(e=>[e.a,e.b]));
   const order=ns.slice().sort((a,b)=>a.y-b.y||a.x-b.x),placed=[];let moved=0;
   for(const n of order){const r=R.get(n.id);let y=n.y;
-    for(const o of placed){const q=R.get(o.id),ox=Math.min(n.x+r.w,o.x+q.w)-Math.max(n.x,o.x);if(ox>8)y=Math.max(y,o.y+q.h+24)}
+    const lead=byId(glue.get(n.id));if(lead&&R.has(lead.id)&&placed.includes(lead)){y=lead.y+R.get(lead.id).h+BOND_GAP;if(n.x!==lead.x){n.x=lead.x;moved++}}
+    else for(const o of placed){const q=R.get(o.id),ox=Math.min(n.x+r.w,o.x+q.w)-Math.max(n.x,o.x);if(ox>8)y=Math.max(y,o.y+q.h+24)}
     if(Math.round(y)!==n.y){n.y=Math.round(y);moved++}
     placed.push(n);
   }

@@ -11972,7 +11972,7 @@ async function checkStudioHealth({wake=false,quiet=true}={}){
 let modelDlAsked=false;
 function askModelDownload(need){
   if(modelDlAsked)return;modelDlAsked=true;
-  const size=need.bytes?fmtFileSize(need.bytes):"",what=[need.bytes?L(`the model (${size})`,`模型（${size}）`):"",need.runtime?L("its runtime (llama.cpp, via Homebrew)","运行环境（llama.cpp，通过 Homebrew）"):""].filter(Boolean).join(L(" and "," 和 "));
+  const size=need.bytes?(need.bytes>=1e9?(need.bytes/1e9).toFixed(1)+" GB":fmtFileSize(need.bytes)):"",what=[need.bytes?L(`the model (${size})`,`模型（${size}）`):"",need.runtime?L("its runtime (llama.cpp, via Homebrew)","运行环境（llama.cpp，通过 Homebrew）"):""].filter(Boolean).join(L(" and "," 和 "));
   toast(L(`The local model needs to download ${what} first.`,`本地模型需要先下载${what}。`),{ms:12000,actLabel:L("Download","下载"),onAct:()=>{store.set(".modelDlOk",true);modelDlAsked=false;checkStudioHealth({wake:true,quiet:false})}});
 }
 async function switchStudioModel(id){

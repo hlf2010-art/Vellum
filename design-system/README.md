@@ -242,7 +242,7 @@ One grammar, from Emil Kowalski's animation rules (and the LottieFiles motion sk
 | `CommandMenu` | The palette's rows: suggestions, commands after `/`, card search results. |
 | `Dialog` | A question that needs an answer before you go on. Use rarely. |
 | `DecisionPanel` | Every decision on the board: why, rests on, reopen if, set aside, new since, the crew's re-check. |
-| `AssumptionFlag` | *Proposals only* at the right of a direction's card head, from the one `groundOf()` reading. |
+| `AssumptionFlag` | *Rests on proposals* at the right of a direction's card head, from the one `groundOf()` reading. |
 | `ReviewBar` | A fresh set of directions as a single choice: Go with A/B/C, or Decide later. |
 | `SpotComment` | A comment pinned to a spot on a picture, sent to the crew; acting makes a v2 beside it. |
 | `StartBoardDialog` | Start a board: four tiles, a brief, constraints folded, one primary. The pattern for every sheet. |
@@ -266,7 +266,7 @@ The system was last changed on 17 Nov; the app moved on. This update covers what
 - Motion follows one grammar (table under Motion): ease-out in and out, press 120ms to .95, bouncy only for rare moments, nothing animated from the keyboard, card hover is shadow only. New tokens `easing-out`, `easing-in-out`, `easing-drawer`, `duration-tooltip`, `duration-menu`, `duration-expand`, `duration-drawer`, `duration-toast`.
 - Source on top, no subtitles that don't earn their place, *Adopted* on chosen directions. The decision panel lost its subtitle.
 - Continuous (Apple-style) corners on every rounded element, with the 1.5× rule above. Tokens unchanged.
-- The assumption flag moved from the Test box to the right of the direction's card head (PR 114), so it says *Proposals only* again: away from the test it can no longer be read as a remark on it.
+- The assumption flag says *Rests on proposals* (Mars, 30 Nov) and sits at the right of the direction's card head (PR 114). Idea cards' evidence line keeps the *Proposals only* verdict.
 - Direction letter chips are a thin ring, as in the app since 28 Nov. Decision panel title lines up with its sections.
 
 ## What changed on 29 Nov

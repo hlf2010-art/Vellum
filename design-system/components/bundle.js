@@ -849,8 +849,8 @@
      Before choosing it appears only when a sibling is grounded; after adopting it stays until the direction is backed. */
   function AssumptionFlag(p){
     var zh = p.lang === 'zh', T = function(e, c){ return zh ? c : e; };
-    var lbl = p.adopted ? T('Decided on assumptions: Proposals only', '这个决定的依据：只靠设想') : T('Rests on assumptions: Proposals only', '依据：只靠设想');
-    var flag = h('span', { className: cx('vl-evl', 'vl-af-flag'), tabIndex: 0, role: 'button', 'aria-haspopup': 'dialog', 'aria-label': lbl }, h(EvGlyph, { k: 'proposed' }), h('span', null, T('Proposals only', '只靠设想')));
+    var lbl = p.adopted ? T('Decided on proposals only', '这个决定只靠设想') : T('Rests on proposals', '只靠设想');
+    var flag = h('span', { className: cx('vl-evl', 'vl-af-flag'), tabIndex: 0, role: 'button', 'aria-haspopup': 'dialog', 'aria-label': lbl }, h(EvGlyph, { k: 'proposed' }), h('span', null, T('Rests on proposals', '只靠设想')));
     return h('div', { className: 'vl-af' },
       h('div', { className: 'vl-af-card' },
         h('div', { className: 'vl-af-top' }, h(LineageChip, { lineage: p.lineage || 'C' }), h('span', { className: 'vl-af-kind' }, T('Direction', '方向')), h('span', { className: 'vl-sp' }), flag),

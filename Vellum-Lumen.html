@@ -3611,6 +3611,21 @@ body.snap-skip #wall{cursor:copy}
 .dv-since .dv-row .dv-rt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .dv-since .dv-row.ctr .dv-rt{color:inherit}
 .dv-kept{margin:6px 0 0;font:450 12.5px/1.45 var(--ui);color:var(--label-2)}
+/* the decision record: a card changed since the choice was made, and the choices before this one */
+.dv-chg{flex:none;font:600 11px/1 var(--ui);color:var(--A);padding:3px 6px;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--A) 11%,transparent)}
+.dv-ev>summary .dv-cnt.dv-chg-n{color:var(--A)}
+.dv-row.old{opacity:.62}
+span.dv-row{cursor:default}
+.dv-sub.calm{color:var(--label-3)}
+.dv-hl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.dv-hr{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);column-gap:7px;align-items:center;font:450 12.5px/18px var(--ui);color:var(--label-2)}
+.dv-hr time{font:500 11.5px/18px var(--ui);color:var(--label-3);font-variant-numeric:tabular-nums}
+.dv-hr .dv-ha{font-weight:600;color:var(--label-2);white-space:nowrap}
+.dv-hr .chip{width:18px;height:18px;font-size:10px;--chip-k:var(--label-3)}
+.dv-hr .dv-ht{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--label-2)}
+.dv-hr .chip+.dv-ht{grid-column:4}
+.dv-hr .dv-ha+.dv-ht{grid-column:3/-1}
+.dv-hr .dv-hq{grid-column:3/-1;color:var(--label-3);quotes:"“" "”"}
 .dv-kept q{color:var(--label);quotes:"“" "”"}
 .dv-acts{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:10px}
 .dv-act{height:30px;padding:0 12px;border:0;border-radius:var(--radius-sm);background:var(--hover);color:var(--label);font:560 13px/1 var(--ui);cursor:pointer;transition:background var(--d-quick),transform var(--duration-press)}
@@ -14475,7 +14490,7 @@ function adopt(d,{kept=false}={}){
   // adopting one direction of a fresh set is "go with it": the set is kept, the others set aside and recorded, one undo
   if(d.status==="sketch"&&d.pid){const set=board.nodes.filter(n=>n.pid===d.pid&&n.status==="sketch");if(pickSet(set)&&!txHold)return goWith(d,set.map(n=>n.id))}
   if(d.status==="sketch"){ink([d.id],{quiet:true});if(d.status==="sketch")return}
-  if(board.adopted[d.idea]===d.id)return;checkpoint();board.adopted[d.idea]=d.id;d.adoptedAt=NOW();d.adoptedBy="you";delete d.held;seedReopen(d);
+  if(board.adopted[d.idea]===d.id)return;checkpoint();board.adopted[d.idea]=d.id;d.adoptedAt=NOW();d.adoptedBy="you";delete d.held;seedReopen(d);decRecord(byId(d.idea),"adopt",d);
   {const sibs=board.nodes.filter(x=>x.type==="direction"&&x.idea===d.idea&&x.id!==d.id&&x.status==="ink"&&!x.tombstone);board.declined=(board.declined||[]).filter(r=>!(r.kind==="passed-over"&&(r.target===d.idea||r.ref===d.id)));for(const x of sibs)declineRecord("passed-over",{title:`${x.letter} · ${x.title}`,text:[x.text,x.test].filter(Boolean).join(" Test: "),by:x.by,target:d.idea,reason:L(`Adopted ${d.letter} · ${d.title} instead`,`改为采纳 ${d.letter} · ${d.title}`),ref:x.id})}
   noteChange({op:"adopt",id:d.id,type:"direction",title:clip(`${d.letter} ${d.title}`,60),who:"you",engine:"human"});
   log("you",`Adopted <b>${d.letter} ${esc(d.title)}</b>`,d.id);sfx("keep");renderAll();persist();
@@ -14510,6 +14525,7 @@ function setOutcome(d,result,note){
   board.declined=(board.declined||[]).filter(r=>!(r.kind==="failed"&&r.ref===d.id));
   if(result){
     d.outcome={result,note,at:NOW()};
+    decRecord(byId(d.idea),"outcome",d,{result,...(note?{note}:{})});
     if(result==="failed")declineRecord("failed",{title:`${d.letter} · ${d.title}`,text:[d.text,d.test].filter(Boolean).join(" Test: "),by:d.by,target:d.idea,reason:note,ref:d.id});
   }else delete d.outcome;
   noteChange({op:"outcome",id:d.id,type:"direction",title:clip(`${d.letter} ${d.title}`,60),who:"you",engine:"human",result:result||"open",...(result&&note?{reason:clip(note,120)}:{})});
@@ -14542,6 +14558,7 @@ function goBack(claim){
   const cur=byId(board.adopted[claim.id]);
   if(!cur)return toast(L("Nothing is adopted on this claim, so its choice is already open.","这个论点还没有采纳方向，选择仍然开放。"));
   checkpoint();
+  decRecord(claim,"reopen",cur);
   delete board.adopted[claim.id];
   /* the other directions were passed over for this one; with the choice open again they are candidates again */
   board.declined=(board.declined||[]).filter(r=>!(r.kind==="passed-over"&&r.target===claim.id));
@@ -21937,7 +21954,7 @@ function startEdit(id,field,opts){
     const isDefTag=f==="tag"&&(!v||v.toLowerCase()===defT.toLowerCase());
     const nextVal=isDefTag?"":v;
     const changed=save&&nextVal!==(n[f]||"");
-    if(changed){checkpoint();const prevD=digest(n),prevT=n.title,prevTx=n.text;if(f==="tag"&&!nextVal)delete n.tag;else n[f]=nextVal;recordNodeEdit(n,prevD,prevT,prevTx);log("you",`Edited <b>${esc(titleOf(n))}</b>`,n.id);if(f==="whyNot")syncSetAsideReason(n)}
+    if(changed){checkpoint();const prevD=digest(n),prevT=n.title,prevTx=n.text;if(f==="tag"&&!nextVal)delete n.tag;else n[f]=nextVal;recordNodeEdit(n,prevD,prevT,prevTx);log("you",`Edited <b>${esc(titleOf(n))}</b>`,n.id);if(f==="whyNot")syncSetAsideReason(n);if(f==="whyYes"&&n.type==="direction")decSyncWhy(n)}
     if((n.type==="note"||n.type==="idea")&&f==="text"&&!n.text&&!hadText){dropEmptyNote(n,el)}
     else if(changed&&n.type!=="group"&&f!=="tag"&&v.length>=10)scheduleAdvisor(n.id,{delay:1400});
     el._sig="";renderAll();persist();if(f==="whyNot"||f==="whyYes")makeRoomBelow(n)};
@@ -22882,22 +22899,61 @@ function decSince(d){
   return [...seen.values()].map(x=>({...x,fresh:x.t>held})).sort((a,b)=>(b.fresh-a.fresh)||(b.t-a.t));
 }
 /* what the decision rests on: the chosen direction's and its claim's backing, once each; counters apart */
+/* ── decision record ───────────────────────────────────────────────────────
+   Append-only, kept on the claim (claim.decRec). Each act the person already makes on a claim's choice adds one
+   entry: adopt, still holds, reopen, a test result. An entry says when, which direction, the reason as it was then,
+   what the choice rested on at that moment (card id, revision and digest, so editing a card later cannot rewrite why
+   it was decided), what it was already countered by, and what was set aside and why. The reason typed right after
+   adopting belongs to that choice and is written into its entry until the next act. Entries are never removed; an
+   Undo of the act takes its entry back with it, since it is part of the same transaction. Decisions made before the
+   record existed get one entry the first time the panel reads them, marked as recorded later. */
+function decSnap(n){ensureRevision(n);return {id:n.id,rev:n.rev||1,d:n.digest||digest(n),w:n.weight||"",title:clip(titleOf(n),80)}}
+const decRecOf=claim=>Array.isArray(claim?.decRec)?claim.decRec:[];
+function decRecord(claim,act,dir,extra={}){
+  if(!claim||!dir)return null;
+  const r=decRests({dir,claim});
+  const aside=board.nodes.filter(n=>n.type==="direction"&&n.idea===claim.id&&n.id!==dir.id&&n.status==="ink"&&!n.tombstone)
+    .map(a=>({id:a.id,letter:a.letter||"",title:clip(a.title||titleOf(a),80),...(a.whyNot?{whyNot:clip(a.whyNot,200)}:{})}));
+  const e={t:NOW(),act,dir:dir.id,letter:dir.letter||"",title:clip(dir.title||titleOf(dir),100),...(dir.whyYes?{why:clip(dir.whyYes,300)}:{}),
+    rests:r.sup.map(decSnap),ctr:r.ctr.map(decSnap),aside,...extra};
+  claim.decRec=decRecOf(claim).slice();claim.decRec.push(e);
+  return e;
+}
+/* the entry that made the current choice: the latest adopt of this direction */
+function decCurrentEntry(claim,dir){const r=decRecOf(claim);for(let i=r.length-1;i>=0;i--)if(r[i].act==="adopt"&&r[i].dir===dir?.id)return r[i];return null}
+/* a reason written after adopting belongs to that choice, until the next act on the claim */
+function decSyncWhy(dir){
+  const claim=byId(dir?.idea),e=decCurrentEntry(claim,dir);if(!e||decRecOf(claim).at(-1)!==e)return;
+  const why=clip(String(dir.whyYes||""),300);
+  claim.decRec=decRecOf(claim).map(x=>x===e?(why?{...x,why}:(({why:_,...rest})=>rest)(x)):x);
+}
+/* what the choice rested on when it was made, against now: cards edited or re-weighed since, and cards no longer behind it */
+function decDrift(claim,dir){
+  const e=decCurrentEntry(claim,dir);if(!e)return {changed:new Set(),gone:[],entry:null};
+  const now=new Set(decRests({dir,claim}).sup.map(n=>n.id)),changed=new Set(),gone=[];
+  for(const s of e.rests||[]){const n=byId(s.id);if(!n||n.tombstone||!now.has(s.id)){gone.push({...s,deleted:!n||!!n.tombstone});continue}
+    if((n.digest||digest(n))!==s.d||(n.weight||"")!==(s.w||""))changed.add(s.id)}
+  return {changed,gone,entry:e};
+}
 function decRests(d){
   const a=restsOn(d.dir),b=d.claim?restsOn(d.claim):{sup:[],ctr:[]};
   const ctr=new Map([...a.ctr,...b.ctr].map(x=>[x.id,x]));
   const sup=new Map();for(const x of [...a.sup,...b.sup])if(!ctr.has(x.id)&&isMaterial(x))sup.set(x.id,x);
   return {sup:[...sup.values()].sort((x,y)=>(WEIGHTS[y.weight]?.n??-1)-(WEIGHTS[x.weight]?.n??-1)),ctr:[...ctr.values()]};
 }
+let decBackfilled=false;
 function decisionList(){
   const out=[],open=[];
   for(const c of decClaims()){
     const dirs=decDirs(c);if(!dirs.length)continue;
     const dir=byId(board.adopted?.[c.id]);
     if(!dir||dir.tombstone||dir.status!=="ink"){open.push({claim:c,dirs});continue}
+    if(!decCurrentEntry(c,dir)&&!DEMO){const e=decRecord(c,"adopt",dir,{late:true});if(e){e.t=adoptedAt(dir)||e.t;decBackfilled=true}}
     const d={claim:c,dir},since=decSince(d),fresh=since.filter(x=>x.fresh),outcome=dir.outcome?.result||null;
     const trip=signTrip(dir),st=outcome==="failed"?"failed":trip&&!trip.h.maybe?"trip":fresh.some(x=>x.rel==="conflicts")?"ctr":trip?"maybe":fresh.length?"new":outcome==="passed"?"passed":"";
     out.push({...d,aside:dirs.filter(x=>x.id!==dir.id),since,fresh,rests:decRests(d),at:adoptedAt(dir),st,trip});
   }
+  if(decBackfilled){decBackfilled=false;persist()}
   const rank={failed:0,trip:1,ctr:2,maybe:3,new:4};
   out.sort((a,b)=>(rank[a.st]??3)-(rank[b.st]??3)||(b.at-a.at));
   return {decided:out,open};
@@ -22905,9 +22961,9 @@ function decisionList(){
 function decWhen(t){if(!t)return"";const d=new Date(t),same=new Date().toDateString()===d.toDateString();
   return same?d.toLocaleTimeString(uiLang()==="zh"?"zh-CN":undefined,{hour:"numeric",minute:"2-digit"}):d.toLocaleDateString(uiLang()==="zh"?"zh-CN":undefined,{month:"short",day:"numeric"})}
 const DEC_ST={trip:["Hit a reopen sign","碰到重开条件"],maybe:["May touch a reopen sign","可能碰到重开条件"],new:["New evidence","有新证据"],ctr:["Countered","被反驳"],failed:["Test failed","测试未通过"],passed:["Test passed","测试通过"]};
-function decRowHTML(e,{rel=null,t=0,old=false,ctr=false}={}){
+function decRowHTML(e,{rel=null,t=0,old=false,ctr=false,chg=false}={}){
   const k=WEIGHTS[e.weight]?e.weight:"none";
-  return `<li><button type="button" class="dv-row ev-k-${k}${ctr?" ctr":""}${old?" old":""}" data-dv-go="${esc(e.id)}" title="${esc(titleOf(e))}">${evIconHTML(k,"ev-ico")}<span class="dv-rt">${esc(clip(titleOf(e),80))}</span>${rel?`<span class="dv-rel rel-${esc(rel)}">${esc(relName(rel))}</span>`:""}${t?`<time>${esc(decWhen(t))}</time>`:""}</button></li>`}
+  return `<li><button type="button" class="dv-row ev-k-${k}${ctr?" ctr":""}${old?" old":""}" data-dv-go="${esc(e.id)}" title="${esc(titleOf(e))}">${evIconHTML(k,"ev-ico")}<span class="dv-rt">${esc(clip(titleOf(e),80))}</span>${chg?`<span class="dv-chg" title="${esc(L("Edited or re-weighed since you decided","决定之后改过"))}">${esc(L("Changed","改过了"))}</span>`:""}${rel?`<span class="dv-rel rel-${esc(rel)}">${esc(relName(rel))}</span>`:""}${t?`<time>${esc(decWhen(t))}</time>`:""}</button></li>`}
 /* the crew's re-check of the new evidence, when a model read it: the verdict, the reason, and Critic's objection if any */
 const RC_LABEL={stronger:["Stronger","更站得住"],holds:["Still holds","仍然成立"],weaker:["Weaker","被削弱"],reopen:["Worth reopening","值得重新考虑"]};
 function decRecheckHTML(dir,fresh){
@@ -22925,10 +22981,12 @@ function decCardHTML(x,i){
     :`${evIconHTML("none","ev-ico")}<span>${esc(L("Nothing behind it yet","还没有依据"))}</span>`;
   const ctrN=rests.ctr.length?`<span class="dv-cnt" style="color:var(--danger)">· ${esc(L(`${rests.ctr.length} counter${rests.ctr.length>1?"s":""}`,`${rests.ctr.length} 条反驳`))}</span>`:"";
   const wl=weakLegs(dir),wkN=wl.length?`<span class="dv-cnt">· ${esc(L(`${wl.length} claim${wl.length>1?"s":""} unbacked`,`${wl.length} 个论点没依据`))}</span>`:"";
-  const evOpen=decEvOpen.has(dir.id);
-  const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${wkN}${ic("chev","ico dv-tw")}</summary>
-    ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e)).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag a piece of evidence beside the claim or this direction to back it.","把一条证据拖到论点或这个方向旁边来支持它。"))}</p>`}
-    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}</details></div>`;
+  const evOpen=decEvOpen.has(dir.id),dr=decDrift(claim,dir);
+  const chgN=dr.changed.size+dr.gone.length?`<span class="dv-cnt dv-chg-n">· ${esc(L(`${dr.changed.size+dr.gone.length} changed since`,`${dr.changed.size+dr.gone.length} 条决定后改过`))}</span>`:"";
+  const goneH=dr.gone.length?`<p class="dv-sub calm">${L("Was behind it when you decided","决定时的依据，现在不在了")}</p><ul class="dv-list">${dr.gone.map(g=>`<li>${g.deleted?`<span class="dv-row ev-k-none old" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Deleted","已删除"))}</span></span>`:`<button type="button" class="dv-row ev-k-none old" data-dv-go="${esc(g.id)}" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Unlinked","已断开"))}</span></button>`}</li>`).join("")}</ul>`:"";
+  const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${wkN}${chgN}${ic("chev","ico dv-tw")}</summary>
+    ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e,{chg:dr.changed.has(e.id)})).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag a piece of evidence beside the claim or this direction to back it.","把一条证据拖到论点或这个方向旁边来支持它。"))}</p>`}
+    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}${goneH}</details></div>`;
   const why=`<div class="dv-sec"><span class="dv-k">${L("Why this one","为什么选它")}</span><textarea class="dv-why" rows="1" data-dv-why="${esc(dir.id)}" placeholder="${esc(L("Add your reason. One line is enough.","写下理由，一句话就够。"))}" aria-label="${esc(L("Why this one","为什么选它"))}">${esc(dir.whyYes||"")}</textarea></div>`;
   const signsH=decSignsHTML(dir);
   const aside=x.aside.length?`<div class="dv-sec"><span class="dv-k">${L("Set aside","搁置的")}</span><div class="dv-aside">${x.aside.map(a=>`<div class="dv-al"><span class="chip">${esc(a.letter||"")}</span><button type="button" class="dv-at" data-dv-go="${esc(a.id)}" title="${esc(a.title||"")}">${esc(clip(a.title||titleOf(a),60))}</button><textarea class="dv-why" rows="1" data-dv-whynot="${esc(a.id)}" placeholder="${esc(L("Why not this one?","为什么不选它？"))}" aria-label="${esc(L(`Why not ${a.letter||"this one"}`,`为什么不选 ${a.letter||"它"}`))}">${esc(a.whyNot||"")}</textarea></div>`).join("")}</div></div>`:"";
@@ -22949,7 +23007,24 @@ function decCardHTML(x,i){
   return `<article class="dv-dec" data-dv-dec="${esc(dir.id)}" style="--i:${i}">
     <button type="button" class="dv-q" data-dv-go="${esc(claim.id)}" title="${esc(L("The claim this decides","这个决定回答的论点"))}">${(claim.round||1)>1?`<b class="dv-round">${esc(L(`Round ${claim.round}`,`第 ${claim.round} 轮`))}</b> `:""}${esc(clip(claim.text||claim.title||"",200))}</button>
     <button type="button" class="dv-chose" data-dv-go="${esc(dir.id)}"><span class="chip${lin(dir)?" pg-"+lin(dir):""}">${esc(dir.letter||"")}</span><span class="dv-ct">${esc(dir.title||titleOf(dir))}</span>${x.st?`<span class="dv-st ${x.st}">${esc(L(...DEC_ST[x.st]))}</span>`:""}</button>
-    <p class="dv-meta">${esc(meta)}</p>${why}${ev}${signsH}${res}${aside}${sinceH}</article>`;
+    <p class="dv-meta">${esc(meta)}</p>${why}${ev}${signsH}${res}${aside}${sinceH}${decHistoryHTML(claim,dir)}</article>`;
+}
+/* Earlier choices: shown only once the choice has changed at least once (a reopen), newest first, folded. A hold or a
+   test result on the current choice is already in the card above, so it is not repeated here. */
+/* the reason a past choice was made: as written into its entry, or, when it was only written later, as it stood when
+   the choice was left (the reopen entry keeps the reason of the direction it leaves) */
+function decWhyThen(rec,e){if(e.why)return e.why;const i=rec.indexOf(e),r=rec.slice(i+1).find(x=>x.act==="reopen"&&x.dir===e.dir);return r?.why||""}
+const DEC_ACT={adopt:["Chose","选了"],hold:["Kept","保留了"],reopen:["Reopened","重新选择"],outcome:["Test","测试"]};
+function decHistoryHTML(claim,dir){
+  const rec=decRecOf(claim),cur=decCurrentEntry(claim,dir);
+  if(!rec.some(e=>e.act==="reopen"))return "";
+  const ci=rec.indexOf(cur),past=rec.filter((e,i)=>ci<0||i<ci).reverse();if(!past.length)return "";
+  const key="h:"+dir.id;
+  const row=e=>{const act=e.act==="outcome"?(e.result==="failed"?L("Test failed","测试未通过"):L("Test passed","测试通过")):L(...(DEC_ACT[e.act]||[e.act,e.act]));
+    const what=e.act==="adopt"||e.act==="outcome"?`<span class="chip">${esc(e.letter||"")}</span><span class="dv-ht">${esc(clip(e.title||"",60))}</span>`:e.act==="reopen"?`<span class="dv-ht">${esc(L(`left ${e.letter||""}`,`离开 ${e.letter||""}`))}</span>`:`<span class="chip">${esc(e.letter||"")}</span>`;
+    const why=e.act==="adopt"?decWhyThen(rec,e):e.act==="hold"?e.held:e.act==="outcome"?e.note:"";
+    return `<li class="dv-hr"><time>${esc(decWhen(e.t))}</time><span class="dv-ha">${esc(act)}</span>${what}${why?`<q class="dv-hq">${esc(clip(why,140))}</q>`:""}</li>`};
+  return `<details class="dv-since calm dv-ev dv-hist" data-dv-ev="${esc(key)}"${decEvOpen.has(key)?" open":""}><summary><span>${esc(L(`Earlier choices · ${past.length}`,`之前的选择 · ${past.length}`))}</span>${ic("chev","ico dv-tw")}</summary><ul class="dv-hl">${past.map(row).join("")}</ul></details>`;
 }
 /* "Reopen if": the signs kept on the decision, each editable in place; a hit names the evidence and takes you to it */
 function decSignsHTML(dir){
@@ -23004,6 +23079,8 @@ function decisionMemo(){
     if(x.aside.length){out.push(`- ${K("Set aside","搁置")}`.trimEnd());for(const a of x.aside)out.push(`  - ${lt(a)}${full(a)}${a.whyNot?` — ${line(a.whyNot)}`:""}`)}
     if(x.fresh.length){out.push(`- ${K("Since you decided","决定之后")}`.trimEnd());for(const f of x.fresh){const e=f.e;if(e)out.push(`  - ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反驳）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
     if(dir.held?.why)out.push(`- ${K("Still holds","仍然成立")}${line(dir.held.why)}`);
+    {const dr=decDrift(claim,dir);if(dr.changed.size||dr.gone.length){out.push(`- ${K("Changed since you decided","决定之后变了的依据")}`.trimEnd());for(const id of dr.changed){const e=byId(id);if(e)out.push(`  - ${full(e)}`)}for(const g of dr.gone)out.push(`  - ${line(g.title)} ${g.deleted?T("(deleted)","（已删除）"):T("(unlinked)","（已断开）")}`)}}
+    {const rec=decRecOf(claim),ci=rec.indexOf(decCurrentEntry(claim,dir));if(rec.some(e=>e.act==="reopen")){const past=rec.filter((e,i)=>ci<0||i<ci);if(past.length){out.push(`- ${K("Earlier choices","之前的选择")}`.trimEnd());for(const e of past){const w=e.act==="adopt"?decWhyThen(rec,e):e.act==="hold"?e.held:e.note;out.push(`  - ${day(e.t)} · ${e.act==="adopt"?T("chose","选了"):e.act==="hold"?T("kept","保留了"):e.act==="reopen"?T("reopened, leaving","重新选择，离开"):e.result==="failed"?T("test failed","测试未通过"):T("test passed","测试通过")} ${e.letter||""}${e.act==="adopt"&&e.title?` ${line(e.title)}`:""}${w?` — ${line(w)}`:""}`)}}}}
     const signs=typeof reopenSigns==="function"?reopenSigns(dir):[];
     if(signs.length){out.push(`- ${K("Reopen if","出现这些就重开")}`.trimEnd());for(const sg of signs)out.push(`  - ${line(sg.text)}`)}
   }
@@ -23077,6 +23154,7 @@ function openDecisions(force,{focusWhy=null}={}){
 function decSaveText(n,f,val){
   if(!n)return;val=clip(String(val||"").replace(/\s+/g," ").trim(),300);if((n[f]||"")===val)return;
   checkpoint();const prevD=digest(n),prevT=n.title,prevTx=n.text;if(val)n[f]=val;else delete n[f];recordNodeEdit(n,prevD,prevT,prevTx);
+  if(f==="whyYes")decSyncWhy(n);
   if(f==="whyYes")noteChange({op:"decision-why",id:n.id,type:"direction",title:clip(`${n.letter||""} ${n.title||""}`,60),who:"you",engine:"human",...(val?{reason:clip(val,120)}:{})});
   if(f==="whyNot")syncSetAsideReason(n);
   const el=nodeEl(n.id);if(el)el._sig="";renderNodes();persist();renderDecBtn();makeRoomBelow(n);
@@ -23084,6 +23162,7 @@ function decSaveText(n,f,val){
 function holdDecision(dir,why){
   if(!dir)return;checkpoint();const t=NOW();why=clip(String(why||"").replace(/\s+/g," ").trim(),300);
   dir.held={t,...(why?{why}:{})};
+  decRecord(byId(dir.idea),"hold",dir,why?{held:why}:{});
   for(const p of board.pins?.[dir.id]||[])if(p.check==="revisit")p.seen=1;
   noteChange({op:"hold",id:dir.id,type:"direction",title:clip(`${dir.letter||""} ${dir.title||""}`,60),who:"you",engine:"human",...(why?{reason:clip(why,120)}:{})});
   log("you",`Kept the decision <b>${esc(dir.letter||"")} ${esc(dir.title||"")}</b> after new evidence`,dir.id);

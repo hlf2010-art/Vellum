@@ -5563,7 +5563,7 @@ function redo(){
   sfx("redo");historyApplied(conflicts,L("Redone","已重做"));
   setTimeout(()=>{recordChanges();changeActor=null},0);
 }
-function log(who,html,node){board.log.push({t:NOW(),who,html,node:node||null});if(board.log.length>300)board.log.shift();if(!$("ledger").hidden)renderLedger()}
+function log(who,html,node){board.log.push({t:NOW(),who,html,node:node||null});if(board.log.length>300)coldPush(board.id,"log",board.log.splice(0,board.log.length-300));if(!$("ledger").hidden)renderLedger()}
 
 function node(type,props,pos){
   const n={id:uid(),type,x:Math.round(pos?.x??0),y:Math.round(pos?.y??0),created:NOW(),by:"you",status:"ink",rev:1,...props};
@@ -5593,13 +5593,41 @@ function shadowOf(b){const m=new Map();for(const n of b.nodes)m.set(n.id,{d:dige
 /* The change log keeps the last 500 entries, but a decision is the point of keeping a trail: what you kept,
    discarded, adopted, accepted or turned down must not be pushed out by a day of routine edits. When the log is
    full the oldest routine entries go first; decisions are only dropped past 5,000. */
-const KEY_CHANGE_OPS=new Set(["accept","discard","delete","adopt","accept-proposal","reject-proposal","outcome","go-back","new-round","bring-back"]);
+const KEY_CHANGE_OPS=new Set(["decision-why","hold","accept","discard","delete","adopt","accept-proposal","reject-proposal","outcome","go-back","new-round","bring-back"]);
 const isKeyChange=c=>KEY_CHANGE_OPS.has(c?.op)||String(c?.op||"").startsWith("decline-");
 function trimChanges(){
   const a=board.changes;if(!Array.isArray(a)||a.length<=500)return;
   let over=a.length-500;
-  board.changes=a.filter(c=>{if(over>0&&!isKeyChange(c)){over--;return false}return true});
-  if(board.changes.length>5000)board.changes.splice(0,board.changes.length-5000);
+  const cold=[];
+  board.changes=a.filter(c=>{if(over>0&&!isKeyChange(c)){over--;cold.push(c);return false}return true});
+  if(board.changes.length>5000)cold.push(...board.changes.splice(0,board.changes.length-5000));
+  coldPush(board.id,"changes",cold);
+}
+/* ── cold history ──────────────────────────────────────────────────────────
+   Compress the context, not the history. A board keeps a hot window of its card versions, turned-down ideas, change
+   log, activity log and Copilot conversation; what falls out of that window moves to the board's cold archive in
+   IndexedDB ("cold:<board id>" in the blobs store) instead of being dropped. Export and backup carry it, Import
+   restores it, deleting a card for good removes its versions from it, and nothing reads it into a prompt. */
+const COLD_KINDS=["changes","declined","log","copilot"],coldQ=new Map();
+const coldKey=id=>"cold:"+id;
+function coldPush(boardId,kind,items,nodeId=null){
+  if(!boardId||!Array.isArray(items)||!items.length||DEMO)return Promise.resolve(false);
+  const prev=coldQ.get(boardId)||Promise.resolve();
+  const p=prev.then(async()=>{
+    const c=(await getBlob(coldKey(boardId)))||{v:1,versions:{}};
+    c.versions=c.versions||{};
+    if(kind==="versions"&&nodeId)(c.versions[nodeId]=c.versions[nodeId]||[]).push(...items);
+    else if(COLD_KINDS.includes(kind))(c[kind]=Array.isArray(c[kind])?c[kind]:[]).push(...items);
+    return putBlob(coldKey(boardId),c);
+  }).catch(()=>false);
+  coldQ.set(boardId,p);return p;
+}
+async function coldGet(boardId){await coldQ.get(boardId);return (await getBlob(coldKey(boardId)))||null}
+async function coldPutAll(boardId,c){if(!boardId||!c||typeof c!=="object")return false;await coldQ.get(boardId);return putBlob(coldKey(boardId),c)}
+function coldForget(boardId,ids){
+  const prev=coldQ.get(boardId)||Promise.resolve();
+  const p=prev.then(async()=>{const c=await getBlob(coldKey(boardId));if(!c?.versions)return;let hit=false;for(const id of ids)if(c.versions[id]){delete c.versions[id];hit=true}if(hit)await putBlob(coldKey(boardId),c)}).catch(()=>{});
+  coldQ.set(boardId,p);return p;
 }
 function recordChanges(){
   if(!board)return;
@@ -6588,7 +6616,7 @@ function recordNodeEdit(n,prevDigest,prevTitle,prevText){
   const prevRev=n.rev||1;
   n.versions=Array.isArray(n.versions)?n.versions:[];
   n.versions.push({rev:prevRev,t:n.updated||n.created||NOW(),digest:prevDigest,title:clip(prevTitle||"",160),text:clipDoc(prevText||"",4000)});
-  if(n.versions.length>20)n.versions.shift();
+  if(n.versions.length>20)coldPush(board.id,"versions",n.versions.splice(0,n.versions.length-20),n.id);
   n.rev=prevRev+1;n.digest=nd;n.updated=NOW();
 }
 function captureDepSnapshot(child,srcs){
@@ -6993,7 +7021,7 @@ function ctxResolveBasis(raw,rows){
 function declineRecord(kind,{title="",text="",by="",target=null,reason="",ref=null,meta=null}={}){
   board.declined=Array.isArray(board.declined)?board.declined:[];
   const d={id:"dc-"+uid(),kind,title:clip(title,120),text:clipDoc(String(text||""),1200),by:by||"",target:target||null,ref:ref||null,reason:clip(reason||"",300),at:NOW(),...(meta?{meta}:{})};
-  board.declined.push(d);if(board.declined.length>1000)board.declined.shift();
+  board.declined.push(d);if(board.declined.length>1000)coldPush(board.id,"declined",board.declined.splice(0,board.declined.length-1000));
   noteChange({op:"decline-"+kind,id:target||ref||d.id,type:kind,title:clip(title||text,60),who:"you",engine:"human",...(d.reason?{reason:clip(d.reason,120)}:{})});
   return d;
 }
@@ -12777,9 +12805,12 @@ async function splitRecordingShots(n){
 const studioMemory=()=>String(store.get(".memory","")||"").trim();
 const boardMemory=()=>String(board?.memory||"").trim();
 const hasAnyMemory=()=>!!(studioMemory()||boardMemory());
+/* Memory is written by appending, so the newest line is the last one. Read from the newest back: when memory is
+   longer than the budget, the oldest lines are the ones left out, never the correction you saved a minute ago.
+   The result lists newest first, and the prompt says a newer line wins over an older one. */
 function dedupeMemLines(raw,maxChars=1600,seen=new Set()){
   const out=[];let used=0;
-  for(const ln of String(raw||"").split(/\r?\n/)){
+  for(const ln of String(raw||"").split(/\r?\n/).reverse()){
     const t=ln.trim();if(!t)continue;
     const key=t.replace(/^[-*•]\s*/,"").toLowerCase();
     if(seen.has(key))continue;
@@ -12792,8 +12823,8 @@ function memoryPromptBlock(mode="full"){
   if(mode==="none")return "";
   const parts=[],compact=mode==="compact",seen=new Set();
   const g=compact?"":dedupeMemLines(studioMemory(),900,seen),b=dedupeMemLines(boardMemory(),compact?500:1200,seen);
-  if(g)parts.push(`Studio Rules (apply across all boards):\n${g}`);
-  if(b)parts.push(`Project Memory for "${board?.title||"Untitled board"}":\n${b}`);
+  if(g)parts.push(`Studio Rules (apply across all boards; newest first, a newer line wins over an older one):\n${g}`);
+  if(b)parts.push(`Project Memory for "${board?.title||"Untitled board"}" (newest first, a newer line wins over an older one):\n${b}`);
   const c=constraintsPromptBlock();if(c)parts.push(c);
   return parts.join("\n\n");
 }
@@ -12823,17 +12854,6 @@ function restoreMemorySnap(snap,{silent=false}={}){
   if(!silent)toast("Removed saved memory");
   return true;
 }
-function seedBoardBrief(){
-  const adopted=Object.values(board.adopted||{}).map(byId).filter(Boolean);
-  const claims=board.nodes.filter(n=>n.status==="ink"&&n.type==="idea").slice(0,3);
-  const obs=board.nodes.filter(n=>n.status==="ink"&&n.weight==="observed").slice(0,4);
-  const lines=[];
-  if(board.title)lines.push(`- Project: ${board.title}`);
-  if(claims.length)lines.push(`- Core claim: ${clip((claims[0].text||titleOf(claims[0])).replace(/\s+/g," "),240)}`);
-  if(adopted.length)lines.push(`- Adopted directions: ${adopted.map(d=>d.title?`${d.letter} · ${d.title}`:titleOf(d)).join("; ")}`);
-  if(obs.length)lines.push(`- Key observed evidence: ${obs.map(o=>titleOf(o)).join("; ")}`);
-  return lines.length?lines:["- Goal: ","- Audience: ","- Constraints: "];
-}
 function shBackBtn(onBack){return onBack?`<button type="button" class="sh-back" data-sh-back aria-label="${L("Back to Settings","返回设置")}" title="${L("Back to Settings","返回设置")}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>`:""}
 function memoryDialog(opts={}){
   const onBack=typeof opts.onBack==="function"?opts.onBack:null;
@@ -12855,8 +12875,8 @@ function memoryDialog(opts={}){
   const active=hasAnyMemory();
   dlg.className="sheet mem-sheet"+(onBack?" in-settings":"");
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="mem-badge">${ic("book")}</span>`}
-    <div class="sh-id"><h2>Memory &amp; Brief</h2><small>Project memory is isolated per board · Studio rules apply to all</small></div>
-    <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
+    <div class="sh-id"><h2>${L("Memory &amp; Brief","记忆与简报")}</h2><small>${L("Project memory stays with its board · Studio rules apply to all","项目记忆只属于当前画板 · 工作室规则适用于所有画板")}</small></div>
+    <button type="button" class="sh-x" data-d="close" aria-label="${L("Close","关闭")}">${ic("x")}</button></header>
   <div class="sh-main">
     <div class="mem-tpl"><span>${L("Template","模板")}: <b>${esc(boardTpl()?.name||L("Blank","空白画板"))}</b></span><button type="button" class="mem-mini" data-mem="template">${L("Change","更换")}</button></div>
     <div class="mem-field">
@@ -12864,22 +12884,22 @@ function memoryDialog(opts={}){
       <textarea id="memCons" class="mem-box" style="min-height:72px" placeholder="${esc(L("Hard limits, one per line: weight, cost, platform, error rate…","硬性限制，每行一条：重量、成本、平台、错误率…"))}">${esc(board.constraints||"")}</textarea>
     </div>
     <div class="mem-field">
-      <div class="mem-field-top"><span class="mem-label"><label for="memBoard">Project Memory</label></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="seed">Seed from board</button><button type="button" class="mem-mini" data-mem="clear-board">Clear</button></span></div>
-      <div class="mem-proj-sel" data-mem-proj><button type="button" class="mem-proj-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(board.title||"Untitled board")}"><span>${esc(board.title||"Untitled board")}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${projList.map(pr=>`<button type="button" class="v-sel-opt" role="option" data-mproj="${esc(pr.id)}" aria-selected="${pr.id===targetId}"><span>${esc(pr.title)}${pr.cur?" · Current":""}</span>${ic("check")}</button>`).join("")}</div></div>
-      <textarea id="memBoard" class="mem-box" placeholder="Project goal, target users, constraints, settled decisions…">${esc(bMem)}</textarea>
+      <div class="mem-field-top"><span class="mem-label"><label for="memBoard">${L("Project Memory","项目记忆")}</label></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-board">${L("Clear","清空")}</button></span></div>
+      <div class="mem-proj-sel" data-mem-proj><button type="button" class="mem-proj-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(board.title||"Untitled board")}"><span>${esc(board.title||"Untitled board")}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${projList.map(pr=>`<button type="button" class="v-sel-opt" role="option" data-mproj="${esc(pr.id)}" aria-selected="${pr.id===targetId}"><span>${esc(pr.title)}${pr.cur?L(" · Current"," · 当前"):""}</span>${ic("check")}</button>`).join("")}</div></div>
+      <textarea id="memBoard" class="mem-box" placeholder="${esc(L("Project goal, who it is for, facts to keep in mind. Decisions live in the Decisions panel.","项目目标、为谁而做、需要记住的事实。决定记在决定面板里。"))}">${esc(bMem)}</textarea>
     </div>
     <div class="mem-field">
-      <div class="mem-field-top"><span class="mem-label"><label for="memStudio">Studio Rules</label><span class="mem-scope">All boards</span></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-studio">Clear</button></span></div>
-      <textarea id="memStudio" class="mem-box" placeholder="Standing preferences for every project (like AGENTS.md): tone, conventions, research standards…">${esc(sMem)}</textarea>
+      <div class="mem-field-top"><span class="mem-label"><label for="memStudio">${L("Studio Rules","工作室规则")}</label><span class="mem-scope">${L("All boards","所有画板")}</span></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-studio">${L("Clear","清空")}</button></span></div>
+      <textarea id="memStudio" class="mem-box" placeholder="${esc(L("Standing preferences for every project (like AGENTS.md): tone, conventions, research standards…","适用于所有项目的长期偏好（类似 AGENTS.md）：语气、惯例、研究标准…"))}">${esc(sMem)}</textarea>
     </div>
   </div>
-  <footer class="sh-foot">${onBack?"":`<button type="button" class="sh-link" data-act2="settings">${L("System Settings","系统设置")}</button>`}<span class="sp"></span><span class="mem-status${active?" on":""}" id="memStatus" title="Saved in this browser and injected into Copilot &amp; crew prompts"><i></i><span>${active?"Active · Saved":"Not set"}</span></span><button type="button" class="cbtn solid" data-d="close" title="Done (⌘↵)" style="height:32px;padding:0 16px;font-size:13px">Done</button></footer>`;
+  <footer class="sh-foot">${onBack?"":`<button type="button" class="sh-link" data-act2="settings">${L("System Settings","系统设置")}</button>`}<span class="sp"></span><span class="mem-status${active?" on":""}" id="memStatus" title="${esc(L("Saved in this browser and given to Copilot and the crew","保存在本浏览器，并提供给 Copilot 和团队成员"))}"><i></i><span>${active?L("Active · Saved","已生效 · 已保存"):L("Not set","未设置")}</span></span><button type="button" class="cbtn solid" data-d="close" title="${L("Done","完成")} (⌘↵)" style="height:32px;padding:0 16px;font-size:13px">${L("Done","完成")}</button></footer>`;
   if(!dlg.open)dlg.showModal();const d=dlg;
   if(onBack)qs("[data-sh-back]",d)?.addEventListener("click",()=>onBack());
   const bIn=qs("#memBoard",d),sIn=qs("#memStudio",d),st=qs("#memStatus",d);
-  const seedBtn=qs('[data-mem="seed"]',d),clrB=qs('[data-mem="clear-board"]',d),clrS=qs('[data-mem="clear-studio"]',d);
+  const clrB=qs('[data-mem="clear-board"]',d),clrS=qs('[data-mem="clear-studio"]',d);
   const fitBox=(el,minH,maxH)=>{if(!el)return;el.style.height="auto";el.style.height=clamp(el.scrollHeight,minH,maxH)+"px"};
-  const syncBtns=()=>{if(clrB)clrB.disabled=!bIn.value.trim();if(clrS)clrS.disabled=!sIn.value.trim();if(seedBtn)seedBtn.disabled=targetId!==board.id};
+  const syncBtns=()=>{if(clrB)clrB.disabled=!bIn.value.trim();if(clrS)clrS.disabled=!sIn.value.trim()};
   const syncMem=()=>{
     writeProjMem(targetId,bIn.value);
     store.set(".memory",sIn.value);
@@ -12902,23 +12922,13 @@ function memoryDialog(opts={}){
     bIn.value=readProjMem(targetId);
     syncBtns();fitBox(bIn,112,220);
     const on=!!(bIn.value.trim()||sIn.value.trim());
-    if(st){st.classList.toggle("on",on);qs("span",st).textContent=on?"Active · Saved":"Not set"}
+    if(st){st.classList.toggle("on",on);qs("span",st).textContent=on?L("Active · Saved","已生效 · 已保存"):L("Not set","未设置")}
   });
   d.addEventListener("click",e=>{if(!e.target.closest("[data-mem-proj]"))closeProjPop()});
   bIn.oninput=syncMem;sIn.oninput=syncMem;
   const consIn=qs("#memCons",d);if(consIn)consIn.oninput=()=>{board.constraints=consIn.value;board.updated=NOW();persist();fitBox(consIn,72,180)};
   qs('[data-mem="template"]',d)?.addEventListener("click",()=>newBoardDialog({apply:true}));
   [bIn,sIn].forEach(el=>el.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();d.close()}});
-  seedBtn.onclick=()=>{
-    if(targetId!==board.id)return;
-    const candidates=seedBoardBrief();
-    const norm=l=>l.replace(/^[-*•]\s*/,"").trim().toLowerCase();
-    const existing=new Set(bIn.value.split(/\n/).map(norm).filter(Boolean));
-    const missing=candidates.filter(l=>!existing.has(norm(l)));
-    if(!missing.length)return toast("Board details are already included");
-    bIn.value=bIn.value.trim()?`${bIn.value.trimEnd()}\n${missing.join("\n")}`:missing.join("\n");
-    syncMem();fitBox(bIn,112,220);bIn.focus();bIn.setSelectionRange(bIn.value.length,bIn.value.length);
-  };
   clrB.onclick=()=>{if(!bIn.value.trim())return;if(targetId===board.id)checkpoint();bIn.value="";syncMem();toast("Cleared project memory",targetId===board.id?{undo:true}:undefined)};
   clrS.onclick=()=>{if(!sIn.value.trim())return;sIn.value="";syncMem();toast("Cleared studio rules")};
   const setBtn=qs('[data-act2="settings"]',d);if(setBtn)setBtn.onclick=()=>{d.close();systemSettingsDialog()};
@@ -18472,7 +18482,7 @@ async function sendCopilotMessage(raw,ctxOverride=null){
   const userMsg={id:uid(),role:"user",text,t:NOW(),...(forced?{to:forced}:{}),ctxIds:ctx.slice(0,3).map(n=>n.id),extCtx:mcpActiveItems().map(x=>({provider:x.provider,title:x.title}))};
   const aiMsg={id:uid(),role:"ai",agent:forced||null,text:"",visuals:[],proposals:[],chips:[],streaming:true,t:NOW()};
   board.copilot.push(userMsg,aiMsg);
-  if(board.copilot.length>300)board.copilot=board.copilot.slice(-300);
+  if(board.copilot.length>300)coldPush(board.id,"copilot",board.copilot.splice(0,board.copilot.length-300));
   renderCopilot();
   const inp=$("cpInput");if(inp){inp.value="";inp.dispatchEvent(new Event("input"))}
 
@@ -20288,6 +20298,7 @@ async function permanentlyDeleteNodes(ids,opts={}){
     userMedia.delete(k);
     await delBlob(k);
   }
+  if(!undoable)coldForget(board.id,goneSet);
   const nextNodes=[];
   for(const x of board.nodes){
     if(!x)continue;
@@ -21045,7 +21056,8 @@ async function buildBoardBundle(){
       else if(userMedia.has(k)&&String(userMedia.get(k)).startsWith("data:"))blobs[k]=userMedia.get(k);
     }
   }
-  return {format:"vellum-board.v1",exportedAt:NOW(),board:slim,blobs};
+  const cold=await coldGet(board.id).catch(()=>null);
+  return {format:"vellum-board.v1",exportedAt:NOW(),board:slim,blobs,...(cold?{cold}:{})};
 }
 async function exportCurrentBoard(){
   const bundle=await buildBoardBundle();
@@ -21107,6 +21119,7 @@ async function importBoardFile(file){
       }
       b.nodes.forEach(n=>{if(keyMap.has(n.media))n.media=keyMap.get(n.media);if(keyMap.has(n.poster))n.poster=keyMap.get(n.poster)});
     }
+    if(parsed?.cold&&typeof parsed.cold==="object")await coldPutAll(b.id,parsed.cold);
     board=b;sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;syncHistoryBtns();
     renderAll();await restoreMedia();if(board.cam){cam=board.cam;paintCam()}else fitAll();
     renderCopilot?.();persistNow();
@@ -21267,7 +21280,7 @@ function renderBoardsPop(){
   qs("[data-seed]",pop)?.addEventListener("click",()=>{persistNow();const ex=store.get(".board.modwork",null);if(ex&&ex.nodes)board=ex;else board=seed();sel=[];undoStack=[];redoStack=[];clearLineAttachments();syncHistoryBtns();renderAll();openingShot(false);persist();toggleBoardsPop(false)});
   qs("[data-showcase]",pop)?.addEventListener("click",()=>{const reset=board.id==="showcase";persistNow();const ex=!reset&&store.get(".board.showcase",null);if(ex&&ex.nodes){board=ex;migrateStageNames()}else board=sampleShowcase();sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();ensureShowcaseAssets();restoreMedia();renderCopilot?.();openingShot(false);persist();toggleBoardsPop(false);if(reset)toast(L("Sample board restored","示例画板已恢复"))});
   qs("[data-lantern]",pop)?.addEventListener("click",()=>{const reset=board.id==="lantern";persistNow();const ex=!reset&&store.get(".board.lantern",null);board=ex&&ex.nodes?ex:sampleLantern();sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();renderCopilot?.();openingShot(false);persist();toggleBoardsPop(false);if(reset)toast(L("Sample board restored","示例画板已恢复"))});
-  const del=qs("[data-del]",pop);del.onclick=()=>{if(del.dataset.sure){store.del(".board."+board.id);delBoardIdb(board.id);store.set(".list",store.get(".list",[]).filter(b=>b.id!==board.id));const nxt=store.get(".list",[])[0];if(nxt)switchBoard(nxt.id);else{board=seed();renderAll();openingShot(false);persist()}toggleBoardsPop(false);toast(L("Board deleted","画板已删除"))}
+  const del=qs("[data-del]",pop);del.onclick=()=>{if(del.dataset.sure){store.del(".board."+board.id);delBoardIdb(board.id);delBlob(coldKey(board.id));store.set(".list",store.get(".list",[]).filter(b=>b.id!==board.id));const nxt=store.get(".list",[])[0];if(nxt)switchBoard(nxt.id);else{board=seed();renderAll();openingShot(false);persist()}toggleBoardsPop(false);toast(L("Board deleted","画板已删除"))}
     else{del.dataset.sure=1;del.classList.add("sure");qs("span",del).textContent=L("Delete this board?","确认删除当前画板?");setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove("sure");qs("span",del).textContent=L("Delete board","删除当前画板")}},4000)}};
 }
 function boardsDialog(){toggleBoardsPop()}

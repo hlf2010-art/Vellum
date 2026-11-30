@@ -18079,7 +18079,6 @@ function renderCopilotTrace(m){
   const errCnt=tr.steps.filter(s=>s.status==="error").length;
   /* four states, as Linear has them: working, waiting for you, done, error */
   const headLbl=live&&active?L(`${traceActorInfo(active.to).name} is working (${doneCnt+1} of ${tr.steps.length})…`,`${traceActorInfo(active.to).name} 正在处理（${doneCnt+1}/${tr.steps.length}）…`)
-    :tr.state==="waiting"?L("Waiting for you","等你决定")
     :(tr.summary||L(`Asked ${names} (${doneCnt} step${doneCnt>1?"s":""})`,`请 ${names} 帮忙（${doneCnt} 步）`))+(errCnt?L(` · ${errCnt} didn't answer`,` · ${errCnt} 步没有作答`):"");
   const stat=tr.totalMs?`${(tr.totalMs/1000).toFixed(1)}s`:tr.ctxLabel||"";
   const body=tr.steps.map(s=>{
@@ -18095,7 +18094,7 @@ function renderCopilotTrace(m){
   }).join("");
   return `<div class="cp-trace${tr.open?" open":""}" data-cp-trace-wrap="${m.id}">
     <button type="button" class="cp-trace-head" data-cp-trace="${m.id}" aria-expanded="${!!tr.open}">
-      ${STEP_ICON[live?"run":tr.state==="waiting"?"you":errCnt?"fail":tr.steps.some(x=>x.status==="skipped")?"stop":"done"]}
+      ${STEP_ICON[live?"run":errCnt?"fail":tr.steps.some(x=>x.status==="skipped")?"stop":"done"]}
       ${mks?`<span class="cp-trace-mks">${mks}</span>`:""}
       <span class="cp-trace-lbl">${esc(headLbl)}</span>
       ${stat?`<span class="cp-trace-stat">${esc(stat)}</span>`:""}

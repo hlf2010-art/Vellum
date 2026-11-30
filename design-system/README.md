@@ -226,7 +226,7 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
 | `CommandMenu` | The palette's rows: suggestions, commands after `/`, card search results. |
 | `Dialog` | A question that needs an answer before you go on. Use rarely. |
 | `DecisionPanel` | Every decision on the board: why, rests on, reopen if, set aside, new since, the crew's re-check. |
-| `AssumptionFlag` | *Proposals only* on a direction's Test header, from the one `groundOf()` reading. |
+| `AssumptionFlag` | *Rests on proposals* on a direction's Test header, from the one `groundOf()` reading. |
 | `ReviewBar` | A fresh set of directions as a single choice: Go with A/B/C, or Decide later. |
 | `SpotComment` | A comment pinned to a spot on a picture, sent to the crew; acting makes a v2 beside it. |
 | `StartBoardDialog` | Start a board: four tiles, a brief, constraints folded, one primary. The pattern for every sheet. |
@@ -248,6 +248,7 @@ The system was last changed on 17 Nov; the app moved on. This update covers what
 
 ## What changed on 30 Nov
 - Continuous (Apple-style) corners on every rounded element, with the 1.5× rule above. Tokens unchanged.
+- The assumption flag says *Rests on proposals* (was *Proposals only*, which read as a remark on the test). Idea cards' evidence line keeps the *Proposals only* verdict.
 - Direction letter chips are a thin ring, as in the app since 28 Nov. Decision panel title lines up with its sections.
 
 ## What changed on 29 Nov

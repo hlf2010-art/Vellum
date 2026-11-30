@@ -4018,6 +4018,12 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .hub-q circle{fill:none;stroke-width:1.75}
 .hub-q .tr{stroke:var(--label-4)}.hub-q .ar{stroke:var(--warn-fill);stroke-linecap:round}
 .hub-q.out{color:var(--danger)}.hub-q.out .tr{stroke:var(--danger)}
+.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;padding:0 4px;font:600 11px/1 var(--ui);color:var(--label-3);font-variant-numeric:tabular-nums;cursor:default}
+.cp-q svg{width:14px;height:14px;transform:rotate(-90deg)}
+.cp-q circle{fill:none;stroke-width:1.75}
+.cp-q .tr{stroke:var(--label-4)}.cp-q .ar{stroke:var(--label-2);stroke-linecap:round}
+.cp-q.low{color:var(--warn)}.cp-q.low .ar{stroke:var(--warn-fill)}
+.cp-q.out{color:var(--danger)}.cp-q.out .tr{stroke:var(--danger)}
 .crew-hub .hub-l{white-space:nowrap;color:var(--label-2)}
 .crew-hub .cm-chev{width:12px;height:12px;color:var(--label-3);transition:transform var(--d-quick)}
 .crew-hub .hub-mks+.cm-chev{margin-left:8px}
@@ -12234,11 +12240,16 @@ let cloudBudget=(()=>{const b=store.get(".cloudBudget",null);if(!(b&&typeof b===
   return b})();
 function cloudUse(){const day=cloudDay();if(cloudBudget.day!==day)cloudBudget={day,by:{}};const k=budgetKey();return cloudBudget.by[k]||(cloudBudget.by[k]={used:0,until:0})}
 const saveCloudBudget=()=>store.set(".cloudBudget",cloudBudget);
-function countCloudCall(){cloudUse().used++;saveCloudBudget()}
+function countCloudCall(){cloudUse().used++;saveCloudBudget();paintCpQuota()}
 function cloudLeft(){const b=cloudUse(),lim=cloudDailyLimit();if(b.until>Date.now())return 0;return lim==null?Infinity:Math.max(0,lim-b.used)}
 function cloudState(){const lim=cloudDailyLimit(),left=cloudLeft();if(left<=0)return "out";if(lim==null)return "open";return lim-left>=Math.ceil(lim*CLOUD_RESERVE)?"reserve":"open"}
 // the provider said today's quota is gone: stop asking until it resets
-function markCloudOut(sec){const b=cloudUse();b.until=Date.now()+(sec>0?sec*1000:6*3600e3);const lim=cloudDailyLimit();if(lim)b.used=Math.max(b.used,lim);saveCloudBudget();renderCrew?.()}
+function markCloudOut(sec){const b=cloudUse();b.until=Date.now()+(sec>0?sec*1000:6*3600e3);const lim=cloudDailyLimit();if(lim)b.used=Math.max(b.used,lim);saveCloudBudget();renderCrew?.();paintCpQuota()}
+/* Copilot's composer ring: today's cloud calls, filling as they are used, the way agents show context. Hidden for a local model or no daily limit. */
+function cpQuotaHTML(){const q=cloudQuota();if(!q)return `<span id="cpQuota" hidden></span>`;
+  const c=2*Math.PI*6.5,low=q.left/q.lim<.2,t=cloudBudgetLine();
+  return `<span id="cpQuota" class="cp-q${low?" low":""}${q.left<=0?" out":""}" role="img" aria-label="${esc(t)}" title="${esc(t)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6.5"/><circle class="ar" cx="8" cy="8" r="6.5" stroke-dasharray="${(c*(q.lim-q.left)/q.lim).toFixed(2)} ${c.toFixed(2)}"/></svg>${low?`<b>${q.left}</b>`:""}</span>`}
+function paintCpQuota(){const el=document.getElementById("cpQuota");if(el)el.outerHTML=cpQuotaHTML()}
 function cloudBudgetLine(){const lim=cloudDailyLimit();if(lim==null)return "";const left=cloudLeft();return L(`${left} of ${lim} cloud calls left today`,`今日云端调用剩 ${left}/${lim}`)}
 function autoPlan(weight="light"){
   const local=studioState.status==="ready",st=cloudState(),cloud=apiRoutable()&&st!=="out";
@@ -12263,7 +12274,6 @@ function routeNote(eng,{weight,plan,rescued}){
   if(eng==="api"){
     if(rescued)parts.push(L("redid the local model's draft","重做了本地模型的草稿"));
     else if(plan?.why==="heavy")parts.push(L("heavy task","重任务"));
-    const b=cloudBudgetLine();if(b)parts.push(b);
   }else if(eng==="studio"&&weight==="heavy"&&plan?.why==="reserve")parts.push(L("saving cloud calls","节省云端调用"));
   else if(eng==="studio"&&weight==="heavy"&&plan?.why==="nocloud"&&hasApi()&&cloudState()==="out")parts.push(L("cloud quota used up","云端额度已用完"));
   return parts.join(" · ");
@@ -17916,6 +17926,7 @@ function renderCopilot(){
       <span class="cp-plus-wrap"><button type="button" class="lbtn" id="cpFileBtn" title="${Lang("Add","添加")}" aria-label="${Lang("Add files or sources","添加文件或数据源")}" aria-haspopup="menu">${ic("plus")}</button>
         <div class="cp-plus-pop" role="menu" hidden><button type="button" role="menuitem" data-cp-plus="files">${ic("fileImg")}${L("Upload files or images","上传文件或图片")}</button><button type="button" role="menuitem" data-cp-plus="source">${ic("plug")}${L("Add from Notion, GitHub or Figma","从 Notion、GitHub 或 Figma 添加")}</button></div></span>
       <textarea id="cpInput" rows="1" placeholder="${cpTarget?L(`Ask ${AGENTS[cpTarget].name}…`,`向 ${AGENTS[cpTarget].name} 提问…`):ctx.length?L("Ask about selection…","询问选中卡片…"):L("Ask Copilot…","向 Copilot 提问…")}"></textarea>
+      ${cpQuotaHTML()}
       <button type="button" class="lbtn" id="cpEnhBtn" title="${Lang("Polish","润色")}" aria-label="${Lang("Polish message","润色这条消息")}">${ic("sparkles")}</button>
       <button type="button" class="lbtn" id="cpMicBtn" title="${Lang("Dictate","语音输入")}" aria-label="${Lang("Dictate","语音输入")}" aria-pressed="${listening}">${$("micBtn").innerHTML}</button>
       <button type="button" class="stop-mini" id="cpStopBtn" title="${Lang("Stop","停止")}" aria-label="${Lang("Stop response","停止回答")}" hidden></button>

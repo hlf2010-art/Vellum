@@ -193,6 +193,21 @@ check("the page server refuses null origins too", st == 403, st)
 st, h, _ = send(f"{P}/cutout", "OPTIONS", origin=PAGE, extra=preflight)
 check("and still serves Vellum's page", st == 204 and h.get("Access-Control-Allow-Origin") == PAGE, (st, h))
 
+# P1-13: nothing big is downloaded or installed unasked
+started = []
+real_start, real_need = studio.start_model, studio.setup_needed
+studio.start_model = lambda force=False: started.append(force)
+studio.setup_needed = lambda: {"bytes": 5_780_000_000, "model": "Qwen3-VL 8B"}
+st, _, raw = send(f"{S}/studio/start", "POST", origin=PAGE)
+check("Start without agreeing to the download doesn't download", st == 409 and not started and b"needsDownload" in raw, (st, raw[:120]))
+st, _, _ = send(f"{S}/studio/start", "POST", origin=PAGE, body={"download": True})
+check("once agreed, it starts", st == 200 and started == [False], (st, started))
+started.clear()
+studio.setup_needed = lambda: {}
+st, _, _ = send(f"{S}/studio/start", "POST", origin=PAGE)
+check("a model already on this Mac starts without asking", st == 200 and started == [False], (st, started))
+studio.start_model, studio.setup_needed = real_start, real_need
+
 src = (ROOT / "Start MOD WORK Image Service.command").read_text(encoding="utf-8")
 check("the image service doesn't trust null", 'origin in ("", "null")' not in src and 'origin == ""' in src)
 swift = (ROOT / "studio/macos-app/VellumApp.swift").read_text(encoding="utf-8")

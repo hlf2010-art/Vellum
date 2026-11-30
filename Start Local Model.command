@@ -302,6 +302,18 @@ def model_server(spec, gen):
 USER_STOPPED = False
 
 
+def setup_needed():
+    """What starting would fetch or install: {} when the runtime and the active model are already on this Mac."""
+    spec = active_spec()
+    need = {}
+    if not is_cached(spec):
+        need["bytes"] = sum(f["size"] for f in spec["files"] if not (MODEL_DIR / f["name"]).exists())
+        need["model"] = spec["label"]
+    if not shutil.which("llama-server"):
+        need["runtime"] = "llama.cpp"
+    return need
+
+
 def start_model(force=False):
     global MODEL_THREAD, START_ERROR, SWITCH_GEN, PROGRESS_TEXT, USER_STOPPED
     with MODEL_LOCK:
@@ -1049,6 +1061,13 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.reply(404, {"error": "Not found"})
 
+    def _wants_download(self):
+        try:
+            size = int(self.headers.get("Content-Length", "0") or 0)
+            return 0 < size <= 4096 and json.loads(self.rfile.read(size)).get("download") is True
+        except (ValueError, TypeError, AttributeError, json.JSONDecodeError):
+            return False
+
     def do_POST(self):
         global ACTIVE_ID, USER_STOPPED, START_ERROR, PROGRESS_TEXT, SWITCH_GEN
         path = self.path.split("?")[0]
@@ -1101,6 +1120,11 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as err:
                 return self.reply(400, {"ok": False, "error": str(err)})
         if path == "/studio/start":
+            # Nothing big is fetched or installed unasked: a model that isn't on this Mac yet (gigabytes) or a missing
+            # runtime (Homebrew install) needs {"download": true}, which the page sends only after the person agrees.
+            need = setup_needed()
+            if need and not self._wants_download():
+                return self.reply(409, {"service": "infinite-canvas", "needsDownload": need, "active": ACTIVE_ID, "models": model_inventory()})
             start_model()
             return self.reply(200, {"service": "infinite-canvas", "active": ACTIVE_ID, "models": model_inventory()})
         if path == "/studio/stop":
@@ -1206,6 +1230,7 @@ def open_studio():
 
 
 def main():
+    global USER_STOPPED
     silent = "--serve" in sys.argv
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
@@ -1222,7 +1247,10 @@ def main():
                         open_studio()
                     return
         raise
-    start_model()
+    if setup_needed():
+        USER_STOPPED = True  # waits for the page's Start, where the person agrees to the download
+    else:
+        start_model()
     print(f"Local model · http://127.0.0.1:{PORT}/ · opening {SITE.name}", flush=True)
     if not silent:
         open_studio()

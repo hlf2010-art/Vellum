@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /* The award pass (30 Nov 2026): lane titles sit just above their cards; the walkthrough's snap step points at a real
  * snapped pair in the sample (gliding to it when it is off screen); the ⌘K hint steps back once learned; the sample's
- * link card embeds no live page; the Chinese Decisions subtitle leaves no lone 字 on its last line.
+ * link card embeds no live page; the Chinese Decisions subtitle leaves no lone 字 on its last line; the first view cuts
+ * no card at its right edge; the sample is in sentence case, and in Chinese when the interface is.
  *   node tests/award-pass.cjs            (from the repo root) */
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -25,6 +26,10 @@ async function open(browser, url, { theme = 'light', lang = 'en' } = {}) {
       const gap = await p.evaluate(() => { const h = document.querySelector('.bay-0 .bay-head') || document.querySelector('.bay-head'); const hb = h.getBoundingClientRect().bottom;
         const tops = board.nodes.filter(n => bayOf(n) === 0).map(n => nodeEl(n.id)?.getBoundingClientRect().top).filter(Number.isFinite); return (Math.min(...tops) - hb) / cam.s; });
       check(`[${tag}] the first lane's title sits just above its cards (no empty band)`, gap > 20 && gap < 90, String(gap));
+      const cutR = await p.evaluate(() => { const v = viewRect(), R = v.w - v.right; return [...document.querySelectorAll('#nodes .card')].map(e => e.getBoundingClientRect()).filter(r => r.left < R - 4 && r.right > R + 4 && r.bottom > 0 && r.top < innerHeight).length });
+      check(`[${tag}] the first view cuts no card at its right edge`, cutR === 0, String(cutR));
+      const sc = await p.evaluate(() => { const bad = []; for (const n of board.nodes) { const t = [n.title, n.text].filter(Boolean).join(' '); if (/[A-Z][a-z]+ [A-Z][a-z]+ [A-Z][a-z]+/.test(n.title || '') && !/Ashen Crown|White Lotus/.test(n.title)) bad.push(n.title) } return { bad, zh: uiLang() === 'zh' ? board.nodes.filter(n => n.title && !/[\u4e00-\u9fff]/.test(n.title) && !['print', 'proof', 'frame'].includes(n.type)).map(n => n.title) : [] } });
+      check(`[${tag}] sample titles are in sentence case, and in Chinese when the interface is`, !sc.bad.length && !sc.zh.length, JSON.stringify(sc));
       const pair = await p.evaluate(() => board.edges.filter(e => isRelEdge(e) && isBonded(e)).length);
       check(`[${tag}] the sample has a snapped pair to show`, pair >= 1, String(pair));
       const lnk = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'link'); return !!nodeEl(n.id)?.querySelector('iframe') });

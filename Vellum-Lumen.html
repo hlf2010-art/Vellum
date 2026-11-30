@@ -330,17 +330,16 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .card.reading{box-shadow:0 0 0 1px var(--light),0 0 44px -2px var(--bloom),var(--card-shadow-up)}
 .card.reading::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(105deg,transparent 35%,color-mix(in srgb,var(--light) 30%,transparent) 50%,transparent 65%) 0 0/250% 100% no-repeat;animation:scan 1.3s var(--ease) infinite;mix-blend-mode:plus-lighter}
 @keyframes scan{from{background-position:130% 0}to{background-position:-40% 0}}
-.port{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--label);box-shadow:0 0 0 2px var(--canvas);opacity:0;transform:scale(.5);transition:opacity .15s,transform var(--t-bouncy) var(--bouncy),border-color .15s,background-color .15s;cursor:crosshair;z-index:5}
-.port::before{content:"";position:absolute;inset:-6px;border-radius:50%}
-.port[data-side="left"]{left:-6px;top:50%;margin-top:-6px}
-.port[data-side="right"]{right:-6px;top:50%;margin-top:-6px}
-.port[data-side="top"]{top:-6px;left:50%;margin-left:-6px}
-.port[data-side="bottom"]{bottom:-6px;left:50%;margin-left:-6px}
-.port.port-in{background:var(--card);border:2px solid var(--label-2)}
-.port.connected{opacity:.9;transform:scale(.82)}
+/* the connection dots: one quiet hollow ring per side, a hairline in the card's colour; they only firm up under the pointer */
+.port{position:absolute;box-sizing:border-box;width:10px;height:10px;border-radius:50%;background:var(--card);border:1.5px solid color-mix(in srgb,var(--label) 30%,transparent);box-shadow:0 1px 3px rgba(11,12,14,.08);opacity:0;transform:scale(.5);transition:opacity .15s,transform var(--t-bouncy) var(--bouncy),border-color .15s,background-color .15s;cursor:crosshair;z-index:5}
+.port::before{content:"";position:absolute;inset:-7px;border-radius:50%}
+.port[data-side="left"]{left:-5px;top:50%;margin-top:-5px}
+.port[data-side="right"]{right:-5px;top:50%;margin-top:-5px}
+.port[data-side="top"]{top:-5px;left:50%;margin-left:-5px}
+.port[data-side="bottom"]{bottom:-5px;left:50%;margin-left:-5px}
+.port.connected{opacity:.7;transform:scale(.8)}
 .card:hover .port,.card.sel .port{opacity:1;transform:none}
-.port:hover{opacity:1;transform:scale(1.25)}
-.port.port-in:hover{border-color:var(--label)}
+.port:hover{opacity:1;transform:scale(1.3);border-color:var(--focus);background:color-mix(in srgb,var(--focus) 16%,var(--card))}
 
 .weight{display:inline-flex;align-items:center;gap:5.5px;height:20px;padding:0 7.5px 0 6.5px;border-radius:var(--radius-pill);font:560 11px/1 var(--ui);letter-spacing:-.005em;color:var(--label-3);background:var(--hover);box-shadow:none;white-space:nowrap;transition:background var(--d-quick),color var(--d-quick),box-shadow var(--d-quick),transform .12s var(--ease)}
 button.weight{cursor:pointer}
@@ -7190,21 +7189,21 @@ const c=document.getElementById("wave"),g=c.getContext("2d");
 </body>
 </html>`;
 
-function showcaseSpecDesk(){return {mode:"desk",letter:"B",title:"Diegetic Faction Dispatch HUD",kicker:"Milestone 3 · Direction B · Playtest results",lede:"Faction changes now show on the wrist pager and on nearby NPCs, so players notice them in under a second without opening the pause log.",
+function showcaseSpecDesk(){return {mode:"desk",letter:"B",title:L("Faction signals in the world","把阵营变化放进游戏世界"),kicker:L("Milestone 3 · Direction B · Playtest results","里程碑 3 · 方向 B · 试玩结果"),lede:L("Faction changes now show on the wrist pager and on nearby NPCs, so players notice them in under a second without opening the pause log.","阵营变化现在显示在腕上寻呼机和附近的 NPC 身上。玩家不用打开暂停日志，一秒内就能注意到。"),
   items:[
-    {title:"Pager pulses are easy to read",tag:"Passed",body:"Two soft taps mean an ally gained trust. Three sharp red pulses mean a gang turned hostile. All 8 testers read it right on their first run."},
-    {title:"NPC glow shows who is on which side",tag:"Passed",body:"A faint glow on collars and visors shows each NPC's side from 18 metres away. The streets stay dark, with no floating name tags."},
-    {title:"Signals sit where players look",tag:"Passed",body:"Players spotted changes in 0.85 seconds instead of 2.9, because the signal now sits where they are already looking."},
-    {title:"Colour-blind players lose it in rain",tag:"Failed",body:"In heavy rain, red glow gets lost in the cyan reflections, so colour-blind players can't tell rivals from allies. Next: add a diamond shape to the glow."},
-    {title:"Faction history saves after fights",tag:"Waiting",body:"The full faction history saves to the journal once the fight is over. Not tested yet."},
-  ],cta:"Retry the rain fix",version:2}}
+    {title:L("Pager pulses are easy to read","寻呼机的震动一看就懂"),tag:L("Passed","通过"),body:L("Two soft taps mean an ally gained trust. Three sharp red pulses mean a gang turned hostile. All 8 testers read it right on their first run.","两下轻震，是盟友更信任你了；三下急促的红色闪动，是某个帮派翻脸了。8 位测试者第一次就全部读对。")},
+    {title:L("NPC glow shows who is on which side","NPC 身上的光，说明谁站哪边"),tag:L("Passed","通过"),body:L("A faint glow on collars and visors shows each NPC's side from 18 metres away. The streets stay dark, with no floating name tags.","衣领和面罩上的一点微光，18 米外就能看出每个 NPC 的阵营。街道依然昏暗，没有飘在头顶的名牌。")},
+    {title:L("Signals sit where players look","信号就在玩家视线里"),tag:L("Passed","通过"),body:L("Players spotted changes in 0.85 seconds instead of 2.9, because the signal now sits where they are already looking.","玩家发现变化只用 0.85 秒，以前要 2.9 秒，因为信号就在他们本来在看的地方。")},
+    {title:L("Colour-blind players lose it in rain","大雨里，色弱玩家看不清"),tag:L("Failed","未通过"),body:L("In heavy rain, red glow gets lost in the cyan reflections, so colour-blind players can't tell rivals from allies. Next: add a diamond shape to the glow.","大雨中，红光会淹没在青色的反光里，色弱玩家分不清敌友。下一步：给光加一个菱形标记。")},
+    {title:L("Faction history saves after fights","战斗结束后保存阵营记录"),tag:L("Waiting","待测"),body:L("The full faction history saves to the journal once the fight is over. Not tested yet.","完整的阵营变化会在战斗结束后存进日志。还没测。")},
+  ],cta:L("Retry the rain fix","重试雨天修复"),version:2}}
 
-function showcaseSpecDeck(){return {mode:"deck",letter:"B",title:"The wrist pager, for greenlight",kicker:"Ashen Crown · Pitch",lede:"Players ignore the corner quest log. A pager on the wrist gets noticed in under a second.",
+function showcaseSpecDeck(){return {mode:"deck",letter:"B",title:L("The wrist pager, for greenlight","腕上寻呼机，申请立项"),kicker:L("Ashen Crown · Pitch","Ashen Crown · 提案"),lede:L("Players ignore the corner quest log. A pager on the wrist gets noticed in under a second.","玩家不看角落里的任务日志。戴在手腕上的寻呼机，一秒内就会被注意到。"),
   items:[
-    {tag:"01 · What we saw",title:"9 of 12 testers missed the corner alerts",body:"Eye tracking showed players look at their character and the cover ahead, almost never at the screen corners."},
-    {tag:"02 · What we tried",title:"Three ideas, one winner",body:"Louder corner alerts and big wall holograms both lost. The wrist pager, with a glow on nearby NPCs, won."},
-    {tag:"03 · What we built",title:"Noticed in 0.85 seconds",body:"In the second playtest, players reacted in 0.85 seconds. One risk remains: red glow is hard to see in heavy rain."},
-    {tag:"04 · What is ready",title:"Ready for Milestone 3",body:"Snapshot No. 1, the engine hookup and the sprint board are done. The rain fix is next."},
+    {tag:L("01 · What we saw","01 · 我们看到了什么"),title:L("9 of 12 testers missed the corner alerts","12 位测试者里有 9 位没看到角落提示"),body:L("Eye tracking showed players look at their character and the cover ahead, almost never at the screen corners.","眼动数据显示，玩家盯着自己的角色和前方的掩体，几乎从不看屏幕角落。")},
+    {tag:L("02 · What we tried","02 · 我们试了什么"),title:L("Three ideas, one winner","三个方案，留下一个"),body:L("Louder corner alerts and big wall holograms both lost. The wrist pager, with a glow on nearby NPCs, won.","更响的角落提示和墙上的大幅全息图都输了。赢的是腕上寻呼机，加上附近 NPC 身上的光。")},
+    {tag:L("03 · What we built","03 · 我们做了什么"),title:L("Noticed in 0.85 seconds","0.85 秒就被注意到"),body:L("In the second playtest, players reacted in 0.85 seconds. One risk remains: red glow is hard to see in heavy rain.","第二轮试玩里，玩家 0.85 秒就有反应。还剩一个风险：大雨里红光不好认。")},
+    {tag:L("04 · What is ready","04 · 已经就绪"),title:L("Ready for Milestone 3","可以进入里程碑 3"),body:L("Snapshot No. 1, the engine hookup and the sprint board are done. The rain fix is next.","定稿 1 号、引擎接入和冲刺看板都已完成。接下来修雨天的问题。")},
   ],version:3}}
 
 let showcaseAssetsLoading=null;
@@ -7339,166 +7338,181 @@ async function ensureShowcaseAssets(){
 }
 
 function sampleShowcase(){
-  const b=blank("ASHEN CROWN · Faction HUD Showcase");b.id="showcase";b.rev=2;b.zoneW=ZONE_W0;
-  b.memory="Core Pillar: Zero pause-screen menu fatigue during Kowloon infiltration. Target: < 1.2s faction-delta comprehension inside 14° foveal gaze. Adopted Direction B (Diegetic Wrist Pager + Rim Glow) over Corner Toast (A) and Full Holo Overlay (C).";
+  /* the sample a juror meets first: a stealth game's faction HUD, from first evidence to a shipped decision.
+     Written in both languages (the Chinese written for Chinese readers, not word for word), sentence case throughout. */
+  const b=blank(L("Ashen Crown · faction HUD","Ashen Crown · 阵营 HUD"));b.id="showcase";b.rev=2;b.zoneW=ZONE_W0;
+  b.memory=L("Goal: no pause-menu breaks during the Kowloon infiltration. Target: players read a faction change in under 1.2 s, inside the 14° cone they already look at. Adopted direction B (wrist pager and rim glow) over A (corner toast) and C (wall hologram).",
+    "目标：潜入九龙的过程中，不让玩家打开暂停菜单。指标：玩家在 1.2 秒内看懂阵营变化，信号就在他们本来注视的 14° 视野里。采纳了方向 B（腕上寻呼机加轮廓光），没选 A（角落提示）和 C（墙上全息图）。");
   const prevBoard=board;board=b;
   const T=NOW(),min=60000;
   const at=(n,ago)=>{n.created=T-ago*min;return n};
   // no lane-wide groups: the lanes themselves are the zones (a group the size of a lane only repeats its name)
 
   // 01 · GATHER
-  const padBrief=at(node("notepad",{title:"Project Brief · Ashen Crown HUD",weight:"observed",text:"Design Pillar: Zero pause-screen menu fatigue during Kowloon street infiltration.\n\nTarget Outcome: Player reads syndicate trust shifts and ambush risk in under 1.2s without breaking stealth camera lock.\n\nHard Non-Goals:\n- No full-screen radial wheel slowdowns\n- No top-right toast spam during rooftops\n- Colorblind legibility required in neon rain"},{x:60,y:100}),255);
-  const src1=at(node("source",{kind:"Playtest Telemetry",weight:"observed",title:"12-Player Eye-Tracking Audit",text:"9 of 12 testers missed top-right faction notifications during rooftop traversal; gaze stayed locked within 14° of the character silhouette.",full:"# Session 04 Gaze Heatmap\n- Missed top-right toast rate: 75% (9/12 testers)\n- Median reaction delay when noticed: 2.90s\n- Primary fixation zone: 14° radius around character shoulder & alley sightline.",path:"research/session-04-heatmap.md"},{x:492,y:100}),250);
-  const rec=at(node("recording",{title:"Playtest Clip · Neon Alley Ambush",text:"Observed gameplay capture showing rooftop-to-alley ambush where corner reputation alert goes unnoticed.",media:"u:sh-rec",poster:"u:sh-rec-poster",dur:8.0,weight:"observed",path:"playtest-session-04.webm"},{x:60,y:480}),242);
-  const imgRef=at(node("image",{title:"Keyframe · Kowloon Rain Sector",text:"Atmospheric target frame testing wet street bounce and warm wrist-pager emissive cue.",media:"u:sh-alley",weight:"illustrative",gen:{prompt:"Cyber-noir Kowloon rainy alley, stealth operative, warm amber wrist pager glow",ratio:"4:3",seed:8841203,model:"Qwen Image 2.1"}},{x:492,y:365}),238);
-  const aud=at(node("audio",{title:"Player P07 Voice Debrief",text:"“I didn’t realize White Lotus turned hostile until guards opened fire two blocks later.”",media:"u:sh-audio",weight:"reported",path:"debrief-p07-audio.wav"},{x:60,y:865}),230);
-  const imgGif=at(node("image",{title:"Animated Loop · Wrist Pager Pulse",text:"2-second diegetic waveform loop comparing calm ally shimmer vs sharp hostile spike.",media:"u:sh-gif",weight:"illustrative",gen:{format:"gif",ratio:"4:3",dur:2.0,model:"Motion Studio"}},{x:492,y:760}),224);
-  const lnk=at(node("link",{title:"GDC · Embodied Dead Space HUD Talk",text:"Reference notes on diegetic spine gauges and keeping combat state inside the world plane.",url:"https://gdcvault.com/diegetic-interface-benchmark",host:"gdcvault.com",nopreview:true,weight:"reported"},{x:60,y:1115}),220);
+  const padBrief=at(node("notepad",{title:L("Project brief · Ashen Crown HUD","项目简报 · Ashen Crown HUD"),weight:"observed",text:L(
+    "Goal: no pause-menu breaks during the Kowloon street infiltration.\n\nSuccess: players read gang trust changes and ambush risk in under 1.2 s, without losing the stealth camera.\n\nOut of scope:\n- Full-screen radial menus that slow the game\n- Toasts piling up in the top right\n- Signals colour-blind players can't read in rain",
+    "目标：潜入九龙街区时，不让玩家打开暂停菜单。\n\n怎样算成功：玩家在 1.2 秒内看懂帮派态度的变化和伏击风险，潜行视角不被打断。\n\n不做：\n- 会让游戏变慢的全屏轮盘菜单\n- 不停堆在右上角的提示\n- 色弱玩家在雨里看不清的信号")},{x:60,y:100}),255);
+  const src1=at(node("source",{kind:L("Eye tracking","眼动追踪"),weight:"observed",title:L("Eye tracking, 12 players","眼动测试 · 12 位玩家"),text:L("9 of 12 testers missed the top-right faction alerts while crossing rooftops. Their gaze stayed within 14° of the character.","12 位测试者里，有 9 位在跑天台时没看到右上角的阵营提示。他们的视线始终停在角色周围 14° 以内。"),
+    full:L("# Session 4 gaze heatmap\n- Missed top-right alerts: 75% (9 of 12)\n- Median delay when noticed: 2.9 s\n- Where they looked: within 14° of the character's shoulder and the alley ahead","# 第 4 轮视线热力图\n- 没看到右上角提示：75%（12 人中 9 人）\n- 看到时的中位延迟：2.9 秒\n- 视线落点：角色肩部和前方巷道周围 14° 以内"),path:"research/session-04-heatmap.md"},{x:492,y:100}),250);
+  const rec=at(node("recording",{title:L("Playtest clip · alley ambush","试玩录像 · 巷口伏击"),text:L("Recorded play: the ambush moves from rooftop to alley, and the corner alert goes unseen.","录下的试玩：伏击从天台打到巷子里，角落的提示没人看见。"),media:"u:sh-rec",poster:"u:sh-rec-poster",dur:8.0,weight:"observed",path:"playtest-session-04.webm"},{x:60,y:480}),242);
+  const imgRef=at(node("image",{title:L("Keyframe · Kowloon in the rain","关键帧 · 雨夜九龙"),text:L("Mood frame for wet street reflections and the warm glow of the wrist pager.","氛围参考：雨后街面的反光，和腕上寻呼机的暖光。"),media:"u:sh-alley",weight:"illustrative",gen:{prompt:"Cyber-noir Kowloon rainy alley, stealth operative, warm amber wrist pager glow",ratio:"4:3",seed:8841203,model:"Qwen Image 2.1"}},{x:492,y:365}),238);
+  const aud=at(node("audio",{title:L("Player P07 debrief","玩家 P07 访谈"),text:L("“I didn’t realise the White Lotus had turned on me until the guards opened fire two blocks later.”","“白莲帮早就翻脸了，我完全不知道，直到隔了两条街守卫开枪才反应过来。”"),media:"u:sh-audio",weight:"reported",path:"debrief-p07-audio.wav"},{x:60,y:865}),230);
+  const imgGif=at(node("image",{title:L("Loop · wrist pager pulse","循环动画 · 寻呼机脉冲"),text:L("A 2-second loop: a calm shimmer for allies, a sharp spike for enemies.","2 秒循环：盟友是平缓的微光，敌人是尖锐的跳动。"),media:"u:sh-gif",weight:"illustrative",gen:{format:"gif",ratio:"4:3",dur:2.0,model:"Motion Studio"}},{x:492,y:760}),224);
+  const lnk=at(node("link",{title:L("GDC talk · HUDs that live in the world","GDC 演讲 · 长在游戏世界里的 HUD"),text:L("Notes on spine gauges and keeping combat state inside the game world instead of on screen.","笔记：背脊上的血条，以及怎样把战斗状态放进游戏世界，而不是贴在屏幕上。"),url:"https://gdcvault.com/diegetic-interface-benchmark",host:"gdcvault.com",nopreview:true,weight:"reported"},{x:60,y:1115}),220);
 
-  // 02 · DIVERGE
-  const fr=at(node("frame",{from:rec.id,t:4.2,media:"u:sh-frame",weight:"observed",title:"Lifted Frame · Sightline Break"},{x:1060,y:100}),195);
+  // 02 · EXPLORE
+  const fr=at(node("frame",{from:rec.id,t:4.2,media:"u:sh-frame",weight:"observed",title:L("Frame · the moment they lose sight","截帧 · 视线被挡住的那一刻")},{x:1060,y:100}),195);
   edge(rec.id,fr.id,"src");
-  const syn=at(node("synthesis",{by:"scout",inked:NOW(),title:"Evidence Audit · Corner vs World",of:[padBrief.id,src1.id,rec.id,aud.id,fr.id],weights:{observed:3,reported:1,proposed:0,illustrative:2,none:0},
-    points:[
-      "**Observed:** 9/12 players miss corner toasts while tracking rooftop cover (2.9s lag).",
-      "**Reported:** Player P07 blamed delayed Triad hostility realization on peripheral clutter.",
-      "**Tension:** Moving alerts into alley geometry risks neon rain washout unless paired with shape + haptics."
+  const syn=at(node("synthesis",{by:"scout",inked:NOW(),title:L("What the evidence says","证据怎么说"),of:[padBrief.id,src1.id,rec.id,aud.id,fr.id],weights:{observed:3,reported:1,proposed:0,illustrative:2,none:0},
+    points:uiLang()==="zh"?[
+      "**实测：**12 人中有 9 人在找天台掩体时漏看角落提示，平均晚 2.9 秒。",
+      "**转述：**P07 说，他没及时发现白莲帮翻脸，是因为屏幕边上太乱。",
+      "**矛盾：**把提示放进巷子场景里，霓虹雨会把它冲淡，除非再配上形状和震动。"
+    ]:[
+      "**Observed:** 9 of 12 players miss corner toasts while looking for rooftop cover (2.9 s late).",
+      "**Reported:** P07 blamed the clutter at the screen edge for missing the White Lotus turning hostile.",
+      "**Tension:** moving alerts into the alley itself risks washing out in neon rain, unless shape and haptics back them up."
     ]},{x:1060,y:365}),180);
   [padBrief,src1,rec,aud,fr].forEach(s=>edge(s.id,syn.id,"src"));
-  const claim=at(node("idea",{kind:"Core Thesis",text:"Players comprehend faction shifts in < 1.2s when deltas emit from the active world plane (wrist pager + NPC posture) rather than screen corners."},{x:1060,y:720}),165);
+  const claim=at(node("idea",{kind:"Claim",text:L("Players read a faction change in under 1.2 s when it shows up in the world (the wrist pager, NPC posture), not in a corner of the screen.","阵营变化出现在游戏世界里（腕上寻呼机、NPC 的姿态），而不是屏幕角落时，玩家能在 1.2 秒内看懂。")},{x:1060,y:720}),165);
   edge(syn.id,claim.id,"derive");
-  const sqNote=at(node("note",{text:"Constraint: controller rumble cadence + diamond silhouette glyph must hold legibility in heavy cyan rain without dimming gameplay."},{x:1060,y:960}),158);
+  const sqNote=at(node("note",{text:L("Has to hold in heavy cyan rain: rumble rhythm plus a diamond shape, without dimming the game.","大雨和青色霓虹里也要看得清：靠震动节奏加菱形标记，不能把画面压暗。")},{x:1060,y:960}),158);
   /* snapped under the claim: the sample shows the one gesture that counts as a relation (the walkthrough points at it) */
-  makeRelation(sqNote.id,claim.id,{rel:"extends",via:"snap"});
+  makeRelation(sqNote.id,claim.id,{rel:"extends",via:"snap"}).e.sample=true;
 
-  const dirA=at(node("direction",{idea:claim.id,letter:"A",mode:"story",by:"muse",vote:"down",title:"Corner Toast + Audio Chime",text:"Keep top-right notifications and boost alert chime volume during combat.",test:"Run 5-min ambush drill; pass only if >= 4/5 testers spot trust drop before gunfire.",
-    steps:[{title:"Infiltrate Alley",body:"Complete supply tap while White Lotus lookout scans rooftop.",choices:["Heard Chime","Saw Toast","Missed Alert"]},{title:"Post-Ambush Check",body:"Identify which syndicate shifted hostility during the engagement."}]},{x:1490,y:100}),150);
-  const dirB=at(node("direction",{idea:claim.id,letter:"B",mode:"desk",by:"muse",vote:"up",title:"Diegetic Wrist Pager & Rim Glow",text:"Route faction deltas onto an inspectable wrist pager + subtle NPC lapel rim shift inside the 14° gaze cone.",test:"Trigger 3 faction shifts mid-stealth; pass if >= 4/5 testers name the escalating syndicate in < 1.2s."},{x:1490,y:455}),148);
-  const dirC=at(node("direction",{idea:claim.id,letter:"C",mode:"deck",by:"muse",status:"sketch",pid:"p-showcase",title:"Spatial Hologram Wall Graph",text:"Project floating 3D syndicate relation lines onto wet brick walls in detective sense.",test:"Measure camera obstruction and neon readability complaints across 6 rooftop sprints."},{x:1490,y:840}),6);
+  const dirA=at(node("direction",{idea:claim.id,letter:"A",mode:"story",by:"muse",vote:"down",title:L("Corner toast, louder chime","角落提示，加大音量"),text:L("Keep the top-right alerts and turn the chime up during combat.","保留右上角的提示，战斗时把提示音调大。"),test:L("5-minute ambush drill. Passes if at least 4 of 5 testers notice the trust drop before the shooting starts.","5 分钟伏击演练。5 人中至少 4 人在开枪前发现态度变化，才算通过。"),
+    steps:[{title:L("Into the alley","进入巷子"),body:L("Finish the supply drop while a White Lotus lookout scans the rooftops.","趁白莲帮的哨兵还在扫视天台，完成补给投放。"),choices:uiLang()==="zh"?["听到提示音","看到提示","完全没注意"]:["Heard the chime","Saw the toast","Missed it"]},{title:L("After the ambush","伏击之后"),body:L("Which gang turned hostile during the fight?","战斗中，是哪个帮派翻了脸？")}]},{x:1490,y:100}),150);
+  const dirB=at(node("direction",{idea:claim.id,letter:"B",mode:"desk",by:"muse",vote:"up",title:L("Wrist pager and rim glow","腕上寻呼机加轮廓光"),text:L("Show faction changes on a wrist pager you can glance at, plus a faint glow on NPC collars, inside the 14° cone.","把阵营变化放到抬手就能看的腕上寻呼机上，再给 NPC 衣领加一点微光，都在 14° 视野以内。"),test:L("Trigger 3 faction changes mid-stealth. Passes if at least 4 of 5 testers name the gang in under 1.2 s.","潜行中触发 3 次阵营变化。5 人中至少 4 人在 1.2 秒内说出是哪个帮派，才算通过。")},{x:1490,y:455}),148);
+  const dirC=at(node("direction",{idea:claim.id,letter:"C",mode:"deck",by:"muse",status:"sketch",pid:"p-showcase",title:L("Hologram graph on the walls","墙上的全息关系图"),text:L("Project the gangs' relations as 3D lines on wet brick walls, in detective view.","侦探视角下，把帮派关系投成 3D 连线，打在湿砖墙上。"),test:L("Count camera blocks and neon readability complaints over 6 rooftop runs.","跑 6 次天台，统计镜头被挡和霓虹看不清的抱怨次数。")},{x:1490,y:840}),6);
   [dirA,dirB,dirC].forEach(d=>edge(claim.id,d.id));
   b.adopted[claim.id]=dirB.id;
 
-  // 03 · MAKE
-  const srcHtml=at(node("source",{kind:"HTML",weight:"observed",title:"Interactive Micro-Sim · Wrist Pager",html:SHOWCASE_HTML,path:"prototypes/diegetic-pager.html"},{x:2060,y:100}),110);
+  // 03 · PROTOTYPE
+  const srcHtml=at(node("source",{kind:"HTML",weight:"observed",title:L("Playable sim · wrist pager","可玩原型 · 腕上寻呼机"),html:SHOWCASE_HTML,path:"prototypes/diegetic-pager.html"},{x:2060,y:100}),110);
   edge(dirB.id,srcHtml.id,"derive");
   const proofB=at(node("proof",{dir:dirB.id,ver:2,by:"wright",spec:showcaseSpecDesk(),fixed:[padBrief,src1,fr,srcHtml].map(s=>({id:s.id,title:s.title,weight:s.weight,d:digest(s)}))},{x:2060,y:420}),92);
   edge(dirB.id,proofB.id);edge(srcHtml.id,proofB.id,"src");
-  const imgHud=at(node("image",{title:"Diagram · 14° Gaze-Cone Budget",text:"Spatial envelope mapping corner toast blindness vs diegetic wrist-pager zone.",media:"u:sh-hud",weight:"illustrative",gen:{prompt:"Minimal dark telemetry schematic comparing 14-degree foveal zone vs 70-degree corner toast blind spot",ratio:"4:3",seed:4419082,model:"Qwen Image 2.1"}},{x:2060,y:865}),80);
+  const imgHud=at(node("image",{title:L("Diagram · the 14° gaze budget","示意图 · 14° 视线范围"),text:L("Where corner toasts go unseen, and where the wrist pager sits.","角落提示落在哪个盲区，腕上寻呼机又在哪里。"),media:"u:sh-hud",weight:"illustrative",gen:{prompt:"Minimal dark telemetry schematic comparing 14-degree foveal zone vs 70-degree corner toast blind spot",ratio:"4:3",seed:4419082,model:"Qwen Image 2.1"}},{x:2060,y:865}),80);
 
-  const critQ=at(node("question",{by:"critic",on:proofB.id,frame:fr.id,text:"At frame 0:04.2 in heavy neon rain, can colorblind stealth players distinguish Rival Crimson rim from Ally Teal?"},{x:2490,y:100}),70);
+  const critQ=at(node("question",{by:"critic",on:proofB.id,frame:fr.id,text:L("At 0:04.2, in heavy neon rain, can colour-blind players tell a rival's crimson glow from an ally's teal?","0:04.2 这一帧，霓虹大雨里，色弱玩家分得清对手的深红光和盟友的青绿光吗？")},{x:2490,y:100}),70);
   edge(fr.id,critQ.id,"src");edge(critQ.id,proofB.id,"ask");
-  const actList=at(node("list",{by:"wright",dir:dirB.id,title:"Validation & Accessibility Checks",items:[
-    {t:"Measure wrist pager glance time (< 1.2s target -> hit 0.85s)",done:true},
-    {t:"Calibrate 2-tap ally vs 3-pulse hostile controller rumble",done:true},
-    {t:"Add hollow diamond chevron fallback for colorblind rain contrast",done:true},
-    {t:"Verify LOD fallback when GPU rain particle density spikes",done:false},
-    {t:"Sign off Snapshot No. 1 with Lead Combat Designer",done:false}
+  const actList=at(node("list",{by:"wright",dir:dirB.id,title:L("Checks before sign-off","签字前的检查"),items:[
+    {t:L("Time the glance at the pager (target under 1.2 s, measured 0.85 s)","测抬手看寻呼机的时间（目标 1.2 秒内，实测 0.85 秒）"),done:true},
+    {t:L("Tune the rumble: 2 taps for an ally, 3 pulses for an enemy","调震动：盟友 2 下，敌人 3 下"),done:true},
+    {t:L("Add a hollow diamond for colour-blind players in rain","给雨中的色弱玩家加空心菱形标记"),done:true},
+    {t:L("Check the fallback when rain particles spike on the GPU","检查雨滴粒子暴增时的降级方案"),done:false},
+    {t:L("Sign off Snapshot No. 1 with the lead combat designer","和战斗主策一起签定稿 1 号"),done:false}
   ]},{x:2490,y:345}),62);
   edge(critQ.id,actList.id,"derive");
-  const padResult=at(node("notepad",{title:"Round-2 Playtest Validation (n=8)",weight:"observed",text:"Methodology: 8 testers (incl. 2 protanopia players) ran 3 dynamic Kowloon ambush scenarios.\n\nMeasured Outcomes:\n- Recognition speed dropped from 2.90s -> 0.85s (target < 1.2s).\n- 7 of 8 caught Syndicate shift prior to gunfire.\n- Diamond chevron glyph solved rain washout raised at frame 0:04.2.\n- Zero requests to open the pause log during combat."},{x:2490,y:730}),48);
+  const padResult=at(node("notepad",{title:L("Playtest round 2 (8 players)","第 2 轮试玩（8 人）"),weight:"observed",text:L(
+    "Setup: 8 testers, 2 of them with protanopia, played 3 ambushes in Kowloon.\n\nWhat we measured:\n- Time to notice: 2.9 s down to 0.85 s (target under 1.2 s).\n- 7 of 8 caught the gang turning before the shooting.\n- The diamond fixed the rain washout seen at 0:04.2.\n- Nobody opened the pause log during a fight.",
+    "怎么测：8 位测试者（其中 2 位红色盲），在九龙打 3 场伏击。\n\n结果：\n- 发现变化的时间：从 2.9 秒降到 0.85 秒（目标 1.2 秒内）。\n- 8 人中 7 人在开枪前发现帮派翻脸。\n- 菱形标记解决了 0:04.2 那一帧雨中看不清的问题。\n- 战斗中没有人打开暂停日志。")},{x:2490,y:730}),48);
   edge(actList.id,padResult.id,"src");edge(padResult.id,proofB.id,"src");
 
-  // 04 · RELEASE
+  // 04 · SNAPSHOT
   const print1=at(node("print",{proof:proofB.id,dir:dirB.id,ed:1,spec:structuredClone(proofB.spec)},{x:3052,y:100}),35);
   edge(proofB.id,print1.id);
-  const srcSpec=at(node("source",{kind:"Engine Spec",weight:"observed",title:"Unreal / Godot Shader & EventBus API",text:"Binds EventBus.on('faction.delta') directly to wrist pager emissive curve, rim glyph shader uniform, and dual-actuator haptics.",full:"# Diegetic HUD Contract\n- Topic: `faction.delta { id, delta, tier }`\n- Shader: `uRimIntensity`, `uGlyphShape (0=ring, 1=diamond)`\n- Haptic latency budget: <= 16ms frame lock.",path:"specs/faction-hud-shader-api.md"},{x:3052,y:445}),28);
+  const srcSpec=at(node("source",{kind:L("Engine spec","引擎规格"),weight:"observed",title:L("Engine hookup · shader and events","引擎接入 · 着色器与事件"),text:L("Hooks EventBus.on('faction.delta') straight to the pager glow, the rim shader and the controller's two motors.","把 EventBus.on('faction.delta') 直接接到寻呼机发光、轮廓光着色器和手柄的两个马达上。"),full:L("# Faction HUD contract\n- Event: `faction.delta { id, delta, tier }`\n- Shader: `uRimIntensity`, `uGlyphShape (0=ring, 1=diamond)`\n- Haptics budget: 16 ms or less","# 阵营 HUD 接口\n- 事件：`faction.delta { id, delta, tier }`\n- 着色器：`uRimIntensity`、`uGlyphShape (0=圆环, 1=菱形)`\n- 震动延迟：不超过 16 毫秒"),path:"specs/faction-hud-shader-api.md"},{x:3052,y:445}),28);
   edge(proofB.id,srcSpec.id,"derive");
-  const noteShip=at(node("note",{text:"Ship Gate Cleared: 0.85s glance metric passed Round-2 test. Snapshot No. 1 & shader API locked for Milestone 3 vertical slice."},{x:3052,y:735}),20);
+  const noteShip=at(node("note",{text:L("Cleared to ship: 0.85 s passed round 2. Snapshot No. 1 and the shader API are locked for the Milestone 3 slice.","可以上线：0.85 秒通过第 2 轮测试。定稿 1 号和着色器接口已为里程碑 3 锁定。")},{x:3052,y:735}),20);
   edge(print1.id,noteShip.id,"derive");
 
-  const kb=at(node("kanban",{by:"wright",dir:dirB.id,title:"Milestone 3 · Vertical Slice Execution",
-    cols:[{id:"todo",title:"Spec & Rig"},{id:"doing",title:"In Playtest"},{id:"done",title:"Locked"}],
+  const kb=at(node("kanban",{by:"wright",dir:dirB.id,title:L("Milestone 3 · vertical slice","里程碑 3 · 垂直切片"),
+    cols:[{id:"todo",title:L("To spec","待定规格")},{id:"doing",title:L("In playtest","试玩中")},{id:"done",title:L("Locked","已锁定")}],
     cards:[
-      {id:"kc1",title:"Wire wrist-pager Shader Uniform uEmissive",col:"done"},
-      {id:"kc2",title:"Tune 2-tap / 3-pulse Haptic Asset",col:"done"},
-      {id:"kc3",title:"Add Diamond Colorblind Rim Chevron",col:"doing"},
-      {id:"kc4",title:"Rain Particle LOD Contrast Audit",col:"doing"},
-      {id:"kc5",title:"Final Localization String Pass",col:"todo"}
+      {id:"kc1",title:L("Wire the pager glow to the shader","把寻呼机发光接到着色器"),col:"done"},
+      {id:"kc2",title:L("Tune the 2-tap and 3-pulse haptics","调好 2 下和 3 下的震动"),col:"done"},
+      {id:"kc3",title:L("Add the colour-blind diamond to the rim","给轮廓光加上色弱用的菱形"),col:"doing"},
+      {id:"kc4",title:L("Rain particle contrast check","雨滴粒子对比度检查"),col:"doing"},
+      {id:"kc5",title:L("Final pass on strings","文本最后一轮校对"),col:"todo"}
     ]},{x:3404,y:100}),25);
   edge(srcSpec.id,kb.id,"derive");
   const proofPitch=at(node("proof",{dir:dirB.id,ver:3,by:"wright",spec:showcaseSpecDeck(),fixed:[padBrief,src1,padResult].map(s=>({id:s.id,title:s.title,weight:s.weight,d:digest(s)}))},{x:3404,y:525}),16);
   edge(dirB.id,proofPitch.id);
 
-  // Margin Comment Threads
+  // comment threads
   b.threads[claim.id]=[
-    {who:"critic",t:T-160*min,text:"P07 debrief is reported testimony, not hard telemetry. Does the eye-tracking heatmap actually back up the 14° claim?"},
-    {who:"you",t:T-156*min,text:"Yes — Session 04 heatmap measured 9/12 misses above 35°, which pushed us toward the wrist pager."}
+    {who:"critic",t:T-160*min,text:L("P07's debrief is someone telling us, not something we measured. Does the eye tracking actually back the 14° claim?","P07 的访谈是转述，不是测出来的。眼动数据真的支持 14° 这个说法吗？")},
+    {who:"you",t:T-156*min,text:L("Yes. The session 4 heatmap has 9 of 12 missing anything above 35°. That's what pushed us to the wrist.","支持。第 4 轮热力图里，12 人中有 9 人漏看了 35° 以外的所有东西。我们就是因此转向手腕的。")}
   ];
   b.threads[proofB.id]=[
-    {who:"wright",t:T-90*min,text:"Built interactive Proof B v2 with pinned sources and a live HTML wrist pager simulator for tactile review."}
+    {who:"wright",t:T-90*min,text:L("Proof B v2 is up: sources pinned, with a playable pager sim to try by hand.","原型 B 第 2 版好了：来源已固定，附一个可以上手试的寻呼机原型。")}
   ];
   b.threads[critQ.id]=[
-    {who:"critic",t:T-68*min,text:"Color alone fails in cyan rain. Adding a geometric chevron makes hostile escalation unmistakable without text."},
-    {who:"you",t:T-65*min,text:"Agreed — spawned the Checklist item and validated the diamond chevron with protanopia testers in Round 2."}
+    {who:"critic",t:T-68*min,text:L("Colour alone fails in cyan rain. A shape makes a hostile turn unmistakable, no text needed.","青色雨夜里只靠颜色不行。加一个形状，敌意一眼就能认出来，不用文字。")},
+    {who:"you",t:T-65*min,text:L("Agreed. Added it to the checks and tried the diamond with protanopia testers in round 2.","同意。已加进检查清单，第 2 轮也请红色盲测试者试了菱形。")}
   ];
 
-  // Quiet Advisor Pins (demo co-work thoughts)
+  // quiet advisor pins
   b.pins[claim.id]=[
-    {id:"pin-sh-1",agent:"critic",note:"The **1.2s bar** inside a **14° cone** is a clear target. Watch out for **cyan rain** or fast camera turns where rim color alone can vanish; pairing it with a shape or light haptic cue might save you later.",liftAct:"critique",liftLabel:"Draft a question card",t:T-140*min},
-    {id:"pin-sh-2",agent:"muse",note:"Dropping the noisy **corner toasts** makes sense. One check: could **NPC posture + spatial audio** carry 80% of this before we build a whole wrist gadget UI?",liftAct:"fork",liftLabel:"Explore alternatives",t:T-138*min}
+    {id:"pin-sh-1",agent:"critic",note:L("**1.2 s inside a 14° cone** is a clear bar. Watch **cyan rain** and fast camera turns, where a coloured rim alone can vanish; a shape or a light rumble would cover it.","**14° 视野内 1.2 秒**，这个标准很清楚。留意**青色雨夜**和镜头急转，单靠彩色轮廓可能会消失；加一个形状或轻微震动就能兜住。"),liftAct:"critique",liftLabel:L("Draft a question card","起草一张追问卡"),t:T-140*min},
+    {id:"pin-sh-2",agent:"muse",note:L("Dropping the **corner toasts** makes sense. One check first: could **NPC posture and spatial audio** carry most of this before we build a wrist gadget?","去掉**角落提示**是对的。先确认一件事：在做手腕装置之前，**NPC 姿态加空间音效**能不能先撑起大部分？"),liftAct:"fork",liftLabel:L("Explore alternatives","探索其他方案"),t:T-138*min}
   ];
   b.pins[imgRef.id]=[
-    {id:"pin-sh-3",agent:"scout",note:"The **wet-brick bounce** and warm **wrist glow** work as mood. Keep this as **mood inspo** for now — we’ll still want real rain contrast numbers before locking brightness.",liftAct:"gather",liftLabel:"Synthesize with evidence",t:T-135*min}
+    {id:"pin-sh-3",agent:"scout",note:L("The **wet brick** and the warm **wrist glow** work as mood. Keep it as mood for now; we still need real rain contrast numbers before locking the brightness.","**湿砖墙**和手腕上的**暖光**很有氛围。先当氛围参考；定亮度之前，还需要真实的雨天对比度数据。"),liftAct:"gather",liftLabel:L("Synthesize with evidence","和证据一起归纳"),t:T-135*min}
   ];
 
-  // Activity Log
+  // activity log
+  const lg=(who,ago,en,zh,node)=>({t:T-ago*min,who,html:L(en,zh),node});
   b.log=[
-    {t:T-255*min,who:"you",html:"Authored <b>Project Brief</b> and pinned playtest recording, debrief audio & concept art",node:padBrief.id},
-    {t:T-195*min,who:"you",html:"Lifted frame <b>0:04.2</b> showing alley sightline break",node:fr.id},
-    {t:T-180*min,who:"scout",html:"Synthesized 5 sources into <b>Evidence Audit · Corner vs World</b>",node:syn.id},
-    {t:T-165*min,who:"you",html:"Anchored <b>Core Thesis</b> in 14° foveal comprehension",node:claim.id},
-    {t:T-150*min,who:"muse",html:"Forked <b>Direction A</b> (downvoted) and <b>Direction B</b> (adopted)",node:dirB.id},
-    {t:T-110*min,who:"you",html:"Built live HTML simulator <b>Wrist Pager HUD</b>",node:srcHtml.id},
-    {t:T-92*min,who:"wright",html:"Generated <b>Proof B v2</b> verification spec",node:proofB.id},
-    {t:T-70*min,who:"critic",html:"Raised neon-rain colorblind contrast question on Proof B",node:critQ.id},
-    {t:T-48*min,who:"you",html:"Recorded <b>Round-2 Validation (0.85s)</b> & fixed colorblind chevron",node:padResult.id},
-    {t:T-35*min,who:"you",html:"Pulled frozen <b>Snapshot No. 1</b> & locked Unreal shader contract",node:print1.id},
-    {t:T-6*min,who:"muse",html:"Proposed <b>C · Spatial Hologram Wall Graph</b> for optional review",node:dirC.id},
+    lg("you",255,"Wrote the <b>project brief</b> and added the playtest clip, the debrief and the concept art","写了<b>项目简报</b>，加入试玩录像、访谈和概念图",padBrief.id),
+    lg("you",195,"Lifted frame <b>0:04.2</b>, where the alley blocks the view","截取 <b>0:04.2</b> 这一帧：巷子挡住了视线",fr.id),
+    lg("scout",180,"Summed up 5 sources in <b>What the evidence says</b>","把 5 条来源归纳成<b>证据怎么说</b>",syn.id),
+    lg("you",165,"Wrote the <b>claim</b>: under 1.2 s, inside the 14° cone","写下<b>论点</b>：14° 视野内 1.2 秒",claim.id),
+    lg("muse",150,"Branched <b>direction A</b> (voted down) and <b>direction B</b> (adopted)","分出<b>方向 A</b>（被否）和<b>方向 B</b>（已采纳）",dirB.id),
+    lg("you",110,"Built a playable <b>wrist pager</b> sim","做了一个可玩的<b>腕上寻呼机</b>原型",srcHtml.id),
+    lg("wright",92,"Made <b>proof B v2</b>","做出<b>原型 B 第 2 版</b>",proofB.id),
+    lg("critic",70,"Asked whether colour-blind players can read the rim in neon rain","追问：霓虹雨里，色弱玩家看得清轮廓光吗",critQ.id),
+    lg("you",48,"Recorded <b>playtest round 2 (0.85 s)</b> and fixed the colour-blind diamond","记录<b>第 2 轮试玩（0.85 秒）</b>，修好色弱菱形",padResult.id),
+    lg("you",35,"Froze <b>Snapshot No. 1</b> and locked the shader contract","冻结<b>定稿 1 号</b>，锁定着色器接口",print1.id),
+    lg("muse",6,"Suggested <b>C · hologram graph on the walls</b>, yours to keep or drop","建议了<b>C · 墙上的全息关系图</b>，留不留由你",dirC.id),
   ].sort((x,y)=>x.t-y.t);
 
-  // Pre-populated Copilot Thread showcasing Clean Markdown + Intelligent UI
+  // a Copilot thread already under way: plain answers with visuals
+  const zh=uiLang()==="zh";
   b.copilot=[
-    {id:"cp-u1",role:"user",text:"Compare Direction A vs Direction B against our Gather evidence, and show our evidence strength.",ctxIds:[claim.id,dirB.id],t:T-52*min},
+    {id:"cp-u1",role:"user",text:L("Compare direction A and B against the evidence we gathered, and show how strong it is.","对照我们收集的证据，比较方向 A 和 B，再看看证据有多扎实。"),ctxIds:[claim.id,dirB.id],t:T-52*min},
     {id:"cp-a1",role:"ai",agent:null,t:T-51*min,
-      text:"**Adopt Direction B (Diegetic Wrist Pager + Rim Glow).** Eye-tracking shows 75% of players miss corner toasts during rooftop chases because attention locks inside a 14° cone around the silhouette.\n\n- **Glance Speed:** Direction B dropped faction recognition from **2.90s → 0.85s** in Round-2 testing.\n- **Rain Contrast Fix:** Critic flagged red-on-cyan washout at `0:04.2`; pairing rim glow with a hollow diamond chevron resolves colorblind risk.\n\n> **Verdict:** Freeze Proof B into Snapshot No. 1 and ship the EventBus shader contract.",
+      text:L("**Go with B, the wrist pager and rim glow.** Eye tracking shows 75% of players miss corner toasts on rooftop chases, because their attention stays inside a 14° cone around the character.\n\n- **Time to notice:** B cut it from **2.9 s to 0.85 s** in round 2.\n- **Rain contrast:** Critic flagged red-on-cyan washout at `0:04.2`; adding a hollow diamond to the glow fixes it for colour-blind players.\n\n> **Next:** freeze proof B as Snapshot No. 1 and ship the shader contract.",
+        "**选 B：腕上寻呼机加轮廓光。**眼动数据显示，天台追逐时 75% 的玩家漏看角落提示，因为注意力一直停在角色周围 14° 以内。\n\n- **发现时间：**第 2 轮里，B 把它从 **2.9 秒降到 0.85 秒**。\n- **雨天对比度：**Critic 指出 `0:04.2` 处红光被青色冲淡；给光加上空心菱形，色弱玩家也能看清。\n\n> **下一步：**把原型 B 冻结为定稿 1 号，交付着色器接口。"),
       visuals:[
-        {kind:"compare",title:"Direction A vs Direction B",left:"A · Corner Toast",right:"B · Wrist Pager",tone:"B",rows:[
-          {dim:"Glance Read",a:"2.90s (75% missed)",b:"0.85s (8/8 caught)",winner:"right",note:"Wrist pager sits inside the 14° active gaze corridor."},
-          {dim:"Stealth Immersion",a:"Pop-up box clutter",b:"Zero HUD chrome",winner:"right",note:"Delivers faction delta cleanly through hardware & NPC posture."},
-          {dim:"Rain Legibility",a:"High box contrast",b:"Needs diamond chevron",winner:"tie",note:"Adding chevron shape parity closes the neon-rain accessibility gap."}
+        {kind:"compare",title:L("Direction A vs B","方向 A 对比 B"),left:L("A · corner toast","A · 角落提示"),right:L("B · wrist pager","B · 腕上寻呼机"),tone:"B",rows:[
+          {dim:L("Time to notice","发现时间"),a:L("2.9 s (75% missed)","2.9 秒（75% 漏看）"),b:L("0.85 s (8 of 8 caught it)","0.85 秒（8 人全看到）"),winner:"right",note:L("The pager sits inside the 14° cone players already watch.","寻呼机就在玩家本来注视的 14° 视野里。")},
+          {dim:L("Stays in the world","沉浸感"),a:L("Pop-up boxes","弹出的方框"),b:L("No HUD chrome","没有 HUD 边框"),winner:"right",note:L("The change arrives through the pager and NPC posture.","变化通过寻呼机和 NPC 姿态传达。")},
+          {dim:L("Readable in rain","雨天可读性"),a:L("High contrast box","高对比度方框"),b:L("Needs the diamond","需要菱形标记"),winner:"tie",note:L("A shape beside the colour closes the rain gap.","颜色之外加一个形状，雨天的问题就解决了。")}
         ]},
-        {kind:"chart",title:"Gather & Validation Evidence Mix",subtitle:"9 weighed sources feeding Proof B",unit:"cards",mode:"donut",items:[
-          {label:"Observed Telemetry & Tests",value:5,tone:"C",note:"Heatmap audit, 0:04.2 frame, ambush clip, HTML sim, Round-2 playtest."},
-          {label:"Illustrative Media",value:3,tone:"B",note:"Kowloon keyframe, Pager GIF loop, 14° Gaze-Cone diagram."},
-          {label:"Reported Testimony",value:2,tone:"A",note:"Player P07 voice debrief & GDC diegetic benchmark."}
+        {kind:"chart",title:L("What the evidence is made of","证据的构成"),subtitle:L("9 weighed sources behind proof B","原型 B 背后的 9 条已评估来源"),unit:L("cards","张"),mode:"donut",items:[
+          {label:L("Observed: telemetry and tests","实测：数据和测试"),value:5,tone:"C",note:L("Heatmap, the 0:04.2 frame, the ambush clip, the sim, round 2.","热力图、0:04.2 截帧、伏击录像、可玩原型、第 2 轮试玩。")},
+          {label:L("Illustration","示意"),value:3,tone:"B",note:L("Kowloon keyframe, pager loop, 14° diagram.","九龙关键帧、寻呼机动画、14° 示意图。")},
+          {label:L("Reported","转述"),value:2,tone:"A",note:L("P07's debrief and the GDC talk.","P07 访谈和 GDC 演讲。")}
         ]}
       ],
       proposals:[
-        {kind:"list",title:"Rain Accessibility & LOD Checklist",items:["Add hollow diamond chevron fallback","Verify GPU rain particle LOD contrast","Sign off Snapshot No. 1 with Lead Combat Designer"],placed:true,vote:"up"},
-        {kind:"image",title:"Concept Variant · Rain Chevron Rim",prompt:"Close-up stealth NPC silhouette in cyan neon rain with sharp glowing amber diamond collar chevron, cinematic moody lighting"}
+        {kind:"list",title:L("Rain and fallback checks","雨天与降级检查"),items:zh?["加空心菱形标记","检查雨滴粒子的对比度","和战斗主策签定稿 1 号"]:["Add the hollow diamond","Check rain particle contrast","Sign off Snapshot No. 1 with the lead combat designer"],placed:true,vote:"up"},
+        {kind:"image",title:L("Concept · diamond on the rim","概念图 · 轮廓上的菱形"),prompt:"Close-up stealth NPC silhouette in cyan neon rain with sharp glowing amber diamond collar chevron, cinematic moody lighting"}
       ],
-      chips:["Show the core gameplay feedback loop","Audit Round-2 ship readiness"]
+      chips:zh?["画出核心的游戏反馈回路","检查第 2 轮之后能不能上线"]:["Show the core gameplay loop","Is round 2 ready to ship?"]
     },
-    {id:"cp-u2",role:"user",text:"Map the runtime feedback loop for Direction B.",ctxIds:[proofB.id],t:T-18*min},
+    {id:"cp-u2",role:"user",text:L("Map the feedback loop for direction B.","画出方向 B 的反馈回路。"),ctxIds:[proofB.id],t:T-18*min},
     {id:"cp-a2",role:"ai",agent:"muse",t:T-17*min,
-      text:"Direction B closes the feedback loop inside **under one second** without leaving world space. Triggering an ambush or intel leak emits a synchronized tactile cue before AI patrol tiers escalate.",
+      text:L("B closes the loop in **under a second** without leaving the world. An ambush or a leak sends a rumble and a glow before the patrols escalate.","B 在**一秒之内**闭合回路，全程不离开游戏世界。伏击或情报泄露一发生，震动和光就先到了，巡逻还没升级。"),
       visuals:[
-        {kind:"stance",title:"Ship Conviction · Diegetic HUD",verdict:"Adopted Pager + Rim Glow lands under the 1.2s threshold while preserving full atmospheric immersion.",confidence:91,spectrum:{left:"Pause Menus",right:"Pure Diegetic",pos:84},pillars:[
-          {label:"Sub-second clarity",detail:"0.85s median recognition beats the 1.2s stealth reaction target by 29%.",tone:"C"},
-          {label:"Multi-sensory fallback",detail:"Haptic rhythm + diamond chevron ensure redundancy when visual rain spikes.",tone:"B"},
-          {label:"Scope discipline",detail:"Deferred Direction C holograms keeps Milestone 3 shader budget intact.",tone:"A"}
+        {kind:"stance",title:L("How sure we are · in-world HUD","有多确定 · 世界内 HUD"),verdict:L("The pager and rim glow land under 1.2 s and keep the city dark and moody.","寻呼机加轮廓光做到了 1.2 秒以内，也保住了城市的昏暗氛围。"),confidence:91,spectrum:{left:L("Pause menus","暂停菜单"),right:L("All in the world","全部在世界内"),pos:84},pillars:[
+          {label:L("Under a second","一秒之内"),detail:L("0.85 s median, 29% under the 1.2 s target.","中位数 0.85 秒，比 1.2 秒的目标快 29%。"),tone:"C"},
+          {label:L("More than one sense","不只靠一种感官"),detail:L("Rumble rhythm and the diamond still work when rain swamps the colour.","雨把颜色淹没时，震动节奏和菱形依然有效。"),tone:"B"},
+          {label:L("Kept in scope","范围可控"),detail:L("Holding C's holograms back keeps the Milestone 3 shader budget.","暂缓 C 的全息图，里程碑 3 的着色器预算就够用。"),tone:"A"}
         ]},
-        {kind:"diagram",layout:"loop",title:"Runtime Diegetic Loop",center:"0.85s Lock",nodes:[
-          {label:"Player Action",sub:"Sabotage / Spare",detail:"World choice emits EventBus faction.delta payload.",tone:"B"},
-          {label:"Wrist Pulse",sub:"Pager + Haptic",detail:"Immediate 14° foveal flicker + 2-tap / 3-pulse rumble.",tone:"A"},
-          {label:"NPC Shift",sub:"Rim + Chevron",detail:"Adjacent guards shift collar light & diamond posture icon.",tone:"C"},
-          {label:"Stealth Pivot",sub:"Tactical Choice",detail:"Player reroutes rooftops cleanly without pausing game.",tone:"B"}
+        {kind:"diagram",layout:"loop",title:L("The loop in play","游戏里的回路"),center:L("0.85 s","0.85 秒"),nodes:[
+          {label:L("Player acts","玩家行动"),sub:L("Sabotage or spare","破坏或放过"),detail:L("The choice sends a faction.delta event.","这个选择会发出 faction.delta 事件。"),tone:"B"},
+          {label:L("Wrist pulse","手腕震动"),sub:L("Pager and rumble","寻呼机和震动"),detail:L("A flicker inside the 14° cone, 2 taps or 3 pulses.","14° 视野内一闪，震 2 下或 3 下。"),tone:"A"},
+          {label:L("NPCs shift","NPC 变化"),sub:L("Rim and diamond","轮廓光和菱形"),detail:L("Nearby guards change collar light and posture.","附近的守卫衣领变光，姿态也变了。"),tone:"C"},
+          {label:L("Player adapts","玩家应对"),sub:L("New route","换条路线"),detail:L("Reroutes over the rooftops, no pause needed.","从天台绕路，不用暂停。"),tone:"B"}
         ]}
       ],
       proposals:[
-        {kind:"note",title:"QA Gate Reminder · Milestone 3",text:"Verify protanopia colorblind chevron visibility under heavy rain before tagging Release build."}
+        {kind:"note",title:L("Before the release build","打正式包之前"),text:L("Check the colour-blind diamond in heavy rain before tagging the release build.","打正式包之前，先在大雨里检查色弱菱形是否看得清。")}
       ],
-      chips:["Compare shader contract risks","Export release summary"]
+      chips:zh?["比较着色器接口的风险","导出上线摘要"]:["Compare shader contract risks","Export a release summary"]
     }
   ];
 
@@ -7510,8 +7524,8 @@ function seedShowcasePins(b){
   if(!b||!Array.isArray(b.nodes))return;
   b.pins=b.pins||{};
   const find=(t,re)=>b.nodes.find(n=>n.type===t&&(!re||re.test(n.title||n.text||"")));
-  const cNode=find("idea",/foveal|wrist pager/i)||find("idea");
-  const kNode=find("image",/Kowloon/i)||find("image");
+  const cNode=find("idea",/foveal|wrist pager|寻呼机/i)||find("idea");
+  const kNode=find("image",/Kowloon|九龙/i)||find("image");
   const T=NOW(),min=60000;
   if(cNode&&!(b.pins[cNode.id]?.length)){
     b.pins[cNode.id]=[
@@ -23408,6 +23422,19 @@ $("themeBtn").onclick=()=>setThemePref(effectiveTheme()==="dark"?"light":"dark")
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>{if(!document.documentElement.dataset.theme)refreshThemeViews()});
 
 /* ── boot ───────────────────────────────────────────────────────────── */
+/* A first view never cuts a card at its right edge: the board starts near the tools (when asked), and the frame ends in
+   the gutter before the first card it would have sliced, so what you see first is whole cards and a clean edge. */
+function unclipView(t,ns,{alignLeft=null}={}){
+  if(!t||!ns?.length)return t;
+  const v=viewRect(),left=v.left,W=v.w-v.right-left;if(W<=0)return t;
+  let Lw=(left-t.x)/t.s;if(alignLeft!=null)Lw=Math.max(Lw,alignLeft);
+  for(let i=0;i<4;i++){
+    const R=Lw+W/t.s,cut=ns.filter(n=>n.x<R-4&&n.x+nodeW(n)>R+4&&n.x>Lw);
+    if(!cut.length)break;
+    Lw=Math.min(...cut.map(n=>n.x))-28-W/t.s;
+  }
+  return {s:t.s,x:left-Lw*t.s,y:t.y};
+}
 function openingShot(animate=true){
   const focus=["claim","A","B","C","proof","q","fr"],vis=visibleNodes();
   const phone=innerWidth<=640;
@@ -23418,7 +23445,7 @@ function openingShot(animate=true){
   const sample=board.id==="showcase"&&!phone;
   /* the demo opens on the decision: the evidence it rests on, the judgment, and the three directions */
   if(board.demo){const ex=vis.filter(n=>n.type==="idea"||n.type==="direction"),eb=bbox(ex.length?ex:vis);const t=phone?camFor({x0:eb.x0-20,y0:eb.y0-40,x1:eb.x1+20,y1:eb.y0+900},.9):camFor({x0:-20,y0:-150,x1:zoneX(2)-40,y1:1180},.9);if(!animate||calm()){cam=t;paintCam();return}const all=bbox(vis);cam=camFor({x0:all.x0-200,y0:all.y0-300,x1:all.x1+800,y1:all.y1+200},.6);paintCam();setTimeout(()=>flyTo(t,1600),350);return}
-  const b=bbox(ns),target=sample?camFor({x0:0,y0:-120,x1:clamp(bbox(ns.filter(n=>bayOf(n)===0).concat({x:0,y:0,type:'note'})).x1+60,700,zoneX(1)),y1:880},.8):camFor({x0:b.x0-30,y0:phone?b.y0-30:Math.min(b.y0-30,-120),x1:b.x1+30,y1:b.y1+30},.95);
+  const b=bbox(ns),target=unclipView(sample?camFor({x0:0,y0:-120,x1:clamp(bbox(ns.filter(n=>bayOf(n)===0).concat({x:0,y:0,type:'note'})).x1+60,700,zoneX(1)),y1:880},.8):camFor({x0:b.x0-30,y0:phone?b.y0-30:Math.min(b.y0-30,-120),x1:b.x1+30,y1:b.y1+30},.95),vis,{alignLeft:sample?b.x0-90:null});
   if(!animate||calm()){cam=target;paintCam();return}
   const all=bbox(vis);cam=camFor({x0:all.x0-200,y0:all.y0-300,x1:all.x1+800,y1:all.y1+200},.6);paintCam();
   setTimeout(()=>flyTo(target,1600).then(()=>{
@@ -23793,15 +23820,16 @@ document.fonts?.ready?.then(syncPaletteLang);
    moved is yours. Cards only ever move down; snapped cards and groups stay where they are. */
 function spaceSample(){
   if(board?.id!=="showcase"||board.spaced===uiLang()||gesture)return false;
-  const bondedIds=new Set(board.edges.filter(e=>isBonded(e)).flatMap(e=>[e.a,e.b]));
+  const bondedIds=new Set(board.edges.filter(e=>isBonded(e)&&!e.sample).flatMap(e=>[e.a,e.b]));
   const ns=visibleNodes().filter(n=>!n.archived&&n.type!=="group"&&!bondedIds.has(n.id)),R=new Map();
   for(const n of ns){const el=nodeEl(n.id);if(!el||!el.offsetHeight)return false;R.set(n.id,{w:el.offsetWidth,h:el.offsetHeight})}
   /* a card the sample snaps under another rides on it, a seam's width below, so the pair reads as snapped */
-  const glue=new Map(board.edges.filter(e=>e.via==="snap"&&e.rel&&!e.line).map(e=>[e.a,e.b]));
+  const glue=new Map(board.edges.filter(e=>e.sample&&e.rel&&!e.line).map(e=>[e.a,e.b]));
   const order=ns.slice().sort((a,b)=>a.y-b.y||a.x-b.x),placed=[];let moved=0;
   for(const n of order){const r=R.get(n.id);let y=n.y;
     const lead=byId(glue.get(n.id));if(lead&&R.has(lead.id)&&placed.includes(lead)){y=lead.y+R.get(lead.id).h+BOND_GAP;if(n.x!==lead.x){n.x=lead.x;moved++}}
-    else for(const o of placed){const q=R.get(o.id),ox=Math.min(n.x+r.w,o.x+q.w)-Math.max(n.x,o.x);if(ox>8)y=Math.max(y,o.y+q.h+24)}
+    /* a draft wears its review bar above it, so it keeps room for that bar instead of the usual gutter */
+    else for(const o of placed){const q=R.get(o.id),ox=Math.min(n.x+r.w,o.x+q.w)-Math.max(n.x,o.x);if(ox>8)y=Math.max(y,o.y+q.h+(n.status==="sketch"?96:24))}
     if(Math.round(y)!==n.y){n.y=Math.round(y);moved++}
     placed.push(n);
   }

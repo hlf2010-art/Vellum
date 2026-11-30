@@ -176,7 +176,7 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
       const rows = await p.evaluate(() => [...document.querySelectorAll('.find-item')].map(e => ({ t: e.querySelector('.find-item-t').textContent, marks: e.querySelectorAll('mark').length, th: !!e.querySelector('.find-th') })));
       check('every search row highlights the matched words', rows.length > 1 && rows.every(r => r.marks > 0), JSON.stringify(rows));
       check('every search row has a thumbnail or kind icon', rows.every(r => r.th), JSON.stringify(rows));
-      check('a synthesis card matched by its points shows that point', rows.some(r => /Evidence Audit/.test(r.t) && r.marks > 0), JSON.stringify(rows));
+      check('a synthesis card matched by its points shows that point', rows.some(r => /What the evidence says/.test(r.t) && r.marks > 0), JSON.stringify(rows));
       await p.keyboard.press('Escape');
       // the welcome's primary takes focus without a ring; the ring appears once the keyboard is used
       await p.goto(base + '/Vellum-Lumen.html?welcome=1'); await p.waitForTimeout(1500); await p.evaluate(() => showWelcome()); await p.waitForTimeout(300);

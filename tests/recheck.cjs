@@ -238,7 +238,7 @@ function serve() {
     const after = await p.evaluate(id => ({ running: !!rcRunning, gone: !board.watch.rc[id] }), running);
     await settle(10000);
     pins = await pinsOn(r.dir);
-    check('a crew move pre-empts a running re-check, which runs again later', !!running && !after.running && after.gone && pins.length === 1 && /repeats what “Project Brief/.test(pins[0].note), JSON.stringify({ running, after, pins: pins.map(x => x.note) }));
+    check('a crew move pre-empts a running re-check, which runs again later', !!running && !after.running && after.gone && pins.length === 1 && /repeats what “Project brief/i.test(pins[0].note), JSON.stringify({ running, after, pins: pins.map(x => x.note) }));
 
     /* 7. Chinese: an English answer is sent back once for Chinese */
     await p.evaluate(() => store.set('.lang', 'zh'));

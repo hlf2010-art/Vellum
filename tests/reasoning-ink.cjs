@@ -27,7 +27,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       const A = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); return n.id; });
       const st = await p.evaluate(id => { const el = document.querySelector(`[data-id="${id}"]`), cs = getComputedStyle(el); return { op: +cs.opacity, aside: el.querySelector('.aside-h')?.textContent || '', btn: el.querySelector('.aside-add')?.textContent }; }, A);
       check('a set-aside direction is fully readable', st.op === 1, st.op);
-      check('it says which direction was chosen instead', /Set aside for\s*B\s*Diegetic Wrist Pager/.test(st.aside), st.aside);
+      check('it says which direction was chosen instead', /Set aside for\s*B\s*Wrist pager/i.test(st.aside), st.aside);
       check('it offers to add a reason', st.btn === 'Add a reason', st.btn);
       check('the adopted direction has no set-aside line', await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === 'B'); return !document.querySelector(`[data-id="${n.id}"] .aside`); }));
       check('a draft direction has no set-aside line', await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.status === 'sketch'); return !document.querySelector(`[data-id="${n.id}"] .aside`); }));

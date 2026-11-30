@@ -32,9 +32,9 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       aside: [...document.querySelectorAll('.dv-al .dv-at')].map(x => x.textContent), ev: document.querySelector('.dv-ev>summary')?.textContent, rows: document.querySelectorAll('[data-dv-ev]:not([data-dv-ev^="s:"]) .dv-list .dv-row').length,
       since: !!document.querySelector('.dv-since'), openN: document.querySelectorAll('.dv-open').length }));
     check('D opens the panel; the tools and the map step aside', v.open && v.exp === 'true' && v.toolsAside, JSON.stringify(v));
-    check('the decision shows the chosen direction, and no status word when nothing has changed', v.chip === 'B' && /Diegetic Wrist Pager/.test(v.chose) && v.st === '', JSON.stringify(v));
+    check('the decision shows the chosen direction, and no status word when nothing has changed', v.chip === 'B' && /Wrist pager/i.test(v.chose) && v.st === '', JSON.stringify(v));
     check('what it rests on: a verdict and the number of sources, each one listed (material only, once each)', /Mostly observed/.test(v.ev) && /6 sources/.test(v.ev) && v.rows === 6, JSON.stringify(v));
-    check('the direction set aside is listed, and nothing new or open is shown on the sample', v.aside.length === 1 && /Corner Toast/.test(v.aside[0]) && !v.since && v.openN === 0, JSON.stringify(v));
+    check('the direction set aside is listed, and nothing new or open is shown on the sample', v.aside.length === 1 && /Corner toast/i.test(v.aside[0]) && !v.since && v.openN === 0, JSON.stringify(v));
 
     /* reasons */
     await p.click('[data-dv-why]'); await p.keyboard.type('It keeps eyes on the rooftop route.'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);

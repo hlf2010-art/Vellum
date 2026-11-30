@@ -72,7 +72,7 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
 - **Buttons sit on the right; the primary is the rightmost.** On cards, dialogs, bubbles and bars alike: *Later* · **Show**, *Discard* · *Retry* · **Keep**, **Create board** alone at the bottom right. One primary per card or dialog, and siblings match in size and label grammar. Button labels are plain verbs and never end in an ellipsis (*Change*, not *Change…*).
 - **Decisions are verbs, never OK/Cancel.** Real examples: **Keep** · **Retry** · **Discard** · **Accept** · **Decline** · **Review** · **Fit**.
 - **Counts, not adjectives.** *“1 waiting”*, *“1 draft”*, *“2 notes · 5:44 AM”*. Use tabular numerals (`meta`).
-- **Evidence is a plain verdict, then numbers on demand.** A judgment card says *Mostly observed*, *Partly observed*, *Mostly second-hand*, *Second-hand only*, *Proposals only* or *Not rated yet* (`EvidenceLine`); hovering gives the sentence in numbers (*“2 of 4 sources were watched first-hand.”*). Never *“5/7 rated”*.
+- **Evidence is a plain verdict, then numbers on demand.** A judgment card says *Mostly observed*, *Partly observed*, *Mostly second-hand*, *Second-hand only*, *Rests on proposals* or *Not rated yet* (`EvidenceLine`); hovering gives the sentence in numbers (*“2 of 4 sources were watched first-hand.”*). Never *“5/7 rated”*.
 - **Say it once.** If the picture's badge already says PNG, the eyebrow does not. If the selection rings show what is selected, no bar says *“2 selected”*. A placeholder never repeats the suggestions under it.
 - **Professional, with a dry wit when it fits.** Notion-like: a sharp colleague's note, short, specific, never cute.
 - **Chinese is written, not translated.** Write it natively and short (盖起来 · 掀开 · 拿出来, 估算, 新建画板), the way apple.com.cn would, not word for word from the English.
@@ -183,6 +183,7 @@ One grammar, from Emil Kowalski's animation rules (and the LottieFiles motion sk
 | Expand in place | `duration-expand` 260ms | 200ms | |
 | Toast | `duration-toast` 400ms | 240ms | |
 
+- **Loading:** no whole-canvas skeleton. A `Skeleton` only where content is really pending (link previews, pictures, cards the crew is still writing), at its final size with a quiet fill at once; the shimmer starts after 300ms and stops when the content is in, which fades in over 200ms. A cached picture just appears.
 - **Never animated:** anything opened from the keyboard (⌘K, Esc, shortcuts) and bars shown on every selection. **Nothing loops at rest.** A card on hover changes its shadow only.
 - **Springs are rare.** `easing-snappy` with `duration-spring` (0.41s) for chips settling and a peek; `easing-smooth` with `duration-smooth` (0.59s) for layout shifts, zones sliding over and cards gliding to rest; `easing-bouncy` with `duration-bouncy` (0.5s) only for rare moments, the Adopted stamp and a star. Buttons, toasts and menus never bounce.
 - **Motion explains, never overwhelms.** Each motion answers a question (where did this come from, what is it connected to, what is it doing) and stops. The cloth lifts like fabric when you peek; a crew ring fills by step; plates ease apart on hover. Nothing loops for decoration.
@@ -264,9 +265,10 @@ The system was last changed on 17 Nov; the app moved on. This update covers what
 
 ## What changed on 30 Nov
 - Motion follows one grammar (table under Motion): ease-out in and out, press 120ms to .95, bouncy only for rare moments, nothing animated from the keyboard, card hover is shadow only. New tokens `easing-out`, `easing-in-out`, `easing-drawer`, `duration-tooltip`, `duration-menu`, `duration-expand`, `duration-drawer`, `duration-toast`.
+- Assumption flag and idea evidence line say *Rests on proposals*. Skeletons only where content is pending, shimmer after 300ms.
 - Source on top, no subtitles that don't earn their place, *Adopted* on chosen directions. The decision panel lost its subtitle.
 - Continuous (Apple-style) corners on every rounded element, with the 1.5× rule above. Tokens unchanged.
-- The assumption flag says *Rests on proposals* (Mars, 30 Nov) and sits at the right of the direction's card head (PR 114). Idea cards' evidence line keeps the *Proposals only* verdict.
+- The assumption flag says *Rests on proposals* (Mars, 30 Nov) and sits at the right of the direction's card head (PR 114). Idea cards' evidence line says the same (one `groundOf()` reading).
 - Direction letter chips are a thin ring, as in the app since 28 Nov. Decision panel title lines up with its sections.
 
 ## What changed on 29 Nov
@@ -283,6 +285,6 @@ Two weeks of app work since the last pass. Everything here was read from `Vellum
 - **Tokens:** zones (`zone`…`zone-dash`), springs as tokens (`easing-snappy`, `easing-bouncy`, `easing-smooth`, `duration-smooth`, `duration-bouncy`), and **Vellum Sans SC** in both font stacks with its font file.
 - **Rules:** buttons right with the primary rightmost; no brand colour; Chinese written natively; motion explains and stops.
 
-- **Decisions and review (PR 46, 47, 53, 88, 96):** new `DecisionPanel` (with the crew's re-check), `AssumptionFlag`, `ReviewBar` and `SpotComment`. `EvidenceLine` says *Proposals only* / *Illustrations only* instead of *No evidence yet*.
+- **Decisions and review (PR 46, 47, 53, 88, 96):** new `DecisionPanel` (with the crew's re-check), `AssumptionFlag`, `ReviewBar` and `SpotComment`. `EvidenceLine` says *Rests on proposals* / *Rests on illustrations* instead of *No evidence yet*.
 
 **Not in the system yet:** the before-drawing card (PR 104, still open). Add it when it lands.

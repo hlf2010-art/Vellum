@@ -730,7 +730,7 @@
 
   /* EvidenceLine: one plain verdict on a judgment card (idea, synthesis, direction, question) instead of "x/y rated".
      The mark is the weight's own glyph; hovering or focusing it opens the breakdown (EvidenceCard). */
-  var EV_VERDICT = { mostly: ['observed', 'Mostly observed'], partly: ['observed', 'Partly observed'], secondhand: ['reported', 'Mostly second-hand'], hearsay: ['reported', 'Second-hand only'], thin: ['proposed', 'Proposals only'], illustrations: ['illustrative', 'Illustrations only'], unrated: ['none', 'Not rated yet'] };
+  var EV_VERDICT = { mostly: ['observed', 'Mostly observed'], partly: ['observed', 'Partly observed'], secondhand: ['reported', 'Mostly second-hand'], hearsay: ['reported', 'Second-hand only'], thin: ['proposed', 'Rests on proposals'], illustrations: ['illustrative', 'Rests on illustrations'], unrated: ['none', 'Not rated yet'] };
   function EvGlyph(p){ return h('svg', { className: cx('vl-ev-ico', 'is-' + p.k), viewBox: '0 0 12 12', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: W_GLYPH[p.k] } }); }
   function EvidenceLine(p){
     var v = EV_VERDICT[p.verdict || 'mostly'], n = p.sources == null ? 3 : p.sources;

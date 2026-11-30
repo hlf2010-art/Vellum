@@ -82,7 +82,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       /* nothing leaves the browser, nothing is kept */
       const own = reqs.every(u => u.startsWith(base));
       check(`${lang}: every request goes to the page's own origin`, own, reqs.filter(u => !u.startsWith(base)).join(', '));
-      check(`${lang}: the Chinese font loads only for Chinese`, lang === 'zh' ? reqs.some(u => /assets\/.*\.woff2/.test(u)) && reqs.filter(u => u.endsWith('.woff2')).length === 3 : reqs.filter(u => u.endsWith('.woff2')).length <= 2, reqs.filter(u => u.endsWith('.woff2')).length + ' fonts');
+      check(`${lang}: the Chinese font loads only for Chinese, and only its interface slice`, lang === 'zh' ? reqs.some(u => /assets\/.*\.woff2/.test(u)) && reqs.filter(u => u.endsWith('.woff2')).length === 3 : reqs.filter(u => u.endsWith('.woff2')).length <= 2, reqs.filter(u => u.endsWith('.woff2')).length + ' fonts');
       const kept = await p.evaluate(async () => ({ ls: Object.keys(localStorage).filter(k => k.startsWith('vellum')), idb: (await indexedDB.databases?.() || []).map(d => d.name) }));
       check(`${lang}: nothing is kept in localStorage or IndexedDB`, !kept.ls.length && !kept.idb.includes('vellum'), JSON.stringify(kept));
       await p.reload(); await p.waitForTimeout(2200);

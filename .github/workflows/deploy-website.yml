@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - "website/**"
+      - "tools/website/**"
       - ".github/workflows/deploy-website.yml"
   workflow_dispatch:
 
@@ -55,6 +56,14 @@ jobs:
         if: steps.keys.outputs.ready == 'true'
         with:
           node-version: 22
+          cache: npm
+
+      # The repo keeps readable source; what ships is minified (whitespace and comments only).
+      - name: Minify the stylesheet and script
+        if: steps.keys.outputs.ready == 'true'
+        run: |
+          npm ci --ignore-scripts
+          node tools/website/minify.mjs
 
       - name: Create the Pages project (first run only)
         if: steps.keys.outputs.ready == 'true'

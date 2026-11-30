@@ -122,6 +122,42 @@ html = html.replace('<script>', `<script>window.VELLUM_DEMO=${cfgJson};</script>
 html = html.replace(/<title>[^<]*<\/title>/, `<title>${cfg.title}</title>`);
 if (!/<meta name="description"/.test(html)) html = html.replace('</title>', `</title><meta name="description" content="${cfg.description}">`);
 
+/* 5. Chinese font in two slices: the interface's ~900 characters in one file, the rest of the font (for what visitors type) in another,
+ *     same family, disjoint unicode-ranges, so a Chinese visitor downloads ~230 kB instead of ~980 kB.
+ *     Slices come from tools/demo/slice-sc-font.py; a stale slice set falls back to the one full file. */
+const toRanges = cps => {
+  const out = []; let a = null, b = null;
+  for (const cp of cps) { if (a !== null && cp === b + 1) { b = cp; continue; } if (a !== null) out.push([a, b]); a = b = cp; }
+  if (a !== null) out.push([a, b]);
+  return out.map(([x, y]) => 'U+' + x.toString(16).toUpperCase() + (y > x ? '-' + y.toString(16).toUpperCase() : '')).join(',');
+};
+{
+  const SC_FACE = /@font-face\{font-family:"?Vellum Sans SC"?;([^}]*?)unicode-range:[^;]+;src:url\(assets\/([0-9a-f]{12})\.woff2\)([^}]*)\}/;
+  const m = html.match(SC_FACE);
+  const sliceDir = path.join(DEMO_DIR, 'fonts');
+  const manifestPath = path.join(sliceDir, 'sc-slices.json');
+  const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : null;
+  if (!m) log('note: no Vellum Sans SC face found, Chinese font left as is');
+  else if (!manifest) log('note: no demo/fonts/sc-slices.json, Chinese font ships as one file (run tools/demo/slice-sc-font.py)');
+  else if (manifest.source !== m[2]) log(`WARNING Chinese font slices are stale (made from ${manifest.source}, app embeds ${m[2]}): shipping the one full file. Re-run tools/demo/slice-sc-font.py`);
+  else {
+    const [, props, full, tail] = m;
+    const inRange = cp => manifest.range.some(([x, y]) => cp >= x && cp <= y);
+    const ui = new Set([...manifest.ui].map(c => c.codePointAt(0)));
+    const restCps = [];
+    for (const [x, y] of manifest.range) for (let cp = x; cp <= y; cp++) if (!ui.has(cp)) restCps.push(cp);
+    const scUi = asset(fs.readFileSync(path.join(sliceDir, 'sc-ui.woff2')), 'woff2');
+    const scRest = asset(fs.readFileSync(path.join(sliceDir, 'sc-rest.woff2')), 'woff2');
+    const face = (file, range) => `@font-face{font-family:Vellum Sans SC;${props}unicode-range:${range};src:url(${file})${tail}}`;
+    html = html.replace(SC_FACE, face(scUi, toRanges([...ui].sort((a, b) => a - b))) + face(scRest, toRanges(restCps)));
+    const fullName = `assets/${full}.woff2`;
+    if (!html.includes(fullName)) { fs.rmSync(path.join(OUT, fullName)); assets.delete(fullName); }
+    const shown = new Set([...html.replace(/@font-face\{[^}]*\}/g, '')].map(c => c.codePointAt(0)).filter(inRange));
+    const missing = [...shown].filter(cp => !ui.has(cp));
+    log(`Chinese font in two slices: ${ui.size} interface characters + the rest` + (missing.length ? ` (note: ${missing.length} characters on the page are only in the second slice, so Chinese visitors download both; re-run tools/demo/slice-sc-font.py)` : ''));
+  }
+}
+
 /* 4. what must not ship */
 const LEAKS = [/127\.0\.0\.1:596/, /chat\/completions/, /https:\/\/api\.openai\.com\/v1/, /openrouter\.ai\/api/, /You are (Vellum|the|a )/, /Bearer "\s*\+\s*(apiCfg|cfg)\.key/, /sourceMappingURL/];
 const leaks = LEAKS.filter(re => re.test(html)).map(String);

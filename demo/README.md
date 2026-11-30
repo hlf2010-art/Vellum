@@ -19,6 +19,7 @@ What a visitor gets:
 | `recording.json` | The crew run the demo replays. `real: true` only when written by `tools/demo/record-run.cjs` |
 | `media/` | Real media, when it exists: `beta-clip.mp4`, `editor-quote-en.m4a`, `editor-quote-zh.m4a`. Without them the board draws stand-ins in code |
 | `site/` | Copied into the build as is: `terms.html`, `_headers`, `robots.txt` |
+| `fonts/` | The app's Chinese font cut in two: `sc-ui.woff2` (the ~900 characters the interface and demo board show) and `sc-rest.woff2` (the rest, for what visitors type). Made by `../tools/demo/slice-sc-font.py`; re-run it after Chinese copy changes or the app's font is re-subset. The build warns when they are out of date and falls back to the one full file |
 | `../tools/demo/build.mjs` | The build: `npm run build:demo` (release) or `npm run build:demo:dev` |
 | `../tools/demo/record-run.cjs` | Records the real run |
 | `../tools/demo/serve.cjs` | Serves `dist/demo` locally with the same headers as the host |
@@ -51,6 +52,6 @@ The website's Try the demo button points there (`CONFIG.demo` in `website/site.j
 
 ## What the build strips, and what it can't
 
-`build.mjs` replaces the bodies of the functions that call models and local services with stubs, empties every string that reads like a crew prompt (`RC_RULES`, `ROLE`, the fork, build and Copilot prompts), removes the local and cloud endpoints, drops the other samples' embedded media, splits the fonts into files, and minifies everything with no comments or source maps. It fails a release if any prompt or endpoint is still in the page.
+`build.mjs` replaces the bodies of the functions that call models and local services with stubs, empties every string that reads like a crew prompt (`RC_RULES`, `ROLE`, the fork, build and Copilot prompts), removes the local and cloud endpoints, drops the other samples' embedded media, splits the fonts into files (the Chinese one in two slices), and minifies everything with no comments or source maps. It fails a release if any prompt or endpoint is still in the page.
 
 That keeps the demo to what it needs. It does not make it secret: front-end code in a browser can always be read. The crew's prompts, routing and anything server-side are what's worth protecting, and they are not in the demo.

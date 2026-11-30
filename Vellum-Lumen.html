@@ -22,7 +22,7 @@
    Colour encodes lineage (agents are white light; directions are its spectrum). */
 @property --arc{syntax:"<angle>";inherits:false;initial-value:0deg}
 /* Design-system scales (design-system/tokens.json): sizes, radii, motion, layers, type. */
-:root{--space-2:2px;--space-4:4px;--space-6:6px;--space-8:8px;--space-10:10px;--space-12:12px;--space-16:16px;--space-18:18px;--space-20:20px;--space-24:24px;--space-32:32px;--radius-xs:6px;--radius-chip:5.5px;--radius-sm:10px;--radius-md:12px;--radius-media:14px;--radius-control:16px;--radius-card:20px;--radius-field:22px;--radius-sheet:28px;--radius-pill:999px;--size-xs:20px;--size-sm:28px;--size-md:32px;--size-lg:36px;--size-touch:44px;--icon-xs:12px;--icon-sm:14px;--icon-md:16px;--icon-lg:20px;--duration-press:90ms;--duration-quick:150ms;--duration-base:240ms;--duration-spring:410ms;--duration-slow:600ms;--easing-standard:cubic-bezier(.22,.8,.24,1);--z-card:1;--z-wire:5;--z-chrome:30;--z-popover:50;--z-dialog:60;--z-toast:70;--z-tooltip:80;--ring-width:2.5px;--ring-offset:3px;--font-ui:var(--ui);--font-mono:var(--mono);--text-display:700 46px/1 var(--font-ui);--text-heading:650 28px/34px var(--font-ui);--text-direction-title:650 21px/25px var(--font-ui);--text-idea-title:620 19px/27px var(--font-ui);--text-card-title:600 17px/22px var(--font-ui);--text-note-text:470 16px/24px var(--font-ui);--text-body-lg:400 16px/24px var(--font-ui);--text-body:400 14px/20px var(--font-ui);--text-toast:550 14px/20px var(--font-ui);--text-label:600 13px/1 var(--font-ui);--text-tooltip:400 12px/18px var(--font-ui);--text-card-kind:550 12px/16px var(--font-ui);--text-meta:500 12px/16px var(--font-ui);--text-weight:560 12px/1 var(--font-ui);--text-caption:500 11px/14px var(--font-ui);--text-eyebrow:600 11px/1 var(--font-ui);--text-chip:750 10px/1 var(--font-ui);--text-mono:500 12px/1.3 var(--font-mono);--text-mono-small:450 11px/1.35 var(--font-mono);}
+:root{--space-2:2px;--space-4:4px;--space-6:6px;--space-8:8px;--space-10:10px;--space-12:12px;--space-16:16px;--space-18:18px;--space-20:20px;--space-24:24px;--space-32:32px;--radius-xs:6px;--radius-chip:5.5px;--radius-sm:10px;--radius-md:12px;--radius-media:14px;--radius-control:16px;--radius-card:20px;--radius-field:22px;--radius-sheet:28px;--radius-pill:999px;--size-xs:20px;--size-sm:28px;--size-md:32px;--size-lg:36px;--size-touch:44px;--icon-xs:12px;--icon-sm:14px;--icon-md:16px;--icon-lg:20px;--duration-press:120ms;--duration-quick:150ms;--duration-base:240ms;--duration-spring:410ms;--duration-slow:600ms;--easing-standard:cubic-bezier(.22,.8,.24,1);--z-card:1;--z-wire:5;--z-chrome:30;--z-popover:50;--z-dialog:60;--z-toast:70;--z-tooltip:80;--ring-width:2.5px;--ring-offset:3px;--font-ui:var(--ui);--font-mono:var(--mono);--text-display:700 46px/1 var(--font-ui);--text-heading:650 28px/34px var(--font-ui);--text-direction-title:650 21px/25px var(--font-ui);--text-idea-title:620 19px/27px var(--font-ui);--text-card-title:600 17px/22px var(--font-ui);--text-note-text:470 16px/24px var(--font-ui);--text-body-lg:400 16px/24px var(--font-ui);--text-body:400 14px/20px var(--font-ui);--text-toast:550 14px/20px var(--font-ui);--text-label:600 13px/1 var(--font-ui);--text-tooltip:400 12px/18px var(--font-ui);--text-card-kind:550 12px/16px var(--font-ui);--text-meta:500 12px/16px var(--font-ui);--text-weight:560 12px/1 var(--font-ui);--text-caption:500 11px/14px var(--font-ui);--text-eyebrow:600 11px/1 var(--font-ui);--text-chip:750 10px/1 var(--font-ui);--text-mono:500 12px/1.3 var(--font-mono);--text-mono-small:450 11px/1.35 var(--font-mono);}
 :root{
   /* veils behind dialogs, sheets and the palette: milky white in light mode, not grey */
   --veil:color-mix(in srgb,#FFFFFF 72%,transparent); --veil-soft:color-mix(in srgb,#FFFFFF 50%,transparent);
@@ -2497,7 +2497,17 @@ body.is-dragging-card .card.note.is-editing,body.is-dragging-card .card.note.is-
 .sketch-by .sparkle{width:8px;height:8px}
 
 /* loading: skeletons, never blank */
-.thumb::before,.m-hero.page::before{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(100deg,var(--card-2) 30%,var(--card-3) 50%,var(--card-2) 70%) 0 0/220% 100%;animation:shimmer 1.4s linear infinite}
+/* Only what is really pending gets one (Mars, 30 Nov: no whole-canvas skeleton): previews, pictures, cards the crew is
+   still writing. The box already has its final size, a quiet fill shows at once, the shimmer only if it takes longer
+   than 300ms (a quicker load never flashes it), and it stops the moment the content is in. Content fades in, 200ms. */
+.thumb::before,.m-hero.page::before,.card .media.ld::before{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit;background:linear-gradient(100deg,var(--card-2) 30%,var(--card-3) 50%,var(--card-2) 70%) 0 0/220% 100%;animation:shimmer 1.4s linear .3s infinite;pointer-events:none}
+.thumb::before,.m-hero.page::before{z-index:auto}
+.thumb.ready::before,.m-hero.page.ready::before{animation:none;opacity:0;transition:opacity .2s var(--ease-out)}
+.card .media.ld{background:var(--card-2)}
+.card .media.ld:not([style*="aspect-ratio"]){aspect-ratio:3/2}
+.card .media img{transition:opacity .2s var(--ease-out)}
+.card .media.ld img{opacity:0}
+@media (prefers-reduced-motion:reduce){.thumb::before,.m-hero.page::before,.card .media.ld::before{animation:none}}
 .thumb iframe,.m-hero.page iframe{opacity:0;transition:opacity .35s var(--ease)}
 .thumb.ready iframe,.m-hero.page.ready iframe{opacity:1}
 .thumb.ready::before,.m-hero.page.ready::before{display:none}
@@ -3064,7 +3074,9 @@ body.is-resizing-w,body.is-resizing-w *{cursor:ew-resize!important;user-select:n
 .find-item mark,.find-item-t mark{background:color-mix(in srgb,var(--A) 30%,transparent);color:var(--label);padding:0 2px;border-radius:4px}
 .find-sec{padding:10px 10px 4px;font:560 11px/1 var(--ui);color:var(--label-3)}
 .find-empty{padding:8px 10px;font:450 12px/1.3 var(--ui);color:var(--label-3)}
-.wire-pop{position:fixed;z-index:35;transform:translate(-50%,-100%);margin-top:-10px;display:inline-flex;align-items:center;padding:3px 5px 3px 10px;border-radius:var(--radius-pill);background:var(--chrome);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:var(--chrome-shadow);animation:rise .18s var(--ease-out);user-select:none;white-space:nowrap}
+.wire-pop{position:fixed;z-index:35;transform:translate(-50%,-100%);margin-top:-10px;display:inline-flex;align-items:center;padding:3px 5px 3px 10px;border-radius:var(--radius-pill);background:var(--chrome);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4);box-shadow:var(--chrome-shadow);transform-origin:50% 100%;animation:wpRise .18s var(--ease-out);user-select:none;white-space:nowrap}
+/* it rises from the wire it belongs to, and stays centred on it the whole way (the shared rise would drop the centring) */
+@keyframes wpRise{from{opacity:0;transform:translate(-50%,calc(-100% + 6px)) scale(.96)}}
 .wire-pop[hidden]{display:none}
 .wire-pop .wp-pill{display:inline-flex;align-items:center;gap:3px;height:28px}
 .wire-pop .wp-endpoints{display:inline-flex;align-items:center;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2);max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default}
@@ -8303,7 +8315,7 @@ function cardBody(n){
     ${sk?sketchActs(n):foot(weightHTML(n.weight,false,n),fR(threadCount(n)))}</div>`;}
   case"link":{const href=safeHref(n.url),host=n.host||linkHost(n.url)||href,desc=(n.text&&n.text!==host&&n.text!==href)?`<p data-edit="text">${esc(n.text)}</p>`:"";
     const still=n.thumb&&/^https:\/\//.test(n.thumb)?n.thumb:"";
-    const linkThumb=still?`<div class="thumb link-thumb ready"><img src="${esc(still)}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false" onerror="this.parentElement.remove()">${thumbBadge(fmt)}</div>`:n.nopreview?"":href?`<div class="thumb link-thumb"><iframe tabindex="-1" loading="lazy" sandbox="allow-scripts allow-same-origin" data-src-url="${esc(href)}" title="${esc(n.title||host||Lang("Link preview","链接预览"))}"></iframe><div class="link-fallback">${ic("link")}<span>${esc(clip(host||href,36))}</span></div>${thumbBadge(fmt)}<div class="open"><button type="button" data-a="open">${ic("eye")} ${Lang("Open preview","打开预览")}</button></div></div>`:"";
+    const linkThumb=still?`<div class="thumb link-thumb"><img src="${esc(still)}" alt="" loading="lazy" referrerpolicy="no-referrer" draggable="false" onerror="this.parentElement.remove()">${thumbBadge(fmt)}</div>`:n.nopreview?"":href?`<div class="thumb link-thumb"><iframe tabindex="-1" loading="lazy" sandbox="allow-scripts allow-same-origin" data-src-url="${esc(href)}" title="${esc(n.title||host||Lang("Link preview","链接预览"))}"></iframe><div class="link-fallback">${ic("link")}<span>${esc(clip(host||href,36))}</span></div>${thumbBadge(fmt)}<div class="open"><button type="button" data-a="open">${ic("eye")} ${Lang("Open preview","打开预览")}</button></div></div>`:"";
     const rawDisp=(href||n.url||"").replace(/^https?:\/\/(?:www\.)?/i,"").replace(/\/+$/,"");
     if(!href)return `<div class="in">${head(ebHTML(n,fmt))}<h4 data-edit="title">${esc(n.title||host||"Link")}</h4>${desc}${sk?sketchActs(n):foot(weightHTML(n.weight,false,n),fR(threadCount(n)))}</div>`;
     return `${linkThumb}<div class="in">${sk?sketchHead(n):""}<div class="link-title-row"><h4 data-edit="title">${esc(n.title||host||"Link")}</h4></div><a class="link-url" href="${esc(href)}" target="_blank" rel="noopener noreferrer" title="${esc(href)}">${esc(rawDisp||host||href)}</a>${desc}
@@ -8311,7 +8323,7 @@ function cardBody(n){
   case"group":return `<div class="in">${head(ebHTML(n))}
     <h4 data-edit="title">${esc(n.title||Lang("Untitled group","未命名分组"))}</h4><div class="grp-body"></div></div><button type="button" class="grp-stack${n.deck?" on":""}" data-a="grp-stack" title="${n.deck?Lang("Spread the cards back out","把卡片摊开"):Lang("Gather the cards into one stack","把卡片收成一摞")}">${ic("layers")}<span>${n.deck?Lang("Spread out","展开"):Lang("Stack","收成一摞")}</span></button><span class="grp-resize" data-resize title="${Lang("Drag to resize","拖动调整大小")}" aria-hidden="true"></span>`;
   case"image":{const g=n.gen,sr=n.src,isGif=g?.format==="gif",pv=(g&&g.preview&&!isGif)||(sr&&sr.placeholder);
-    const ar=g?(RATIOS[g.ratio]||[4,3]).join("/"):sr?"3/2":"";
+    const ar=g?(RATIOS[g.ratio]||[4,3]).join("/"):sr?"3/2":/^\d+\/\d+$/.test(n.ar||"")?n.ar:"";
     const info=g?(isGif?`<span title="${esc(`GIF · ${g.dur||2}s${g.model?` · ${g.model}`:""}`)}">${g.dur||2}s</span>`:""):sr?`<span title="${esc(`${sr.source||Lang("Unknown source","来源不明")} · ${sr.license||Lang("Licence unknown","授权不明")}`)}">${esc(sr.source||Lang("Web","网络"))}</span>`:"";
     const badge=isGif?`<span class="badge">${ic("gif")}GIF</span>`:pv?`<span class="badge" title="${esc(g?Lang("No image service was available, so this is an empty frame that keeps the prompt","没有可用的图像服务，这是保留提示词的空白框"):"")}">${g?Lang("Not generated","尚未生成"):Lang("Placeholder","占位")}</span>`:"";  /* the file format lives in the eyebrow's tooltip; the picture already says "image" */
     const kindTxt=ebHTML(n,fmt);
@@ -8373,7 +8385,7 @@ function cardBody(n){
     const blocks=res?[["passed","ok"],["failed","bad"],["waiting","wait"]].map(([k,c])=>Array.from({length:res[k]},()=>`<i class="is-${c}"></i>`).join("")).join(""):"";
     const summary=res?[["passed",L_("passed","通过")],["failed",L_("failed","失败")],["waiting",L_("waiting","待测")]].filter(([k])=>res[k]).map(([k,l])=>`${res[k]} ${l}`).join(" · "):"";
     const resHTML=res?`<div class="pc-res${old?" is-old":""}"${fails.length?` title="${esc(L_("Failed: ","失败：")+fails.join("; "))}"`:""}><div class="pc-blocks" role="img" aria-label="${esc(summary)}">${blocks}</div><div class="pc-cap"><span>${esc(summary)}</span>${!res.failed&&!res.waiting?`<span class="pc-pass">${ic("check")}${L_("Passes its test","通过测试")}</span>`:""}</div></div>`
-      :`<div class="pc-res is-empty"><div class="pc-cap"><span>${L_("Not tested yet. Critic can check it against the test above.","还没测试。Critic 可以按上面的测试来检查它。")}</span></div></div>`;
+      :`<div class="pc-res is-empty"><div class="pc-cap"><span>${L_("Not tested yet","还没测试")}</span></div></div>`;
     const note=lost?`<p class="pc-drift">${ic("warn")}${L_(`${lost} source${lost>1?"s were":" was"} deleted; this version is kept as it was.`,`有 ${lost} 个来源已删除，本版保持原样。`)}</p>`:drift?`<p class="pc-drift">${ic("warn")}${L_(`${drift} source${drift>1?"s":""} changed since v${vn.ver}`,`v${vn.ver} 之后有 ${drift} 个来源有更新`)}</p>`:"";
     return `<div class="thumb${old?" is-old":""}"><iframe title="" tabindex="-1" loading="lazy" data-srcdoc="1"></iframe><span class="badge">${esc(fmtName)}</span><div class="open"><button type="button" data-a="try">${ic("eye")}${L_("Open","打开")}</button></div></div><div class="in">
     ${sk?sketchHead(n):`<div class="card-k"><span class="chip">${L||"·"}</span>${L_("Proof","原型")}<span class="sp"></span>${verSw}</div>`}
@@ -9584,6 +9596,7 @@ function renderNodes(){
       const fr=el.querySelector("iframe[data-srcdoc]");if(fr){if(fr.dataset.srcdoc==="html")populateHtmlIframe(fr,n);else{fr.onload=()=>fr.parentElement?.classList.add("ready");fr.srcdoc=pageHTML(n.spec,{thumb:true})}}
       const pdfFr=el.querySelector("iframe[data-src-pdf]");if(pdfFr){pdfFr.onload=()=>pdfFr.parentElement?.classList.add("ready");pdfFr.src=pdfFr.dataset.srcPdf+"#toolbar=0&navpanes=0&scrollbar=0";setTimeout(()=>pdfFr.parentElement?.classList.add("ready"),250)}
       const urlFr=el.querySelector("iframe[data-src-url]");if(urlFr){urlFr.onload=()=>urlFr.parentElement?.classList.add("ready");urlFr.src=urlFr.dataset.srcUrl}
+      watchPictures(el,n);
     }
     const L=lin(n),passed=n.type==="direction"&&n.status==="ink"&&board.adopted[n.idea]&&board.adopted[n.idea]!==n.id;
     const fCls=hasFind?(hitIds.has(n.id)?(curId===n.id?"find-hit find-cur":"find-hit"):"find-dim"):"";
@@ -9666,6 +9679,21 @@ function queueFarLines(){
       const k=String(clamp(Math.floor((nodeH(n)*cam.s-20-(lb.childElementCount>1?17:0))/lh),1,6));if(lb._fl!==k){lb._fl=k;lb.style.setProperty("--fl",k)}}});
 }
 /* the "From …" line is a detail too: on a card that expands it opens and closes with the rest; warnings always show */
+/* A picture still on its way: its box keeps the final size and shows the quiet fill (see .media.ld), and the picture fades
+   in once it has loaded. A picture already in memory just appears, with no fill and no fade. An uploaded picture's shape
+   is remembered the first time, so the next load reserves it exactly. */
+function watchPictures(el,n){
+  const keepShape=im=>{if(n.type==="image"&&!n.gen&&!n.src&&!n.ar&&im.naturalWidth&&im.naturalHeight){n.ar=`${im.naturalWidth}/${im.naturalHeight}`;persist()}};
+  el.querySelectorAll(".media img,.link-thumb img").forEach(im=>{
+    const box=im.parentElement,src=im.getAttribute("src");
+    if(src&&im.complete&&im.naturalWidth){box.classList.add("ready");keepShape(im);return}
+    if(!src){if(n.media&&(n.type==="image"||n.type==="frame"))box.classList.add("ld");return}
+    box.classList.add("ld");
+    const done=()=>{box.classList.remove("ld");box.classList.add("ready")};
+    im.addEventListener("load",()=>{done();keepShape(im)},{once:true});
+    im.addEventListener("error",done,{once:true});
+  });
+}
 function sourceOnTop(body,n,h){
   if(n.type==="direction"&&n.status!=="sketch"){const k='<div class="xp-in">',i=body.indexOf(k);return i<0?null:body.slice(0,i+k.length)+h+body.slice(i+k.length)}
   const i=body.search(/<div class="card-k[ "]/);
@@ -9837,7 +9865,9 @@ function placeWirePop(){
   const a=e?byId(e.a):null,b=e?byId(e.b):null;
   if(!e||!a||!b||isNodeHidden(a)||isNodeHidden(b)||stageOpen){pop.hidden=true;return}
   const m=(isBonded(e)&&seamOf(a,b))||edgeMidpoint(a,b),sp=toScreen(m.x,m.y),r=wall.getBoundingClientRect();
-  pop.style.left=clamp(r.left+sp.x,160,innerWidth-160)+"px";
+  /* keep the whole pill on screen, however wide its labels are in either language */
+  const hw=Math.min(innerWidth/2,(pop.offsetWidth||320)/2+12);
+  pop.style.left=clamp(r.left+sp.x,hw,innerWidth-hw)+"px";
   pop.style.top=clamp(r.top+sp.y,80,innerHeight-60)+"px";
 }
 function closeWirePopMenu(){
@@ -11064,11 +11094,11 @@ function hideTip(){$("tip").classList.remove("show");delete $("tip").dataset.for
 /* ── margin ──────────────────────────────────────────────────────────── */
 let marginFor=null,marginThreadLen=0;
 function focusHero(n){
-  if(n.type==="proof"||n.type==="print")return `<div class="m-hero page" data-m="try" title="Open the full preview"><iframe tabindex="-1" title="" data-hero="1"></iframe><span class="hint">Open full preview <kbd>Space</kbd></span></div>`;
-  if(isHtmlSource(n)&&(htmlSourceText(n)||n.media))return `<div class="m-hero page" data-m="try" title="Open full preview"><iframe tabindex="-1" sandbox="allow-scripts" title="" data-hero="html"></iframe><span class="hint">Open full preview <kbd>Space</kbd></span></div>`;
-  if(fileFormatOf(n)?.id==="pdf"&&mediaSrc(n.media))return `<div class="m-hero page" data-m="open" title="Open full preview"><iframe tabindex="-1" title="" data-hero="pdf" src="${esc(mediaSrc(n.media))}#toolbar=0&navpanes=0" style="left:0;top:0;width:100%;height:100%;transform:none;background:#fff"></iframe><span class="hint">Open full preview <kbd>Space</kbd></span></div>`;
-  if(n.type==="link"&&safeHref(n.url))return `<div class="m-hero page" data-m="open" title="Open full preview"><iframe tabindex="-1" sandbox="allow-scripts allow-same-origin" title="" data-hero="url" src="${esc(safeHref(n.url))}" style="background:#fff"></iframe><span class="hint">Open full preview <kbd>Space</kbd></span></div>`;
-  if(n.type==="image"||n.type==="frame")return `<div class="m-hero" data-m="open" style="cursor:zoom-in" title="Open full view"><img src="${mediaSrc(n.media)}" alt="${esc(n.title||"")}"><span class="hint">Full view <kbd>Space</kbd></span></div>`;
+  if(n.type==="proof"||n.type==="print")return `<div class="m-hero page" data-m="try" title="${L("Open full preview","打开完整预览")}"><iframe tabindex="-1" title="" data-hero="1"></iframe><span class="hint">${L("Open full preview","打开完整预览")} <kbd>Space</kbd></span></div>`;
+  if(isHtmlSource(n)&&(htmlSourceText(n)||n.media))return `<div class="m-hero page" data-m="try" title="${L("Open full preview","打开完整预览")}"><iframe tabindex="-1" sandbox="allow-scripts" title="" data-hero="html"></iframe><span class="hint">${L("Open full preview","打开完整预览")} <kbd>Space</kbd></span></div>`;
+  if(fileFormatOf(n)?.id==="pdf"&&mediaSrc(n.media))return `<div class="m-hero page" data-m="open" title="${L("Open full preview","打开完整预览")}"><iframe tabindex="-1" title="" data-hero="pdf" src="${esc(mediaSrc(n.media))}#toolbar=0&navpanes=0" style="left:0;top:0;width:100%;height:100%;transform:none;background:#fff"></iframe><span class="hint">${L("Open full preview","打开完整预览")} <kbd>Space</kbd></span></div>`;
+  if(n.type==="link"&&safeHref(n.url))return `<div class="m-hero page" data-m="open" title="${L("Open full preview","打开完整预览")}"><iframe tabindex="-1" sandbox="allow-scripts allow-same-origin" title="" data-hero="url" src="${esc(safeHref(n.url))}" style="background:#fff"></iframe><span class="hint">${L("Open full preview","打开完整预览")} <kbd>Space</kbd></span></div>`;
+  if(n.type==="image"||n.type==="frame")return `<div class="m-hero" data-m="open" style="cursor:zoom-in" title="Open full view"><img src="${mediaSrc(n.media)}" alt="${esc(n.title||"")}"><span class="hint">${L("Full view","完整查看")} <kbd>Space</kbd></span></div>`;
   if(n.type==="recording")return `<div class="m-hero" data-m="try" title="Play"><img src="${mediaSrc(n.poster)}" alt=""><span class="play">${ic("play")}</span></div>`;
   if(n.type==="audio"){const s=mediaSrc(n.media);return s?`<div class="m-hero" style="padding:16px 18px"><audio class="m-audio" controls preload="metadata" src="${s}"></audio></div>`:""}
   return "";
@@ -23179,7 +23209,7 @@ function decCardHTML(x,i){
   const wl=weakLegs(dir),wkN=wl.length?`<span class="dv-cnt">· ${esc(L(`${wl.length} claim${wl.length>1?"s":""} unbacked`,`${wl.length} 个论点没依据`))}</span>`:"";
   const evOpen=decEvOpen.has(dir.id);
   const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${wkN}${ic("chev","ico dv-tw")}</summary>
-    ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e)).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag a piece of evidence beside the claim or this direction to back it.","把一条证据拖到论点或这个方向旁边来支持它。"))}</p>`}
+    ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e)).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag evidence beside it or its claim.","把证据拖到它或它的论点旁边。"))}</p>`}
     ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}</details></div>`;
   const why=`<div class="dv-sec"><span class="dv-k">${L("Why this one","为什么选它")}</span><textarea class="dv-why" rows="1" data-dv-why="${esc(dir.id)}" placeholder="${esc(L("One line is enough.","一句话就够。"))}" aria-label="${esc(L("Why this one","为什么选它"))}">${esc(dir.whyYes||"")}</textarea></div>`;
   const signsH=decSignsHTML(dir);

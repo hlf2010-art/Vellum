@@ -26,9 +26,9 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
 
     /* lanes as zones */
     const z = await p.evaluate(() => ({ zones: document.querySelectorAll('#bays .bay-zone').length, steps: document.querySelectorAll('#bays .step').length,
-      heads: [...document.querySelectorAll('#bays .bay-head')].map(h => h.querySelector('h2').textContent + ' | ' + h.querySelector('p').textContent),
+      heads: [...document.querySelectorAll('#bays .bay-head')].map(h => h.querySelector('h2').textContent + (h.querySelector('p') ? ' | ' + h.querySelector('p').textContent : '')),
       laneGroups: board.nodes.filter(n => n.type === 'group' && /^\d\d · (Gather|Explore|Prototype|Snapshot)/.test(n.title || '')).length }));
-    check('every lane is a zone with a header that says what lives there, and no step numbers', z.zones === 4 && z.steps === 0 && /Gather \| Evidence/.test(z.heads[0]) && /Explore \| Claims/.test(z.heads[1]) && /Prototype \| Branched from a chosen direction/.test(z.heads[2]), JSON.stringify(z));
+    check('every lane is a zone headed by its name alone (no subtitle, Mars 30 Nov), and no step numbers', z.zones === 4 && z.steps === 0 && z.heads.join(',') === 'Gather,Explore,Prototype,Snapshot', JSON.stringify(z));
     check('the sample has no lane-wide group repeating its lane', z.laneGroups === 0, z.laneGroups);
     check('a full sample has no lane invitations', await p.evaluate(() => !document.querySelector('#bays .bay-start')));
 
@@ -60,7 +60,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       const a = node('source', { title: 'Interview 4: fare shock at checkout', text: 'Closed the app at the price.', weight: 'observed' }, { x: 120, y: 80 });
       const d = node('source', { title: 'Survey: price was clear for 80%', text: '', weight: 'reported' }, { x: 120, y: 420 });
       renderAll(); focusNodes([c, a, d], .9, 0); return { c: c.id, a: a.id, d: d.id }; }); await p.waitForTimeout(500);
-    check('a judgment with nothing behind it says so, and its card says how to back it', await p.evaluate(id => nodeEl(id).querySelector('.ev-line.ev-empty')?.textContent === 'Nothing behind it yet' && /Drag a piece of evidence beside this card/.test(evidencePopHTML(byId(id))), ids.c));
+    check('a judgment with nothing behind it says so, and its card says how to back it', await p.evaluate(id => nodeEl(id).querySelector('.ev-line.ev-empty')?.textContent === 'Nothing behind it yet' && /Drag evidence beside it/.test(evidencePopHTML(byId(id))), ids.c));
     const box = id => p.evaluate(id => { const r = nodeEl(id).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; }, id);
     const A = await box(ids.a), C = await box(ids.c);
     const sx = C.x + C.w / 2, sy = C.y + 20, tx = A.x + A.w + C.w / 2 + 4, ty = A.y + 20;

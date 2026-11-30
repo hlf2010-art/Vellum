@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* The board as a reasoning workflow, not a three-column board.
  * - Lanes are zones: a tinted band with a header that says what lives there; no step numbers; the sample has no lane-wide groups.
- * - An empty lane is a way in that starts the action: choose files / write a note, write your core judgment, pick a direction
+ * - An empty lane is a way in that starts the action: choose files / write a note, write your core claim, pick a direction
  *   to prototype (or branch a judgment), freeze a prototype. A lane stops inviting once its kind of card exists anywhere.
  * - Evidence tied to a judgment (snapped beside it or connected) reads evidence -> judgment whichever card was dragged; the
  *   judgment's bottom row says what it rests on and how many pieces counter it; selecting it lights its evidence.
@@ -28,21 +28,21 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const z = await p.evaluate(() => ({ zones: document.querySelectorAll('#bays .bay-zone').length, steps: document.querySelectorAll('#bays .step').length,
       heads: [...document.querySelectorAll('#bays .bay-head')].map(h => h.querySelector('h2').textContent + ' | ' + h.querySelector('p').textContent),
       laneGroups: board.nodes.filter(n => n.type === 'group' && /^\d\d · (Gather|Explore|Prototype|Snapshot)/.test(n.title || '')).length }));
-    check('every lane is a zone with a header that says what lives there, and no step numbers', z.zones === 4 && z.steps === 0 && /Gather \| Evidence/.test(z.heads[0]) && /Explore \| Judgments/.test(z.heads[1]) && /Prototype \| Prototypes branched from a direction/.test(z.heads[2]), JSON.stringify(z));
+    check('every lane is a zone with a header that says what lives there, and no step numbers', z.zones === 4 && z.steps === 0 && /Gather \| Evidence/.test(z.heads[0]) && /Explore \| Claims/.test(z.heads[1]) && /Prototype \| Prototypes branched from a direction/.test(z.heads[2]), JSON.stringify(z));
     check('the sample has no lane-wide group repeating its lane', z.laneGroups === 0, z.laneGroups);
     check('a full sample has no lane invitations', await p.evaluate(() => !document.querySelector('#bays .bay-start')));
 
     /* empty board: ways in */
     await p.evaluate(() => { persistNow(); board = blank(''); sel = []; renderAll(); fitAll(); }); await p.waitForTimeout(800);
     const e0 = await p.evaluate(() => ({ g: document.querySelector('.bay-0 .bay-start h3')?.textContent, e: document.querySelector('.bay-1 .bay-start h3')?.textContent, pr: !!document.querySelector('.bay-2 .bay-start'), sn: !!document.querySelector('.bay-3 .bay-start'), btns: [...document.querySelectorAll('.bay-0 .bs-btn')].map(x => x.textContent).join(','), hint: document.querySelector('#line .line-hint')?.textContent || '' }));
-    check('an empty board offers actions, not "No evidence yet": drop evidence (Write a note, then the primary Choose files on the right), no gesture hint on the canvas, write your core judgment', e0.g === 'Drop a recording, screenshot or note' && e0.btns === 'Write a note,Choose files' && !e0.hint && e0.e === 'Write your core judgment', JSON.stringify(e0));
+    check('an empty board offers actions, not "No evidence yet": drop evidence (Write a note, then the primary Choose files on the right), no gesture hint on the canvas, write your core claim', e0.g === 'Drop a recording, screenshot or note' && e0.btns === 'Write a note,Choose files' && !e0.hint && e0.e === 'Write your core claim', JSON.stringify(e0));
     check('Prototype and Snapshot stay quiet until there is something to pick, and the bar hint does not repeat "drop files"', !e0.pr && !e0.sn && !/drop files/i.test(e0.hint), JSON.stringify(e0));
     check('the ways in are reachable by keyboard and screen readers (the lanes are not aria-hidden)', await p.evaluate(() => !$('bays').hasAttribute('aria-hidden') && document.querySelector('.bay-1 .bay-start').tabIndex === 0 && document.querySelector('.bay-1 .bay-start').getAttribute('role') === 'button'));
     await p.click('.bay-1 .bay-start'); await p.waitForTimeout(400);
-    check('Write your core judgment makes a claim in Explore and puts the cursor in it', await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'idea'); return !!n && bayOf(n) === 1 && !!document.querySelector('.card.idea.is-editing') && document.activeElement?.closest('.card')?.dataset.id === n.id; }));
+    check('Write your core claim makes a claim in Explore and puts the cursor in it', await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'idea'); return !!n && bayOf(n) === 1 && !!document.querySelector('.card.idea.is-editing') && document.activeElement?.closest('.card')?.dataset.id === n.id; }));
     await p.keyboard.type('Riders trust a fare they see before they pick a ride.'); await p.keyboard.press('Enter'); await p.waitForTimeout(400);
     check('the claim keeps what you typed, and Explore stops inviting', await p.evaluate(() => board.nodes.find(n => n.type === 'idea')?.text === 'Riders trust a fare they see before they pick a ride.' && !document.querySelector('.bay-1 .bay-start')));
-    check('with a judgment, Prototype offers to branch it into directions', await p.evaluate(() => { const h = document.querySelector('.bay-2 .bay-start h3')?.textContent; const ch = document.querySelector('.bay-2 .bs-chip'); return h === 'Branch a judgment into directions' && ch?.dataset.bayGo === 'fork'; }));
+    check('with a judgment, Prototype offers to branch it into directions', await p.evaluate(() => { const h = document.querySelector('.bay-2 .bay-start h3')?.textContent; const ch = document.querySelector('.bay-2 .bs-chip'); return h === 'Branch a claim into directions' && ch?.dataset.bayGo === 'fork'; }));
     await p.evaluate(() => { persistNow(); board = blank(''); sel = []; renderAll(); fitAll(); }); await p.waitForTimeout(500);
     await p.click('.bay-1 .bay-start'); await p.waitForTimeout(300); await p.mouse.click(700, 700); await p.waitForTimeout(400);
     check('a claim left empty goes away again, and the invitation comes back', await p.evaluate(() => !board.nodes.some(n => n.type === 'idea') && !!document.querySelector('.bay-1 .bay-start')));

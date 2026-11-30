@@ -57,7 +57,7 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
     await p.click('#findBtn'); await p.waitForTimeout(500);
     let s = await p.evaluate(() => ({ palOpen, findOpen, active: document.activeElement?.id, vis: getComputedStyle($('line')).opacity, panel: !$('findPanel').hidden && $('findPanel').textContent.trim() }));
     check('Search cards opens the palette in search mode', s.palOpen && s.findOpen && s.active === 'findIn', JSON.stringify(s));
-    check('empty board says there is nothing to search yet', /Nothing to search yet/.test(s.panel || ''), JSON.stringify(s));
+    check('empty board says there are no cards yet', /No cards yet/.test(s.panel || ''), JSON.stringify(s));
     await shot(p, 'light-en-search-empty');
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     check('Esc closes the search palette', await p.evaluate(() => !palOpen && !findOpen));
@@ -164,7 +164,7 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
       await shot(p, `${theme}-${lang}-canvas-menu-empty`, around(q));
       await p.keyboard.press('Escape');
       await p.click('#findBtn'); await p.waitForTimeout(400);
-      if (lang === 'zh') check(`${theme} zh: empty search says so in Chinese`, /还没有可搜索的卡片/.test(await p.evaluate(() => $('findPanel').textContent)));
+      if (lang === 'zh') check(`${theme} zh: empty search says so in Chinese`, /还没有卡片/.test(await p.evaluate(() => $('findPanel').textContent)));
       await shot(p, `${theme}-${lang}-search-empty`);
       check(`no page errors (${theme}, ${lang})`, !p.errors.length, p.errors.join(' | '));
       await p.context().close();

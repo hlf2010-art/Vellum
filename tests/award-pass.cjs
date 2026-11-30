@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* The award pass (30 Nov 2026): lane titles sit just above their cards; the walkthrough's snap step points at a real
  * snapped pair in the sample (gliding to it when it is off screen); the ⌘K hint steps back once learned; the sample's
- * link card embeds no live page; the Chinese Decisions subtitle leaves no lone 字 on its last line; the first view cuts
+ * link card embeds no live page; the Decisions panel has no subtitle under its title (Mars, 30 Nov: no non-essential subtitles); the first view cuts
  * no card at its right edge; the sample is in sentence case, and in Chinese when the interface is.
  *   node tests/award-pass.cjs            (from the repo root) */
 const http = require('http'), fs = require('fs'), path = require('path');
@@ -44,8 +44,8 @@ async function open(browser, url, { theme = 'light', lang = 'en' } = {}) {
       await p.evaluate(() => endTour());
       if (lang === 'zh') {
         await p.evaluate(() => openDecisions()); await p.waitForTimeout(500);
-        const lines = await p.evaluate(() => { const s = document.querySelector('.dv-t small'); const r = document.createRange(); r.selectNodeContents(s); const rects = [...r.getClientRects()]; const ys = [...new Set(rects.map(x => Math.round(x.top)))]; const last = rects.filter(x => Math.round(x.top) === ys[ys.length - 1]).reduce((w, x) => w + x.width, 0); return { n: ys.length, last } });
-        check('[zh] the Decisions subtitle ends on more than a lone 字', lines.n === 1 || lines.last > 40, JSON.stringify(lines));
+        const dv = await p.evaluate(() => ({ title: document.querySelector('.dv-t b')?.textContent, sub: !!document.querySelector('.dv-t small') }));
+        check('[zh] the Decisions panel is its title alone, no subtitle', dv.title === '决定' && !dv.sub, JSON.stringify(dv));
       }
       check(`[${tag}] no page errors`, !p.errors.length, p.errors.join(' | '));
       await p.context().close();

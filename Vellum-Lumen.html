@@ -142,7 +142,6 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .bay-ico{width:calc(44px * max(1, var(--inv-s,1) * .8));height:calc(44px * max(1, var(--inv-s,1) * .8));flex:none;display:grid;place-items:center;border-radius:var(--radius-media);background:var(--card);color:var(--label-2);box-shadow:0 0 0 1px var(--zone-edge)}
 .bay-ico .ico{width:calc(24px * max(1, var(--inv-s,1) * .8));height:calc(24px * max(1, var(--inv-s,1) * .8));stroke-width:1.6}
 .bay-head h2{margin:0;font:650 calc(44px * max(1, var(--inv-s,1) * .8))/1 var(--ui);flex:none;letter-spacing:-.04em;color:var(--label)}
-.bay-head p{margin:0;font:500 calc(17px * var(--inv-s,1))/1.25 var(--ui);color:var(--label-2);letter-spacing:-.012em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bay-head .bay-lock{margin-left:auto;flex:none}
 /* the way into an empty lane */
 .bay-start{position:absolute;left:62px;top:360px;width:max-content;max-width:600px;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;gap:16px;align-items:stretch;padding:30px 32px;border-radius:var(--radius-sheet);
@@ -2951,7 +2950,7 @@ dialog.sheet:focus{outline:none}
   .m-head{padding:14px 18px 8px}.m-intro{padding:4px 18px 14px}.m-sec{padding:14px 18px}.m-sec.half{grid-column:1/-1}.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.seg button{padding:0 10px}.m-foot{padding:8px 14px 12px}.m-write{padding-left:12px}
   .m-title{font-size:21px}.m-title.is-note{font-size:19px}
   .sh-choices{grid-template-columns:1fr}
-  .bay-head h2{font-size:28px}.bay-head p{display:none}
+  .bay-head h2{font-size:28px}
   .pbar{left:50%!important;top:auto!important;bottom:var(--line-clear,calc(84px + env(safe-area-inset-bottom,0px)));transform:translateX(-50%);width:min(340px,calc(100% - 16px))}.pbar-tail,.pbar-brace{display:none}
   .strip{left:50%!important;transform:translateX(-50%);top:auto!important;bottom:var(--line-clear,calc(84px + env(safe-area-inset-bottom,0px)));max-width:calc(100% - 16px);overflow-x:auto}
   .s-title .mono{display:none}.s-body{padding:66px 8px 8px}.transport{bottom:10px}
@@ -3932,7 +3931,7 @@ html{text-wrap-style:pretty}
 .bay-head h2{font-size:max(calc(44px * max(1, var(--inv-s,1) * .8)), calc(24px * var(--far-s,1)))}
 #world.lod-t .bay-head :is(p,.bay-lock){transition:opacity .18s var(--ease-out) .1s}
 #world.far .bay-head :is(p,.bay-lock){opacity:0;transition:opacity .12s var(--ease-out)}
-#world.far .bay-head p,#world.far .bay-head .bay-lock{pointer-events:none}
+#world.far .bay-head .bay-lock{pointer-events:none}
 @media (max-width:640px){.bay-head h2{font-size:max(28px, calc(18px * var(--far-s,1)))}}
 @media (prefers-reduced-motion:reduce){.card.inking,.card.inking *{animation:none}}
 /* composer: one calm row; the route shows once there is something to route */
@@ -4827,13 +4826,12 @@ const ic=(n,c="ico")=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">
    in 1000 px zones are first moved over to 1400 by fitZones, then reflowZones sizes each zone to its cards. */
 const BAY=1400,ZONE_W0=1000,ZONE_IN=36,ZONE_MIN=880,ZONE_PAD=56;
 const BAYS=[
-  {n:"01",name:"Gather",zh:"收集证据",sub:"Evidence: what people did and said",zhSub:"用户做了什么、说了什么",icon:'<path d="M4 7.5 6 4h12l2 3.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 8h16M10 12h4"/>',empty:["No evidence yet","Drag recordings, screenshots, notes or text files here, then rate how strong each source is."],zhEmpty:["还没有证据","将文档、录屏、截图或便签拖到这里，并标注每份证据的可信度。"]},
-  {n:"02",name:"Explore",zh:"探索方向",sub:"Claims, and directions to test them",zhSub:"先立论点，再逐一检验",icon:'<path d="M12 20V11M12 11 6 4M12 11l6-7"/><circle cx="12" cy="20" r="1.5"/>',empty:["No claim yet","Write your claim in the bar below. Strategist can branch it into directions worth testing."],zhEmpty:["还没有论点","在下方输入框写下你的论点，Strategist 会帮你拆出多个待验证方向。"]},
-  {n:"03",name:"Prototype",zh:"制作原型",sub:"Branched from a chosen direction",zhSub:"从选定的方向分支出来",icon:'<rect x="3.5" y="5" width="17" height="13" rx="3"/><path d="M8 21h8M3.5 9h17"/>',empty:["No prototypes yet","Adopt a direction and Wright will build a working prototype from the sources it rests on."],zhEmpty:["还没有原型","采纳一个方向后，Wright 会基于上游证据直接生成可交互原型。"]},
-  {n:"04",name:"Snapshot",zh:"定稿分享",sub:"Frozen editions to share",zhSub:"锁定的版本，直接发给别人看",icon:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/>',empty:["No snapshots yet","A snapshot is a frozen standalone HTML edition of a prototype. Open any prototype and choose Snapshot."],zhEmpty:["还没有定稿快照","定稿快照是锁定某版原型的独立 HTML，打开任意原型点击 Snapshot 即可生成。"]},
+  {n:"01",name:"Gather",zh:"收集证据",icon:'<path d="M4 7.5 6 4h12l2 3.5V19a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/><path d="M4 8h16M10 12h4"/>',empty:["No evidence yet","Drag recordings, screenshots, notes or text files here, then rate how strong each source is."],zhEmpty:["还没有证据","将文档、录屏、截图或便签拖到这里，并标注每份证据的可信度。"]},
+  {n:"02",name:"Explore",zh:"探索方向",icon:'<path d="M12 20V11M12 11 6 4M12 11l6-7"/><circle cx="12" cy="20" r="1.5"/>',empty:["No claim yet","Write your claim in the bar below. Strategist can branch it into directions worth testing."],zhEmpty:["还没有论点","在下方输入框写下你的论点，Strategist 会帮你拆出多个待验证方向。"]},
+  {n:"03",name:"Prototype",zh:"制作原型",icon:'<rect x="3.5" y="5" width="17" height="13" rx="3"/><path d="M8 21h8M3.5 9h17"/>',empty:["No prototypes yet","Adopt a direction and Wright will build a working prototype from the sources it rests on."],zhEmpty:["还没有原型","采纳一个方向后，Wright 会基于上游证据直接生成可交互原型。"]},
+  {n:"04",name:"Snapshot",zh:"定稿分享",icon:'<path d="M12 4v11M7.5 10.5 12 15l4.5-4.5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/>',empty:["No snapshots yet","A snapshot is a frozen standalone HTML edition of a prototype. Open any prototype and choose Snapshot."],zhEmpty:["还没有定稿快照","定稿快照是锁定某版原型的独立 HTML，打开任意原型点击 Snapshot 即可生成。"]},
 ];
 const bayName=b=>uiLang()==="zh"?b.zh:b.name;
-const baySub=b=>uiLang()==="zh"?b.zhSub:b.sub;
 const bayEmpty=b=>uiLang()==="zh"?b.zhEmpty:b.empty;
 const PIG={A:"Direction A",B:"Direction B",C:"Direction C",D:"Direction D"};
 const LETTERS=["A","B","C","D"];
@@ -4849,10 +4847,10 @@ const AV={
 };
 const MARK=`<svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="vlmw" gradientUnits="userSpaceOnUse" x1="57" y1="41" x2="31.0" y2="30.0"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e6e8ec"/></linearGradient><linearGradient id="vlme1" gradientUnits="userSpaceOnUse" x1="45" y1="15" x2="82" y2="28"><stop offset="0" stop-color="#3fd39b"/><stop offset=".5" stop-color="#36bfd0"/><stop offset="1" stop-color="#5a9bff"/></linearGradient><linearGradient id="vlme2" gradientUnits="userSpaceOnUse" x1="82" y1="28" x2="83" y2="70"><stop offset="0" stop-color="#5a9bff"/><stop offset=".5" stop-color="#9b7cff"/><stop offset="1" stop-color="#ff6b95"/></linearGradient><linearGradient id="vlme3" gradientUnits="userSpaceOnUse" x1="83" y1="70" x2="36" y2="87"><stop offset="0" stop-color="#ff6b95"/><stop offset=".5" stop-color="#ff8577"/><stop offset="1" stop-color="#ffa94d"/></linearGradient><linearGradient id="vlme4" gradientUnits="userSpaceOnUse" x1="36" y1="87" x2="17" y2="45"><stop offset="0" stop-color="#ffa94d"/><stop offset=".5" stop-color="#ffbf55"/><stop offset="1" stop-color="#ffd25e"/></linearGradient><radialGradient id="vlmg" cx="57" cy="41" r="34" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity="0.36"/><stop offset=".55" stop-color="#fff" stop-opacity="0.09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><clipPath id="vlmc"><path d="M21.53 55.02 Q17 45 24.51 36.96 L37.49 23.04 Q45 15 55.38 18.65 L71.62 24.35 Q82 28 82.26 39.00 L82.74 59.00 Q83 70 72.66 73.74 L46.34 83.26 Q36 87 31.47 76.98 Z"/></clipPath><linearGradient id="vlmt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#25272c"/><stop offset="1" stop-color="#101114"/></linearGradient><clipPath id="vlmtc"><rect width="100" height="100" rx="22.5"/></clipPath></defs><g clip-path="url(#vlmtc)"><rect width="100" height="100" fill="url(#vlmt)"/><g transform="translate(50 51) scale(1.04) translate(-50 -50)"><g clip-path="url(#vlmc)"><path d="M57 41L17 45L45 15Z" fill="url(#vlmw)"/><path d="M57 41L45 15L82 28Z" fill="url(#vlme1)"/><path d="M57 41L45 15L82 28Z" fill="#fff" fill-opacity="0.043"/><path d="M57 41L82 28L83 70Z" fill="url(#vlme2)"/><path d="M57 41L82 28L83 70Z" fill="#000" fill-opacity="0.062"/><path d="M57 41L83 70L36 87Z" fill="url(#vlme3)"/><path d="M57 41L83 70L36 87Z" fill="#000" fill-opacity="0.069"/><path d="M57 41L36 87L17 45Z" fill="url(#vlme4)"/><path d="M57 41L36 87L17 45Z" fill="#000" fill-opacity="0.008"/><rect width="100" height="100" fill="url(#vlmg)"/></g></g><rect x=".4" y=".4" width="99.2" height="99.2" rx="22.1" fill="none" stroke="#fff" stroke-opacity=".10" stroke-width=".8"/></g></svg>`;
 const AGENTS={
-  scout:{key:"scout",name:"Scout",mk:AV.scout,craft:"Reads sources and recordings, pulls quotes, weighs how much the evidence can carry."},
-  muse:{key:"muse",name:"Strategist",mk:AV.muse,craft:"Forks an idea into directions worth testing, each with a test it could fail."},
-  wright:{key:"wright",name:"Wright",mk:AV.wright,craft:"Builds proofs: working pages, decks and action lists from an adopted direction."},
-  critic:{key:"critic",name:"Critic",mk:AV.critic,craft:"Checks work against its sources and asks the question nobody wants to."},
+  scout:{key:"scout",name:"Scout",mk:AV.scout,craft:"Reads sources and weighs the evidence."},
+  muse:{key:"muse",name:"Strategist",mk:AV.muse,craft:"Branches an idea into directions to test."},
+  wright:{key:"wright",name:"Wright",mk:AV.wright,craft:"Builds prototypes from adopted directions."},
+  critic:{key:"critic",name:"Critic",mk:AV.critic,craft:"Checks work against its sources."},
 };
 /* makers that are not crew seats: Copilot can put cards on the board too */
 const CREATORS={copilot:{key:"copilot",name:"Copilot"}};
@@ -5159,7 +5157,7 @@ function islSyncOpen(face,live){
   keys.forEach((k,i)=>{
     let el=have.get(k);
     if(!el){el=document.createElement("div");el.dataset.k=k;
-      if(k==="empty"){el.className="isl-empty";el.textContent=L("Nothing running. Image and video generation, research and other crew work show up here while they run.","暂无任务。图像与视频生成、调研等后台工作会在这里显示进度。")}
+      if(k==="empty"){el.className="isl-empty";el.textContent=L("Nothing running","暂无任务")}
       else if(k==="sec"){el.className="isl-sec";el.textContent=L("Finished","已结束")}
       else el.className="isl-row";
     }
@@ -5774,8 +5772,6 @@ const AUTONOMY_ROWS=[["create",["Create cards and comments","新建卡片和评�
 const AUTONOMY_LEVELS=[["direct",["Do it","直接做"]],["suggest",["Ask first","先问"]],["never",["Never","不允许"]]];
 const SPEAK_LABEL={never:["Focus","专注"],matters:["Listening","旁听"],often:["Teamwork","协作"]};
 const ACT_LABEL={drafts:["Only drafts","只出草稿"],create:["Can create cards","可直接建卡片"]};
-const SPEAK_DESC={never:["Quiet until you ask. What it notices waits, and you get one short catch-up when you come back.","你不问，它就不说。它注意到的会先攒着，你回来时给一条简短汇总。"],matters:["After you pause, one small dot on the card it is about. Opens only when you click.","你停下几秒后，在相关卡片旁亮一个小点，点开才展开。"],often:["Up to two thoughts at a time, sooner, plus a drafted follow-up when it has one. Flags decisions that new evidence touches.","一次最多两条建议，来得更快，还会起草后续卡片。新证据碰到你的决定时会提醒你。"]};
-const ACT_DESC={drafts:["Anything it makes arrives as a draft for you to keep or discard.","它做的东西都以草稿出现，由你保留或丢弃。"],create:["Cards it creates land directly on the board.","它新建的卡片直接落到画板上。"]};
 let crewPopOpen=false;
 function crewQuietReason(){
   if(crewSpeak==="never")return {k:"never",tip:L("Focus: speaks only when you ask","专注：只在你要求时发言")};
@@ -5814,7 +5810,7 @@ function renderCrewPop(){
     ${firstUnread?`<div class="crew-wait"><span><b>${esc(unreadTxt)}</b>${held?`<small>${esc(L(`${held} card${held>1?"s":""} held back until you read`,`${held} 张卡片暂缓，读完后出现`))}</small>`:""}</span><button type="button" class="cbtn" data-crew-show="${esc(firstUnread)}">${L("Show","查看")}</button></div>`:""}
     ${(board.held||[]).length?(()=>{const hs=board.held,last=hs[hs.length-1];return `<div class="crew-wait crew-held"><span><b>${esc(L(`Held back ${hs.length} idea${hs.length>1?"s":""} you turned down`,`略过了 ${hs.length} 个你否决过的想法`))}</b><small>${esc(clip(last.text,70))}</small></span><button type="button" class="cbtn" data-crew-held>${L("Show","查看")}</button></div>`})():""}
     <div id="hubSeats" class="hub-box"></div>
-    <div class="crew-axis"><div class="crew-axis-h"><b id="crew-act-l">${L("Acts on the board","画板权限")}</b><button type="button" class="crew-link" data-crew-custom>${L("Customize","自定义")}</button></div>${seg("act",ACT_LEVELS,ACT_LABEL,autonomyCustom?"":crewAct)}<p>${autonomyCustom?esc(autonomyPlain()):L(ACT_DESC[crewAct][0],ACT_DESC[crewAct][1])}</p></div>
+    <div class="crew-axis"><div class="crew-axis-h"><b id="crew-act-l">${L("Acts on the board","画板权限")}</b><button type="button" class="crew-link" data-crew-custom>${L("Customize","自定义")}</button></div>${seg("act",ACT_LEVELS,ACT_LABEL,autonomyCustom?"":crewAct)}${autonomyCustom?`<p>${esc(autonomyPlain())}</p>`:""}</div>
     <div class="crew-foot"><button type="button" class="cbtn" data-crew-memory>${ic("book")}${L("Memory","记忆")}</button><button type="button" class="cbtn" data-crew-settings>${ic("settings")}${L("Settings","设置")}</button></div>`;
   paintHub();
 }
@@ -6330,8 +6326,7 @@ function renderCatchUp(){
   if(sw){const r=sw.getBoundingClientRect();pop.style.top=Math.round(r.bottom+10)+"px";pop.style.right=Math.max(14,Math.round(innerWidth-r.right))+"px"}
   const head=n===1?L("While you focused, I noticed 1 thing","你专注时，我注意到 1 件事"):L(`While you focused, I noticed ${n} things`,`你专注时，我注意到 ${n} 件事`);
   const when=d.mins>=1?L(`${d.mins} min of focus`,`专注了 ${d.mins} 分钟`):"";
-  const foot=d.live?(d.added?L(`Board checks. The crew will also look at the ${d.added} card${d.added>1?"s":""} you added.`,`以上来自画板检查。成员还会看看你新加的 ${d.added} 张卡片。`):L("From board checks.","以上来自画板检查。"))
-    :L("From board checks. No AI model is connected, so the crew did not read your new cards.","以上来自画板检查。未连接 AI 模型，所以成员没有读你新加的卡片。");
+  const foot=d.live?L("From board checks","来自画板检查"):L("From board checks · no AI connected","来自画板检查 · 未连接 AI");
   pop.innerHTML=`<div class="cu-head"><span class="cu-ico" aria-hidden="true">${PART_ICON.never}</span><span><b>${esc(head)}</b>${when?`<small>${esc(when)}</small>`:""}</span></div>
     <ol class="cu-list">${items.map((it,i)=>{const a=AGENTS[it.agent]||AGENTS.critic;return `<li style="--i:${i}"><button type="button" class="cu-item" data-cu-go="${esc(it.target)}" data-cu-pin="${esc(it.pin)}"><span class="mk" aria-hidden="true">${a.mk}</span><span class="cu-tx">${renderAdvNote(it.note,[])}</span>${ic("chev","ico cu-chev")}</button></li>`}).join("")}</ol>
     <div class="cu-foot"><small>${esc(foot)}</small><button type="button" class="cbtn solid" data-cu-close>${L("Got it","知道了")}</button></div>`;
@@ -6351,7 +6346,7 @@ function autonomyPromptLine(){
 }
 function openAutonomyDialog(){
   const row=([k,l])=>{const opts=AUTONOMY_LEVELS.filter(([v])=>!(k==="delete"&&v==="direct"));return `<div class="au-row"><span id="au-l-${k}">${L(l[0],l[1])}</span><div class="sp-seg au-seg" style="grid-template-columns:repeat(${opts.length},minmax(0,1fr))" role="group" aria-labelledby="au-l-${k}">${opts.map(([v,vl])=>`<button type="button" data-au="${k}" data-v="${v}" aria-pressed="${perm(k)===v}">${L(vl[0],vl[1])}</button>`).join("")}</div></div>`};
-  const body=()=>`<p class="au-lede">${L("Fine-tune what the crew may do without asking. Deleting always asks first. Drafts are always theirs to change, locked cards are yours alone, and anything you ask for in your own words is done as asked.","细调成员无需询问即可做的事。删除始终先问。草稿由它们自行修改，锁定的卡片只有你能改，你用自己的话要求的操作会照做。")}</p>${AUTONOMY_ROWS.map(row).join("")}<div class="au-foot"><button type="button" class="cbtn" data-au-reset>${L(`Reset to “${ACT_LABEL[crewAct][0]}”`,`恢复为「${ACT_LABEL[crewAct][1]}」`)}</button><button type="button" class="cbtn solid" data-d="close">${L("Done","完成")}</button></div>`;
+  const body=()=>`${AUTONOMY_ROWS.map(row).join("")}<div class="au-foot"><button type="button" class="cbtn" data-au-reset>${L(`Reset to “${ACT_LABEL[crewAct][0]}”`,`恢复为「${ACT_LABEL[crewAct][1]}」`)}</button><button type="button" class="cbtn solid" data-d="close">${L("Done","完成")}</button></div>`;
   openDialog(L("Customize the crew","自定义成员权限"),`<div id="auBody">${body()}</div>`,d=>{
     d.onclick=e=>{const b=e.target.closest("button[data-au]");if(b){setAutonomy({[b.dataset.au]:b.dataset.v});qs("#auBody",d).innerHTML=body();return}
       if(e.target.closest("[data-au-reset]")){setCrew({});qs("#auBody",d).innerHTML=body()}};
@@ -7177,7 +7172,7 @@ function showHeld(id){
 }
 function heldDialog(){
   const rows=()=>{const hs=[...(board.held||[])].reverse();if(!hs.length)return `<p class="au-lede">${L("Nothing is held back.","没有被略过的内容。")}</p>`;
-    return `<p class="au-lede">${L("Each of these repeated something you had turned down, so the crew kept it to itself.","这些内容重复了你已否决的想法，所以成员没有展示。")}</p>`+hs.map(h=>{const d=(board.declined||[]).find(x=>x.id===h.declined),a=AGENTS[h.who];
+    return hs.map(h=>{const d=(board.declined||[]).find(x=>x.id===h.declined),a=AGENTS[h.who];
       return `<div class="hb-row"><p class="hb-meta">${esc([a?a.name:"",h.kind==="pin"?L("thought","建议"):L("direction","方向"),relDate(h.at)].filter(Boolean).join(" · "))}</p><p class="hb-text">${esc(h.text)}</p>${d?`<p class="hb-why">${esc(L(`Repeats “${clip(declText(d),90)}”, turned down ${relDate(d.at)}`,`重复了「${clip(declText(d),90)}」，${relDate(d.at)}否决`))}${d.reason?esc(L(`: ${d.reason}`,`：${d.reason}`)):""}</p>`:""}<div class="hb-acts"><button type="button" class="cbtn" data-hb-drop="${esc(h.id)}">${L("Dismiss","移除")}</button><button type="button" class="cbtn" data-hb-show="${esc(h.id)}">${L("Show anyway","仍然显示")}</button></div></div>`}).join("")};
   openDialog(L("Held back","已略过"),`<div id="hbBody">${rows()}</div>`,d=>{d.onclick=e=>{const sh=e.target.closest("[data-hb-show]");if(sh){showHeld(sh.dataset.hbShow);const b=qs("#hbBody",d);if(b)b.innerHTML=rows();return}const dr=e.target.closest("[data-hb-drop]");if(dr){dropHeld(dr.dataset.hbDrop);const b=qs("#hbBody",d);if(b)b.innerHTML=rows();return}if(e.target.closest('[data-d="close"]'))dlg.close()}});
 }
@@ -7925,30 +7920,30 @@ function renderBays(){
   const host=$("bays");while(host.children.length<BAYS.length){const d=document.createElement("div");host.appendChild(d)}
   BAYS.forEach((b,i)=>{const el=host.children[i];el.className=`bay bay-${i}`;el.style.left=zoneX(i)+"px";el.style.width=zoneW(i)+"px";el.innerHTML=`
     <div class="bay-zone" aria-hidden="true"></div>
-    <div class="bay-head"><h2>${esc(bayName(b))}</h2><p>${esc(baySub(b))}</p><button type="button" class="bay-lock${lockedBays().includes(i)?" on":""}" data-bay-lock="${i}" aria-pressed="${lockedBays().includes(i)}" data-tip="${esc(lockedBays().includes(i)?L("Unlock lane","解锁泳道"):L("Lock lane","锁定泳道"))}" aria-label="${esc(lockedBays().includes(i)?L(`${bayName(b)} is locked: only you can change its kept cards. Unlock`,`${bayName(b)}已锁定：只有你能修改其中已确认的卡片。解锁`):L(`Lock ${bayName(b)} so only you can change its kept cards`,`锁定${bayName(b)}，只有你能修改其中已确认的卡片`))}">${ic(lockedBays().includes(i)?"lock":"unlock")}</button></div>
+    <div class="bay-head"><h2>${esc(bayName(b))}</h2><button type="button" class="bay-lock${lockedBays().includes(i)?" on":""}" data-bay-lock="${i}" aria-pressed="${lockedBays().includes(i)}" data-tip="${esc(lockedBays().includes(i)?L("Unlock lane","解锁泳道"):L("Lock lane","锁定泳道"))}" aria-label="${esc(lockedBays().includes(i)?L(`${bayName(b)} is locked: only you can change its kept cards. Unlock`,`${bayName(b)}已锁定：只有你能修改其中已确认的卡片。解锁`):L(`Lock ${bayName(b)} so only you can change its kept cards`,`锁定${bayName(b)}，只有你能修改其中已确认的卡片`))}">${ic(lockedBays().includes(i)?"lock":"unlock")}</button></div>
     ${used.has(i)||has[i]?"":bayStartHTML(i)}`});
 }
 /* the way into an empty lane: what to do next, and a control that does it */
 function bayStartHTML(i){
   const ink=t=>visibleNodes().filter(n=>n.type===t&&n.status==="ink");
   const chip=(n,a,label)=>`<button type="button" class="bs-chip" data-bay-go="${a}" data-id="${n.id}" title="${esc(titleOf(n))}">${label}</button>`;
-  const tile=(cls,act,ico,h,p,extra="")=>`<div class="bay-start ${cls}" ${act?`data-bay-go="${act}" role="button" tabindex="0"`:""} aria-label="${esc(h)}"><span class="bs-ico" aria-hidden="true">${ico}</span><div class="bs-txt"><h3>${esc(h)}</h3><p>${esc(p)}</p>${extra}</div></div>`;
+  const tile=(cls,act,ico,h,extra="")=>`<div class="bay-start ${cls}" ${act?`data-bay-go="${act}" role="button" tabindex="0"`:""} aria-label="${esc(h)}"><span class="bs-ico" aria-hidden="true">${ico}</span><div class="bs-txt"><h3>${esc(h)}</h3>${extra}</div></div>`;
   if(i===0)return tile("bs-drop","files",'<svg class="ico" viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 14v4a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-4"/></svg>',
-    L("Drop a recording, screenshot or note","拖入一条录音、截图或笔记"),L("Then say what it is: watched first-hand, or what someone told you.","再标明它是什么：亲眼看到的，还是别人告诉你的。"),
+    L("Drop a recording, screenshot or note","拖入一条录音、截图或笔记"),
     `<div class="bs-acts"><button type="button" class="bs-btn" data-bay-go="note">${esc(L("Write a note","写一条笔记"))}</button><button type="button" class="bs-btn solid" data-bay-go="files">${esc(L("Choose files","选择文件"))}</button></div>`);
   if(i===1)return tile("bs-write","claim",'<svg class="ico" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="m13.5 6.5 4 4"/></svg>',
-    L("Write your core claim","写下你的核心论点"),L("One sentence you believe and could be wrong about. Evidence you drag beside it backs it or counters it.","一句你相信、但可能是错的话。拖到它旁边的证据会支持或反驳它。"));
+    L("Write your core claim","写下你的核心论点"));
   if(i===2){const ds=ink("direction").filter(d=>!setAsideFor(d)&&!outputsOf(d.id).some(o=>o.type==="proof")).slice(0,4);
     const ico='<svg class="ico" viewBox="0 0 24 24"><path d="M6 4v6a4 4 0 0 0 4 4h8"/><path d="m15 10.5 3.5 3.5-3.5 3.5"/><circle cx="6" cy="4" r="1.6"/></svg>';
-    if(ds.length)return tile("bs-pick","",ico,L("Pick a direction to prototype","选一个方向做原型"),L("The prototype branches from it and keeps what it rests on.","原型会从它分支出来，并带上它依据的证据。"),
+    if(ds.length)return tile("bs-pick","",ico,L("Pick a direction to prototype","选一个方向做原型"),
       `<div class="bs-acts">${ds.map(d=>chip(d,"build",`<b>${esc(d.letter||"")}</b>${esc(clip(d.title,34))}`)).join("")}</div>`);
     /* no direction yet: offer to branch a judgment, which is where directions come from */
     const cs=ink("idea").slice(0,3);if(!cs.length)return "";
-    return tile("bs-pick","",ico,L("Branch a claim into directions","把一个论点分成几个方向"),L("Each direction comes with a test it could fail. Pick one, and its prototype starts here.","每个方向都带一个可能失败的测试。选定一个，原型就从这里开始。"),
+    return tile("bs-pick","",ico,L("Branch a claim into directions","把一个论点分成几个方向"),
       `<div class="bs-acts">${cs.map(c=>chip(c,"fork",esc(clip(c.text||titleOf(c),40)))).join("")}</div>`)}
   const ps=ink("proof").slice(0,4);if(!ps.length)return "";
   return tile("bs-pick","",'<svg class="ico" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>',
-    L("Freeze a prototype to share","锁定一个原型来分享"),L("A snapshot won't change, even if the prototype does.","快照不会再变，即使原型后来改了。"),
+    L("Freeze a prototype to share","锁定一个原型来分享"),
     `<div class="bs-acts">${ps.map(p=>chip(p,"print",esc(clip(titleOf(p),38)))).join("")}</div>`);
 }
 function bayGo(a,el){
@@ -8413,13 +8408,13 @@ function todoListHTML(n,forMargin=false){
   const items=n.items||[],done=items.filter(i=>i.done).length,pct=items.length?Math.round(done*100/items.length):0,sk=n.status==="sketch";
   const attr=forMargin?"m":"a",tCmd=forMargin?"toggle-item":"toggle";
   const bar=items.length?`<div class="todo-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>`:"";
-  const list=items.length?`<ul class="todo">${items.map((it,i)=>{const key=`${n.id}:${i}`;return `<li class="${it.done?"done":""}${!sk&&todoSelKey===key?" todo-sel":""}"${sk?"":` data-todo-key="${esc(key)}"`}><button type="button" class="todo-chk" data-${attr}="${tCmd}" data-i="${i}" aria-label="${it.done?"Mark not done":"Mark done"}">${it.done?ic("check"):""}</button><span class="todo-txt" data-${attr}-item="${i}"${sk?"":' title="Click for actions · Double-click to edit"'}>${esc(it.t)}</span>${sk?"":`<span class="todo-acts">${items.length>1?`<button type="button" class="todo-mv" data-${attr}="mv-up" data-i="${i}"${i===0?" disabled":""} title="Move up" aria-label="Move up">${ic("up")}</button><button type="button" class="todo-mv" data-${attr}="mv-dn" data-i="${i}"${i===items.length-1?" disabled":""} title="Move down" aria-label="Move down">${ic("dn")}</button>`:""}<button type="button" class="todo-del" data-${attr}="del-item" data-i="${i}" title="Remove item" aria-label="Remove item">${ic("trash")}</button></span>`}</li>`}).join("")}</ul>`:`<p class="todo-empty">No items left.</p>`;
+  const list=items.length?`<ul class="todo">${items.map((it,i)=>{const key=`${n.id}:${i}`;return `<li class="${it.done?"done":""}${!sk&&todoSelKey===key?" todo-sel":""}"${sk?"":` data-todo-key="${esc(key)}"`}><button type="button" class="todo-chk" data-${attr}="${tCmd}" data-i="${i}" aria-label="${it.done?"Mark not done":"Mark done"}">${it.done?ic("check"):""}</button><span class="todo-txt" data-${attr}-item="${i}"${sk?"":' title="Click for actions · Double-click to edit"'}>${esc(it.t)}</span>${sk?"":`<span class="todo-acts">${items.length>1?`<button type="button" class="todo-mv" data-${attr}="mv-up" data-i="${i}"${i===0?" disabled":""} title="Move up" aria-label="Move up">${ic("up")}</button><button type="button" class="todo-mv" data-${attr}="mv-dn" data-i="${i}"${i===items.length-1?" disabled":""} title="Move down" aria-label="Move down">${ic("dn")}</button>`:""}<button type="button" class="todo-del" data-${attr}="del-item" data-i="${i}" title="${Lang("Remove item","删除事项")}" aria-label="${Lang("Remove item","删除事项")}">${ic("trash")}</button></span>`}</li>`}).join("")}</ul>`:`<p class="todo-empty">${Lang("No items left","没有剩下的事项")}</p>`;
   const add=(forMargin&&!sk)?`<div class="todo-add"><input type="text" data-todo-add="${n.id}" placeholder="+ Add item…" aria-label="Add action item"><button type="button" data-${attr}="add-item" hidden>Add</button></div>`:"";
   return bar+list+add;
 }
 function synPointsHTML(n,forMargin=false){
   const pts=n.points||[],sk=n.status==="sketch",attr=forMargin?"m":"a";
-  const list=pts.length?`<ul class="syn">${pts.map((p,i)=>`<li><span class="syn-txt" data-${attr}-syn="${i}"${sk?"":' title="Double-click to edit"'}>${mdLite(p)}</span>${sk?"":`<button type="button" class="syn-del" data-${attr}="del-syn" data-i="${i}" title="Remove point" aria-label="Remove point">${ic("trash")}</button>`}</li>`).join("")}</ul>`:`<p class="todo-empty">No points yet.</p>`;
+  const list=pts.length?`<ul class="syn">${pts.map((p,i)=>`<li><span class="syn-txt" data-${attr}-syn="${i}"${sk?"":' title="Double-click to edit"'}>${mdLite(p)}</span>${sk?"":`<button type="button" class="syn-del" data-${attr}="del-syn" data-i="${i}" title="${Lang("Remove point","删除要点")}" aria-label="${Lang("Remove point","删除要点")}">${ic("trash")}</button>`}</li>`).join("")}</ul>`:`<p class="todo-empty">${Lang("No points yet","还没有要点")}</p>`;
   const add=(forMargin&&!sk)?`<div class="todo-add"><input type="text" data-syn-add="${n.id}" placeholder="+ Add point…" aria-label="Add synthesis point"><button type="button" data-m="add-syn" hidden>Add</button></div>`:"";
   return list+add;
 }
@@ -9036,12 +9031,11 @@ function surveyDialog(tbl){
   const segH=()=>[["self",L("Anyone who saw it","看到就能答")],["recruited",L("People we recruited","我们招募的人")]].map(([k,t])=>`<button type="button" data-s="${k}" aria-pressed="${sample===k}">${esc(t)}</button>`).join("");
   const addLbl=()=>{const k=picked.size;return k?L(`Add ${k} evidence card${k>1?"s":""}`,`添加 ${k} 张证据卡`):L("Choose a question","请选择问题")};
   openDialog(esc(L("Read as survey answers","按问卷结果读取")),`<form id="svForm" class="sv-form">
-    <p class="sv-lede">${esc(L(`${total} responses. Each question you keep becomes an evidence card. Answers are what people say, so the cards are labelled Reported.`,`共 ${total} 份回答。保留的每道题会变成一张证据卡。回答是大家说的话，所以卡片标为「转述」。`))}</p>
+    <p class="sv-lede">${esc(L(`${total} responses`,`共 ${total} 份回答`))}</p>
     <div class="sv-qs" role="group" aria-label="${esc(L("Questions","问题"))}">${qs0.map(q=>`<label class="sv-q"><input type="checkbox" data-sv-q="${q.ci}" checked><span class="sv-qt">${esc(q.q)}</span><span class="sv-qb">${esc(svBrief(q))}</span></label>`).join("")}</div>
     <label class="sv-field"><span>${esc(L("Tests which card","验证哪张卡"))}</span><select name="target"><option value="">${esc(L("Not linked yet","暂不关联"))}</option>${targets.slice(0,40).map(t=>`<option value="${esc(t.id)}"${t.id===pre?" selected":""}>${esc(clip(titleOf(t),60))}</option>`).join("")}</select></label>
     <label class="sv-field"><span>${esc(L("Where it ran","在哪里发的"))}</span><input name="channel" maxlength="60" value="${esc(tbl.svy?.channel||"")}" placeholder="${esc(L("My followers on X, a Prolific panel, a WeChat group","我的小红书粉丝、一个微信群、Prolific 样本"))}"></label>
     <div class="sv-field"><span>${esc(L("Who answered","谁来回答"))}</span><div class="seg sv-seg" role="group" aria-label="${esc(L("Who answered","谁来回答"))}">${segH()}</div></div>
-    <p class="sv-hint">${esc(L("People who choose to answer tend to care more than most. The cards say so, so nobody mistakes them for everyone.","主动来答的人往往比一般人更在意这个话题。卡片上会写明，免得被当成所有人的看法。"))}</p>
     <div class="sv-acts"><button type="button" class="cbtn" data-d="close">${esc(L("Cancel","取消"))}</button><button type="submit" class="cbtn solid" data-sv-go>${esc(addLbl())}</button></div>
   </form>`,dl=>{
     const form=qs("#svForm",dl),sg=qs(".sv-seg",form),go=qs("[data-sv-go]",form);
@@ -9511,7 +9505,7 @@ function evidencePopHTML(n){
   /* a flagged direction: running its test settles it, so the way to say how it went sits here */
   else if(n.type==="direction"&&n.status==="ink"&&groundOf(n).flag)acts.push(`<button type="button" class="ev-act primary" data-ev-act="result">${esc(L("Record result","记录结果"))}</button>`);
   const testH=dirTestHTML(n);
-  if(!ns.length&&!(n.of||[]).length)return `<header class="ev-head ev-none">${evIconHTML("none","ev-ico")}<b>${esc(L("Nothing behind it yet","还没有依据"))}</b></header><p class="ev-sent">${esc(n.type==="direction"?L("No evidence is tied to this direction or its claim. Drag a piece of evidence beside either one to back it.","这个方向和它的论点都还没有连上证据。把一条证据拖到其中一张卡旁边来支持它。"):L("Drag a piece of evidence beside this card to back it, or say it counters it. You can also draw a line from any card.","把一条证据拖到这张卡旁边来支持它，或标明它是反驳。也可以从任意卡片拉一条线过来。"))}</p>${testH}${ctrRow?`<ul>${ctrRow}</ul>`:""}${acts.length?`<footer class="ev-acts">${acts.join("")}</footer>`:""}`;
+  if(!ns.length&&!(n.of||[]).length)return `<header class="ev-head ev-none">${evIconHTML("none","ev-ico")}<b>${esc(L("Nothing behind it yet","还没有依据"))}</b></header><p class="ev-sent">${esc(n.type==="direction"?L("Drag evidence beside it or its claim.","把证据拖到它或它的论点旁边。"):L("Drag evidence beside it, or draw a line to it.","把证据拖到它旁边，或连一条线过来。"))}</p>${testH}${ctrRow?`<ul>${ctrRow}</ul>`:""}${acts.length?`<footer class="ev-acts">${acts.join("")}</footer>`:""}`;
   return `<header class="ev-head ev-${v.k}">${evIconHTML(v.ico,"ev-ico")}<b>${esc(v.txt)}</b></header><p class="ev-sent">${esc(evSentence(t,total))}</p>${rows||ctrRow||weakRow?`<ul>${rows}${ctrRow}${weakRow}</ul>`:""}${testH}${acts.length?`<footer class="ev-acts">${acts.join("")}</footer>`:""}`;
 }
 function evidenceScale(n){const {sup,ctr}=restsOn(n);
@@ -9795,7 +9789,7 @@ function renderWirePop(){
     frozen:L("Frozen snapshot — locked against edits","冻结快照 — 锁定当前快照"),
   };
   const desc=descMap[dt]||"";
-  const depLabels={live:L("Live","活依赖"),reference:L("Ref","引用"),frozen:L("Frozen","冻结")};
+  const depLabels={live:L("Flag updates","提醒更新"),reference:L("Reference","仅作参考"),frozen:L("Frozen","冻结")};
 
   const labelA=a.type==="direction"&&a.letter?`${a.letter} · ${clip(a.title||"Directions",12)}`:clip(titleOf(a),14);
   const labelB=b.type==="direction"&&b.letter?`${b.letter} · ${clip(b.title||"Directions",12)}`:clip(titleOf(b),14);
@@ -9815,15 +9809,15 @@ function renderWirePop(){
       </button>
       <div class="wp-dep-menu" hidden role="menu">
         <button type="button" class="wp-menu-item${dt==='live'?' on':''}" data-wire-edge="${e.id}" data-wire-dep="live" title="${esc(descMap.live)}">
-          <div class="wp-menu-t"><b>${L("Live","活依赖")}</b><small>${L("Mark stale on update","上游改动提醒更新")}</small></div>
+          <div class="wp-menu-t"><b>${depLabels.live}</b></div>
           ${dt==='live'?ic("check"):""}
         </button>
         <button type="button" class="wp-menu-item${dt==='reference'?' on':''}" data-wire-edge="${e.id}" data-wire-dep="reference" title="${esc(descMap.reference)}">
-          <div class="wp-menu-t"><b>${L("Ref","引用连线")}</b><small>${L("Reference only","仅作参考不提醒")}</small></div>
+          <div class="wp-menu-t"><b>${depLabels.reference}</b></div>
           ${dt==='reference'?ic("check"):""}
         </button>
         <button type="button" class="wp-menu-item${dt==='frozen'?' on':''}" data-wire-edge="${e.id}" data-wire-dep="frozen" title="${esc(descMap.frozen)}">
-          <div class="wp-menu-t"><b>${L("Frozen","冻结快照")}</b><small>${L("Lock snapshot","锁定当前快照")}</small></div>
+          <div class="wp-menu-t"><b>${depLabels.frozen}</b></div>
           ${dt==='frozen'?ic("check"):""}
         </button>
       </div>
@@ -10505,7 +10499,6 @@ function setAiPref(pref){
 function openSearchDialog(){
   let prov=searchCfg.provider==="keenable"?"keenable":"wikipedia";
   openDialog(L("Scout search","Scout 搜索"),`<div style="display:grid;gap:10px">
-    <div style="font:500 13px/1.45 var(--ui);color:var(--label-2)">${L("Before Strategist branches an idea, Scout looks up its real background and pins what it finds as Source cards. Wikipedia is free. Keenable searches the whole web, built for AI agents, with your own key.","Strategist 发散之前，Scout 会先查找真实背景，并把结果钉成 Source 卡。维基百科免费；Keenable 面向 AI 智能体检索整个网络，需要你自己的密钥。")}</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button type="button" class="sh-btn" data-sr="wikipedia">${L("Wikipedia (free)","维基百科（免费）")}</button>
       <button type="button" class="sh-btn" data-sr="keenable">Keenable</button>
@@ -10614,7 +10607,7 @@ function openApiDialog(){
     </label>
     <label style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">${L("Daily call limit","每日调用上限")}
       <input id="apiDailyIn" type="number" min="1" step="1" inputmode="numeric" class="mem-box" style="min-height:36px;height:36px;padding:7px 10px" value="${apiCfg.daily>0?esc(String(apiCfg.daily)):""}" placeholder="${esc(L("Empty: 20 a day on Gemini (free tier), no limit elsewhere","留空：Gemini 每天 20 次（免费档），其他不限"))}">
-      <span style="font:500 11px/1.35 var(--ui);color:var(--label-3)">${L("Auto keeps the last quarter for heavy work. On a paid plan, enter its limit.","自动模式会把最后四分之一留给重任务。付费方案请填其上限。")}</span>
+      <span style="font:500 11px/1.35 var(--ui);color:var(--label-3)">${L("Paid plan? Enter its limit.","付费方案请填上限。")}</span>
     </label>
     <label style="display:flex;align-items:center;gap:8px;font:500 13px/1 var(--ui);color:var(--label)">
       <input id="apiEnIn" type="checkbox" ${apiCfg.enabled?"checked":""}> Enable Cloud API fallback / routing
@@ -10703,8 +10696,8 @@ async function stopLocalStudio(){
    Say that on every platform instead of telling a Mac user to start it on "your Windows PC". */
 function mediaStudioHint(){
   const win=/Windows/i.test(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||"");
-  return win?{txt:L("Optional, for images and video","可选，用于图像和视频"),tip:L("Start ComfyUI and the image service on this PC. Everything else works without it.","在本机启动 ComfyUI 和图像服务。其他功能不依赖它。")}
-    :{txt:L("Optional, for images and video · needs a GPU PC","可选，用于图像和视频 · 需要 GPU 电脑"),tip:L("Media Studio runs ComfyUI on a PC with an NVIDIA GPU. Start it there, then open Start MOD WORK Image Service on this Mac. Everything else works without it.","媒体工作室在装有 NVIDIA 显卡的电脑上运行 ComfyUI。先在那台电脑上启动，再在本机打开 Start MOD WORK Image Service。其他功能不依赖它。")};
+  return win?{txt:L("Optional","可选"),tip:L("Start ComfyUI and the image service on this PC. Everything else works without it.","在本机启动 ComfyUI 和图像服务。其他功能不依赖它。")}
+    :{txt:L("Needs a GPU PC","需要 GPU 电脑"),tip:L("Media Studio runs ComfyUI on a PC with an NVIDIA GPU. Start it there, then open Start MOD WORK Image Service on this Mac. Everything else works without it.","媒体工作室在装有 NVIDIA 显卡的电脑上运行 ComfyUI。先在那台电脑上启动，再在本机打开 Start MOD WORK Image Service。其他功能不依赖它。")};
 }
 function renderStudioPop(){
   const pop=$("studioPop");if(!pop)return;
@@ -10809,7 +10802,7 @@ function renderStudioPop(){
     <div class="sp-group">
       <div class="sp-subhdr">${L("Research","资料检索")}</div>
       <div class="sp-services">
-        ${row({name:L("Scout search","Scout 搜索"),state:st("ok",keenableOn()?"Keenable":L("Wikipedia","维基百科")),detail:keenableOn()?L(`Keenable ${searchCfg.mode} · falls back to Wikipedia`,`Keenable ${searchCfg.mode} · 失败时改用维基百科`):L("Free · set up Keenable for deeper web search","免费 · 可设置 Keenable 进行更深的网络检索"),acts:btn("search",keenableOn()?L("Edit","编辑"):L("Set up","设置"))})}
+        ${row({name:L("Scout search","Scout 搜索"),state:st("ok",keenableOn()?"Keenable":L("Wikipedia","维基百科")),detail:keenableOn()?L(`Keenable ${searchCfg.mode} · falls back to Wikipedia`,`Keenable ${searchCfg.mode} · 失败时改用维基百科`):L("Free","免费"),acts:btn("search",keenableOn()?L("Edit","编辑"):L("Set up","设置"))})}
       </div>
     </div>
     <div class="sp-group">
@@ -11061,7 +11054,7 @@ function setAgent(k,patch){
 function showAgentTip(k,anchor){
   const a=AGENTS[k],s=crewState[k],tip=$("tip");const waiting=board.nodes.filter(n=>n.status==="sketch"&&n.by===k).length;
   const st=s.busy?(phaseVerb(s.status)||L("Working","处理中")):waiting?`${waiting} draft${waiting>1?"s":""}`:"";
-  tip.innerHTML=`<div class="tip-hd"><span class="tip-ico">${a.mk}</span><b>${a.name}</b></div><p class="tip-desc">${esc(a.craft)}</p>${st?`<small>${esc(st)}</small>`:""}`;
+  tip.innerHTML=`<div class="tip-hd"><span class="tip-ico">${a.mk}</span><b>${a.name}</b></div><p class="tip-desc">${esc(agentCraft(a))}</p>${st?`<small>${esc(st)}</small>`:""}`;
   tip.dataset.for=k;
   const el=anchor||qs(`[data-agent="${k}"]`);if(!el)return;const r=el.getBoundingClientRect();
   tip.classList.add("show");const tw=tip.offsetWidth;tip.style.left=clamp(r.left+r.width/2-tw/2,12,innerWidth-tw-12)+"px";tip.style.top=(r.bottom+10)+"px";
@@ -11166,7 +11159,7 @@ function renderMargin(){queueMicrotask(placeBars);
   const fullSrc=(!isHtml&&n.type==="source"&&n.full)?n.full:"";
   const htmlSwitch=isHtml?`<div class="m-html-top"><div class="m-html-sw" role="group" aria-label="HTML view"><button type="button" data-m="html-mode" data-v="preview" aria-pressed="${!marginHtmlEdit}">Preview</button><button type="button" data-m="html-mode" data-v="code" aria-pressed="${marginHtmlEdit}">Code</button></div><span class="m-meta" id="mHtmlLen">${fmtCodeStat(htmlSourceText(n))}</span></div>`:"";
   const htmlMain=isHtml?(marginHtmlEdit?`${htmlSwitch}<div class="m-sec"><textarea id="mHtmlEd" class="m-code-ed" spellcheck="false" aria-label="Edit HTML source"></textarea><div class="m-code-bar"><span id="mHtmlStat">${fmtCodeStat(htmlSourceText(n))}</span><button type="button" class="cbtn solid" data-m="html-apply">Apply & Preview</button></div></div>`:`${htmlSwitch}${hero}`):hero;
-  const fullHTML=fullSrc?`<div class="m-sec"><h5><span>Full Text</span><span>${fullSrc.length.toLocaleString()} chars</span></h5><pre class="m-fulltext">${esc(clip(fullSrc,20000))}</pre></div>`:"";
+  const fullHTML=fullSrc?`<div class="m-sec"><h5><span>${L("Full text","全文")}</span><span>${fullSrc.length.toLocaleString()} chars</span></h5><pre class="m-fulltext">${esc(clip(fullSrc,20000))}</pre></div>`:"";
   const attachHTML=hasAttach?`<div class="m-sec"><h5><span>Attachment</span></h5><div class="m-attach">${mFmt?fmtBadgeHTML(mFmt):""}<span class="m-attach-name">${esc(n.path||n.title||"Attached file")}${n.size?` · ${esc(fmtFileSize(n.size))}`:""}</span><button type="button" class="cbtn" data-m="download-attach">${ic("down")}Download</button></div></div>`:"";
   const dlBtn=(n.media&&["image","recording","audio","frame"].includes(n.type))?`<button type="button" class="m-iconbtn" data-m="download-attach" title="Download" aria-label="Download">${ic("down")}</button>`:"";
   const plBody=(n.type==="image"||n.type==="frame")?plPackPanelHTML(n,"margin"):"";
@@ -11178,7 +11171,7 @@ function renderMargin(){queueMicrotask(placeBars);
   const notesHTML=thread.length?`<div class="m-sec"><h5><span>Notes</span><span class="m-hmeta"><span>${thread.length}</span>${thread.length>1?`<button type="button" class="m-clear" data-m="clear-msgs" title="Clear all notes">Clear all</button>`:""}</span></h5><div class="thread" id="mThread">${thread.map((msg,idx)=>msgHTML(msg,idx)).join("")}</div></div>`:"";
   m.innerHTML=`<div class="grabber" data-m="close"></div><div class="m-head"><div class="m-head-bar"><div class="m-head-main">${focusTitle(n)}${sublineHTML}</div><div class="m-head-tools">${dlBtn}${moreMenuHTML}<button type="button" class="m-iconbtn" data-m="close" title="Close (Esc)" aria-label="Close">${ic("x")}</button></div></div></div>
    <div class="m-body">${htmlMain}${resultSheetHTML(n)}${pathsSheetHTML(n)}${padHTML}${listHTML}${synHTML}${evidenceHTML}${fullHTML}${attachHTML}${plHTML}${srcs}${relHTML}${notesHTML}</div>
-   <div class="m-foot">${n.type==="proof"?`<div class="m-acts-row">${acts}</div>`:""}<div class="m-chips">${["critic","scout","muse","wright"].map(k=>`<button type="button" data-m="mention" data-k="${k}">@${AGENTS[k].name.toLowerCase()}</button>`).join("")}</div><div class="m-write"><label for="mInput" class="sr">Add a note</label><textarea id="mInput" rows="1" placeholder="Add a note, or ask @${AGENTS[defaultAgentFor(n)].name.toLowerCase()}">${esc(draft)}</textarea><button type="button" class="send" id="mSendBtn" data-m="post" aria-label="Post"${draft.trim()?"":" disabled"}><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>`;
+   <div class="m-foot">${n.type==="proof"?`<div class="m-acts-row">${acts}</div>`:""}<div class="m-chips">${["critic","scout","muse","wright"].map(k=>`<button type="button" data-m="mention" data-k="${k}">@${AGENTS[k].name.toLowerCase()}</button>`).join("")}</div><div class="m-write"><label for="mInput" class="sr">${L("Add a note","添加备注")}</label><textarea id="mInput" rows="1" placeholder="Add a note, or ask @${AGENTS[defaultAgentFor(n)].name.toLowerCase()}">${esc(draft)}</textarea><button type="button" class="send" id="mSendBtn" data-m="post" aria-label="Post"${draft.trim()?"":" disabled"}><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>`;
   const ta=qs("#mInput",m),sb=qs("#mSendBtn",m);
   if(ta&&sb){
     const syncM=()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,110)+"px";sb.disabled=!ta.value.trim()};
@@ -13046,7 +13039,7 @@ function memoryDialog(opts={}){
   const active=hasAnyMemory();
   dlg.className="sheet mem-sheet"+(onBack?" in-settings":"");
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="mem-badge">${ic("book")}</span>`}
-    <div class="sh-id"><h2>Memory &amp; Brief</h2><small>Project memory is isolated per board · Studio rules apply to all</small></div>
+    <div class="sh-id"><h2>${L("Memory and brief","记忆与简述")}</h2></div>
     <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
   <div class="sh-main">
     <div class="mem-tpl"><span>${L("Template","模板")}: <b>${esc(boardTpl()?.name||L("Blank","空白画板"))}</b></span><button type="button" class="mem-mini" data-mem="template">${L("Change","更换")}</button></div>
@@ -15421,7 +15414,7 @@ function drawMap(){
 
   qsa("#stages button").forEach((s,i)=>{s.classList.toggle("on",i===mid);const d=qs(".st-dot",s);if(d)d.hidden=!pendingBays[i]});
 }
-function renderStages(){$("stages").innerHTML=BAYS.map((b,i)=>{const nm=bayName(b),sb=baySub(b);return `<button type="button" data-bay="${i}" title="${esc(`${nm} · ${sb}`)} (${i+1})"><span>${esc(nm)}</span><i class="st-dot" hidden aria-hidden="true"></i></button>`}).join("")}
+function renderStages(){$("stages").innerHTML=BAYS.map((b,i)=>{const nm=bayName(b);return `<button type="button" data-bay="${i}" title="${esc(nm)} (${i+1})"><span>${esc(nm)}</span><i class="st-dot" hidden aria-hidden="true"></i></button>`}).join("")}
 $("stages").addEventListener("click",e=>{const b=e.target.closest("[data-bay]");if(b)flyToBay(+b.dataset.bay)});
 qs(".map-zoom").addEventListener("click",e=>{const b=e.target.closest("[data-zact]");if(!b)return;const r=wall.getBoundingClientRect();
   ({zout:()=>zoomAt(1/1.25,r.width/2,r.height/2),zin:()=>zoomAt(1.25,r.width/2,r.height/2),fit:fitAll})[b.dataset.zact]?.()});
@@ -15507,7 +15500,7 @@ function renderReviewPop(){
       const what=uiLang()==="zh"?nounZh(first.type,ns.length):ns.length>1?`${ns.length} ${noun(first.type)}s`:`1 ${noun(first.type)}`;
       const sub=ns.slice(0,3).map(n=>clip(n.type==="direction"&&n.letter?`${n.letter} ${n.title||""}`:titleOf(n),40)).join(" · ");
       return `<div class="rp-item"><button type="button" class="rp-go" data-rp-go="${esc(pid)}"><span class="mk">${ag.mk}</span><span class="rp-meta"><strong>${esc(`${ag.name} · ${what}`)}</strong><span>${esc(sub)}</span></span></button></div>`;
-    }).join("")}</div>`+(props.length?`<div class="rp-sub">${L("Suggested changes to your cards","对你卡片的修改建议")}</div><div class="rp-list">${props.map(pr=>{const n=byId(pr.target),ag=AGENTS[pr.who]||{mk:COPILOT_ICO,name:"Copilot"};return `<div class="rp-item"><button type="button" class="rp-go" data-rp-prop-go="${esc(pr.id)}"><span class="mk">${ag.mk}</span><span class="rp-meta"><strong>${esc(n?titleOf(n):L("Missing card","卡片已不存在"))}</strong><span>${esc(ag.name)} · ${pr.op==="delete"?L("delete","删除"):pr.op==="link"?L("link","连线"):L("edit","修改")}</span></span></button></div>`}).join("")}</div>`:"");
+    }).join("")}</div>`+(props.length?`<div class="rp-sub">${L("Suggested edits","修改建议")}</div><div class="rp-list">${props.map(pr=>{const n=byId(pr.target),ag=AGENTS[pr.who]||{mk:COPILOT_ICO,name:"Copilot"};return `<div class="rp-item"><button type="button" class="rp-go" data-rp-prop-go="${esc(pr.id)}"><span class="mk">${ag.mk}</span><span class="rp-meta"><strong>${esc(n?titleOf(n):L("Missing card","卡片已不存在"))}</strong><span>${esc(ag.name)} · ${pr.op==="delete"?L("delete","删除"):pr.op==="link"?L("link","连线"):L("edit","修改")}</span></span></button></div>`}).join("")}</div>`:"");
 }
 function toggleReviewPop(force){
   const next=force===undefined?!reviewPopOpen:!!force;
@@ -15606,7 +15599,7 @@ function renderAgentPop(){
     :"";
   const body=items.length
     ?`<div class="rp-list">${items.map((it,i)=>`<div class="rp-item ap-item${agentPopIdx===i?" cur":""}"><button type="button" class="rp-go" data-ap-go="${i}"><span class="rp-meta"><span class="ap-top-row"><strong>${esc(titleOf(it.node))}</strong><span class="ap-badge${it.kind==="draft"?" draft":""}">${esc(it.badge)}</span></span><span>${esc(it.sub)}${it.ts?" · "+ago(it.ts):""}</span></span></button></div>`).join("")}</div>`
-    :`<div class="ap-empty"><span>${esc(a.craft)}</span><span>${L(`No cards or comments from ${a.name} on this board yet.`,`${a.name} 暂时还没有在此画板留下卡片或评论。`)}</span></div>`;
+    :`<div class="ap-empty"><span>${L(`Nothing from ${a.name} yet`,`${a.name} 还没有动作`)}</span></div>`;
   pop.innerHTML=`<div class="rp-head"><span style="display:inline-flex;align-items:center;gap:7px"><span class="mk" style="width:22px;height:22px">${a.mk}</span><b>${esc(a.name)}</b><small style="color:var(--label-3);font-weight:500">${items.length?items.length:""}</small></span><div class="rp-acts">${acts}<button type="button" class="sp-mini on" data-ap-ask>${L("Ask","提问")}</button></div></div>${body}`;
 }
 function toggleAgentPop(k){
@@ -15686,12 +15679,11 @@ async function stopModelService(confirmInterrupt=false){
     const d=await r.json().catch(()=>({}));
     if(r.status===409&&d.busy&&!confirmInterrupt){
       toggleStudioPopover(false);
-      openDialog(L("Stop Model Service?","确认停止模型服务"),`<div style="display:grid;gap:12px;font:14px/1.55 var(--ui);color:var(--label-2)">
-        <p style="margin:0">${esc(d.message||L("A generation job is currently running. Image and video share one ComfyUI on the GPU computer, so stopping interrupts the job and halts both image and video generation.","当前有生成任务正在运行。图片与视频共用 GPU 电脑上的同一个 ComfyUI 实例，停止将会中断当前任务，且出图和出视频都会停止。"))}</p>
-        <p style="margin:0;color:var(--label-3);font-size:13px">${L("Once stopped, the status will show Stopped and new requests will not auto-start the service.","停止后页面将显示「已停止」，新请求不会自动拉起服务。")}</p>
+      openDialog(L("Stop the media service?","停止媒体服务？"),`<div style="display:grid;gap:12px;font:14px/1.55 var(--ui);color:var(--label-2)">
+        <p style="margin:0">${esc(d.message||L("The image or video job running now will stop.","正在运行的出图或视频任务会中断。"))}</p>
         <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:4px">
-          <button type="button" class="cbtn" data-d="close">${L("Keep Running","继续运行")}</button>
-          <button type="button" class="cbtn solid" id="confirmStopSvcBtn">${L("Stop & Free VRAM","确认停止并释放显存")}</button>
+          <button type="button" class="cbtn" data-d="close">${L("Keep running","继续运行")}</button>
+          <button type="button" class="cbtn solid" id="confirmStopSvcBtn">${L("Stop","停止")}</button>
         </div>
       </div>`,dlgEl=>{
         const btn=qs("#confirmStopSvcBtn",dlgEl);
@@ -17241,7 +17233,7 @@ function updateMenu(){
   qs('[aria-selected="true"]',el)?.scrollIntoView?.({block:"nearest"});
   syncLineClearance();
 }
-const agentCraft=a=>L(a.craft,{scout:"读来源和录屏，摘出原话，掂量证据能撑多少。",muse:"把一个想法拆成几个值得检验的方向，每个都带一个可能失败的检验。",wright:"根据采纳的方向做原型：能用的页面、幻灯片和行动清单。",critic:"对照来源检查成果，问那个没人愿意问的问题。"}[a.key]||a.craft);
+const agentCraft=a=>L(a.craft,{scout:"读来源，掂量证据。",muse:"把想法分成几个待检验的方向。",wright:"按采纳的方向做原型。",critic:"对照来源检查成果。"}[a.key]||a.craft);
 function closeMenu(){const was=!$("menu").hidden&&menuKind==="omni";$("menu").hidden=true;menuItems=[];menuKind="slash";syncLineClearance();if(was)queueMicrotask(()=>{try{renderRoute()}catch{}})}
 function pickMenu(i,{run=false}={}){const it=menuItems[i];if(!it)return;
   if(it.act){if(!run)return;sfx("tick");closePalette();it.act();return}
@@ -17603,7 +17595,7 @@ function mcpDialog(startProv="",opts={}){
     const results=mcpPullResults[p.id]||[],tools=mcpDiscoveredTools[p.id]||[],ctxList=mcpBoardCtx();
     const bridgeTxt=mcpBridgeInfo?.mcp?`Studio MCP bridge online · ${(mcpBridgeInfo.transports||[]).join(", ")}`:"Studio bridge offline (GitHub public & manual import work; start the local model for Notion/Figma/stdio MCP)";
     dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="mcp-badge">${ic("plug")}</span>`}
-      <div class="sh-id"><h2>MCP Sources &amp; Connectors</h2><small>Pull context from GitHub, Google Notebook (NotebookLM), Notion, Figma &amp; MCP servers</small></div>
+      <div class="sh-id"><h2>${L("Sources","数据源")}</h2></div>
       <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
     <div class="sh-main" style="gap:10px">
       <div class="mcp-tabs" role="tablist">${MCP_PROVIDERS.map(mp=>{const ready=mcpProvReady(mp.id);return `<button type="button" class="mcp-tab${mp.id===p.id?" on":""}${ready?" ready":""}" style="--mc:${mp.color}" data-mcp-tab="${mp.id}" role="tab" aria-selected="${mp.id===p.id}">${mcpLogo(mp.id)}<span>${esc(mp.name)}</span></button>`}).join("")}</div>
@@ -18061,8 +18053,8 @@ function saveBoardQuiet(b){
   store.set(".board."+b.id,slim);putBoardIdb?.(slim)?.catch?.(()=>{});
 }
 function copilotEmptyHTML(){
-  /* the board's name is already under the title; one line says what this conversation is */
-  return `<div class="cp-empty"><h3>${L("A conversation for this board","这块画板的对话")}</h3><p>${L("Copilot reads only this board, and the conversation stays with it.","Copilot 只读这块画板，对话也留在这里。")}</p></div>`;
+  /* the title says it all: this conversation belongs to this board, and nothing else reads it */
+  return `<div class="cp-empty"><h3>${L("A conversation for this board","这块画板的对话")}</h3></div>`;
 }
 /* Which messages the panel has already shown, and when each was first drawn. A message rises in once, when it arrives;
    the history a board opens with, and every later redraw (reopening the panel, placing a proposal, undo), just sits there.
@@ -18092,12 +18084,12 @@ function renderCopilot(){
   const chips=(msgs.length&&validSavedChips.length?validSavedChips:null)||copilotStarterChips();
   const compCards= `<div class="cp-comp-cards" id="cpCompCards">${renderCopilotCompCards(ctx)}</div>`;
   const extPills=extAll.length?`<div class="cp-ext" id="cpExtCtx"><span class="cp-ext-lbl">MCP (${extActive.length})</span>${extAll.map(it=>{const m=mcpMeta(it.provider),on=it.active!==false;return `<div class="cp-ext-pill${on?"":" muted"}" style="--mc:${m.color}"><span class="cp-ext-dot"></span><button type="button" class="cp-ext-tog" data-cp-ext-tog="${esc(it.id)}" title="${esc(`${m.name}: ${it.title} — click to ${on?"mute":"activate"}`)}"><span>${esc(m.short)}: ${esc(it.title)}</span></button><button type="button" class="cp-ext-act" data-cp-ext-view="${esc(it.id)}" title="Preview">${ic("eye")}</button><button type="button" class="cp-ext-act" data-cp-ext-pin="${esc(it.id)}" title="Pin to canvas">${ic("plus")}</button><button type="button" class="cp-ext-act" data-cp-ext-del="${esc(it.id)}" title="Detach">${ic("x")}</button></div>`}).join("")}</div>`:`<div class="cp-ext" id="cpExtCtx"></div>`;
-  p.innerHTML=`<header class="cp-head">
+  p.setAttribute("aria-label",`Copilot · ${board.title||L("Untitled board","未命名画板")}`);p.innerHTML=`<header class="cp-head">
       <span class="mk">${AV.copilot}</span>
-      <div class="cp-titles" title="${esc(src.label)}"><b>Copilot</b><small id="cpBoard" title="${esc(L("This conversation belongs to this board","这段对话属于这块画板"))}">${esc(board.title||L("Untitled board","未命名画板"))}</small></div>
+      <div class="cp-titles" title="${esc(src.label)}"><b>Copilot</b></div>
       <button type="button" class="cp-iconbtn${hasAnyMemory()?" has-mem":""}" data-cp="memory" title="${esc(Lang("Memory and brief","记忆与简述"))}" aria-label="${esc(Lang("Memory and brief","记忆与简述"))}">${ic("book")}</button>
       <span class="cp-more-wrap"><button type="button" class="cp-iconbtn" data-cp="more" title="${Lang("More","更多")}" aria-label="${Lang("More","更多")}" aria-haspopup="menu">${ic("more")}</button>
-        <div class="cp-more-pop" role="menu" hidden><button type="button" role="menuitem" data-cp="mcp">${ic("plug")}${L("Sources","数据源")}</button><button type="button" role="menuitem" class="danger" data-cp="clear">${ic("trash")}${L("Clear chat","清空对话")}</button><small>${esc(src.label)}</small>${/(^|[^\d.])(0\.\d+|[1-4](\.\d+)?)\s*b\b/i.test(src.label)?`<small class="cp-hint">${L("Small models often miss card formats. A larger model gives more reliable suggestion cards.","小模型常常输出不了正确的卡片格式，换更大的模型会更可靠。")}</small>`:""}</div></span>
+        <div class="cp-more-pop" role="menu" hidden><button type="button" role="menuitem" data-cp="mcp">${ic("plug")}${L("Sources","数据源")}</button><button type="button" role="menuitem" class="danger" data-cp="clear">${ic("trash")}${L("Clear chat","清空对话")}</button><small>${esc(src.label)}</small>${/(^|[^\d.])(0\.\d+|[1-4](\.\d+)?)\s*b\b/i.test(src.label)?`<small class="cp-hint">${L("Small model: suggestion cards may break","小模型：建议卡可能出错")}</small>`:""}</div></span>
       <button type="button" class="cp-iconbtn" data-cp="close" title="${Lang("Close · ⌘.","关闭 · ⌘.")}" aria-label="${Lang("Close Copilot","关闭 Copilot")}">${ic("x")}</button>
     </header>
     <div class="cp-msgs" id="cpMsgs">${msgs.length?msgs.map(m=>cpMarkNew(renderCopilotMsg(m),cpRiseAt(m))).join(""):copilotEmptyHTML()}</div>
@@ -19207,7 +19199,7 @@ function newBoardDialog({apply=false}={}){
   dlg.className="sheet mem-sheet tpl-sheet";
   const card=id=>{const d=WORKFLOW_TEMPLATES[id];return `<button type="button" class="tpl-card" role="radio" data-tpl="${id}" aria-checked="${id===pick}" title="${esc(L(d.blurb[0],d.blurb[1]))}"><span class="tpl-ico">${ic(d.icon)}</span><b>${esc(L(d.name[0],d.name[1]))}</b></button>`};
   dlg.innerHTML=`<header class="sh-head">
-    <div class="sh-id"><h2>${apply?L("Board template","画板模板"):L("Start a board","新建画板")}</h2>${apply?`<small>${L("Cards stay as they are. Only what the crew is told changes.","卡片保持不变，只改变助手收到的提示。")}</small>`:""}</div>
+    <div class="sh-id"><h2>${apply?L("Board template","画板模板"):L("Start a board","新建画板")}</h2>${apply?`<small>${L("Your cards stay as they are","卡片不会变")}</small>`:""}</div>
     <button type="button" class="sh-x" data-d="close" aria-label="${L("Close","关闭")}">${ic("x")}</button></header>
   <div class="sh-main">
     <div class="tpl-grid" role="radiogroup" aria-label="${L("Template","模板")}">${TPL_ORDER.map(card).join("")}</div>
@@ -21123,7 +21115,7 @@ function syncFindStatus(){
   const nothing=!visibleNodes().length;
   if(fp&&nothing){
     fp.hidden=false;
-    fp.innerHTML=`<div class="find-empty">${L("Nothing to search yet. Cards you add will turn up here.","还没有可搜索的卡片。加上卡片后，就能在这里找到。")}</div>`;
+    fp.innerHTML=`<div class="find-empty">${L("No cards yet","还没有卡片")}</div>`;
   }else if(fp){
     fp.hidden=!hasQ;
     if(hasQ){
@@ -21541,7 +21533,7 @@ function systemSettingsDialog(){
   dlg.className="sheet sys-sheet";
   dlg.innerHTML=`<header class="sh-head">
     <span class="sys-ico" aria-hidden="true">${ic("settings")}</span>
-    <div class="sh-id"><h2>${L("System Settings","系统设置")}</h2><small>${L("Appearance, language, workspace & data","外观、语言、工作区与数据")}</small></div>
+    <div class="sh-id"><h2>${L("System Settings","系统设置")}</h2></div>
     <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button>
   </header>
   <div class="sh-main">
@@ -21555,17 +21547,17 @@ function systemSettingsDialog(){
     </section>
     <section class="sh-sec"><h3>${L("AI & Workspace","AI 与工作区")}</h3>
       <div class="sys-group">
-        <button type="button" class="sys-row" data-act2="memory"><span class="sys-row-txt"><b>${L("Memory","记忆")}</b><small>${L("What Copilot keeps in mind for this board, and your studio rules","Copilot 对这块画板记住的要点，和你的工作室规则")}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
+        <button type="button" class="sys-row" data-act2="memory"><span class="sys-row-txt"><b>${L("Memory","记忆")}</b></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
         <button type="button" class="sys-row" data-act2="mcp"><span class="sys-row-txt"><b>${L("Connected sources","外部来源")}</b><small>${esc(mcpSub)}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
-        <button type="button" class="sys-row" data-act2="ledger"><span class="sys-row-txt"><b>${L("Activity","动态")}</b><small>${L("What the crew did on this board","成员在这块画板上做过什么")}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
+        <button type="button" class="sys-row" data-act2="ledger"><span class="sys-row-txt"><b>${L("Activity","动态")}</b></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
       </div>
     </section>
     <section class="sh-sec"><h3>${L("Data & Support","数据与支持")}</h3>
       <div class="sys-group">
-        <div class="sys-row" style="cursor:default"><span class="sys-row-txt"><b>${L("Export Board","导出画板")}</b><small>${L("Download .vellum.json backup","下载 .vellum.json 本地备份文件")}</small><small data-backup-note>${esc(backupLine())}</small></span><button type="button" class="sys-act-btn" data-export>${L("Export","导出")}</button></div>
-        <button type="button" class="sys-row" data-act2="help"><span class="sys-row-txt"><b>${L("Shortcuts & Tutorial","快捷键与教程")}</b><small>${L("How Vellum works, and its shortcuts","Vellum 怎么用，以及快捷键")}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
+        <div class="sys-row" style="cursor:default"><span class="sys-row-txt"><b>${L("Export Board","导出画板")}</b><small data-backup-note>${esc(backupLine())}</small></span><button type="button" class="sys-act-btn" data-export>${L("Export","导出")}</button></div>
+        <button type="button" class="sys-row" data-act2="help"><span class="sys-row-txt"><b>${L("Shortcuts & Tutorial","快捷键与教程")}</b></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
       </div>
-      <p class="sys-note">${L("Auto-saved locally in this browser · Export JSON for backup or desktop transfer.","已在当前浏览器本地自动保存 · 导出 JSON 可用于备份或桌面端迁移。")}</p>
+      <p class="sys-note">${L("Saved in this browser","保存在这个浏览器里")}</p>
     </section>
   </div>`;
   if(!dlg.open)dlg.showModal();const d=dlg;d.focus();
@@ -21609,7 +21601,7 @@ function activitySettingsDialog(opts={}){
   const rows=[...(board.log||[])].reverse();
   dlg.className="sheet mem-sheet"+(onBack?" in-settings":"");
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="sys-ico" aria-hidden="true">${ic("list")}</span>`}
-    <div class="sh-id"><h2>${L("Activity","活动记录")}</h2><small>${L("Crew runs, outputs & board ledger","助手运行历史、输出与画板日志")}</small></div>
+    <div class="sh-id"><h2>${L("Activity","活动记录")}</h2></div>
     <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
   <div class="sh-main" style="gap:8px">
     ${rows.length?`<div class="sys-group">${rows.map(r=>{const t=byId(r.target);const ag=AGENTS[r.who];return `<button type="button" class="sys-row" ${t?`data-act-go="${esc(t.id)}"`:"disabled style=\"cursor:default\""}><span class="sys-row-txt"><b>${ag?esc(ag.name):esc(r.who||"System")}</b><small>${r.html||""} · ${ago(r.ts)}</small></span>${t?`<svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg>`:""}</button>`}).join("")}</div>`:`<p class="sys-note" style="margin:24px auto;text-align:center">${L("No activity recorded on this board yet.","当前画板暂无活动记录。")}</p>`}
@@ -21633,7 +21625,7 @@ function helpDialog(opts={}){
   if(!onBack){openDialog("How Lumen Works",body);return}
   dlg.className="sheet mem-sheet in-settings";
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="sys-ico" aria-hidden="true">${ic("question")}</span>`}
-    <div class="sh-id"><h2>${L("Shortcuts & Tutorial","快捷键与教程")}</h2><small>${L("How Vellum works, and its shortcuts","Vellum 怎么用，以及快捷键")}</small></div>
+    <div class="sh-id"><h2>${L("Shortcuts & Tutorial","快捷键与教程")}</h2></div>
     <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
   <div class="sh-main">${body}</div>
   <footer class="sh-foot"><span class="sp"></span><button type="button" class="cbtn solid" data-d="close" style="height:32px;padding:0 16px;font-size:13px">Done</button></footer>`;
@@ -23318,10 +23310,9 @@ function renderDecisions(){
   const {decided,open}=decisionList();
   /* don't rebuild under the person's cursor: a reason being typed is saved first */
   const act=document.activeElement;if(act&&pane.contains(act)&&act.matches("textarea"))return;
-  const sub=decided.length?L("What you chose, why, and what has turned up since.","你选了什么、为什么，以及之后出现了什么。"):"";
-  const empty=!decided.length?`<div class="dv-empty"><b>${L("Nothing decided yet","还没有做出决定")}</b>${open.length?L("When you adopt a direction, it shows up here with the evidence it rests on and the options you set aside.","采纳一个方向后，它会出现在这里，连同它依据的证据和你搁置的选项。"):L("Write a claim, branch it into directions, then adopt one. Each decision is kept here with its reasons.","写下一个论点，分出几个方向，再采纳其中一个。每个决定和理由都会留在这里。")}</div>`:"";
+    const empty=!decided.length?`<div class="dv-empty"><b>${L("Nothing decided yet","还没有做出决定")}</b>${L("Adopted directions land here, with their reasons.","采纳的方向会连同理由留在这里。")}</div>`:"";
   const openH=open.length?`<p class="dv-open-h">${L("Still open","尚未决定")}</p>${open.map(o=>`<button type="button" class="dv-open" data-dv-go="${esc(o.claim.id)}"><span class="dv-ot">${esc(clip(o.claim.text||o.claim.title||"",160))}</span><span class="dv-on" aria-label="${esc(L(`${o.dirs.length} directions`,`${o.dirs.length} 个方向`))}">${o.dirs.map(d=>`<span class="chip">${esc(d.letter||"")}</span>`).join("")}</span></button>`).join("")}`:"";
-  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b>${sub?`<small>${esc(sub)}</small>`:""}</div>${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
+  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b></div>${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
     <div class="dv-body">${decided.map(decCardHTML).join("")}${empty}${openH}</div>`;
 }
 function openDecisions(force,{focusWhy=null}={}){
@@ -23737,7 +23728,7 @@ function showWelcome(){
   if((navigator.webdriver&&!force)||dlg.open)return;
   /* one sentence here; the rest is taught one step at a time, pointing at the real thing (startTour) */
   openDialog(L("Welcome to Vellum","欢迎使用 Vellum"),`<div class="welcome" style="display:grid;gap:20px">
-    <p style="margin:0;font:500 14px/1.5 var(--ui);color:var(--label-2)">${L("A board where you and an AI crew think an idea through, from first evidence to a prototype you can test.","在这块白板上，你和 AI 成员一起把一个想法想清楚：从最初的证据，到一个能验证的原型。")}</p>
+    <p style="margin:0;font:500 14px/1.5 var(--ui);color:var(--label-2)">${L("Think an idea through with an AI crew.","和 AI 成员一起，把想法想清楚。")}</p>
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button type="button" class="sh-btn" data-welcome="sample">${L("Explore the sample","先看看示例")}</button>
       <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-welcome="start">${L("Start a board","新建画板")}</button>

@@ -96,7 +96,7 @@ async function open(browser, base, opts = {}) {
       /* the link to its proof is part of the direction's expanded state */
       await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && board.adopted[n.idea] === n.id && outputsOf(n.id).some(o => o.type === 'proof')); if (n) { select([n.id]); setXp(n.id); } }); await p.waitForTimeout(450);
       const dir = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && board.adopted[n.idea] === n.id && outputsOf(n.id).some(o => o.type === 'proof')); return n && { id: n.id, foot: document.querySelector(`[data-id="${n.id}"] .foot`)?.innerText.replace(/\s+/g, ' ') || '' }; });
-      check('an adopted direction says Chosen and links to its proof, with no page-type label', dir && /Chosen/.test(dir.foot) && /See proof/.test(dir.foot) && !/Explore Desk|Guided Tour|Slide Deck|Proof built/.test(dir.foot), JSON.stringify(dir));
+      check('an adopted direction says Adopted and links to its proof, with no page-type label', dir && /Adopted/.test(dir.foot) && /See proof/.test(dir.foot) && !/Explore Desk|Guided Tour|Slide Deck|Proof built/.test(dir.foot), JSON.stringify(dir));
       if (dir) { await p.frame(dir.id); /* a crew draft's bar can float over the card's bottom row once the card grows (decision line, flag); press the link itself */ await p.locator(`[data-id="${dir.id}"] .foot-link`).dispatchEvent('click'); await p.waitForTimeout(800); }
       const went = await p.evaluate(() => sel.length === 1 && byId(sel[0])?.type === 'proof');
       check('"Proof →" selects the proof and flies to it', went);

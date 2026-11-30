@@ -856,7 +856,7 @@
         h('h4', null, p.title || T('Audio-first alerts', '以声音为先的提醒')),
         h('p', null, T('Faction shifts arrive as a short motif; visuals only confirm.', '阵营变化先用一段短旋律提示，画面只做确认。')),
         h('div', { className: 'vl-af-test' },
-          h('div', { className: 'vl-af-th' }, h('span', null, T('Test', '测试')), h('span', { className: cx('vl-evl', 'vl-af-flag'), tabIndex: 0, role: 'button', 'aria-haspopup': 'dialog', 'aria-label': lbl }, h(EvGlyph, { k: 'proposed' }), h('span', null, T('Proposals only', '只靠设想')))),
+          h('div', { className: 'vl-af-th' }, h('span', null, T('The Test', '验证标准')), h('span', { className: cx('vl-evl', 'vl-af-flag'), tabIndex: 0, role: 'button', 'aria-haspopup': 'dialog', 'aria-label': lbl }, h(EvGlyph, { k: 'proposed' }), h('span', null, T('Proposals only', '只靠设想')))),
           h('p', null, T('Run with 6 players in rain; pass if 5 react within 1.2s.', '6 人雨天试玩，5 人 1.2 秒内反应即通过。')))));
   }
 

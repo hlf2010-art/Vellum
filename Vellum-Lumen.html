@@ -8118,6 +8118,8 @@ function migrateStageNames(){
 function loadBoard(){
   if(DEMO){board=sampleDemo();ensureDemoAssets();return}
   let req="";try{req=new URLSearchParams(location.search).get("board")||new URLSearchParams(location.search).get("sample")||""}catch{}
+  /* ?board=<id> from an exported decision record opens that board when it is on this device */
+  if(req&&req!=="lantern"&&req!=="showcase"&&store.get(".board."+req,null))store.set(".active",req);
   const normPins=()=>{board.pins=board.pins||{};if(board.id==="showcase"&&!Object.keys(board.pins).length)seedShowcasePins(board)};
   if(req==="lantern"){
     const ex=store.get(".board.lantern",null);board=ex&&Array.isArray(ex.nodes)?ex:sampleLantern();
@@ -24810,6 +24812,79 @@ function saveDecisionPage(){
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
   toast(L("Saved a read-only page to share","已保存为只读网页，可直接发给团队"));
 }
+/* Decision records in MADR 4 (Mars, 1 Dec): one Markdown file per decision, the format engineering teams already keep in
+   docs/decisions and that adr-tools / log4brains read. Machine keys stay standard (front matter); headings follow the
+   interface language. Each file says it is a snapshot: the live links, reopen signs and re-checks stay on the board. */
+const MADR_H={ctx:["Context and Problem Statement","背景与问题"],opts:["Considered Options","考虑过的选项"],out:["Decision Outcome","决定结果"],cons:["Consequences","后果"],conf:["Confirmation","验证"],pc:["Pros and Cons of the Options","各选项的利弊"],more:["More Information","更多信息"]};
+function madrSlug(t,i){
+  const s=String(t||"").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,48).replace(/-+$/,"");
+  return `${String(i).padStart(4,"0")}-${s||"decision"}`;
+}
+function madrBoardLink(){
+  if(DEMO||!board?.id)return "";
+  try{if(!/^(https?|file):$/.test(location.protocol))return "";return `${location.origin==="null"?"file://":location.origin}${location.pathname}?board=${encodeURIComponent(board.id)}`}catch{return ""}
+}
+function madrYaml(v){const s=String(v??"").replace(/\s+/g," ").trim();return /^[\w .@一-鿿-]+$/.test(s)&&!/^(yes|no|true|false|null|~)$/i.test(s)?s:JSON.stringify(s)}
+function decisionRecords(){
+  const {decided}=decisionList(),zh=uiLang()==="zh",T=(e,z)=>zh?z:e,H=k=>T(...MADR_H[k]);
+  const line=t=>String(t||"").replace(/\s+/g," ").trim(),full=e=>line(e.title||e.text||titleOf(e)),lt=d=>d.letter?d.letter+" · ":"";
+  const wt=e=>e.weight&&WEIGHTS[e.weight]?T(` (${weightLabel(e.weight)})`,`（${weightLabel(e.weight)}）`):"",fromOf=e=>e.prov?.from?` · ${line(e.prov.from)}`:"";
+  const iso=t=>{const d=new Date(t||NOW());return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
+  const link=madrBoardLink(),today=iso(NOW()),boardName=line(board.title)||T("Untitled board","未命名看板");
+  const st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后被反驳"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")};
+  const list=[...decided].sort((a,b)=>(a.at||0)-(b.at||0));
+  return list.map((x,i)=>{
+    const {claim,dir,rests}=x,g=groundOf(dir),opts=[dir,...x.aside];
+    const who=dir.adoptedBy&&dir.adoptedBy!=="you"?(AGENTS[dir.adoptedBy]?.name||dir.adoptedBy):(myName()||T("you","你"));
+    const consulted=[...new Set([dir,claim].flatMap(n=>contributorsOf(n)).filter(c=>c&&c.who!=="you").map(contribName))];
+    const o=["---","status: accepted",`date: ${iso(x.at)}`,`decision-makers: ${madrYaml(who)}`];
+    if(consulted.length)o.push(`consulted: ${consulted.map(madrYaml).join(", ")}`);
+    o.push("---","",`# ${full(dir)}`,"");
+    o.push(`> ${T(`Snapshot from the board “${boardName}”, exported ${today}. What this decision rests on, its reopen signs and the crew’s re-checks stay live on the board`,`快照，来自看板「${boardName}」，导出于 ${today}。这个决定的依据、重开条件和成员复核都在看板上持续更新`)}${link?T(`: ${link}`,`：${link}`):T(".","。")}`,"");
+    o.push(`## ${H("ctx")}`,"",line(claim.text||claim.title||titleOf(claim)),"");
+    o.push(`## ${H("opts")}`,"");for(const d of opts)o.push(`* ${lt(d)}${full(d)}`);o.push("");
+    o.push(`## ${H("out")}`,"",T(`Chosen option: “${lt(dir)}${full(dir)}”, because ${line(dir.whyYes)||"(no reason written)"}`,`选择：「${lt(dir)}${full(dir)}」，因为${line(dir.whyYes)||"（未写理由）"}`),"");
+    if(rests.ctr.length){o.push(`### ${H("cons")}`,"");for(const e of rests.ctr)o.push(T(`* Bad, because ${full(e)}${wt(e)}`,`* 代价：${full(e)}${wt(e)}`));o.push("")}
+    if(dir.test){o.push(`### ${H("conf")}`,"",line(dir.test)+(dir.outcome?.result?T(` — ${dir.outcome.result==="passed"?"passed":"failed"}`,` —— ${dir.outcome.result==="passed"?"通过":"未通过"}`)+(dir.outcome.note?T(`: ${line(dir.outcome.note)}`,`：${line(dir.outcome.note)}`):""):""),"")}
+    if(x.aside.length){o.push(`## ${H("pc")}`,"");for(const a of x.aside){o.push(`### ${lt(a)}${full(a)}`,"",a.whyNot?T(`* Set aside, because ${line(a.whyNot)}`,`* 搁置，因为${line(a.whyNot)}`):T("* Set aside, no reason written","* 搁置，未写理由"),"")}}
+    o.push(`## ${H("more")}`,"");
+    o.push(`* ${T("Rests on","依据")}${T(": ",'：')}${rests.sup.length?`${g.txt} · ${T(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`)}`:T("nothing yet","还没有依据")}`);
+    for(const e of rests.sup)o.push(`  * ${full(e)}${wt(e)}${fromOf(e)}`);
+    {const wl=weakLegs(dir);if(wl.length){o.push(`* ${T("Leans on, unbacked","依赖但没依据的论点")}`);for(const c of wl)o.push(`  * ${full(c)}`)}}
+    if(x.fresh.length){o.push(`* ${T("Since you decided","决定之后")}`);for(const f of x.fresh){const e=f.e;if(e)o.push(`  * ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反驳）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
+    if(dir.held?.why)o.push(`* ${T("Still holds","仍然成立")}${T(": ","：")}${line(dir.held.why)}`);
+    const signs=typeof reopenSigns==="function"?reopenSigns(dir):[];
+    if(signs.length){o.push(`* ${T("Reopen if","出现这些就重开")}`);for(const s of signs)o.push(`  * ${line(s.text)}`)}
+    if(st[x.st])o.push(`* ${T("On the board at export","导出时看板上的状态")}${T(": ","：")}${st[x.st]}`);
+    return {name:`${madrSlug(dir.title||dir.text,i+1)}.md`,md:o.join("\n")+"\n"};
+  });
+}
+/* a stored (uncompressed) zip: no library, UTF-8 names. Enough for a folder of small Markdown files. */
+const CRC_T=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+function crc32(b){let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=CRC_T[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}
+function zipStore(files){
+  const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  const d=new Date(),dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1))&0xFFFF,dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate())&0xFFFF;
+  for(const f of files){
+    const nm=enc.encode(f.name),data=typeof f.data==="string"?enc.encode(f.data):f.data,crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));
+    [[0,0x04034b50,4],[4,20,2],[6,0x0800,2],[8,0,2],[10,dt,2],[12,dd,2],[14,crc,4],[18,data.length,4],[22,data.length,4],[26,nm.length,2],[28,0,2]].forEach(([o,v,s])=>s===4?h.setUint32(o,v,true):h.setUint16(o,v,true));
+    const c=new DataView(new ArrayBuffer(46));
+    [[0,0x02014b50,4],[4,20,2],[6,20,2],[8,0x0800,2],[10,0,2],[12,dt,2],[14,dd,2],[16,crc,4],[20,data.length,4],[24,data.length,4],[28,nm.length,2],[30,0,2],[32,0,2],[34,0,2],[36,0,2],[38,0,4],[42,off,4]].forEach(([o,v,s])=>s===4?c.setUint32(o,v,true):c.setUint16(o,v,true));
+    parts.push(new Uint8Array(h.buffer),nm,data);cen.push(new Uint8Array(c.buffer),nm);off+=30+nm.length+data.length;
+  }
+  const cenLen=cen.reduce((s,a)=>s+a.length,0),e=new DataView(new ArrayBuffer(22));
+  [[0,0x06054b50,4],[4,0,2],[6,0,2],[8,files.length,2],[10,files.length,2],[12,cenLen,4],[16,off,4],[20,0,2]].forEach(([o,v,s])=>s===4?e.setUint32(o,v,true):e.setUint16(o,v,true));
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/zip"});
+}
+function saveDecisionRecords(){
+  const recs=decisionRecords();if(!recs.length)return;
+  const base=String(board.title||"").trim().replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").slice(0,60)||"decisions";
+  const one=recs.length===1,blob=one?new Blob([recs[0].md],{type:"text/markdown"}):zipStore(recs.map(r=>({name:`decisions/${r.name}`,data:r.md})));
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=one?recs[0].name:`${base} - ${L("decision records","决定记录")}.zip`;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast(one?L("Saved as a decision record (MADR)","已保存为决定记录（MADR）"):L(`Saved ${recs.length} decision records (MADR)`,`已保存 ${recs.length} 份决定记录（MADR）`));
+}
 function fallbackCopy(t){const ta=document.createElement("textarea");ta.value=t;ta.style.cssText="position:fixed;opacity:0;left:-9999px";document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch{}ta.remove()}
 function renderDecisions(){
   renderDecBtn();const pane=$("decPanel");if(!pane||!decOpen)return;
@@ -24818,7 +24893,7 @@ function renderDecisions(){
   const act=document.activeElement;if(act&&pane.contains(act)&&act.matches("textarea"))return;
     const empty=!decided.length?`<div class="dv-empty"><b>${L("Nothing decided yet","还没有做出决定")}</b>${L("Adopted directions land here, with their reasons.","采纳的方向会连同理由留在这里。")}</div>`:"";
   const openH=open.length?`<p class="dv-open-h">${L("Still open","尚未决定")}</p>${open.map(o=>`<button type="button" class="dv-open" data-dv-go="${esc(o.claim.id)}"><span class="dv-ot">${esc(clip(o.claim.text||o.claim.title||"",160))}</span><span class="dv-on" aria-label="${esc(L(`${o.dirs.length} directions`,`${o.dirs.length} 个方向`))}">${o.dirs.map(d=>`<span class="chip">${esc(d.letter||"")}</span>`).join("")}</span></button>`).join("")}`:"";
-  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b></div>${decided.length?`<button type="button" class="dv-x dv-time" data-dv-time aria-label="${esc(L("Look back","回看"))}" title="${esc(L("Look back: the board as it was at each decision","回看：每个决定那一刻画板的样子"))}">${ic("clock")}</button>`:""}${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
+  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b></div>${decided.length?`<button type="button" class="dv-x dv-time" data-dv-time aria-label="${esc(L("Look back","回看"))}" title="${esc(L("Look back: the board as it was at each decision","回看：每个决定那一刻画板的样子"))}">${ic("clock")}</button>`:""}${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-adr" data-dv-adr aria-label="${esc(L("Save as decision records (MADR)","保存为决定记录（MADR）"))}" title="${esc(L("Save as decision records (MADR)","保存为决定记录（MADR）"))}">${ic("archive")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
     <div class="dv-body">${decided.map(decCardHTML).join("")}${empty}${openH}</div>`;
 }
 function openDecisions(force,{focusWhy=null}={}){
@@ -24859,11 +24934,12 @@ function decGo(id){
   const pane=$("decPanel"),btn=$("decBtn");
   btn?.addEventListener("click",()=>openDecisions());
   pane?.addEventListener("click",e=>{
-    const t=e.target.closest("[data-dv-time],[data-dv-time-at],[data-dv-memo],[data-dv-page],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
+    const t=e.target.closest("[data-dv-time],[data-dv-time-at],[data-dv-memo],[data-dv-adr],[data-dv-page],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
     if(t.dataset.dvSignX){const [did,sid]=t.dataset.dvSignX.split(":");decSaveSign(byId(did),sid,"");renderDecisions();toast(L("Sign removed","已删掉这一条"),{undo:true});return}
     if(t.hasAttribute("data-dv-time"))return tvEnter();
     if(t.dataset.dvTimeAt)return tvEnter(+t.dataset.dvTimeAt);
     if(t.hasAttribute("data-dv-memo"))return copyDecisionMemo();
+    if(t.hasAttribute("data-dv-adr"))return saveDecisionRecords();
     if(t.hasAttribute("data-dv-page"))return saveDecisionPage();
     if(t.hasAttribute("data-dv-close"))return openDecisions(false);
     if(t.dataset.dvGo)return decGo(t.dataset.dvGo);

@@ -156,12 +156,13 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
       await p.waitForTimeout(400);
       // a loop round empty board: no message, the ink fades, the selection stays
       const sel0 = (await state(p)).sel;
-      const toasts0 = await p.evaluate(() => document.querySelectorAll('.toast').length);
+      // count messages that appear from here on; the pen's own tip may still be fading out, so the number on screen can drop
+      await p.evaluate(() => { window.__newToasts = 0; window.__toastObs = new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.classList?.contains('toast')) window.__newToasts++; }))); window.__toastObs.observe(document.getElementById('toasts'), { childList: true }); });
       const empty = loop({ x: 1240, y: 170, w: 120, h: 70 }, 16);
       await drawMouse(p, empty); await p.waitForTimeout(60);
       const live1 = (await state(p)).live; await p.waitForTimeout(340);
-      const after = await state(p), toasts1 = await p.evaluate(() => document.querySelectorAll('.toast').length);
-      check('a loop round nothing shows no message', toasts1 === toasts0, `${toasts0} → ${toasts1}`);
+      const after = await state(p), newToasts = await p.evaluate(() => { window.__toastObs.disconnect(); return window.__newToasts; });
+      check('a loop round nothing shows no message', newToasts === 0, `${newToasts} new`);
       check('it fades out in about 300 ms', live1 === 1 && after.live === 0, JSON.stringify({ live1, live2: after.live }));
       check('and the selection is left as it was', after.sel.join() === sel0.join() && (await marks()).sel.length === sel0.length, JSON.stringify(after.sel));
       check('no page errors', !p.errors.length, p.errors.join(' | '));

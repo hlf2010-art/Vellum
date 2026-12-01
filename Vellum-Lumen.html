@@ -11116,10 +11116,15 @@ async function launchStudio(){
   renderCrew();renderStudioPop();
 }
 async function refreshStudioFromPop({wake=true}={}){
+  // A press of Test all (or Start) while a background check is still out is not dropped: it waits for that check,
+  // then runs its own, so a key fixed a moment ago is tested again rather than shown with the old answer.
+  const asked=wake||connManualCheck;
+  if(asked)while(studioChecking&&refreshStudioFromPop.p)await refreshStudioFromPop.p;
   if(studioChecking)return;
   studioChecking=true;imgChecking=true;
   if(studioPopOpen)renderStudioPop();
-  await Promise.allSettled([checkStudioHealth({wake,quiet:true}),refreshImageService({quiet:true}),(wake||connManualCheck)&&hasApi()?testApi():null]);
+  const run=refreshStudioFromPop.p=Promise.allSettled([checkStudioHealth({wake,quiet:true}),refreshImageService({quiet:true}),asked&&hasApi()?testApi():null]);
+  await run;if(refreshStudioFromPop.p===run)refreshStudioFromPop.p=null;
   studioChecking=false;imgChecking=false;
   renderCrew();
 }

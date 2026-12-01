@@ -148,6 +148,23 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
       check('no page errors (P6)', p.errors.length === 0, p.errors.join(' | '));
       await p.context().close();
     }
+    // P7. zoomed out: a relation line stays at least ~1.4 screen px, and a table keeps its grid
+    {
+      const p = await open(browser, base);
+      const r = await p.evaluate(() => {
+        const t = makeTableCard({ columns: [{ name: 'Q', type: 'text' }, { name: 'Pay', type: 'text' }], rows: [['Notion', '$5'], ['None', '0']] }, { title: 'Pricing Survey', at: { x: 400, y: 400 } }); t.status = 'ink';
+        const out = dispatchCanvasActionsRun([{ action: 'create', cardType: 'note', text: 'Interview non-respondents', from: t.id, by: 'critic' }], { userIntent: true });
+        select([]); selectedEdgeId = null; cam = { x: 100, y: 60, s: .3 }; paintCam(); renderAll();
+        const e = relBetween(t.id, out.createdNodes[0].id), path = document.querySelector(`#wires path.w.rel[d]`);
+        const w = parseFloat(getComputedStyle(path).strokeWidth) * cam.s;
+        const grid = getComputedStyle(nodeEl(t.id).querySelector('.tbl-wrap')).visibility;
+        return { w, grid, far: world.classList.contains('far') };
+      });
+      check('zoomed out to 30%, a relation line is still at least 1.4 screen px wide', r.far && r.w >= 1.4, JSON.stringify(r));
+      check('zoomed out, a table card still shows its grid', r.grid === 'visible', JSON.stringify(r));
+      check('no page errors (P7)', p.errors.length === 0, p.errors.join(' | '));
+      await p.context().close();
+    }
     // P5. light and dark, English and Chinese
     if (SHOTS) for (const [theme, lang] of [['light', 'en'], ['dark', 'en'], ['light', 'zh'], ['dark', 'zh']]) {
       const p = await open(browser, base, { theme, lang }); const zh = lang === 'zh', tag = `${theme}-${lang}`;

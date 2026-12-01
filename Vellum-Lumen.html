@@ -3458,8 +3458,8 @@ dialog.sheet.del-sheet{width:min(420px,calc(100% - 24px))}
 .rel-tag::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--rc);flex:none}
 .rel-tag:hover,.rel-tag.sel{box-shadow:0 0 0 1.5px var(--rc),0 6px 16px -6px color-mix(in srgb,var(--rc) 70%,transparent)}
 #world.far .rel-tag{display:none}
-#wires path.w.rel{stroke-dasharray:none;stroke-width:1.7}
-#wires path.w.rel-related{stroke:color-mix(in srgb,var(--label) 34%,transparent)}
+#wires path.w.rel{stroke-dasharray:none;stroke-width:max(1.7px, calc(1.5px * var(--far-s,1)))}
+#wires path.w.rel-related{stroke:color-mix(in srgb,var(--label) 50%,transparent)}
 #wires path.w.rel-supports{stroke:color-mix(in srgb,var(--ok-fill) 75%,transparent)}
 #wires path.w.rel-conflicts{stroke:color-mix(in srgb,var(--danger) 72%,transparent);stroke-dasharray:7 4}
 #wires path.w.rel-extends{stroke:color-mix(in srgb,var(--B-fill) 72%,transparent)}
@@ -3496,7 +3496,7 @@ dialog.sheet.del-sheet{width:min(420px,calc(100% - 24px))}
 .clasp.tie-strong:hover i,.clasp.tie-strong:focus-visible i{width:13px;box-shadow:none}
 .clasp.o-h.tie-strong:hover i,.clasp.o-h.tie-strong:focus-visible i{width:var(--len,30px);height:13px}
 .clasp.tie-strong.sel i,.clasp.tie-strong.hit i{box-shadow:none;filter:drop-shadow(0 0 0 var(--canvas)) drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 6px color-mix(in srgb,var(--focus) 60%,transparent))}
-#wires path.w.rel.tie-strong{stroke-width:3.6}
+#wires path.w.rel.tie-strong{stroke-width:max(3.6px, calc(3px * var(--far-s,1)))}
 /* the strength toggle, in the quick picker and the relation popover */
 .rel-pick .rp-tie-sep,.wire-pop .wp-tie-sep{width:1px;height:16px;margin:0 3px;background:var(--hair-2);flex:none}
 .rel-pick .rp-tie,.wire-pop .wp-tie{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 8px;border-radius:var(--radius-pill);font:600 12px/1 var(--ui);color:var(--label-2);background:transparent;
@@ -3957,6 +3957,8 @@ body.snap-skip #wall{cursor:copy}
 @keyframes inkIn{from{color:var(--label-3)}}
 /* far out, a card is its title */
 #world.far .card:not(.group):not(.note)>*{visibility:hidden}
+/* far away a table keeps its grid, so you can still tell it is a table; the title is drawn over it as on any card */
+#world.far .card .tbl-wrap:not([hidden]),#world.far .card .tbl-chart:not([hidden]){visibility:visible;opacity:.55}
 #world.far .card:not(.group):not(.note)>.adv-pin,#world.far .card:not(.group):not(.note)>.adv-pin *,#world.far .card:not(.group):not(.note) img,#world.far .card:not(.group):not(.note) video{visibility:visible}
 #world.far .card:not(.group):not(.note)::after{content:attr(data-t);position:absolute;inset:0;padding:calc(9px*var(--far-s));background:none;opacity:1;pointer-events:none;overflow:hidden;
   font:600 calc(12px*var(--far-s))/1.28 var(--ui);letter-spacing:-.01em;color:var(--label);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4}

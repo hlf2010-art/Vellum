@@ -1405,6 +1405,47 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .card-menu kbd{margin-left:auto;font:500 11px/1 var(--mono);color:var(--label-3)}
 .cm-sep{height:.5px;background:transparent;margin:4px 6px}
 
+/* the ring: press and hold on a tablet. Eight fixed places round the finger, each a 48 px bubble with its name
+   outside it; the one the finger points at turns solid. Bubbles slide out from the finger and fall back to it. */
+.ring{position:fixed;z-index:96;left:0;top:0;width:0;height:0;pointer-events:none;-webkit-user-select:none;user-select:none}
+.ring[hidden]{display:none}
+/* a soft pool of quiet round the ring, so the places read over a busy board; its edge is feathered, not drawn */
+.ring::before{content:"";position:absolute;left:-200px;top:-200px;width:400px;height:400px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(closest-side,color-mix(in srgb,var(--canvas) 86%,transparent) 55%,color-mix(in srgb,var(--canvas) 50%,transparent) 78%,transparent);
+  -webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);-webkit-mask:radial-gradient(closest-side,#000 62%,transparent);mask:radial-gradient(closest-side,#000 62%,transparent);
+  opacity:0;transform:scale(.7);transition:opacity 180ms var(--ease),transform 180ms var(--ease)}
+.ring.open::before{opacity:1;transform:none}
+.ring.mark::before{opacity:0}
+.ring.out::before{opacity:0;transition-duration:150ms}
+body.ring-open #strip,body.ring-open #selbar{visibility:hidden}
+.ring-hub{position:absolute;left:-21px;top:-21px;width:42px;height:42px;border-radius:50%;background:var(--chrome);-webkit-backdrop-filter:blur(24px) saturate(1.3);backdrop-filter:blur(24px) saturate(1.3);box-shadow:var(--chrome-shadow);
+  opacity:0;transform:scale(.6);transition:opacity 180ms var(--ease),transform 180ms var(--ease)}
+.ring-hub i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:var(--label);opacity:0;transform:rotate(var(--a,0deg)) translateX(13px);transition:opacity var(--d-quick)}
+.ring.aim .ring-hub i{opacity:.75}
+.ring-slot{position:absolute;left:-24px;top:-24px;width:48px;height:48px;padding:0;border-radius:50%;display:grid;place-items:center;pointer-events:auto;touch-action:none;
+  background:var(--card);box-shadow:var(--card-shadow),0 0 0 .5px var(--hair-2);color:var(--label);
+  opacity:0;transform:translate(0,0) scale(.6);transition:transform 180ms var(--ease),opacity 180ms var(--ease),background var(--d-quick),color var(--d-quick)}
+.ring-slot .ico{width:18px;height:18px;stroke-width:1.8}
+.ring-lbl{position:absolute;white-space:nowrap;font:560 12px/1 var(--ui);color:var(--label-2);padding:5px 8px;border-radius:var(--radius-pill);background:var(--card);box-shadow:0 0 0 .5px var(--hair-2);pointer-events:none;transition:color var(--d-quick)}
+.ring-lbl.l-e{left:calc(100% + 6px);top:50%;transform:translateY(-50%)}
+.ring-lbl.l-w{right:calc(100% + 6px);top:50%;transform:translateY(-50%)}
+.ring-lbl.l-n{bottom:calc(100% + 6px);left:50%;transform:translateX(-50%)}
+.ring-lbl.l-s{top:calc(100% + 6px);left:50%;transform:translateX(-50%)}
+.ring.open .ring-hub{opacity:1;transform:none}
+.ring.open .ring-slot{opacity:1;transform:translate(var(--x),var(--y))}
+.ring-slot.hot{background:var(--label);color:var(--card);transform:translate(var(--x),var(--y)) scale(1.06)}
+.ring-slot.hot .ring-lbl{color:var(--label)}
+.ring-slot.danger{color:var(--danger-ink)}
+.ring-slot.danger.hot{background:var(--danger-ink);color:#fff}
+.ring-slot[disabled]{color:var(--label-3)}
+.ring-slot[disabled] .ring-lbl{color:var(--label-3)}
+/* a flick made before the ring had time to show: only the place it is heading for appears */
+.ring.mark .ring-slot:not(.hot){opacity:0;transition:none}
+.ring.out .ring-hub,.ring.out .ring-slot:not(.hot){opacity:0;transform:translate(0,0) scale(.6);transition-duration:150ms}
+.ring.out .ring-slot.hot{opacity:0;transition:opacity 150ms var(--ease) 90ms}
+.ring.out .ring-hub{transform:scale(.6)}
+@media (prefers-reduced-motion:reduce){.ring-hub,.ring-slot{transition:opacity 120ms linear!important}.ring-slot,.ring.out .ring-slot:not(.hot){transform:translate(var(--x),var(--y))}.ring.out .ring-hub,.ring-hub{transform:none}}
+
 /* open: the card itself grows into a full view */
 #scrim{position:absolute;inset:0;z-index:49;background:var(--veil);-webkit-backdrop-filter:blur(6px) saturate(.9);backdrop-filter:blur(6px) saturate(.9);animation:fade .3s var(--ease) both}
 @keyframes fade{from{opacity:0}}
@@ -3852,6 +3893,7 @@ html{text-wrap-style:pretty}
   <div id="advPop" class="adv-pop" hidden role="dialog" aria-label="Crew thoughts"></div>
   <div id="strip" class="strip" hidden role="toolbar" aria-label="Actions for the selected card"></div>
   <div id="cardMenu" class="card-menu glass" hidden role="menu" aria-label="Card actions"></div>
+  <div id="ring" class="ring" hidden role="menu"></div>
   <div id="scrim" hidden></div>
   <aside id="margin" class="margin" hidden aria-label="Open card" role="dialog"></aside>
   <div id="selbar" class="selbar glass" hidden></div>
@@ -15386,6 +15428,10 @@ $("cardMenu")?.addEventListener("click",e=>{
   const b=e.target.closest("[data-cm]");if(!b)return;
   const k=b.dataset.cm,n=one();
   closeCardMenu();
+  cardMenuRun(k,n,b);
+});
+/* one card's actions, whichever menu asked: the list (right-click) or the ring (press and hold on a tablet) */
+function cardMenuRun(k,n,b){
   if(!n)return;
   if(k==="open")return openFocus(n.id);
   if(k==="edit")return startEdit(n.id,"text",{collapseEnd:true});
@@ -15403,7 +15449,7 @@ $("cardMenu")?.addEventListener("click",e=>{
   if(k==="copilot")return openCopilot(true,n);
   if(k==="askframe"){lineExtras=[n.id];const t=latestProof();select(t?[t.id]:[]);lineIn.focus();renderLineCtx();return}
   act(k,n,b);
-});
+}
 
 /* ── open in place: the card grows into a full view ──────────────────── */
 let focusId=null;
@@ -23139,8 +23185,10 @@ function lpFire(){
   gesture=null;wall.classList.remove("panning");try{wall.releasePointerCapture(lp.id)}catch{}
   const el=document.elementFromPoint(lp.x,lp.y);if(!el||!wall.contains(el))return;
   TOUCH.lpAt=tNow();TOUCH.lpHeld=lp.id;TOUCH.tap=null;
-  el.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:lp.x,clientY:lp.y,button:2}));
+  if(e_isText(el))return el.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:lp.x,clientY:lp.y,button:2}));
+  ringOpenAt(el,lp.x,lp.y,lp.id);
 }
+const e_isText=el=>!!el.closest?.("textarea,input,[contenteditable='true']");
 wall.addEventListener("pointerdown",e=>{
   if(e.pointerType==="pen"){
     TOUCH.penSeen=true;TOUCH.penDown=true;document.body.classList.add("has-pencil");
@@ -23183,6 +23231,141 @@ wall.addEventListener("dblclick",e=>{if(e.isTrusted&&tNow()-TOUCH.dblAt<600)e.st
 wall.addEventListener("contextmenu",e=>{if(e.isTrusted&&tNow()-TOUCH.lpAt<900){e.preventDefault();e.stopImmediatePropagation()}},true);
 /* lifting the finger after a hold must not also press what the menu put under it */
 addEventListener("click",e=>{if(TOUCH.lpHeld!=null||tNow()-TOUCH.lpUpAt<400){e.preventDefault();e.stopImmediatePropagation()}},true);
+
+/* ── the ring: press and hold on a tablet ─────────────────────────────
+   On a tablet a hold opens a ring of up to eight actions round the finger instead of the right-click list. Slide
+   toward one and lift to do it; lift without sliding and the ring stays, so a finger or the Pencil can tap a place;
+   slide back to the middle and lift to let it go. Learnt from Procreate's QuickMenu (six places, touch-drag-release,
+   a quick flick fires before the menu shows), Blender's pie menus (eight places, direction counts once the pointer
+   leaves the middle, a still release keeps the pie open), Maya's marking menus (Kurtenbach and Buxton: a mark made
+   without waiting is about 3.5 times faster, which only works while every action keeps its place), Logitech's
+   Actions Ring (eight places, Esc lets it go) and TypeFlux's ring (eight places, 20 pt before a slide counts,
+   release in the middle cancels).
+   So the places never move: up is Ask Copilot, right is the card's own main move, left is Details, down is More
+   (the full list), and Delete sits on a diagonal, which a hand reaches on purpose rather than by slipping.
+   An empty place stays empty instead of letting the others shift round. */
+const RING_DIRS=[[0,-1],[.7071,-.7071],[1,0],[.7071,.7071],[0,1],[-.7071,.7071],[-1,0],[-.7071,-.7071]]; // N NE E SE S SW W NW
+const RING_R=84,RING_DEAD=22,RING_SHOW=90;
+const RING={open:false,pid:null,x:0,y:0,cx:0,cy:0,slots:[],hot:-1,armed:false,shown:false,kind:"",ids:[],showT:0,eatUntil:-1e9,closeT:0};
+function ringSlotsFor(kind,n){
+  const S=new Array(8).fill(null),it=(k,label,icn,cls="",off=false)=>({k,label,ic:icn,cls,off});
+  if(kind==="card"){
+    const skip=new Set(["open","copilot","edit-tag","edit","dup","hide","archive","delete","more"]);
+    const acts=n.status==="sketch"?[]:stripActs(n).filter(a=>!skip.has(a.k));
+    const prim=acts.find(a=>a.cls==="pg")||acts[0],sec=acts.find(a=>a!==prim);
+    S[0]=it("copilot",L("Ask Copilot","问问 Copilot"),"ask");
+    S[1]=it("dup",L("Duplicate","复制"),"copy");
+    if(prim)S[2]=it(prim.k,prim.label,prim.ic);
+    S[3]=n.type==="group"?it("stack",n.deck?L("Spread out","展开"):L("Stack","收成一摞"),"layers"):it("hide",L("Cover","盖起来"),"cloth");
+    S[4]=it("more",L("More","更多"),"more");
+    S[5]=it("delete",L("Delete","删除"),"trash","danger");
+    if(n.status!=="sketch")S[6]=it("open",L("Details","详情"),"arrow");
+    if(sec)S[7]=it(sec.k,sec.label,sec.ic);
+  }else if(kind==="sel"){
+    S[0]=it("copilot",L("Ask Copilot","问问 Copilot"),"ask");
+    S[1]=it("dup",L("Duplicate","复制"),"copy");
+    S[2]=it("gather",L("Synthesize","综合"),"sparkles");
+    S[3]=it("hide",L("Cover","盖起来"),"cloth");
+    S[4]=it("more",L("More","更多"),"more");
+    S[5]=it("delete",L("Delete","删除"),"trash","danger");
+    S[6]=it("group",L("Group","成组"),"grid");
+    S[7]=it("list",L("Action list","行动清单"),"list");
+  }else{
+    const empty=!visibleNodes().length;
+    S[0]=it("files",L("Upload files","上传文件"),"upload");
+    S[2]=it("fit",L("Fit to screen","适应屏幕"),"fitView","",empty);
+    S[6]=it("all",L("Select all","全选"),"selAll","",empty);
+  }
+  return S;
+}
+function ringOpenAt(el,x,y,pid){
+  ringClose(true);closeCardMenu();
+  const card=el.closest?.(".card");let kind="canvas",n=null;
+  if(card&&byId(card.dataset.id)){
+    const id=card.dataset.id;n=byId(id);
+    if(sel.length>1&&sel.includes(id))kind="sel";else{if(!sel.includes(id))select([id]);kind="card"}
+  }else if(sel.length>1&&pointInSelection({clientX:x,clientY:y}))kind="sel";
+  if(kind==="canvas"){const r=wall.getBoundingClientRect();canvasMenuAt=toWorld(x-r.left,y-r.top)}
+  const slots=ringSlotsFor(kind,n),rg=$("ring");
+  Object.assign(RING,{open:true,pid,x,y,slots,hot:-1,armed:false,shown:false,kind,ids:kind==="card"?[n.id]:kind==="sel"?[...sel]:[]});
+  rg.setAttribute("aria-label",kind==="canvas"?L("Canvas actions","画布操作"):kind==="sel"?L("Selection actions","选中卡片的操作"):L("Card actions","卡片操作"));
+  rg.innerHTML=`<div class="ring-hub"><i></i></div>`+slots.map((s,i)=>{if(!s)return"";const [dx,dy]=RING_DIRS[i],side=dx>.3?"e":dx<-.3?"w":dy<0?"n":"s";
+    return `<button type="button" role="menuitem" class="ring-slot ${s.cls}" data-ring="${i}" style="--x:${Math.round(dx*RING_R)}px;--y:${Math.round(dy*RING_R)}px" aria-label="${esc(s.label)}"${s.off?" disabled":""}>${ic(s.ic)}<span class="ring-lbl l-${side}">${esc(s.label)}</span></button>`}).join("");
+  rg.className="ring";rg.hidden=false;document.body.classList.add("ring-open");
+  /* keep the whole ring, names included, on the screen; the slide is then read from the ring's middle */
+  let l=RING_R+24,r=l,t=RING_R+24+30,b=t;
+  rg.querySelectorAll(".ring-slot").forEach(btn=>{const i=+btn.dataset.ring,[dx]=RING_DIRS[i],w=btn.querySelector(".ring-lbl").offsetWidth+6,reach=dx*RING_R+(dx>.3?24+w:dx<-.3?-24-w:0);
+    if(reach>0)r=Math.max(r,reach);else l=Math.max(l,-reach)});
+  const m=12;RING.cx=clamp(x,m+l,Math.max(m+l,innerWidth-m-r));RING.cy=clamp(y,m+t,Math.max(m+t,innerHeight-m-b));
+  rg.style.left=RING.cx+"px";rg.style.top=RING.cy+"px";
+  clearTimeout(RING.showT);RING.showT=setTimeout(ringShow,RING_SHOW);
+}
+/* the ring shows a beat after the hold, so a flick made at once never flashes the whole ring */
+function ringShow(){
+  if(!RING.open||RING.shown)return;RING.shown=true;const rg=$("ring");
+  if(RING.armed&&RING.hot>=0){rg.classList.add("mark");requestAnimationFrame(()=>rg.classList.add("open"));return}
+  void rg.offsetWidth;rg.classList.remove("mark");rg.classList.add("open");
+}
+function ringHot(i){
+  if(RING.hot===i)return;RING.hot=i;const rg=$("ring");
+  rg.querySelectorAll(".ring-slot").forEach(b=>b.classList.toggle("hot",+b.dataset.ring===i));
+  if(i<0&&rg.classList.contains("mark")){rg.classList.remove("mark")}
+}
+function ringAim(x,y){
+  if(!RING.armed&&Math.hypot(x-RING.x,y-RING.y)>=RING_DEAD)RING.armed=true;
+  if(!RING.armed)return;
+  const dx=x-RING.cx,dy=y-RING.cy,d=Math.hypot(dx,dy),rg=$("ring");
+  rg.classList.toggle("aim",d>=RING_DEAD);rg.querySelector(".ring-hub i")?.style.setProperty("--a",Math.atan2(dy,dx)*180/Math.PI+"deg");
+  let hot=-1;
+  if(d>=RING_DEAD){const i=((Math.round((Math.atan2(dy,dx)+Math.PI/2)/(Math.PI/4))%8)+8)%8,s=RING.slots[i];if(s&&!s.off)hot=i}
+  ringHot(hot);
+}
+function ringClose(now=false,keep=-1){
+  const rg=$("ring");if(!rg)return;clearTimeout(RING.showT);clearTimeout(RING.closeT);
+  const was=RING.open;RING.open=false;RING.pid=null;document.body.classList.remove("ring-open");
+  if(!was||now||calm()&&keep<0){rg.hidden=true;rg.className="ring";rg.innerHTML="";return}
+  rg.classList.add("out");if(keep<0)ringHot(-1);
+  RING.closeT=setTimeout(()=>{if(!RING.open){rg.hidden=true;rg.className="ring";rg.innerHTML=""}},260);
+}
+function ringRun(i){
+  const s=RING.slots[i];if(!s||s.off)return;
+  const {kind,ids,x,y}=RING;RING.eatUntil=tNow()+450;
+  ringHot(i);ringClose(false,i);
+  if(kind==="canvas")return canvasMenuAct(s.k);
+  if(kind==="sel"){
+    const ns=ids.map(byId).filter(Boolean);if(ns.length<2)return;select(ns.map(n=>n.id));
+    if(s.k==="more")return openSelectionMenu(x,y);
+    return selectionActions(ns)[s.k]?.();
+  }
+  const n=byId(ids[0]);if(!n)return;
+  if(s.k==="more")return openCardMenu(n,x,y);
+  cardMenuRun(s.k,n,nodeEl(n.id));
+}
+/* the finger that held: sliding aims, lifting does it (or leaves the ring open when it never slid) */
+addEventListener("pointermove",e=>{if(RING.open&&e.pointerId===RING.pid)ringAim(e.clientX,e.clientY)},true);
+for(const t of ["pointerup","pointercancel"])addEventListener(t,e=>{
+  if(!RING.open||e.pointerId!==RING.pid)return;
+  RING.pid=null;
+  if(!RING.armed){if(!RING.shown){clearTimeout(RING.showT);ringShow()}return} // a still lift: the ring stays for a tap
+  if(e.type==="pointerup"&&RING.hot>=0)ringRun(RING.hot);else ringClose();
+},true);
+/* with the ring open, a tap on a place does it; a tap anywhere else only lets the ring go */
+addEventListener("pointerdown",e=>{
+  if(!RING.open||e.pointerId===RING.pid)return;
+  const b=e.target.closest?.("#ring .ring-slot");
+  if(b&&RING.pid==null){e.preventDefault();e.stopImmediatePropagation();if(!b.disabled)ringHot(+b.dataset.ring);RING.tapOn=+b.dataset.ring;return}
+  e.preventDefault();e.stopImmediatePropagation();RING.eatUntil=tNow()+600;ringClose();
+},true);
+$("ring").addEventListener("pointerup",e=>{
+  const b=e.target.closest(".ring-slot"),i=b?+b.dataset.ring:-1;
+  if(RING.open&&RING.pid==null&&i>=0&&i===RING.tapOn)ringRun(i);else if(RING.open&&RING.pid==null)ringHot(-1);
+  RING.tapOn=-1;
+});
+$("ring").addEventListener("click",e=>{const b=e.target.closest(".ring-slot");if(b&&e.detail===0&&RING.open)ringRun(+b.dataset.ring)}); // Enter or Space on a focused place
+for(const t of ["click","dblclick"])addEventListener(t,e=>{if(tNow()<RING.eatUntil){e.preventDefault();e.stopImmediatePropagation()}},true);
+addEventListener("keydown",e=>{if(e.key==="Escape"&&RING.open){e.preventDefault();e.stopImmediatePropagation();ringClose()}},true);
+for(const t of ["resize","blur"])addEventListener(t,()=>{if(RING.open)ringClose(true)});
+wall.addEventListener("wheel",()=>{if(RING.open)ringClose()},{passive:true,capture:true});
 /* Safari: pinch on a trackpad (and on the page outside the board) arrives as gesture events; the board zooms
    and the page never does. Touch pinches on the board are already handled by the pointers above. */
 {let gs=null,ctrlWheelAt=-1e9;

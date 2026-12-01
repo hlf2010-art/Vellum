@@ -27,7 +27,7 @@
   /* veils behind dialogs, sheets and the palette: milky white in light mode, not grey */
   --veil:color-mix(in srgb,#FFFFFF 72%,transparent); --veil-soft:color-mix(in srgb,#FFFFFF 50%,transparent);
   --canvas:#ECEDF0; --canvas-lift:#F8F8FA; --card:#FFFFFF; --card-2:#F5F6F8; --card-3:#ECEDF1;
-  --label:#0B0C0E; --label-2:rgba(11,12,14,.70); --label-3:rgba(11,12,14,.58); --label-4:rgba(11,12,14,.14);
+  --label:#0B0C0E; --label-2:rgba(11,12,14,.70); --label-3:rgba(11,12,14,.58); --label-4:rgba(11,12,14,.14); --greek:#D8D8D8;
   --hair:rgba(11,12,14,.075); --hair-2:rgba(11,12,14,.13); --thread:rgba(11,12,14,.2); --hover:rgba(11,12,14,.045); --press:rgba(11,12,14,.08);
   --seg-on:#FFFFFF; --seg-on-shadow:0 1px 2px rgba(11,12,14,.07),0 0 0 .5px rgba(11,12,14,.05); --seg-track:#E9EAEE; --seg-sm-on:#E6E7EB;
   --sw-off-track:#F1F2F4; --sw-off-line:#8A8D93; --sw-off-knob:#7D8087;
@@ -56,7 +56,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --veil:color-mix(in srgb,var(--canvas) 52%,transparent); --veil-soft:color-mix(in srgb,var(--canvas) 34%,transparent);
   --canvas:#050608; --canvas-lift:#0A0B0E; --card:#1B1C20; --card-2:#22242A; --card-3:#2A2C33;
-  --label:#F4F5F7; --label-2:rgba(244,245,247,.68); --label-3:rgba(244,245,247,.52); --label-4:rgba(244,245,247,.11);
+  --label:#F4F5F7; --label-2:rgba(244,245,247,.68); --label-3:rgba(244,245,247,.52); --label-4:rgba(244,245,247,.11); --greek:#3E3F42;
   --seg-on:#34363E; --seg-on-shadow:0 1px 2px rgba(0,0,0,.22),0 0 0 .5px rgba(255,255,255,.10); --seg-track:#22242A; --seg-sm-on:#34363E;
   --sw-off-track:#26282D; --sw-off-line:#74777E; --sw-off-knob:#8B8E95;
   --viz-1:#3987E5; --viz-good:#0CA30C; --viz-muted:#74777E;
@@ -74,7 +74,7 @@
 :root[data-theme="dark"]{
   --veil:color-mix(in srgb,var(--canvas) 52%,transparent); --veil-soft:color-mix(in srgb,var(--canvas) 34%,transparent);
   --canvas:#050608; --canvas-lift:#0A0B0E; --card:#1B1C20; --card-2:#22242A; --card-3:#2A2C33;
-  --label:#F4F5F7; --label-2:rgba(244,245,247,.68); --label-3:rgba(244,245,247,.52); --label-4:rgba(244,245,247,.11);
+  --label:#F4F5F7; --label-2:rgba(244,245,247,.68); --label-3:rgba(244,245,247,.52); --label-4:rgba(244,245,247,.11); --greek:#3E3F42;
   --seg-on:#34363E; --seg-on-shadow:0 1px 2px rgba(0,0,0,.22),0 0 0 .5px rgba(255,255,255,.10); --seg-track:#22242A; --seg-sm-on:#34363E;
   --sw-off-track:#26282D; --sw-off-line:#74777E; --sw-off-knob:#8B8E95;
   --viz-1:#3987E5; --viz-good:#0CA30C; --viz-muted:#74777E;
@@ -200,6 +200,8 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 :root[data-theme="dark"] #wall{--pen-cur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='2.6' fill='%23f2f2f4'/%3E%3Ccircle cx='8' cy='8' r='4.6' fill='none' stroke='%23000' stroke-opacity='.6' stroke-width='1.4'/%3E%3C/svg%3E") 8 8,crosshair}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wall{--pen-cur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='2.6' fill='%23f2f2f4'/%3E%3Ccircle cx='8' cy='8' r='4.6' fill='none' stroke='%23000' stroke-opacity='.6' stroke-width='1.4'/%3E%3C/svg%3E") 8 8,crosshair}}
 #wall.lasso,#wall.lasso .card,body.alt-ink #wall:not(.hand):not(.panning),body.is-inking #wall,body.is-inking #wall *{cursor:var(--pen-cur)}
+/* ink never selects page text: a stray text selection would turn the next stroke into a native drag (and a pointercancel) */
+body.is-inking,body.is-inking *{-webkit-user-select:none;user-select:none}
 #lasso{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:12;overflow:visible}
 #lasso .ink-live{fill:var(--label);opacity:.9}
 #lasso .ink-live.dry{opacity:0;transition:opacity .3s cubic-bezier(.3,0,.2,1)}
@@ -3535,8 +3537,8 @@ dialog.sheet.del-sheet{width:min(420px,calc(100% - 24px))}
 .rel-tag::before{content:"";width:6px;height:6px;border-radius:50%;corner-shape:round;background:var(--rc);flex:none}
 .rel-tag:hover,.rel-tag.sel{box-shadow:0 0 0 1.5px var(--rc),0 6px 16px -6px color-mix(in srgb,var(--rc) 70%,transparent)}
 #world.far .rel-tag{display:none}
-#wires path.w.rel{stroke-dasharray:none;stroke-width:1.7}
-#wires path.w.rel-related{stroke:color-mix(in srgb,var(--label) 34%,transparent)}
+#wires path.w.rel{stroke-dasharray:none;stroke-width:max(1.7px, calc(1.5px * var(--far-s,1)))}
+#wires path.w.rel-related{stroke:color-mix(in srgb,var(--label) 50%,transparent)}
 #wires path.w.rel-supports{stroke:color-mix(in srgb,var(--ok-fill) 75%,transparent)}
 #wires path.w.rel-conflicts{stroke:color-mix(in srgb,var(--danger) 72%,transparent);stroke-dasharray:7 4}
 #wires path.w.rel-extends{stroke:color-mix(in srgb,var(--B-fill) 72%,transparent)}
@@ -3573,7 +3575,7 @@ dialog.sheet.del-sheet{width:min(420px,calc(100% - 24px))}
 .clasp.tie-strong:hover i,.clasp.tie-strong:focus-visible i{width:13px;box-shadow:none}
 .clasp.o-h.tie-strong:hover i,.clasp.o-h.tie-strong:focus-visible i{width:var(--len,30px);height:13px}
 .clasp.tie-strong.sel i,.clasp.tie-strong.hit i{box-shadow:none;filter:drop-shadow(0 0 0 var(--canvas)) drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 6px color-mix(in srgb,var(--focus) 60%,transparent))}
-#wires path.w.rel.tie-strong{stroke-width:3.6}
+#wires path.w.rel.tie-strong{stroke-width:max(3.6px, calc(3px * var(--far-s,1)))}
 /* the strength toggle, in the quick picker and the relation popover */
 .rel-pick .rp-tie-sep,.wire-pop .wp-tie-sep{width:1px;height:16px;margin:0 3px;background:var(--hair-2);flex:none}
 .rel-pick .rp-tie,.wire-pop .wp-tie{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 8px;border-radius:var(--radius-pill);font:600 12px/1 var(--ui);color:var(--label-2);background:transparent;
@@ -4094,15 +4096,28 @@ html{text-wrap-style:pretty}
 .card.direction.sketch .test>span[data-edit="test"]{color:var(--label-3)}
 .card.inking h4,.card.inking p,.card.inking li,.card.inking .test{animation:inkIn .5s var(--ease) both}
 @keyframes inkIn{from{color:var(--label-3)}}
-/* far out, a card is its title */
+/* Far out, a card keeps its shape and its name. Words too small to read become quiet bars (print layout tools
+   "greek" type below a readable size), so a table still reads as rows and columns, a list as ticks, a board as
+   columns. The name and where the card stands sit on top at a readable size; the byline steps back; pictures stay
+   pictures. A card too narrow on screen for its name keeps only its shape, the way a map drops a label that won't
+   fit. The words dissolve into bars and back: the bars are laid in clear a moment before (lod-pre), so they fade in
+   rather than flash dark. Set once on the card's body, the bars reach its text without restyling every element.
+   --greek is the label at 16% over the card, pre-mixed per theme. A sticky's own words are its name: they stay. */
 .card>.far-lbl{display:none}
-#world:is(.far,.lod-t) .card:not(.group):not(.note)>.far-lbl{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:calc(4px*var(--far-s));padding:calc(10px*var(--far-s));pointer-events:none;overflow:hidden;opacity:0;transition:opacity .12s var(--ease-out)}
+#world:is(.far,.lod-t) .card:not(.group):not(.note)>.far-lbl{position:absolute;inset:0 0 auto;max-height:100%;z-index:2;display:flex;flex-direction:column;gap:calc(4px*var(--far-s));padding:calc(10px*var(--far-s)) calc(10px*var(--far-s)) calc(14px*var(--far-s));box-sizing:border-box;border-radius:inherit;corner-shape:inherit;background:linear-gradient(var(--far-bg,var(--card)) calc(100% - 5px*var(--far-s)),transparent);pointer-events:none;overflow:hidden;opacity:0;transition:opacity .12s var(--ease-out)}
 #world.far .card:not(.group):not(.note)>.far-lbl{opacity:1;transition:opacity .18s var(--ease-out) .1s}
+#world.far .card:not(.group):not(.note)>.far-lbl.off{opacity:0;transition:opacity .12s var(--ease-out)}
 @starting-style{#world.far .card:not(.group):not(.note)>.far-lbl{opacity:0}}
-#world.lod-t .card:not(.group):not(.note)>:not(.far-lbl):not(.adv-pin):not(.media){transition:opacity .18s var(--ease-out) .1s}
-#world.far .card:not(.group):not(.note)>:not(.far-lbl):not(.adv-pin):not(.media){opacity:0;transition:opacity .12s var(--ease-out)}
+.card.sketch>.far-lbl{--far-bg:color-mix(in srgb,var(--card) var(--sketch-bg),var(--canvas))}
+.card.print>.far-lbl{--far-bg:transparent}
+#world.far .card:not(.group):not(.note):not(.print)>.in,#world.lod-t .card:not(.group):not(.note):not(.print)>.in,#world.lod-pre .card:not(.group):not(.note):not(.print)>.in,#world.far .card.note .card-k,#world.lod-t .card.note .card-k,#world.lod-pre .card.note .card-k{text-decoration-line:line-through;text-decoration-thickness:.6em;text-decoration-skip-ink:none;text-decoration-color:transparent;transition:-webkit-text-fill-color .18s var(--ease-out),text-decoration-color .18s var(--ease-out)}
+#world.lod-pre .card:not(.group):not(.note):not(.print)>.in,#world.lod-pre .card.note .card-k{transition:none}
+#world.far .card:not(.group):not(.note):not(.print)>.in,#world.far .card.note .card-k{-webkit-text-fill-color:transparent;text-decoration-color:var(--greek);text-shadow:none}
+#world.lod-t .card:not(.group) .foot,#world.lod-t .card.print>:not(.far-lbl):not(.adv-pin):not(.media){transition:opacity .18s var(--ease-out) .1s}
+#world.far .card:not(.group) .foot,#world.far .card.print>:not(.far-lbl):not(.adv-pin):not(.media){opacity:0;transition:opacity .12s var(--ease-out)}
 #world.far .card:not(.group):not(.note)>*{pointer-events:none}
-@media (prefers-reduced-motion:reduce){#world .card>*{transition-duration:0s!important;transition-delay:0s!important}}
+@media (prefers-reduced-motion:reduce){#world .card>*,#world .card .card-k,#world .card .foot{transition-duration:0s!important;transition-delay:0s!important}}
+.far-lbl>*{flex:none}
 .far-lbl b{font:600 calc(12.5px*var(--far-s))/1.26 var(--ui);letter-spacing:-.01em;color:var(--label);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--fl,4);overflow:hidden;overflow-wrap:anywhere;text-wrap:pretty}
 .far-lbl .far-st{flex:none;font:600 calc(10.5px*var(--far-s))/1.2 var(--ui);color:var(--label-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .far-lbl .far-st.pg{color:var(--pg-ink,var(--label-2))}
@@ -8185,7 +8200,7 @@ function paintCam(fast=false){
   const invS=clamp(1/Math.max(.12,cam.s),0.8,1.75).toFixed(2);
   if(invS!==lastInvS){lastInvS=invS;world.style.setProperty("--inv-s",invS)}
   world.style.setProperty("--far-s",(1/Math.max(.05,cam.s)).toFixed(4));
-  {const far=lastLod==="far"?cam.s<LOD_OUT:cam.s<LOD_IN;if((far?"far":"near")!==lastLod){const first=!lastLod;lastLod=far?"far":"near";world.classList.toggle("far",far);if(!first){world.classList.add("lod-t");clearTimeout(lodT);lodT=setTimeout(()=>world.classList.remove("lod-t"),340)}if(far)queueFarLines()}else if(far&&Math.abs(cam.s-farLinesS)>.004)queueFarLines()}
+  {const far=lastLod==="far"?cam.s<LOD_OUT:cam.s<LOD_IN;if((far?"far":"near")!==lastLod){const first=!lastLod;lastLod=far?"far":"near";if(!first){if(far){world.classList.add("lod-pre");void world.offsetWidth;world.classList.remove("lod-pre")}world.classList.add("lod-t");clearTimeout(lodT);lodT=setTimeout(()=>world.classList.remove("lod-t"),340)}world.classList.toggle("far",far);if(far)queueFarLines()}else if(far&&Math.abs(cam.s-farLinesS)>.004)queueFarLines()}
   {const d=$("dots"),g=22*cam.s;if(d){d.style.backgroundSize=g+"px "+g+"px";d.style.backgroundPosition=cam.x+"px "+cam.y+"px";d.style.opacity=clamp((cam.s-.22)*2.2,0,1)}}
   const zpct=Math.round(cam.s*100)+"%";
   if($("zoomTxt"))$("zoomTxt").textContent=zpct;
@@ -9964,8 +9979,8 @@ function taperRootPath(p){
 function pathBetween(a,b){const p=edgeEndpoints(a,b);return `M${p.x1},${p.y1} C${p.cx1},${p.cy1} ${p.cx2},${p.cy2} ${p.x2},${p.y2}`}
 function edgeMidpoint(a,b){const p=edgeEndpoints(a,b);return {x:0.125*p.x1+0.375*p.cx1+0.375*p.cx2+0.125*p.x2,y:0.125*p.y1+0.375*p.cy1+0.375*p.cy2+0.125*p.y2}}
 const freshEdges=new Set();
-/* Far out, a card is its title and where it stands: a direction chosen or set aside, a claim's backing, a source's
-   weight. Pictures stay pictures. The title gets as many whole lines as the card has room for at this zoom. */
+/* Far out, a card's name and where it stands stay readable above its shape: a direction chosen or set aside, a claim's
+   backing, a source's weight. The name gets as many whole lines as the card has room for at this zoom. */
 function farStatus(n){
   if(n.status==="sketch")return {t:L("Draft","草稿"),k:""};
   if(n.type==="direction"){if(board.adopted?.[n.idea]===n.id)return {t:L("Adopted","已采纳"),k:"pg"};if(setAsideFor(n))return {t:L("Set aside","已搁置"),k:""};if(n.outcome?.result)return {t:outcomeWord(n.outcome.result),k:n.outcome.result==="passed"?"ok":n.outcome.result==="failed"?"bad":""};return null}
@@ -9978,11 +9993,15 @@ function farLblHTML(n){
   const t=clip(n.type==="print"&&(n.title||n.spec?.title)?`No. ${n.ed} · ${n.title||n.spec.title}`:titleOf(n),90),st=farStatus(n);
   return `<div class="far-lbl" aria-hidden="true"><b>${esc(t)}</b>${st?`<span class="far-st${st.k?" "+st.k:""}">${esc(st.t)}</span>`:""}</div>`;
 }
+/* cards whose shape is the point (rows, columns, ticks, a page): the name takes at most two lines and about the top
+   third, so most of the shape shows under it */
+const FAR_SHAPE=new Set(["table","kanban","list","treemap","notepad","link","audio","proof"]);
 function queueFarLines(){
   if(farLinesRaf)return;
   farLinesRaf=requestAnimationFrame(()=>{farLinesRaf=0;farLinesS=cam.s;const lh=12.5*1.26;
     for(const el of nodesEl.children){const lb=el.querySelector(":scope>.far-lbl"),n=lb&&byId(el.dataset.id);if(!n)continue;
-      const k=String(clamp(Math.floor((nodeH(n)*cam.s-20-(lb.childElementCount>1?17:0))/lh),1,6));if(lb._fl!==k){lb._fl=k;lb.style.setProperty("--fl",k)}}});
+      const h=nodeH(n)*cam.s,shape=FAR_SHAPE.has(n.type),k=String(shape?clamp(Math.floor(h*.4/lh),1,2):clamp(Math.floor((h-24-(lb.childElementCount>1?17:0))/lh),1,6));
+      if(lb._fl!==k){lb._fl=k;lb.style.setProperty("--fl",k)}lb.classList.toggle("off",nodeW(n)*cam.s<80)}});
 }
 /* the "From …" line is a detail too: on a card that expands it opens and closes with the rest; warnings always show */
 /* A picture still on its way: its box keeps the final size and shows the quiet fill (see .media.ld), and the picture fades
@@ -23591,10 +23610,10 @@ function penLocal(e){const r=wall.getBoundingClientRect();return {x:e.clientX-r.
 function penStart(e){
   const p=penLocal(e);
   gesture={type:"pen",pointerType:e.pointerType||"mouse",sx:e.clientX,sy:e.clientY,raw:[],len:0,add:e.shiftKey||e.metaKey,base:(e.shiftKey||e.metaKey)?[...sel]:[],
-    card:e.target.closest?.(".card")?.dataset.id||null,path:null,state:null};
+    card:e.target.closest?.(".card")?.dataset.id||null,edge:e.target.closest?.(".w-hit[data-edge]")?.dataset.edge||null,path:null,state:null};
   penPush(gesture,{x:p.x,y:p.y,t:e.timeStamp,pressure:e.pressure,pointerType:e.pointerType});
   const svg=$("lasso");gesture.path=document.createElementNS("http://www.w3.org/2000/svg","path");gesture.path.setAttribute("class","ink-live");svg.appendChild(gesture.path);
-  document.body.classList.add("is-inking");
+  document.body.classList.add("is-inking");try{const ts=getSelection();if(ts&&ts.rangeCount&&!ts.isCollapsed)ts.removeAllRanges()}catch{}
   wall.setPointerCapture(e.pointerId);penPaint(gesture);
 }
 function penPush(g,ev){
@@ -23721,6 +23740,7 @@ function penEnd(g,e){
   if(!moved){ // a tap with the pen: select what is under it, like a click
     penLift(g,"dry");
     if(g.card&&byId(g.card))select(g.add?(sel.includes(g.card)?sel.filter(x=>x!==g.card):[...sel,g.card]):[g.card]);
+    else if(g.edge&&board.edges.some(x=>x.id===g.edge))selectEdge(g.edge);
     else if(!g.add){selectedEdgeId=null;select([]);lineExtras=[];renderLineCtx();closeMenu()}
     return;
   }
@@ -23858,7 +23878,9 @@ wall.addEventListener("pointerdown",e=>{
   const card=e.target.closest(".card");const port=e.target.closest("[data-port]");const rsz=e.target.closest("[data-resize]");const wh=e.target.closest(".w-hit[data-edge]");stopCam();
   if(port&&card){selectedEdgeId=null;const n=byId(card.dataset.id);wireDrag={from:n,role:port.dataset.port==="in"?"in":"out",side:port.dataset.side||"right",d:""};gesture={type:"wire"};wall.setPointerCapture(e.pointerId);return}
   if(rsz&&card&&tool!=="hand"&&!spaceHeld&&e.button===0){selectedEdgeId=null;const n=byId(card.dataset.id);if(n){finishZoneGlide();gesture={type:"resize",id:n.id,n,mode:rsz.dataset.resize||"both",sx:e.clientX,sy:e.clientY,ox:n.x,ow:nodeW(n),oh:nodeH(n),og:{gw:n.gw,gh:n.gh,x:n.x,y:n.y},moved:false,snap:null,handleEl:rsz,...resizeRiders(n)};wall.setPointerCapture(e.pointerId);return}}
-  if(wh&&tool!=="hand"&&!spaceHeld&&e.button===0){
+  /* with the pen (or ⌥, or a Pencil) a stroke that starts on a line is ink like any other; a pen tap on it still selects it */
+  const penHere=e.button===0&&!spaceHeld&&((tool==="lasso"&&!(e.pointerType==="touch"&&TOUCH.penSeen))||(tool==="select"&&(e.altKey||e.pointerType==="pen")));
+  if(wh&&!penHere&&tool!=="hand"&&!spaceHeld&&e.button===0){
     const eid=wh.dataset.edge;
     selectedEdgeId=selectedEdgeId===eid?null:eid;
     select([],{menus:false});closeMenu();

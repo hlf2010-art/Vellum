@@ -2,7 +2,8 @@
 /* The award pass (30 Nov 2026): lane titles sit just above their cards; the walkthrough's snap step points at a real
  * snapped pair in the sample (gliding to it when it is off screen); the ⌘K hint steps back once learned; the sample's
  * link card embeds no live page; the Decisions panel has no subtitle under its title (Mars, 30 Nov: no non-essential subtitles); the first view cuts
- * no card at its right edge; the sample is in sentence case, and in Chinese when the interface is.
+ * no card at its right edge; the sample is in sentence case, and in Chinese when the interface is; far out, every card
+ * keeps its shape (words greeked into bars, name on top), and a card too narrow for its name keeps only its shape.
  *   node tests/award-pass.cjs            (from the repo root) */
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium } = require('playwright');
@@ -47,6 +48,30 @@ async function open(browser, url, { theme = 'light', lang = 'en' } = {}) {
         const dv = await p.evaluate(() => ({ title: document.querySelector('.dv-t b')?.textContent, sub: !!document.querySelector('.dv-t small') }));
         check('[zh] the Decisions panel is its title alone, no subtitle', dv.title === '决定' && !dv.sub, JSON.stringify(dv));
       }
+      // far zoom (Mars, 1 Dec: "zoomed out this far, the table disappears"): every card keeps its shape, words become quiet bars
+      await p.evaluate(() => { const g = board.nodes.find(n => n.type === 'note'); makeTableCard({ columns: [{ name: 'Plan' }, { name: 'Price' }, { name: 'Would pay' }], rows: [['Free', '0', '62%'], ['Solo', '8', '41%'], ['Pro', '12', '33%'], ['Team', '24', '18%']] }, { title: 'Pricing survey', source: { kind: 'csv', name: 'p.csv' }, at: { x: g.x - 200, y: g.y + 300 } }); renderAll() });
+      const zoomTo = z => p.evaluate(z => { const ns = board.nodes.filter(n => n.type !== 'group'), mx = Math.min(...ns.map(n => n.x)), my = Math.min(...ns.map(n => n.y)); cam = { s: z, x: 120 - mx * z, y: 170 - my * z }; paintCam() }, z);
+      await zoomTo(.6); await p.waitForTimeout(400); await zoomTo(.37); await p.waitForTimeout(700);
+      const far = await p.evaluate(() => { const blank = [], greek = [], cs = e => getComputedStyle(e);
+        for (const n of board.nodes) { if (['group', 'note', 'print'].includes(n.type)) continue; const el = nodeEl(n.id); if (!el) continue;
+          const body = el.querySelector(':scope>.in'), shown = body && cs(body).opacity === '1' && [...body.children].some(c => !c.matches('.foot') && cs(c).opacity === '1' && c.getBoundingClientRect().height > 2);
+          if (!shown) blank.push(n.type + ':' + n.id);
+          const w = [...el.querySelectorAll('h4,p,td,li,.kb-item,.notepad-body')].find(e => e.textContent.trim() && !e.closest('.far-lbl'));
+          if (w && !(/(\/ 0\)|, 0\))$/.test(cs(w).webkitTextFillColor) && cs(body).textDecorationLine === 'line-through')) greek.push(n.type + ':' + cs(w).webkitTextFillColor + '/' + cs(body).textDecorationLine) }
+        const t = board.nodes.find(n => n.type === 'table'), te = nodeEl(t.id), lb = te.querySelector('.far-lbl'), foot = te.querySelector('.foot');
+        const note = board.nodes.find(n => n.type === 'note'), nt = nodeEl(note.id).querySelector('h4[data-edit="text"]');
+        return { blank, greek, far: world.classList.contains('far'), table: { rows: te.querySelectorAll('.tbl tbody tr').length, wrap: cs(te.querySelector('.tbl-wrap')).opacity, name: lb?.textContent, nameOp: lb && cs(lb).opacity, foot: foot && cs(foot).opacity },
+          note: nt && !/(\/ 0\)|, 0\))$/.test(cs(nt).webkitTextFillColor) } });
+      check(`[${tag}] far out, no card is a blank box: each keeps its shape under its name`, far.far && !far.blank.length, JSON.stringify(far.blank));
+      check(`[${tag}] far out, a card's words become quiet bars (greeked), not tiny unreadable text`, !far.greek.length, JSON.stringify(far.greek));
+      check(`[${tag}] far out, a table still shows its rows with its name on top; the byline steps back`, far.table.rows === 4 && far.table.wrap === '1' && /Pricing survey/.test(far.table.name || '') && +far.table.nameOp > .95 && far.table.foot === '0', JSON.stringify(far.table));
+      check(`[${tag}] a sticky keeps its own words far out (they are its name)`, far.note, JSON.stringify(far.note));
+      await zoomTo(.15); await p.waitForTimeout(700);
+      const tiny = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'source'), lb = nodeEl(n.id).querySelector('.far-lbl'); return { w: nodeW(n) * cam.s, off: lb.classList.contains('off'), op: getComputedStyle(lb).opacity } });
+      check(`[${tag}] a card too narrow on screen for its name keeps only its shape (the label steps away)`, tiny.w < 80 && tiny.off && tiny.op === '0', JSON.stringify(tiny));
+      await zoomTo(.6); await p.waitForTimeout(700);
+      const back = await p.evaluate(() => { const t = board.nodes.find(n => n.type === 'table'), el = nodeEl(t.id), c = getComputedStyle(el.querySelector('.tbl tbody td')); return { far: world.classList.contains('far'), fill: c.webkitTextFillColor, deco: getComputedStyle(el.querySelector(':scope>.in')).textDecorationLine } });
+      check(`[${tag}] zooming back in, the words return (no bars left behind)`, !back.far && !/(\/ 0\)|, 0\))$/.test(back.fill) && back.deco === 'none', JSON.stringify(back));
       check(`[${tag}] no page errors`, !p.errors.length, p.errors.join(' | '));
       await p.context().close();
     }

@@ -3468,6 +3468,41 @@ dialog.sheet.del-sheet{width:min(420px,calc(100% - 24px))}
 .snap-guide i{position:absolute;left:50%;top:50%;width:6px;height:26px;border-radius:var(--radius-pill);background:var(--focus);transform:translate(-50%,-50%) scale(var(--inv-s,1));box-shadow:0 0 0 2.5px var(--canvas),0 0 14px 2px color-mix(in srgb,var(--focus) 55%,transparent);animation:snapBreathe 1.1s var(--ease) infinite alternate}
 .snap-guide.o-h i{width:26px;height:6px}
 @keyframes snapBreathe{from{opacity:.55}to{opacity:1}}
+/* the field: a faint seam that firms up as the card comes in (--t from 0 at the edge of the field to 1 at the catch) */
+.snap-guide.near{opacity:calc(var(--t,0) * .55);transition:none}
+.snap-guide.near i{animation:none;opacity:calc(.35 + var(--t,0) * .4);transform:translate(-50%,-50%) scale(var(--inv-s,1)) scale(calc(.6 + var(--t,0) * .4))}
+/* how tight: holding still charges the ghost clasp (linear, it is a timer); full, it lands as two bars */
+.snap-guide.charging i{animation:tieCharge .65s linear both}
+.snap-guide.o-h.charging i{animation-name:tieChargeH}
+@keyframes tieCharge{from{width:6px}to{width:10px;box-shadow:0 0 0 2.5px var(--canvas),0 0 22px 5px color-mix(in srgb,var(--focus) 70%,transparent)}}
+@keyframes tieChargeH{from{height:6px}to{height:10px;box-shadow:0 0 0 2.5px var(--canvas),0 0 22px 5px color-mix(in srgb,var(--focus) 70%,transparent)}}
+.snap-guide.strong i{width:12px;animation:tieLand .41s var(--snappy) both;
+  background:linear-gradient(90deg,var(--focus) 0 34%,transparent 34% 66%,var(--focus) 66%);box-shadow:none;filter:drop-shadow(0 0 6px color-mix(in srgb,var(--focus) 60%,transparent))}
+.snap-guide.o-h.strong i{width:26px;height:12px;background:linear-gradient(180deg,var(--focus) 0 34%,transparent 34% 66%,var(--focus) 66%)}
+@keyframes tieLand{from{transform:translate(-50%,-50%) scale(var(--inv-s,1)) scale(.7)}}
+.snap-guide b{position:absolute;left:50%;top:0;transform:translate(-50%,calc(-100% - 8px)) scale(var(--inv-s,1));transform-origin:50% 100%;white-space:nowrap;
+  padding:3px 8px;border-radius:var(--radius-pill);font:600 11px/1.1 var(--ui);color:var(--label);background:var(--chrome);box-shadow:var(--chrome-shadow);
+  opacity:0;transition:opacity .15s cubic-bezier(.23,1,.32,1)}
+.snap-guide.o-h b{left:0;top:50%;transform:translate(calc(-100% - 8px),-50%) scale(var(--inv-s,1));transform-origin:100% 50%}
+.snap-guide.strong b{opacity:1;transition-duration:.18s}
+/* a strong tie: the clasp is two bars, the line twice as thick */
+.clasp.tie-strong i{width:11px;background:linear-gradient(90deg,var(--rc) 0 36%,transparent 36% 64%,var(--rc) 64%);
+  box-shadow:none;filter:drop-shadow(0 0 0 var(--canvas)) drop-shadow(0 2px 5px color-mix(in srgb,var(--rc) 55%,transparent))}
+.clasp.o-h.tie-strong i{width:var(--len,30px);height:11px;background:linear-gradient(180deg,var(--rc) 0 36%,transparent 36% 64%,var(--rc) 64%)}
+.clasp.tie-strong:hover i,.clasp.tie-strong:focus-visible i{width:13px;box-shadow:none}
+.clasp.o-h.tie-strong:hover i,.clasp.o-h.tie-strong:focus-visible i{width:var(--len,30px);height:13px}
+.clasp.tie-strong.sel i,.clasp.tie-strong.hit i{box-shadow:none;filter:drop-shadow(0 0 0 var(--canvas)) drop-shadow(0 0 1.5px var(--focus)) drop-shadow(0 0 6px color-mix(in srgb,var(--focus) 60%,transparent))}
+#wires path.w.rel.tie-strong{stroke-width:3.6}
+/* the strength toggle, in the quick picker and the relation popover */
+.rel-pick .rp-tie-sep,.wire-pop .wp-tie-sep{width:1px;height:16px;margin:0 3px;background:var(--hair-2);flex:none}
+.rel-pick .rp-tie,.wire-pop .wp-tie{display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 11px 0 8px;border-radius:var(--radius-pill);font:600 12px/1 var(--ui);color:var(--label-2);background:transparent;
+  transition:background var(--d-quick,.15s),color var(--d-quick,.15s),transform var(--d-press,.09s)}
+.wire-pop .wp-tie{height:var(--size-sm,26px);padding:0 9px 0 6px}
+.rel-pick .rp-tie svg,.wire-pop .wp-tie svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;transition:stroke-width .2s cubic-bezier(.23,1,.32,1)}
+.rel-pick .rp-tie:hover,.wire-pop .wp-tie:hover{background:var(--hover);color:var(--label)}
+.rel-pick .rp-tie:active,.wire-pop .wp-tie:active{transform:scale(.95)}
+.rel-pick .rp-tie.on,.wire-pop .wp-tie.on{background:color-mix(in srgb,var(--label) 9%,var(--card));color:var(--label);box-shadow:inset 0 0 0 1px var(--hair-2)}
+.rel-pick .rp-tie.on svg,.wire-pop .wp-tie.on svg{stroke-width:3}
 .snap-align{position:absolute;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .1s}
 .snap-align.on{opacity:1}
 .snap-align.o-h{height:0;border-top:1px dashed color-mix(in srgb,var(--focus) 60%,transparent)}
@@ -3509,7 +3544,7 @@ body.snap-skip #wall{cursor:copy}
 .wire-pop .wp-mini:hover{background:var(--hover);color:var(--label)}
 .wire-pop .wp-mini .ico{width:13px;height:13px}
 @media (prefers-reduced-motion:reduce){
-  .clasp i,.clasp.fresh i,.clasp.fresh::after,.snap-guide i,.rel-pick.in,.card.bond-pulse,.star-mark{animation:none!important;transition:none!important}
+  .clasp i,.clasp.fresh i,.clasp.fresh::after,.snap-guide i,.snap-guide b,.rel-pick.in,.card.bond-pulse,.star-mark{animation:none!important;transition:none!important}
   .clasp.fresh::after{display:none}
 }
 .src-pill.rel-pill{color:var(--rc);background:color-mix(in srgb,var(--rc) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rc) 38%,transparent)}
@@ -6970,7 +7005,7 @@ function contextFor(target,{query="",limit=6,pool=null}={}){
     if(!why.length){if(near)skipped.push({n,why:"near on the canvas, but no link, shared topic or close meaning"});continue}
     if(near)why.push({k:"near"});
     if(co.has(n.id))why.push({k:"attention"});
-    const score=(d?1/d:0)+(why.some(w=>w.you)?.6:0)+sim.score+(mean?mean.c*(mean.top&&why.length===1?.6:.2):0)+(near?.08:0)+(co.has(n.id)?.05:0);
+    const score=(d?1/d:0)+(why.some(w=>w.you)?.6:0)+(why.some(w=>w.strong)?.25:0)+sim.score+(mean?mean.c*(mean.top&&why.length===1?.6:.2):0)+(near?.08:0)+(co.has(n.id)?.05:0);
     picks.push({n,score,why});
   }
   picks.sort((a,b)=>b.score-a.score);
@@ -6994,10 +7029,10 @@ function relatedRows(n,limit=5){
 }
 const relFetchOnce=new Set();
 /* a relation you made, as the crew and the Related list read it: yours, and "related" is never agreement */
-function ctxHumanRel(t,n){const e=relBetween(t,n);if(!e||e.by!=="you"||!e.rel)return {};const b=isBonded(e),st=b?starOf(t):null;return {you:true,rel:e.rel,from:e.a===n?"it":"this",snap:b,focus:st===n?"it":st===t?"this":"",note:e.note||""}}
+function ctxHumanRel(t,n){const e=relBetween(t,n);if(!e||e.by!=="you"||!e.rel)return {};const b=isBonded(e),st=b?starOf(t):null;return {you:true,rel:e.rel,from:e.a===n?"it":"this",snap:b,focus:st===n?"it":st===t?"this":"",note:e.note||"",strong:isStrong(e)}}
 function ctxRelText(w){return ctxRelBase(w)+(w.note?L(` · your note: “${w.note}”`,` · 你的说明：“${w.note}”`):"")}
 function ctxRelBase(w){
-  const how=(w.snap?L("you snapped them together","你把它们吸附在一起"):L("you linked them","你把它们连在一起"))+(w.focus==="it"?L(" · it is the focus of this group"," · 它是这组的焦点"):w.focus==="this"?L(" · this card is the focus of the group"," · 这张卡是这组的焦点"):"");
+  const how=(w.snap?L("you snapped them together","你把它们吸附在一起"):L("you linked them","你把它们连在一起"))+(w.strong?L(" · a strong tie, you said so"," · 你标为紧密关系"):"")+(w.focus==="it"?L(" · it is the focus of this group"," · 它是这组的焦点"):w.focus==="this"?L(" · this card is the focus of the group"," · 这张卡是这组的焦点"):"");
   if(!w.rel||w.rel==="related")return how+L(" · related, not agreement"," · 有关，不代表同意");
   const v=L(...REL_VERB[w.rel]);
   return how+" · "+(w.from==="it"?L(`it ${v} this card`,`它${v}这张卡`):L(`this card ${v} it`,`这张卡${v}它`));
@@ -9619,7 +9654,7 @@ function drawWires(){
     const L=lin(b)||lin(a),sk=a.status==="sketch"||b.status==="sketch";
     const faded=b.type==="direction"&&board.adopted[b.idea]&&board.adopted[b.idea]!==b.id;
     const ep=edgeEndpoints(a,b,...wireSides(a,b,outSide.get(a.id),inSide.get(b.id))),d=`M${ep.x1},${ep.y1} C${ep.cx1},${ep.cy1} ${ep.cx2},${ep.cy2} ${ep.x2},${ep.y2}`,dt=edgeDepType(e,a,b);
-    const cls=["w",e.rel?"":"origin",e.kind==="src"||dt==="reference"?"src":"",L&&e.kind!=="src"?"pg"+L:"",sk?"sk":"",faded?"faded":"",selectedEdgeId===e.id?"edge-sel":"",freshEdges.has(e.id)?"grow":"",e.rel?"rel rel-"+e.rel:"",Math.abs(bayOf(a)-bayOf(b))>1?"far":""].filter(Boolean).join(" ");
+    const cls=["w",e.rel?"":"origin",e.kind==="src"||dt==="reference"?"src":"",L&&e.kind!=="src"?"pg"+L:"",sk?"sk":"",faded?"faded":"",selectedEdgeId===e.id?"edge-sel":"",freshEdges.has(e.id)?"grow":"",e.rel?"rel rel-"+e.rel:"",isStrong(e)?"tie-strong":"",Math.abs(bayOf(a)-bayOf(b))>1?"far":""].filter(Boolean).join(" ");
     if(e.rel&&(e.rel!=="related"||e.note))tags.push({e,...relTagPoint(ep,a,b)});
     const far=Math.abs(bayOf(a)-bayOf(b))>1?"far":"";
     const rcls=["w-root",L&&e.kind!=="src"?"pg"+L:"",faded?"faded":"",far].filter(Boolean).join(" ");
@@ -9693,7 +9728,7 @@ function renderWirePop(){
       ${ic("trash")}
     </button>
   </div>`;
-  if(e.rel)pop.insertAdjacentHTML("beforeend",`<label class="wp-note"><span>${L("Note","说明")}</span><input type="text" data-wire-note="${e.id}" maxlength="${REL_NOTE_MAX}" value="${esc(e.note||"")}" placeholder="${esc(L("Why, or a “but…” (e.g. only for solo hikers)","为什么，或者“但是……”（例如：只适用于独自徒步的人）"))}" aria-label="${esc(L("Note on this relation","这条关系的说明"))}"></label>`);
+  if(e.rel)pop.insertAdjacentHTML("beforeend",`<label class="wp-note"><span>${L("Note","说明")}</span><input type="text" data-wire-note="${e.id}" maxlength="${REL_NOTE_MAX}" value="${esc(e.note||"")}" placeholder="${esc(L("Why, or a “but…” (e.g. only for solo hikers)","为什么，或者“但是……”（例如：只适用于独自徒步的人）"))}" aria-label="${esc(L("Note on this relation","这条关系的说明"))}">${tieToggle(e,"data-wire-tie","wp-tie")}</label>`);
   pop.classList.toggle("has-note",!!e.rel);
   pop.hidden=false;placeWirePop();renderLineHint?.();
 }
@@ -9745,6 +9780,14 @@ const BOND_GAP=12;            // world px between two snapped cards: the seam th
 const SNAP_IN=18,SNAP_OUT=34; // screen px: how close a card must come to catch, and how far it must be pulled to let go
 const SNAP_ALIGN=10;          // screen px: edges and centres this close line up
 const SNAP_MIN_OVERLAP=28;    // world px of shared edge before two cards count as side by side
+/* How tight a tie is lives on the relation (e.strength: absent = normal, "strong"), never in how near two cards sit.
+   Nearness only drives the feel: inside SNAP_FIELD the card leans toward the seam, more as it closes in. */
+const SNAP_FIELD=64;          // screen px: where the lean starts (feel only, nothing is stored)
+const SNAP_LEAN=.34;          // share of the way left to the seam the card leans, just before the catch
+const SNAP_OUT_STRONG=58;     // screen px: a strong tie holds harder before a pull lets it go
+const TIE_DWELL=650;          // ms held still in the catch before a new tie turns strong
+const TIE_PUSH=20;            // screen px pressed into the neighbour, past the seam, that also makes it strong
+const isStrong=e=>e?.strength==="strong";
 let snapOn=store.get(".snap",true)!==false;
 const relBetween=(x,y)=>board.edges.find(e=>e.rel&&((e.a===x&&e.b===y)||(e.a===y&&e.b===x)))||null;
 const relRect=n=>({x:n.x,y:n.y,w:nodeW(n),h:nodeH(n)});
@@ -9827,8 +9870,19 @@ function orbitTension(g,rawDx,rawDy,m){
   const held=g.snap&&(g.atRisk||[]).some(id=>{const e=board.edges.find(x=>x.id===id);return e&&(e.a===g.snap.id||e.b===g.snap.id)});
   if(!held||calm()){if(el.style.translate)el.style.translate="";return}
   const v=g.snap.side==="left"||g.snap.side==="right";
-  const k=.22,tx=v?(rawDx-m.dx)*k:0,ty=v?0:(rawDy-m.dy)*k;
+  const k=isStrong(relBetween(g.id,g.snap.id))?.12:.22,tx=v?(rawDx-m.dx)*k:0,ty=v?0:(rawDy-m.dy)*k;
   el.style.translate=`${tx.toFixed(1)}px ${ty.toFixed(1)}px`;
+}
+/* in the field around a neighbour the card leans toward the seam, more the closer it comes: a magnet you can feel
+   before the catch. It is a translate on the card, never its position, so nearness is never stored */
+function paintLean(g,rawDx,rawDy,m){
+  const f=!g.snap&&!calm()?g.near:null;
+  if(!f){for(const id of g.ids){if(id===g.id)continue;const el=nodeEl(id);if(el?.style.translate)el.style.translate=""}
+    orbitTension(g,rawDx,rawDy,m);return}
+  const t=1-clamp((f.d*cam.s-SNAP_IN)/(SNAP_FIELD-SNAP_IN),0,1),amt=f.d*t*t*SNAP_LEAN;
+  const ux=f.side==="right"?-1:f.side==="left"?1:0,uy=f.side==="bottom"?-1:f.side==="top"?1:0;
+  const tr=`${(ux*amt).toFixed(1)}px ${(uy*amt).toFixed(1)}px`;
+  for(const id of g.ids){const el=nodeEl(id);if(el)el.style.translate=tr}
 }
 /* make or confirm the one relation between two cards; returns {e, existed} */
 function makeRelation(src,dst,{via="wire",rel="related"}={}){
@@ -9852,7 +9906,7 @@ function relSentence(e){
   if(!e.rel||e.rel==="related")return L(`${ta} and ${tb} are related`,`${ta} 与 ${tb} 有关`);
   const v=REL_VERB[e.rel];return L(`${ta} ${v[0]} ${tb}`,`${ta} ${v[1]} ${tb}`);
 }
-const relTitle=e=>relSentence(e)+(e.note?" · "+e.note:"");
+const relTitle=e=>relSentence(e)+(isStrong(e)?L(" · strong tie"," · 紧密"):"")+(e.note?" · "+e.note:"");
 function setRelType(id,rel){
   const e=board.edges.find(x=>x.id===id);if(!e||!REL_TYPES.includes(rel))return;
   if(e.rel===rel&&e.by==="you"){paintRelPick();return}
@@ -9896,25 +9950,30 @@ function snapPoolFor(ids){
 /* where the dragged card would sit next to a neighbour, or null. Catches within SNAP_IN, holds until SNAP_OUT. */
 function snapCandidate(g,x,y){
   const p=byId(g.id);if(!p)return null;
-  const W=nodeW(p),H=nodeH(p),inR=SNAP_IN/cam.s,outR=SNAP_OUT/cam.s,al=SNAP_ALIGN/cam.s;
+  const W=nodeW(p),H=nodeH(p),inR=SNAP_IN/cam.s,outR=SNAP_OUT/cam.s,al=SNAP_ALIGN/cam.s,field=SNAP_FIELD/cam.s,strongR=SNAP_OUT_STRONG/cam.s;
+  /* a strong tie the drag could pull apart holds harder */
+  const outFor=t=>{const r=relBetween(g.id,t.id);return isStrong(r)&&(g.atRisk||[]).includes(r.id)?strongR:outR};
   /* a planet held next to its star and another planet keeps hold of its star, so tidying it never tears it from the star */
   if(g.home===undefined){const st=starOf(g.id),e=st&&st!==g.id?relBetween(g.id,st):null;g.home=e&&isBonded(e)?st:null}
   let best=null;
   for(const t of g.snapPool||[]){
-    const T=relRect(t);
-    if(x>T.x+T.w+outR+BOND_GAP||x+W<T.x-outR-BOND_GAP||y>T.y+T.h+outR+BOND_GAP||y+H<T.y-outR-BOND_GAP)continue;
+    const T=relRect(t),reach=Math.max(field,outFor(t));
+    if(x>T.x+T.w+reach+BOND_GAP||x+W<T.x-reach-BOND_GAP||y>T.y+T.h+reach+BOND_GAP||y+H<T.y-reach-BOND_GAP)continue;
     const ovY=Math.min(y+H,T.y+T.h)-Math.max(y,T.y),ovX=Math.min(x+W,T.x+T.w)-Math.max(x,T.x);
     const tries=[
-      {side:"right",nx:T.x+T.w+BOND_GAP,d:Math.abs(x-(T.x+T.w+BOND_GAP)),ov:ovY},
-      {side:"left",nx:T.x-W-BOND_GAP,d:Math.abs(x-(T.x-W-BOND_GAP)),ov:ovY},
-      {side:"bottom",ny:T.y+T.h+BOND_GAP,d:Math.abs(y-(T.y+T.h+BOND_GAP)),ov:ovX},
-      {side:"top",ny:T.y-H-BOND_GAP,d:Math.abs(y-(T.y-H-BOND_GAP)),ov:ovX},
+      /* pen: how far the card is pressed into its neighbour past the seam (negative when it hangs back) */
+      {side:"right",nx:T.x+T.w+BOND_GAP,d:Math.abs(x-(T.x+T.w+BOND_GAP)),pen:(T.x+T.w+BOND_GAP)-x,ov:ovY},
+      {side:"left",nx:T.x-W-BOND_GAP,d:Math.abs(x-(T.x-W-BOND_GAP)),pen:x-(T.x-W-BOND_GAP),ov:ovY},
+      {side:"bottom",ny:T.y+T.h+BOND_GAP,d:Math.abs(y-(T.y+T.h+BOND_GAP)),pen:(T.y+T.h+BOND_GAP)-y,ov:ovX},
+      {side:"top",ny:T.y-H-BOND_GAP,d:Math.abs(y-(T.y-H-BOND_GAP)),pen:y-(T.y-H-BOND_GAP),ov:ovX},
     ];
     for(const c of tries){
-      const held=g.snap&&g.snap.id===t.id&&g.snap.side===c.side;
-      if(c.d>(held?outR:inR)||c.ov<Math.min(SNAP_MIN_OVERLAP,(c.nx!=null?Math.min(H,T.h):Math.min(W,T.w))*.5))continue;
-      const score=c.d-(held?1e4:0)-(t.id===g.home?inR:0);
-      if(!best||score<best.score)best={...c,id:t.id,T,score};
+      const held=g.snap&&g.snap.id===t.id&&g.snap.side===c.side,catchR=held?outFor(t):inR;
+      if(c.d>Math.max(catchR,field)||c.ov<Math.min(SNAP_MIN_OVERLAP,(c.nx!=null?Math.min(H,T.h):Math.min(W,T.w))*.5))continue;
+      /* inside the field but outside the catch: only a lean toward the seam, and only from outside (not pressed in) */
+      const near=c.d>catchR;if(near&&c.pen>0)continue;
+      const score=c.d-(held&&!near?1e4:0)-(t.id===g.home?inR:0)+(near?1e3:0);
+      if(!best||score<best.score)best={...c,id:t.id,T,score,near};
     }
   }
   if(!best)return null;
@@ -9929,38 +9988,77 @@ function snapCandidate(g,x,y){
     const hit=opts.map(([k,v])=>[k,v,Math.abs(x-v)]).filter(o=>o[2]<=al).sort((a,b)=>a[2]-b[2])[0];
     nx=hit?hit[1]:x;align=hit?hit[0]:null;
   }
-  return {id:best.id,side:best.side,x:Math.round(nx),y:Math.round(ny),align,W,H,T:best.T};
+  return {id:best.id,side:best.side,x:Math.round(nx),y:Math.round(ny),align,W,H,T:best.T,near:best.near,d:best.d,pen:best.pen*cam.s};
 }
 /* called on every drag move: returns the (possibly magnetised) offset, and paints the preview */
 function snapDuring(g,dx,dy,ev){
   const o=g.orig.find(o=>o.n.id===g.id);
-  if(!o||g.noSnap||!snapOn||ev.altKey||g.ids.length>12){if(g.snap){g.snap=null;paintSnapGuide(null)}document.body.classList.toggle("snap-skip",!!(ev.altKey&&snapOn&&!g.noSnap));return {dx,dy}}
+  if(!o||g.noSnap||!snapOn||ev.altKey||g.ids.length>12){if(g.snap||g.near){g.snap=null;g.near=null;clearTie(g);paintSnapGuide(null)}document.body.classList.toggle("snap-skip",!!(ev.altKey&&snapOn&&!g.noSnap));return {dx,dy}}
   document.body.classList.remove("snap-skip");
-  const c=snapCandidate(g,o.x+dx,o.y+dy);
+  const f=snapCandidate(g,o.x+dx,o.y+dy),c=f&&!f.near?f:null;
   const was=g.snap;
   if(c&&(!was||was.id!==c.id||was.side!==c.side)){sfx("tick");magnetGlide(g)}
   else if(!c&&was)magnetGlide(g);
-  g.snap=c;paintSnapGuide(c);
+  g.snap=c;g.near=f&&f.near?f:null;
+  if(c)tieDuring(g,c,ev);else clearTie(g);
+  paintSnapGuide(f,g.tieState);
   return c?{dx:c.x-o.x,dy:c.y-o.y}:{dx,dy};
+}
+/* ── how tight: a new tie held still in the catch, or any tie pressed into its neighbour, turns strong ── */
+function tieDuring(g,c,ev){
+  const key=c.id+":"+c.side,r=relBetween(g.id,c.id);
+  /* already strong: nothing to charge. A pair that is already snapped (a planet being tidied) never turns strong by
+     waiting, only by pressing, so a pause while tidying changes nothing */
+  if(isStrong(r)){g.tieKey=key;g.strong=true;g.tieState="strong";clearTimeout(g.tieT);return}
+  const tidying=!!r&&(g.atRisk||[]).includes(r.id);
+  if(g.tieKey!==key){clearTie(g);g.tieKey=key;g.tieAt={x:ev.clientX,y:ev.clientY};if(!tidying)armTie(g)}
+  else if(!g.strong&&!tidying&&Math.hypot(ev.clientX-g.tieAt.x,ev.clientY-g.tieAt.y)>5){g.tieAt={x:ev.clientX,y:ev.clientY};armTie(g)}
+  if(!g.strong&&c.pen>TIE_PUSH)makeTieStrong(g);
+}
+function armTie(g){
+  clearTimeout(g.tieT);g.tieState="charging";
+  /* restart the charge on the ghost clasp: it thickens for as long as the hold takes */
+  const gd=$("relLayer")?.querySelector(".snap-guide");if(gd){gd.classList.remove("charging");void gd.offsetWidth;gd.classList.add("charging")}
+  g.tieT=setTimeout(()=>{if(gesture===g&&g.snap&&g.snap.id+":"+g.snap.side===g.tieKey)makeTieStrong(g)},TIE_DWELL);
+}
+function makeTieStrong(g){
+  clearTimeout(g.tieT);g.strong=true;g.tieState="strong";
+  paintSnapGuide(g.snap,"strong");sfx("snap");relHaptic();
+}
+function clearTie(g){clearTimeout(g.tieT);g.tieKey=null;g.strong=false;g.tieState=""}
+/* the strength of a relation, from the picker or the relation popover (5 toggles it) */
+function setRelStrength(id,strong){
+  const e=board.edges.find(x=>x.id===id);if(!e||isStrong(e)===!!strong)return;
+  checkpoint();if(strong)e.strength="strong";else delete e.strength;e.by="you";if(!e.rel)e.rel="related";
+  sfx(strong?"snap":"tick");
+  log("you",strong?L(`Made it a strong tie: ${esc(relSentence(e))}`,`改为紧密关系：${esc(relSentence(e))}`):L(`Back to a normal tie: ${esc(relSentence(e))}`,`改回普通关系：${esc(relSentence(e))}`),e.b);
+  freshClasps.add(e.id);setTimeout(()=>freshClasps.delete(e.id),900);freshEdges.add(e.id);setTimeout(()=>freshEdges.delete(e.id),1000);
+  renderAll();persist();paintRelPick();
 }
 /* a short glide as the card is caught or let go, so the jump reads as a magnet rather than a glitch */
 function magnetGlide(g){
   if(calm())return;
   for(const id of g.ids){const el=nodeEl(id);if(!el)continue;el.classList.add("magnet");clearTimeout(el._mg);el._mg=setTimeout(()=>el.classList.remove("magnet"),170)}
 }
-function paintSnapGuide(c){
+function paintSnapGuide(c,tie=""){
   const layer=$("relLayer");if(!layer)return;
   let gd=layer.querySelector(".snap-guide"),al=layer.querySelector(".snap-align");
-  qsa(".card.snap-target",nodesEl).forEach(el=>{if(!c||el.dataset.id!==c.id)el.classList.remove("snap-target")});
-  if(!c){gd?.classList.remove("on");al?.classList.remove("on");return}
-  if(!gd){gd=document.createElement("div");gd.className="snap-guide";gd.innerHTML="<i></i>";layer.appendChild(gd)}
+  qsa(".card.snap-target",nodesEl).forEach(el=>{if(!c||c.near||el.dataset.id!==c.id)el.classList.remove("snap-target")});
+  if(!c){gd?.classList.remove("on","near","charging","strong");al?.classList.remove("on");return}
+  if(!gd){gd=document.createElement("div");gd.className="snap-guide";gd.innerHTML="<i></i><b></b>";layer.appendChild(gd)}
   if(!al){al=document.createElement("div");al.className="snap-align";layer.appendChild(al)}
-  nodeEl(c.id)?.classList.add("snap-target");
+  /* in the field: a faint seam that firms up as the card comes closer (feel only) */
+  const t=c.near?1-clamp((c.d*cam.s-SNAP_IN)/(SNAP_FIELD-SNAP_IN),0,1):1;
+  gd.style.setProperty("--t",t.toFixed(3));
+  const lab=gd.querySelector("b");if(lab){const w=L("Strong","紧密");if(lab.textContent!==w)lab.textContent=w}
+  if(!c.near)nodeEl(c.id)?.classList.add("snap-target");
   const T=c.T,v=c.side==="left"||c.side==="right";
   const sx=c.side==="right"?T.x+T.w+BOND_GAP/2:c.side==="left"?T.x-BOND_GAP/2:null;
   const sy=c.side==="bottom"?T.y+T.h+BOND_GAP/2:c.side==="top"?T.y-BOND_GAP/2:null;
-  if(v){const y0=Math.max(c.y,T.y),y1=Math.min(c.y+c.H,T.y+T.h);gd.className="snap-guide o-v on";gd.style.cssText=`left:${sx}px;top:${y0}px;height:${Math.max(0,y1-y0)}px`}
-  else{const x0=Math.max(c.x,T.x),x1=Math.min(c.x+c.W,T.x+T.w);gd.className="snap-guide o-h on";gd.style.cssText=`left:${x0}px;top:${sy}px;width:${Math.max(0,x1-x0)}px`}
+  const st=c.near?" near":tie==="strong"?" strong":tie==="charging"?" charging":"";
+  if(v){const y0=Math.max(c.y,T.y),y1=Math.min(c.y+c.H,T.y+T.h);gd.className="snap-guide o-v on"+st;gd.style.left=sx+"px";gd.style.top=y0+"px";gd.style.height=Math.max(0,y1-y0)+"px";gd.style.width=""}
+  else{const x0=Math.max(c.x,T.x),x1=Math.min(c.x+c.W,T.x+T.w);gd.className="snap-guide o-h on"+st;gd.style.left=x0+"px";gd.style.top=sy+"px";gd.style.width=Math.max(0,x1-x0)+"px";gd.style.height=""}
+  if(c.near){al.classList.remove("on");return}
   if(c.align){
     const span=v?[Math.min(c.x,T.x),Math.max(c.x+c.W,T.x+T.w)]:[Math.min(c.y,T.y),Math.max(c.y+c.H,T.y+T.h)];
     const at=v?(c.align==="start"?T.y:c.align==="end"?T.y+T.h:T.y+T.h/2):(c.align==="start"?T.x:c.align==="end"?T.x+T.w:T.x+T.w/2);
@@ -9982,17 +10080,29 @@ function watchTear(g){
 /* the drop: a caught card becomes related to its neighbour; a pulled-away one keeps its relation as a line */
 function snapOnDrop(g){
   document.body.classList.remove("snap-skip");
-  const del=nodeEl(g.id);if(del?.style.translate){del.style.transition="translate .2s var(--bouncy)";del.style.translate="";setTimeout(()=>{del.style.transition=""},240)}
+  for(const id of g.ids||[g.id]){const del=nodeEl(id);if(del?.style.translate){del.style.transition="translate .2s var(--bouncy)";del.style.translate="";setTimeout(()=>{del.style.transition=""},240)}}
+  const strong=!!(g.snap&&g.strong);clearTie(g);g.near=null;
   paintSnapGuide(null);
   for(const id of g.torn||[])setTimeout(()=>freshEdges.delete(id),1000);
   let made=null;
   if(g.snap){
     const c=g.snap,p=byId(g.id),t=byId(c.id),held=p&&t&&relBetween(p.id,t.id),starBefore=t&&starOf(t.id);
-    if(held&&(g.atRisk||[]).includes(held.id)){g.snap=null;return {made:null,torn:[...(g.torn||[])].filter(id=>{const e=board.edges.find(x=>x.id===id);return e&&!isBonded(e)})}}
+    const torn0=()=>[...(g.torn||[])].filter(id=>{const e=board.edges.find(x=>x.id===id);return e&&!isBonded(e)});
+    if(held&&(g.atRisk||[]).includes(held.id)){
+      g.snap=null;
+      /* a snapped planet pressed into its neighbour: the tie it already has turns strong */
+      if(strong&&!isStrong(held)){held.strength="strong";held.by="you";
+        log("you",L(`Pressed <b>${esc(titleOf(p))}</b> into <b>${esc(titleOf(t))}</b>: a strong tie now`,`把 <b>${esc(titleOf(p))}</b> 压紧到 <b>${esc(titleOf(t))}</b>：改为紧密关系`),t.id);
+        freshClasps.add(held.id);setTimeout(()=>freshClasps.delete(held.id),900);
+        return {made:held,torn:torn0()}}
+      return {made:null,torn:torn0()};
+    }
     if(p&&t){
       const {e,existed}=makeRelation(p.id,t.id,{via:"snap"});
       if(e){made=e;settleStar(g.ids,t.id,starBefore);
-        log("you",existed?L(`Snapped <b>${esc(titleOf(p))}</b> to <b>${esc(titleOf(t))}</b> (already related)`,`把 <b>${esc(titleOf(p))}</b> 吸附到 <b>${esc(titleOf(t))}</b>（已有关系）`):L(`Snapped <b>${esc(titleOf(p))}</b> to <b>${esc(titleOf(t))}</b>: related`,`把 <b>${esc(titleOf(p))}</b> 吸附到 <b>${esc(titleOf(t))}</b>：有关`),t.id);
+        const tightened=strong&&!isStrong(e);if(tightened)e.strength="strong";
+        const tail=isStrong(e)?L(" · strong tie"," · 紧密"):"";
+        log("you",existed?L(`Snapped <b>${esc(titleOf(p))}</b> to <b>${esc(titleOf(t))}</b> (already related)${tail}`,`把 <b>${esc(titleOf(p))}</b> 吸附到 <b>${esc(titleOf(t))}</b>（已有关系）${tail}`):L(`Snapped <b>${esc(titleOf(p))}</b> to <b>${esc(titleOf(t))}</b>: related${tail}`,`把 <b>${esc(titleOf(p))}</b> 吸附到 <b>${esc(titleOf(t))}</b>：有关${tail}`),t.id);
         sfx("snap");relHaptic();
         for(const id of [p.id,t.id]){const el=nodeEl(id);if(el&&!calm()){el.classList.remove("bond-pulse");void el.offsetWidth;el.classList.add("bond-pulse");setTimeout(()=>el.classList.remove("bond-pulse"),700)}}
         freshClasps.add(e.id);setTimeout(()=>freshClasps.delete(e.id),900);
@@ -10071,7 +10181,7 @@ function paintRelLayer(bonds,tags){
   const put=(k,make,upd)=>{keep.add(k);let el=els.get(k);if(!el){el=make();el.dataset.k=k;layer.appendChild(el);els.set(k,el)}upd(el)};
   for(const {e,s} of bonds){
     put("c"+e.id,()=>{const b=document.createElement("button");b.type="button";b.className="clasp";b.innerHTML="<i></i>";b.dataset.clasp=e.id;return b},el=>{
-      const cls=`clasp o-${s.o} rel-${e.rel||"related"}${e.note?" has-note":""}${selectedEdgeId===e.id?" sel":""}${freshClasps.has(e.id)?" fresh":""}${el.classList.contains("hit")?" hit":""}`;
+      const cls=`clasp o-${s.o} rel-${e.rel||"related"}${isStrong(e)?" tie-strong":""}${e.note?" has-note":""}${selectedEdgeId===e.id?" sel":""}${freshClasps.has(e.id)?" fresh":""}${el.classList.contains("hit")?" hit":""}`;
       if(el.className!==cls)el.className=cls;
       el.style.left=s.x+"px";el.style.top=s.y+"px";el.style.setProperty("--len",clamp(Math.round(s.len*.34),20,46)+"px");
       const say=relTitle(e);
@@ -10119,7 +10229,13 @@ function paintRelPick(){
   const pop=$("relPick");if(!pop)return;const e=board.edges.find(x=>x.id===relPickId);if(!e)return;
   const cur=e.rel||"related";
   const evj=isMaterial(byId(e.a))&&isJudgment(byId(e.b));
-  pop.innerHTML=`<span class="rp-k">${evj?L("This evidence","这条证据"):L("Relation","关系")}</span>${REL_TYPES.map((r,i)=>`<button type="button" class="rp-opt rel-${r}${r===cur?" on":""}" data-relpick="${r}" aria-pressed="${r===cur}" title="${esc(r==="related"?L("Related, nothing more. The crew won't read it as agreement.","只是有关，成员不会把它当作同意。"):relSentence({...e,rel:r}))} · ${i+1}"><i aria-hidden="true"></i>${esc(relName(r))}</button>`).join("")}`;
+  pop.innerHTML=`<span class="rp-k">${evj?L("This evidence","这条证据"):L("Relation","关系")}</span>${REL_TYPES.map((r,i)=>`<button type="button" class="rp-opt rel-${r}${r===cur?" on":""}" data-relpick="${r}" aria-pressed="${r===cur}" title="${esc(r==="related"?L("Related, nothing more. The crew won't read it as agreement.","只是有关，成员不会把它当作同意。"):relSentence({...e,rel:r}))} · ${i+1}"><i aria-hidden="true"></i>${esc(relName(r))}</button>`).join("")}${tieToggle(e,"data-reltie","rp-tie")}`;
+}
+/* the strength toggle beside the types: two bars, like the clasp of a strong tie */
+const TIE_ICON=`<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3.5v9M10 3.5v9"/></svg>`;
+function tieToggle(e,attr,cls){
+  const on=isStrong(e);
+  return `<span class="${cls}-sep" aria-hidden="true"></span><button type="button" class="${cls}${on?" on":""}" ${attr}="${e.id}" aria-pressed="${on}" title="${esc(L("Strong tie","紧密关系"))} · 5">${TIE_ICON}${esc(L("Strong","紧密"))}</button>`;
 }
 function closeRelPick(){
   clearTimeout(relPickTimer);const pop=$("relPick");if(!pop||pop.hidden){relPickId=null;return}
@@ -21052,6 +21168,7 @@ $("wirePop")?.addEventListener("click",e=>{
     return;
   }
   const rb=e.target.closest("[data-wire-rel]");if(rb){e.stopPropagation();setRelType(rb.dataset.wireEdge,rb.dataset.wireRel);return}
+  const tb=e.target.closest("[data-wire-tie]");if(tb){e.stopPropagation();const ed=board.edges.find(x=>x.id===tb.dataset.wireTie);setRelStrength(tb.dataset.wireTie,!isStrong(ed));renderWirePop();return}
   const sw=e.target.closest("[data-wire-swap]");if(sw){e.stopPropagation();swapRelation(sw.dataset.wireSwap);return}
   const ln=e.target.closest("[data-wire-line]");if(ln){e.stopPropagation();toggleRelLine(ln.dataset.wireLine);return}
   const b=e.target.closest("[data-wire-del]");
@@ -21067,7 +21184,8 @@ $("wirePop")?.addEventListener("click",e=>{
     if(e.key==="Enter"){e.preventDefault();i.blur()}else if(e.key==="Escape"){e.preventDefault();const ed=board.edges.find(x=>x.id===i.dataset.wireNote);i.value=ed?.note||"";i.blur()}});
 }}
 {const rp=$("relPick");if(rp){
-  rp.addEventListener("click",e=>{const b=e.target.closest("[data-relpick]");if(b&&relPickId){setRelType(relPickId,b.dataset.relpick);armRelPick(1300)}});
+  rp.addEventListener("click",e=>{const b=e.target.closest("[data-relpick]");if(b&&relPickId){setRelType(relPickId,b.dataset.relpick);armRelPick(1300);return}
+    const tb=e.target.closest("[data-reltie]");if(tb&&relPickId){const ed=board.edges.find(x=>x.id===relPickId);setRelStrength(relPickId,!isStrong(ed));armRelPick(1300)}});
   rp.addEventListener("pointerenter",()=>clearTimeout(relPickTimer));rp.addEventListener("pointerleave",()=>{if(relPickId)armRelPick(2200)});
 }}
 {const sb=$("snapBtn");if(sb){sb.setAttribute("aria-pressed",String(snapOn));if(!snapOn)sb.dataset.tip="Smart snap off · M"}}
@@ -22714,7 +22832,7 @@ wall.addEventListener("pointermove",e=>{
     if(!gesture.moved){gesture.moved=true;checkpoint();if(selectedEdgeId){selectedEdgeId=null;renderWirePop?.()}if(!gesture.shift&&!sel.includes(gesture.id))select([gesture.id],{menus:false});gesture.ids.forEach(i=>{const el=nodeEl(i);if(el){el.classList.remove("born");el.classList.add("dragging")}});document.body.classList.add("is-dragging-card")}
     const m=snapDuring(gesture,dx,dy,e);
     for(const o of gesture.orig){o.n.x=Math.round(o.x+m.dx);o.n.y=Math.round(o.y+m.dy);const el=nodeEl(o.n.id);if(el){el.style.left=o.n.x+"px";el.style.top=o.n.y+"px"}}
-    orbitTension(gesture,dx,dy,m);watchTear(gesture);drawWires();placeMargin();placeBars();return}
+    paintLean(gesture,dx,dy,m);watchTear(gesture);drawWires();placeMargin();placeBars();return}
   if(gesture.type==="marquee"){
     const r=wall.getBoundingClientRect();
     gesture.w1=toWorld(e.clientX-r.left,e.clientY-r.top);
@@ -23058,6 +23176,7 @@ addEventListener("keydown",e=>{
   if(e.metaKey||e.ctrlKey||e.altKey)return;
   const k=e.key.toLowerCase();
   if(relPickId&&["1","2","3","4"].includes(k)){e.preventDefault();setRelType(relPickId,REL_TYPES[+k-1]);armRelPick(1300);return}
+  if(k==="5"&&(relPickId||(selectedEdgeId&&board.edges.find(x=>x.id===selectedEdgeId)?.rel))){e.preventDefault();const id=relPickId||selectedEdgeId,ed=board.edges.find(x=>x.id===id);setRelStrength(id,!isStrong(ed));if(relPickId)armRelPick(1300);else renderWirePop();return}
   if(k==="/"||k==="@"){e.preventDefault();lineIn.focus();lineIn.value=k;updateMenu();renderRoute();return}
   if(k==="v")setTool("select");else if(k==="p"||k==="s")setTool("lasso");else if(k==="h")setTool("hand");else if(k==="c")setTool("comment");else if(k==="n"){e.preventDefault();newNoteAt()}else if(k==="u"){e.preventDefault();pickFilesFor("canvas")}else if(k==="t")tidy();else if(k==="m")setSnap(!snapOn);else if(k==="f")fitAll();
   else if(k==="l")$("ledgerBtn").click();else if(k==="d")openDecisions();else if(k==="?")helpDialog();else if(["1","2","3","4"].includes(k))flyToBay(+k-1);

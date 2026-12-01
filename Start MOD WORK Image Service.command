@@ -54,7 +54,7 @@ class Handler(BaseHTTPRequestHandler):
     def permitted(self):
         origin = self.headers.get("Origin", "")
         return (self.headers.get("Host") in (f"localhost:{PORT}", f"127.0.0.1:{PORT}")
-                and (origin in ("", "null") or urlsplit(origin).hostname in ("localhost", "127.0.0.1")))
+                and (origin == "" or (urlsplit(origin).scheme in ("http", "https") and urlsplit(origin).hostname in ("localhost", "127.0.0.1"))))  # never "null": any site's sandboxed iframe sends it
 
     def reply(self, status, data=b"", mime="application/json"):
         self.send_response(status)

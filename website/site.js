@@ -1486,6 +1486,14 @@
     }
     // The finished cut plays its last seconds once each time it comes to the front, and rests on the landing.
     var vid = track.querySelector(".cut-vid");
+    // Its poster sits far below the fold on every screen, so fetch it one screen ahead instead of during first load.
+    if (vid && vid.getAttribute("data-poster")) {
+      var showPoster = function () { vid.poster = vid.getAttribute("data-poster"); vid.removeAttribute("data-poster"); };
+      if (window.IntersectionObserver) {
+        var pio = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { pio.disconnect(); showPoster(); } }, { rootMargin: "0px 0px 100% 0px" });
+        pio.observe(vid);
+      } else showPoster();
+    }
     function play() {
       if (!vid) return;
       var on = items[at].contains(vid) && seen && !reduced;

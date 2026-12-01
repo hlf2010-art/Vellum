@@ -488,7 +488,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         type: WKMediaCaptureType,
         decisionHandler: @escaping (WKPermissionDecision) -> Void
     ) {
-        if origin.host == "127.0.0.1" || origin.host == "localhost" {
+        // Only Vellum's own page (its UI port) gets the camera and microphone without asking; any other
+        // local page, such as another app's dev server, gets the normal prompt.
+        if (origin.host == "127.0.0.1" || origin.host == "localhost") && origin.port == Int(uiPort) {
             decisionHandler(.grant)
         } else {
             decisionHandler(.prompt)

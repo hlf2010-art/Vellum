@@ -34,11 +34,16 @@ A relation is an edge with `by: "you"` and a `rel`:
    - A connector dropped on a clasp relates the card to every card in the group. Each card can still be connected to others on its own.
 7. **On and off.** Smart snap is a toolbar toggle (M), on by default and remembered. Holding ⌥ while dragging skips it for that drag.
 8. **A note says the nuance.** Click a line or a clasp and write in Note; Enter saves, Esc cancels. The note shows on the line next to the type (a dot on a clasp, the full text on hover), and the crew reads it with the relation.
-9. **History.** Every change goes to the Activity log and to Undo: a new type is logged with what it was ("counters (was: supports)"), a note with its text.
+9. **Strength is stated, never inferred.** A relation is a normal tie or a strong one (`strength: "strong"`; absent means normal). Strength is separate from the type: a strong tie can be related, supports, counters or refines. How near two cards sit never sets it (decided by Mars, 2026-12-01: distance is unreadable, changes whenever someone tidies, and would let the layout steer the crew).
+   - **Making it strong.** Hold a new snap still in the catch for 0.65s (the ghost clasp thickens, then lands as two bars with "Strong" above it), or press a snapped card into its neighbour past the seam (20px). A card already snapped never turns strong by waiting, only by pressing, so a pause while tidying changes nothing. The quick picker and the relation popover have a Strong toggle; 5 toggles it.
+   - **How it shows.** A strong clasp is two bars; a strong line is twice as thick (3.6 vs 1.7). Pulled apart, it keeps its weight.
+   - **How it holds.** A strong snapped card needs a 58px pull to come away (34px for a normal one), and leans less while held.
+   - **The field.** Inside 64px of a seam the dragged card leans toward it (up to a third of the way that is left) and a faint seam firms up. This is feel only: a translate on the card, never its position, and it stores nothing. Reduced motion turns the lean off.
+10. **History.** Every change goes to the Activity log and to Undo: a new type is logged with what it was ("counters (was: supports)"), a note with its text.
 
 ## What the crew may do
 
-- **Read** relations as stated, with the person's note when there is one. A direct relation is the strongest context signal a card has (it ranks above shared words, close meaning and position), and reaches the model as, for example, "you snapped them together · related, not agreement" or "you linked them · it counters this card".
+- **Read** relations as stated, with the person's note and strength when there is one ("a strong tie, you said so"). A strong tie ranks a little above a normal one as context; nearness still counts for nothing. A direct relation is the strongest context signal a card has (it ranks above shared words, close meaning and position), and reaches the model as, for example, "you snapped them together · related, not agreement" or "you linked them · it counters this card".
 - **Never change or remove** a relation the person made. A crew `connect` on a related pair is skipped, unless the person asked for it in their own words. Every agent's prompt says so.
 - The Related section of a card's sheet lists the person's relations first, with their type.
 

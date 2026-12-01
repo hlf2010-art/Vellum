@@ -109,10 +109,58 @@ for (const code of scripts) {
   const min = await esbuild.transform(stripped, { loader: 'js', minify: true, legalComments: 'none', target: 'es2020', charset: 'utf8' });
   outScripts.push(min.code.replace(/<\/script/gi, '<\\/script'));
 }
+
+/* 3b. Split the app script: what the first screen runs stays in the page, the rest loads right after it is up.
+ *     demo/lazy-functions.json (tools/demo/lazy-list.cjs) names the top-level functions the first screen never runs.
+ *     Each keeps a tiny stand-in with the same name in the page; its body moves to assets/<hash>.js, fetched once the
+ *     page has loaded. A stand-in called before that loads the file there and then (synchronously), so behaviour never
+ *     depends on timing; tests/demo-mode.cjs checks the first screen never needs to. LAZY=0 builds it unsplit. */
+let lazyStats = null;
+{
+  const listPath = path.join(DEMO_DIR, 'lazy-functions.json');
+  const want = process.env.LAZY !== '0' && fs.existsSync(listPath) ? new Set(JSON.parse(fs.readFileSync(listPath, 'utf8')).functions) : null;
+  const mi = outScripts.reduce((best, c, i) => (c.length > outScripts[best].length ? i : best), 0);
+  const code = outScripts[mi];
+  if (want && code && code.length > 100000) {
+    const ast = acorn.parse(code, { ecmaVersion: 'latest', sourceType: 'script' });
+    /* a stand-in is a plain function, so leave out anything used as a constructor or carrying properties */
+    const unsafe = new Set();
+    walk.full(ast, n => {
+      if (n.type === 'NewExpression' && n.callee.type === 'Identifier') unsafe.add(n.callee.name);
+      if (n.type === 'MemberExpression' && n.object.type === 'Identifier') unsafe.add(n.object.name);
+    });
+    const moved = [];
+    for (const n of ast.body) {
+      if (n.type !== 'FunctionDeclaration' || !want.has(n.id.name) || unsafe.has(n.id.name) || n.end - n.start < 300) continue;
+      moved.push(n);
+    }
+    if (moved.length) {
+      const chunk = '"use strict";' + moved.map(n => `__VLI.${n.id.name}=${code.slice(n.start, n.end)};`).join('') + '__VLok=1;';
+      const file = asset(Buffer.from(chunk), 'js');
+      let out = code;
+      for (const n of [...moved].reverse()) {
+        out = out.slice(0, n.start) + `function ${n.id.name}(){return __VL("${n.id.name}").apply(this,arguments)}` + out.slice(n.end);
+      }
+      /* the loader, right after the "use strict" prologue */
+      const loader = `var __VLI={},__VLok=0,__VLsync=0;function __VL(n){if(!__VLok){__VLsync++;var x=new XMLHttpRequest;x.open("GET","${file}",false);x.send();`
+        + `var s=document.createElement("script");s.textContent=x.responseText;document.head.appendChild(s)}return __VLI[n]}`
+        + `addEventListener("load",function(){setTimeout(function(){if(__VLok)return;var s=document.createElement("script");s.src="${file}";document.head.appendChild(s)},0)});`;
+      const pro = out.match(/^\s*(["'])use strict\1;?/);
+      out = pro ? out.slice(0, pro[0].length) + loader + out.slice(pro[0].length) : loader + out;
+      outScripts[mi] = out;
+      lazyStats = { n: moved.length, page: out.length, rest: chunk.length, file };
+    }
+  }
+}
 const outStyles = [];
 for (const css of styles) {
   const min = await esbuild.transform(css, { loader: 'css', minify: true, legalComments: 'none', charset: 'utf8' });
   outStyles.push(min.code.replace(/<\/style/gi, '<\\/style'));
+}
+/* the first paint with cards in it fades them in (see 6.): boot() renders them in this same task */
+if (process.env.FRAME !== '0' && fs.existsSync(path.join(DEMO_DIR, 'first-frame.json'))) {
+  const mi = outScripts.reduce((best, c, i) => (c.length > outScripts[best].length ? i : best), 0);
+  outScripts[mi] += ';document.documentElement.classList.add("vl-enter");setTimeout(function(){document.documentElement.classList.remove("vl-enter")},700);';
 }
 html = html.replace(/<script>\u0000(\d+)\u0000<\/script>/g, (_, i) => `<script>${outScripts[+i]}</script>`);
 html = html.replace(/<style([^>]*)>\u0000(\d+)\u0000<\/style>/g, (_, attrs, i) => `<style${attrs}>${outStyles[+i]}</style>`);
@@ -121,6 +169,75 @@ const cfgJson = JSON.stringify(demoCfg).replace(/</g, '\\u003c');
 html = html.replace('<script>', `<script>window.VELLUM_DEMO=${cfgJson};</script><script>`);
 html = html.replace(/<title>[^<]*<\/title>/, `<title>${cfg.title}</title>`);
 if (!/<meta name="description"/.test(html)) html = html.replace('</title>', `</title><meta name="description" content="${cfg.description}">`);
+
+/* 5. Chinese font in two slices: the interface's ~900 characters in one file, the rest of the font (for what visitors type) in another,
+ *     same family, disjoint unicode-ranges, so a Chinese visitor downloads ~230 kB instead of ~980 kB.
+ *     Slices come from tools/demo/slice-sc-font.py; a stale slice set falls back to the one full file. */
+const toRanges = cps => {
+  const out = []; let a = null, b = null;
+  for (const cp of cps) { if (a !== null && cp === b + 1) { b = cp; continue; } if (a !== null) out.push([a, b]); a = b = cp; }
+  if (a !== null) out.push([a, b]);
+  return out.map(([x, y]) => 'U+' + x.toString(16).toUpperCase() + (y > x ? '-' + y.toString(16).toUpperCase() : '')).join(',');
+};
+{
+  const SC_FACE = /@font-face\{font-family:"?Vellum Sans SC"?;([^}]*?)unicode-range:[^;]+;src:url\(assets\/([0-9a-f]{12})\.woff2\)([^}]*)\}/;
+  const m = html.match(SC_FACE);
+  const sliceDir = path.join(DEMO_DIR, 'fonts');
+  const manifestPath = path.join(sliceDir, 'sc-slices.json');
+  const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, 'utf8')) : null;
+  if (!m) log('note: no Vellum Sans SC face found, Chinese font left as is');
+  else if (!manifest) log('note: no demo/fonts/sc-slices.json, Chinese font ships as one file (run tools/demo/slice-sc-font.py)');
+  else if (manifest.source !== m[2]) log(`WARNING Chinese font slices are stale (made from ${manifest.source}, app embeds ${m[2]}): shipping the one full file. Re-run tools/demo/slice-sc-font.py`);
+  else {
+    const [, props, full, tail] = m;
+    const inRange = cp => manifest.range.some(([x, y]) => cp >= x && cp <= y);
+    const ui = new Set([...manifest.ui].map(c => c.codePointAt(0)));
+    const restCps = [];
+    for (const [x, y] of manifest.range) for (let cp = x; cp <= y; cp++) if (!ui.has(cp)) restCps.push(cp);
+    const scUi = asset(fs.readFileSync(path.join(sliceDir, 'sc-ui.woff2')), 'woff2');
+    const scRest = asset(fs.readFileSync(path.join(sliceDir, 'sc-rest.woff2')), 'woff2');
+    const face = (file, range) => `@font-face{font-family:Vellum Sans SC;${props}unicode-range:${range};src:url(${file})${tail}}`;
+    html = html.replace(SC_FACE, face(scUi, toRanges([...ui].sort((a, b) => a - b))) + face(scRest, toRanges(restCps)));
+    const fullName = `assets/${full}.woff2`;
+    if (!html.includes(fullName)) { fs.rmSync(path.join(OUT, fullName)); assets.delete(fullName); }
+    const shown = new Set([...html.replace(/@font-face\{[^}]*\}/g, '')].map(c => c.codePointAt(0)).filter(inRange));
+    const missing = [...shown].filter(cp => !ui.has(cp));
+    log(`Chinese font in two slices: ${ui.size} interface characters + the rest` + (missing.length ? ` (note: ${missing.length} characters on the page are only in the second slice, so Chinese visitors download both; re-run tools/demo/slice-sc-font.py)` : ''));
+  }
+}
+
+/* 6. First frame: paint the board's real frame (lane bands and headers, the board title, the camera the opening shot
+ *    starts from) as soon as the page's markup arrives, instead of an empty "Untitled" canvas while the app's code is
+ *    still downloading. demo/first-frame.json comes from tools/demo/first-frame.cjs. The app then draws the same frame
+ *    over it (tests/demo-mode.cjs checks they match) and its cards, lines and cue fade in (200 ms ease-out, none under
+ *    reduced motion). No placeholder shapes: everything painted early is the real thing. FRAME=0 leaves it out. */
+let framed = false;
+{
+  const framePath = path.join(DEMO_DIR, 'first-frame.json');
+  const frame = process.env.FRAME !== '0' && fs.existsSync(framePath) ? JSON.parse(fs.readFileSync(framePath, 'utf8')) : null;
+  /* right before the page's first script: all the markup and styles are in, the app's code is not */
+  const at = html.indexOf('<script>window.VELLUM_DEMO=');
+  if (frame && at > 0) {
+    const data = JSON.stringify(frame).replace(/</g, '\\u003c');
+    /* camFor() and the camera part of paintCam() from Vellum-Lumen.html, with viewRect()'s insets; the language rule is DEMO's */
+    const js = `(function(){try{var F=${data},q=null,n=navigator.language||"";try{q=new URLSearchParams(location.search).get("lang")}catch(e){}`
+      + `var zh=q?q==="zh":(navigator.languages||[n]).some(function(l){return/^zh/i.test(l)})&&!/^en/i.test(n),f=F[zh?"zh":"en"];`
+      + `var wall=document.getElementById("wall"),world=document.getElementById("world"),r=wall.getBoundingClientRect(),calm=matchMedia("(prefers-reduced-motion: reduce)").matches;`
+      + `var b=calm?(innerWidth<=640?f.phone:f.calm):f.open,top=70,bottom=r.height<700?150:130,left=r.width<640?16:76,right=16,aw=r.width-left-right,ah=r.height-top-bottom;`
+      + `var s=Math.min(Math.max(Math.min(aw/(b[2]-b[0]),ah/(b[3]-b[1]),b[4]),.15),2),x=left+(aw-(b[2]-b[0])*s)/2-b[0]*s,y=top+(ah-(b[3]-b[1])*s)/2-b[1]*s;`
+      + `world.style.transform="translate3d("+x+"px,"+y+"px,0) scale("+s+")";world.classList.toggle("is-zoomed-out",s<.58);`
+      + `world.style.setProperty("--inv-s",Math.min(Math.max(1/Math.max(.12,s),.8),1.75).toFixed(2));world.style.setProperty("--far-s",(1/Math.max(.05,s)).toFixed(4));world.classList.toggle("far",s<.42);`
+      + `var d=document.getElementById("dots"),g=22*s;d.style.backgroundSize=g+"px "+g+"px";d.style.backgroundPosition=x+"px "+y+"px";d.style.opacity=Math.min(Math.max((s-.22)*2.2,0),1);`
+      + `document.getElementById("bays").innerHTML=f.bays;document.getElementById("projectName").textContent=f.title;`
+      + `var z=Math.round(s*100)+"%";["zoomTxt","mapZoomTxt"].forEach(function(i){var e=document.getElementById(i);if(e)e.textContent=z});window.vlFrame={x:x,y:y,s:s}}catch(e){}})()`;
+    html = html.slice(0, at) + `<script>${js}</script>` + html.slice(at);
+    const css = '@keyframes vlIn{from{opacity:0}to{opacity:1}}'
+      + '.vl-enter #nodes,.vl-enter #wires,.vl-enter #relLayer,.vl-enter #clothLayer{animation:vlIn .2s cubic-bezier(.2,.8,.2,1) both}'
+      + '@media (prefers-reduced-motion:reduce){.vl-enter #nodes,.vl-enter #wires,.vl-enter #relLayer,.vl-enter #clothLayer{animation:none}}';
+    html = html.replace('</head>', `<style>${css}</style></head>`);
+    framed = true;
+  }
+}
 
 /* 4. what must not ship */
 const LEAKS = [/127\.0\.0\.1:596/, /chat\/completions/, /https:\/\/api\.openai\.com\/v1/, /openrouter\.ai\/api/, /You are (Vellum|the|a )/, /Bearer "\s*\+\s*(apiCfg|cfg)\.key/, /sourceMappingURL/];
@@ -134,6 +251,8 @@ const gz = b => (b ? import('node:zlib').then(z => z.gzipSync(b, { level: 9 }).l
 const pageGz = await gz(Buffer.from(html));
 let assetBytes = 0; for (const v of assets.values()) assetBytes += v;
 log(`stubbed ${stubbed} functions, emptied ${emptied} prompt strings`);
+if (framed) log('first frame: lanes, title and camera painted before the app code arrives; cards fade in');
+if (lazyStats) log(`split: ${lazyStats.n} functions the first screen never runs load after it (${(lazyStats.rest / 1e3).toFixed(0)} kB → ${lazyStats.file}); the page keeps ${(lazyStats.page / 1e3).toFixed(0)} kB of script`);
 log(`source ${(srcBytes / 1e6).toFixed(2)} MB → page ${(Buffer.byteLength(html) / 1e6).toFixed(2)} MB (${(pageGz / 1e3).toFixed(0)} kB gzipped), ${assets.size} asset files ${(assetBytes / 1e6).toFixed(2)} MB`);
 const missing = [...STUBS.keys()].filter(f => !stubbedNames.includes(f));
 if (missing.length) log('note: not found (renamed?): ' + missing.join(', '));

@@ -1411,7 +1411,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('a Copilot question stays on Local model', m.text === 'Local reply.' && requests.length === n0 && m.route === 'Local model · smoke-local', JSON.stringify(m));
       queue = [{ id: 'merge', match: 'merge-check', text: 'Fold the ledger into the lane.' }];
       await p.evaluate(() => sendCopilotMessage('merge-check: can we merge A and B into one game?'));
-      m = await p.evaluate(() => ({ text: board.copilot.at(-1).text, route: board.copilot.at(-1).route, shown: [...document.querySelectorAll('.cp-route')].map(e => e.textContent) }));
+      m = await p.evaluate(() => ({ text: board.copilot.at(-1).text, route: board.copilot.at(-1).route, shown: [...document.querySelectorAll('.cp-msg.ai .cp-who span[title]')].map(e => e.title) }));
       check('a merge in Copilot is heavy: the Cloud API answers, and the reply says so', m.text === 'Fold the ledger into the lane.' && m.route === 'Smoke · heavy task' && m.shown.includes('Smoke · heavy task'), JSON.stringify(m));
       // reserve: the fork starts locally; a draft still wrong after its repair is redone by the cloud
       const bad = { directions: [{ title: 'Beat A', plan: 'You patrol the Settlement in 1935.', test: 'Five players play two shifts; if fewer than three feel watched, it fails.', mode: 'story' }, { title: 'Northern Ledger', plan: 'You smuggle tea in Beijing.', test: 'Six players run three nights; if fewer than four bargain, it fails.', mode: 'story' }, { title: 'Dock Clerk', plan: 'You log cargo on the Bund in 1936.', test: 'Four players run one shift; if fewer than two lie on the ledger, it fails.', mode: 'story' }] };
@@ -1424,7 +1424,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       const kinds = sgens.slice(n0).map(g => g.kind).join();
       check('near the end of the budget a fork starts on Local model, with one repair', kinds === 'fork,fix', kinds);
       check('a local draft still wrong after its repair is redone by the Cloud API', r.titles === 'Rescued A,Rescued B,Rescued C' && r.toasts.some(t => /^The local model's draft had problems \(.*Beijing.*\), so Cloud API answered instead\.$/.test(t)), JSON.stringify(r));
-      check('the note says the cloud redid it, and how many calls are left', r.note === "Smoke · redid the local model's draft · 0 of 4 cloud calls left today", JSON.stringify(r.note));
+      check('the note says the cloud redid it (calls left live in the ring, not the note)', r.note === "Smoke · redid the local model's draft", JSON.stringify(r.note));
       // the cloud can't redo it: the flawed draft beats built-in rules
       await p.evaluate(() => { cloudBudget = { day: '', by: {} }; cloudUse().used = 3; });
       queue = [{ id: 'nope', match: '"directions"', status: 503 }];

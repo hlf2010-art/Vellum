@@ -22482,7 +22482,7 @@ function penLocal(e){const r=wall.getBoundingClientRect();return {x:e.clientX-r.
 function penStart(e){
   const p=penLocal(e);
   gesture={type:"pen",pointerType:e.pointerType||"mouse",sx:e.clientX,sy:e.clientY,raw:[],len:0,add:e.shiftKey||e.metaKey,base:(e.shiftKey||e.metaKey)?[...sel]:[],
-    card:e.target.closest?.(".card")?.dataset.id||null,path:null,state:null};
+    card:e.target.closest?.(".card")?.dataset.id||null,edge:e.target.closest?.(".w-hit[data-edge]")?.dataset.edge||null,path:null,state:null};
   penPush(gesture,{x:p.x,y:p.y,t:e.timeStamp,pressure:e.pressure,pointerType:e.pointerType});
   const svg=$("lasso");gesture.path=document.createElementNS("http://www.w3.org/2000/svg","path");gesture.path.setAttribute("class","ink-live");svg.appendChild(gesture.path);
   document.body.classList.add("is-inking");
@@ -22607,6 +22607,7 @@ function penEnd(g,e){
   if(!moved){ // a tap with the pen: select what is under it, like a click
     penLift(g,"dry");
     if(g.card&&byId(g.card))select(g.add?(sel.includes(g.card)?sel.filter(x=>x!==g.card):[...sel,g.card]):[g.card]);
+    else if(g.edge&&board.edges.some(x=>x.id===g.edge))selectEdge(g.edge);
     else if(!g.add){selectedEdgeId=null;select([]);lineExtras=[];renderLineCtx();closeMenu()}
     return;
   }
@@ -22744,7 +22745,9 @@ wall.addEventListener("pointerdown",e=>{
   const card=e.target.closest(".card");const port=e.target.closest("[data-port]");const rsz=e.target.closest("[data-resize]");const wh=e.target.closest(".w-hit[data-edge]");stopCam();
   if(port&&card){selectedEdgeId=null;const n=byId(card.dataset.id);wireDrag={from:n,role:port.dataset.port==="in"?"in":"out",side:port.dataset.side||"right",d:""};gesture={type:"wire"};wall.setPointerCapture(e.pointerId);return}
   if(rsz&&card&&tool!=="hand"&&!spaceHeld&&e.button===0){selectedEdgeId=null;const n=byId(card.dataset.id);if(n){finishZoneGlide();gesture={type:"resize",id:n.id,n,mode:rsz.dataset.resize||"both",sx:e.clientX,sy:e.clientY,ox:n.x,ow:nodeW(n),oh:nodeH(n),moved:false,snap:null,handleEl:rsz,...resizeRiders(n)};wall.setPointerCapture(e.pointerId);return}}
-  if(wh&&tool!=="hand"&&!spaceHeld&&e.button===0){
+  /* with the pen (or ⌥, or a Pencil) a stroke that starts on a line is ink like any other; a pen tap on it still selects it */
+  const penHere=e.button===0&&!spaceHeld&&((tool==="lasso"&&!(e.pointerType==="touch"&&TOUCH.penSeen))||(tool==="select"&&(e.altKey||e.pointerType==="pen")));
+  if(wh&&!penHere&&tool!=="hand"&&!spaceHeld&&e.button===0){
     const eid=wh.dataset.edge;
     selectedEdgeId=selectedEdgeId===eid?null:eid;
     select([],{menus:false});closeMenu();

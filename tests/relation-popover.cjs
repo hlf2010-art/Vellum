@@ -131,6 +131,23 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
       check('no page errors (P4)', p.errors.length === 0, p.errors.join(' | '));
       await p.context().close();
     }
+    // P6. with the pen, a stroke that starts on a line is ink; a pen tap on a line selects it
+    {
+      const p = await open(browser, base);
+      const [a, b] = await p.two('One', 'Two');
+      const id = await p.evaluate(([a, b]) => { const r = makeRelation(a, b, { via: 'wire' }).e; r.rel = 'supports'; renderAll(); setTool('lasso'); return r.id; }, [a, b]);
+      await p.waitForTimeout(250);
+      const pt = await p.evaluate(id => { const h = document.querySelector(`#wires .w-hit[data-edge="${id}"]`), q = h.getPointAtLength(h.getTotalLength() / 4), m = h.getScreenCTM(); return { x: q.x * m.a + m.e, y: q.y * m.d + m.f }; }, id);
+      await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(200);
+      check('a pen tap on a line selects it', await p.evaluate(id => selectedEdgeId === id && !$('wirePop').hidden, id));
+      await p.evaluate(() => { selectedEdgeId = null; renderAll(); });
+      await p.mouse.move(pt.x, pt.y); await p.mouse.down(); for (let i = 1; i <= 12; i++) await p.mouse.move(pt.x + i * 8, pt.y + 120 + Math.sin(i) * 20);
+      const inking = await p.evaluate(() => ({ live: document.querySelectorAll('#lasso .ink-live').length, sid: selectedEdgeId, g: gesture && gesture.type }));
+      await p.mouse.up();
+      check('a pen stroke that starts on a line draws ink instead of selecting the line', inking.g === 'pen' && !inking.sid, JSON.stringify(inking));
+      check('no page errors (P6)', p.errors.length === 0, p.errors.join(' | '));
+      await p.context().close();
+    }
     // P5. light and dark, English and Chinese
     if (SHOTS) for (const [theme, lang] of [['light', 'en'], ['dark', 'en'], ['light', 'zh'], ['dark', 'zh']]) {
       const p = await open(browser, base, { theme, lang }); const zh = lang === 'zh', tag = `${theme}-${lang}`;

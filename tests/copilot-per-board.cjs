@@ -64,7 +64,7 @@ async function open(browser, base, { theme = 'light', ctx = null } = {}) {
     const pn = $('copilotPanel');
     return {
       open: copilotOpen && !pn.hidden,
-      board: $('cpBoard')?.textContent || '',
+      board: (pn.getAttribute('aria-label') || '').replace(/^Copilot · /, ''), sub: !!pn.querySelector('.cp-titles small'),
       msgs: [...pn.querySelectorAll('#cpMsgs > .cp-msg')].map(m => m.innerText.replace(/\s+/g, ' ').trim()),
       empty: pn.querySelector('.cp-empty')?.innerText.replace(/\s+/g, ' ').trim() || '',
       chips: [...pn.querySelectorAll('.cp-chips .cp-chip')].map(c => c.textContent.trim()),
@@ -87,7 +87,7 @@ async function open(browser, base, { theme = 'light', ctx = null } = {}) {
     await p.ask('What should we test first on the lantern?');
     let A = await p.panel();
     check('a question on board A is answered in its panel', A.msgs.length === 2 && /40 hour claim/.test(A.msgs[1]), JSON.stringify(A.msgs));
-    check('the panel header names the board the conversation belongs to', A.board === 'Camping lantern', A.board);
+    check('the panel is named for the board it belongs to, with no subtitle under its title', A.board === 'Camping lantern' && !A.sub, JSON.stringify([A.board, A.sub]));
 
     // B2. a new board opens on an empty conversation of its own, with stage suggestions, and nothing carried over
     await p.evaluate(() => { cpTarget = 'critic'; renderCopilot(); }); await p.fill('#cpInput', 'half-typed words for the lantern');
@@ -96,9 +96,9 @@ async function open(browser, base, { theme = 'light', ctx = null } = {}) {
     const anim = await p.evaluate(() => window._cpAnim && !$('copilotPanel').classList.contains('cp-board-in'));
     let B = await p.panel();
     check('New board: the panel stays open and shows an empty conversation', B.open && B.msgs.length === 0 && /conversation for this board/i.test(B.empty), JSON.stringify(B));
-    check('the empty state says Copilot reads only this board', /reads only this board/i.test(B.empty), B.empty);
+    check('the empty state is its title alone, no paragraph under it', !(await p.evaluate(() => !!document.querySelector('.cp-empty p'))), B.empty);
     check('it offers at most 3 starter suggestions for an empty board (put the idea in one sentence first)', B.chips.length > 0 && B.chips.length <= 3 && /one sentence/i.test(B.chips[0]), JSON.stringify(B.chips));
-    check('the header follows the new board', B.board === 'Untitled board', B.board);
+    check('the panel name follows the new board', B.board === 'Untitled board', B.board);
     check('half-typed words and the addressed crew member do not follow you to the new board', B.input === '' && B.target === null, JSON.stringify({ input: B.input, target: B.target }));
     check('the conversation settles in with a short transition', anim);
     await p.rename('Desk fan');
@@ -115,7 +115,7 @@ async function open(browser, base, { theme = 'light', ctx = null } = {}) {
     await p.openBoard('Camping lantern');
     A = await p.panel();
     check('switching to A shows A\'s conversation, not B\'s', A.msgs.length === 2 && /40 hour claim/.test(A.msgs[1]) && !A.msgs.some(m => /fan/i.test(m)), JSON.stringify(A.msgs));
-    check('and the header says Camping lantern', A.board === 'Camping lantern', A.board);
+    check('and the panel is named Camping lantern again', A.board === 'Camping lantern', A.board);
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'a-camping-lantern.png') });
     await p.openBoard('Desk fan');
     B = await p.panel();

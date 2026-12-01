@@ -768,9 +768,10 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       // the designer records the result; the crew never does
       await p.evaluate(() => document.querySelectorAll('#toasts > *').forEach(t => t.remove()));
       await p.evaluate(id => setOutcome(byId(id), 'failed', '1 of 5 kept using it'), ids.B);
-      let r = await p.evaluate(id => { const d = byId(id), el = document.querySelector(`.card[data-id="${id}"]`); return { out: d.outcome, rec: (board.declined || []).find(x => x.kind === 'failed' && x.ref === id), change: (board.changes || []).find(c => c.op === 'outcome' && c.id === id), cls: el.className, res: el.querySelector('.test .res')?.innerText.replace(/\s+/g, ' ') }; }, ids.B);
+      let r = await p.evaluate(id => { const d = byId(id), el = document.querySelector(`.card[data-id="${id}"]`); return { out: d.outcome, rec: (board.declined || []).find(x => x.kind === 'failed' && x.ref === id), change: (board.changes || []).find(c => c.op === 'outcome' && c.id === id), cls: el.className, res: el.querySelector('.test .res')?.textContent.replace(/\s+/g, ' ').trim(), chip: el.querySelector('.res-st')?.textContent.trim() }; }, ids.B);
       check('a failed result is kept on the direction with what happened', r.out && r.out.result === 'failed' && r.out.note === '1 of 5 kept using it', JSON.stringify(r.out));
-      check('the card stays on the board and says it failed and why', /res-failed/.test(r.cls) && /Failed · 1 of 5 kept using it/.test(r.res || ''), r.cls + ' | ' + r.res);
+      /* at rest the card says Failed; the why is one click away, in its details */
+      check('the card stays on the board and says it failed and why', /res-failed/.test(r.cls) && /Failed/.test(r.chip || '') && /Failed\s*·\s*1 of 5 kept using it/.test(r.res || ''), r.cls + ' | ' + r.chip + ' | ' + r.res);
       check('a failed test joins decision memory with its reason, and is logged as a decision that outlasts the cap', !!r.rec && r.rec.reason === '1 of 5 kept using it' && !!r.change && await p.evaluate(c => isKeyChange(c), r.change));
       check('failing the adopted direction offers to go back to the claim', /failed its test/.test(await p.toast()) && /Go back/.test(await p.toast()), await p.toast());
       r = await p.evaluate(() => stageBrief());
@@ -814,7 +815,12 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
         await q.waitForTimeout(800);
         const badL = await q.evaluate(LEGIBILITY, '#margin .m-paths');
         check('the Paths list is legible in light mode', badL.length === 0, badL.join(' | '));
-        const badC = await q.evaluate(LEGIBILITY, '.card.direction .test .res');
+        /* a result sits in a direction's details: open each card in turn (one at a time) and read it there */
+        const badC = [];
+        for (const id of await q.evaluate(() => [...document.querySelectorAll('.card.direction .test .res')].map(r => r.closest('.card').dataset.id))) {
+          await q.evaluate(id => { select([id]); setXp(id); }, id); await q.waitForTimeout(450);
+          badC.push(...await q.evaluate(LEGIBILITY, `.card[data-id="${id}"] .test .res`));
+        }
         check('a result on a card is legible in light mode', badC.length === 0, badC.join(' | '));
         await q.context().close();
       }
@@ -1189,11 +1195,11 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.newBoard();
       const last = () => p.evaluate(() => { const m = board.copilot.at(-1); return { text: m.text, cutOff: !!m.cutOff, streaming: !!m.streaming }; });
       {
-        const ids = await p.evaluate(() => { const idea = node('idea', { text: 'An RPG set in Shanghai', by: 'you', status: 'ink' }, { x: 900, y: 300 }); const mk = (l, t, x) => { const n = node('direction', { idea: idea.id, letter: l, title: t, text: x, test: 'Test ' + l, mode: 'story', by: 'muse', status: 'sketch' }, { x: 1300, y: 100 }); edge(idea.id, n.id, 'derive', 'live'); return n.id; }; const a = mk('A', 'Lane House Chronicle', 'One lilong across 1925, 1937 and 1949.'); const b = mk('B', 'Concession Ledger Sim', 'Run a trading house.'); byId(a).vote = 'up'; renderAll(); return { a, b }; });
+        const ids = await p.evaluate(() => { const idea = node('idea', { text: 'An RPG set in Shanghai', by: 'you', status: 'ink' }, { x: 900, y: 300 }); const mk = (l, t, x) => { const n = node('direction', { idea: idea.id, letter: l, title: t, text: x, test: 'Test ' + l, mode: 'story', by: 'muse', status: 'sketch' }, { x: 1300, y: 100 }); edge(idea.id, n.id, 'derive', 'live'); return n.id; }; const a = mk('A', 'Lane House Chronicle', 'One lilong across 1925, 1937 and 1949.'); const b = mk('B', 'Concession Ledger Sim', 'Run a trading house.'); renderAll(); return { a, b }; });
         queue = [{ id: 'rel', match: 'related-check', text: 'Fine.' }];
         await p.evaluate(b => sendCopilotMessage('related-check: how do these compare?', [b]), ids.b);
         const sys = requests.filter(x => x.matched === 'rel').at(-1)?.full || '';
-        check("Copilot sees the selected card's sibling drafts in full", /Cards connected to the selection/.test(sys) && /Lane House Chronicle.*One lilong across 1925, 1937 and 1949/s.test(sys) && /draft, not kept yet; the designer liked it/.test(sys), sys.slice(sys.indexOf('Cards connected'), sys.indexOf('Cards connected') + 400));
+        check("Copilot sees the selected card's sibling drafts in full", /Cards connected to the selection/.test(sys) && /Lane House Chronicle.*One lilong across 1925, 1937 and 1949/s.test(sys) && /draft, not kept yet/.test(sys), sys.slice(sys.indexOf('Cards connected'), sys.indexOf('Cards connected') + 400));
         await p.newBoard();
       }
       await p.evaluate(() => { AI_TIMEOUT_MS = 1500; LOCAL_AI_MS = 1500; }); // the smoke endpoint is on 127.0.0.1, so it gets the local limit
@@ -1611,7 +1617,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
       await p.goto(base + '/Vellum-Lumen.html?welcome=1'); await p.waitForTimeout(2600);
       const w = await p.evaluate(() => ({ open: dlg.open, txt: dlg.innerText, s: cam.s, far: world.classList.contains('far'), tray: [...document.querySelectorAll('.pbar')].filter(e => e.style.visibility !== 'hidden').length }));
-      check('first run: a welcome says what Vellum is and offers Start a board or Explore the sample', w.open && /Start a board/.test(w.txt) && /Explore the sample/.test(w.txt) && /think an idea through/.test(w.txt) && !/Double-click/.test(w.txt), w.txt.slice(0, 160));
+      check('first run: a welcome says what Vellum is and offers Start a board or Explore the sample', w.open && /Start a board/.test(w.txt) && /Explore the sample/.test(w.txt) && /Think an idea through/.test(w.txt) && !/Double-click/.test(w.txt), w.txt.slice(0, 160));
       check('first run: the sample opens on its first lane at a readable zoom (not label-only), with no draft tray waiting', w.s >= 0.6 && !w.far && w.tray === 0, JSON.stringify(w));
       await p.click('[data-welcome="sample"]'); await p.waitForTimeout(300);
       const tw = await p.evaluate(() => new Promise(r => setTimeout(() => r({ at: tourAt, t: document.querySelector('.tour-t')?.textContent || '' }), 600)));
@@ -1624,7 +1630,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('no key: the entry and its model row say "No AI connected", not "Offline"', (await pill()).t === 'No AI connected' && (await pill()).entry === 'No AI connected', JSON.stringify(await pill()));
       await p.evaluate(() => { studioPopOpen = true; renderStudioPop(); }); await p.waitForTimeout(200);
       const ms = await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')].find(e => /Media Studio/.test(e.innerText)); return { txt: r.innerText, tip: r.querySelector('.sp-svc-sub')?.title || '' }; });
-      check('Media Studio says what it is and what it needs, and never sends a Mac user to "your Windows PC"', !/Windows/.test(ms.txt + ms.tip) && /images and video/.test(ms.txt) && /NVIDIA GPU/.test(ms.tip), JSON.stringify(ms));
+      check('Media Studio says what it is and what it needs, and never sends a Mac user to "your Windows PC"', !/Windows/.test(ms.txt + ms.tip) && /GPU PC/.test(ms.txt) && /NVIDIA GPU/.test(ms.tip), JSON.stringify(ms));
       await p.evaluate(() => { studioPopOpen = false; renderStudioPop(); openApiDialog(); }); await p.waitForTimeout(200);
       await p.click('dialog[open] [data-ap="openrouter"]'); await p.fill('#apiKeyIn', 'sk-or-zero'); await p.click('dialog[open] [data-api-test]'); await p.waitForTimeout(800);
       const t = await p.evaluate(() => ({ txt: $('apiTestOut').innerText, href: $('apiTestOut').querySelector('a')?.href || '' }));

@@ -179,7 +179,7 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     pins = await p.checkPins();
     check('leaving Focus opens one catch-up, not a burst of popups', cu.open && /While you focused, I noticed \d+ things?/.test(cu.head) && cu.items.length >= 2 && cu.items.length === pins.length, JSON.stringify(cu));
     check('it says how long you focused', /25 min of focus/.test(cu.when || ''), cu.when);
-    check('it is honest that no model read the new cards', /No AI model is connected, so the crew did not read your new cards/.test(cu.foot || ''), cu.foot);
+    check('it is honest that no model read the new cards', /From board checks · no AI connected/.test(cu.foot || ''), cu.foot);
     check('everything it lists is also pinned on its card, past the usual one-at-a-time rule', pins.length >= 2 && pins.every(x => !x.seen));
     check('the counter-evidence comes first', /counters/.test(cu.items[0] || ''), cu.items[0]);
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'light-3-catch-up.png') });
@@ -233,7 +233,7 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     await z.settle(1500);
     await z.evaluate(() => setSpeak('matters')); await z.waitForTimeout(800);
     const zcu = await z.evaluate(() => $('catchUp').innerText);
-    check('Chinese catch-up: 你专注时，我注意到 … 件事', /你专注时，我注意到 1 件事/.test(zcu) && /专注了 12 分钟/.test(zcu) && /反驳/.test(zcu) && /未连接 AI 模型/.test(zcu), zcu);
+    check('Chinese catch-up: 你专注时，我注意到 … 件事', /你专注时，我注意到 1 件事/.test(zcu) && /专注了 12 分钟/.test(zcu) && /反驳/.test(zcu) && /未连接 AI/.test(zcu), zcu);
     if (SHOTS) await z.screenshot({ path: path.join(SHOTS, 'zh-catch-up.png') });
     check('no page errors (zh)', z.errors.length === 0, z.errors.join(' | '));
     await z.context().close();

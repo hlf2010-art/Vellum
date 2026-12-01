@@ -48,11 +48,11 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       check('every crew card shows its maker first', crewInk.length >= 6 && crewInk.every(c => firstOf(c) === c.by), JSON.stringify(crewInk));
       check('your own cards show you: "You" until you set a name', yours.length >= 10 && yours.every(c => c.seal === 'you' && c.label === 'You' && /set your name in Settings/.test(c.tip)), JSON.stringify(yours.filter(c => c.seal !== 'you')));
       check('drafts show nobody (their header already says who suggested them)', drafts.length >= 1 && drafts.every(c => !c.seal && !c.group), JSON.stringify(drafts));
-      const syn = all.find(c => c.type === 'synthesis'), dirs = await p.evaluate(() => board.nodes.filter(n => n.type === 'direction' && n.status === 'ink').map(n => ({ id: n.id, adopted: board.adopted[n.idea] === n.id, vote: n.vote })));
-      const sB = all.find(c => c.id === dirs.find(d => d.adopted).id), sA = all.find(c => c.id === dirs.find(d => !d.adopted && d.vote === 'down').id);
+      const syn = all.find(c => c.type === 'synthesis'), dirs = await p.evaluate(() => board.nodes.filter(n => n.type === 'direction' && n.status === 'ink').map(n => ({ id: n.id, adopted: board.adopted[n.idea] === n.id})));
+      const sB = all.find(c => c.id === dirs.find(d => d.adopted).id), sA = all.find(c => c.id === dirs.find(d => !d.adopted).id);
       check('a crew card you kept shows both of you: the crew member, then you', JSON.stringify(syn.group) === '["scout","you"]' && /2 contributors: Scout, You/.test(syn.groupLabel), JSON.stringify(syn));
       check('an adopted direction counts as kept by you', JSON.stringify(sB.group) === '["muse","you"]', JSON.stringify(sB));
-      check('a direction you voted down shows only its maker, not yet confirmed', sA.seal === 'muse' && !sA.group && /not yet confirmed/.test(sA.tip), JSON.stringify(sA));
+      check('a direction you set aside shows only its maker, not yet confirmed', sA.seal === 'muse' && !sA.group && /not yet confirmed/.test(sA.tip), JSON.stringify(sA));
 
       // where it sits: in the foot, right before the time
       const place = await p.evaluate(() => [...document.querySelectorAll('#nodes .by-seal, #nodes .by-group')].map(s => { const by = s.closest('.foot-by'); return { type: s.closest('.card').classList[1], foot: !!s.closest('.foot-r'), ok: by?.lastElementChild?.tagName === 'TIME' && by.firstElementChild === s }; }));

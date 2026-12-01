@@ -4677,6 +4677,10 @@ window.VELLUM_FONT_CSS="@font-face{font-family:\"Inter\";font-style:normal;font-
    Agents sketch on vellum; you ink what stays.
    Part 1 · constants, model, the seeded study, persistence, camera        */
 
+/* While an input method is composing (Chinese, Japanese…), Enter picks a candidate and Esc drops the composition:
+   no app shortcut, submit, cancel or navigation may see those keys. Registered first so it runs before every handler. */
+addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)e.stopImmediatePropagation()},true);
+
 const $=id=>document.getElementById(id);
 const qs=(s,r=document)=>r.querySelector(s), qsa=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -5474,9 +5478,10 @@ function persist(){
   clearTimeout(saveT);
   saveT=setTimeout(()=>{
     if(zoneGlide){persist();return} /* save the layout once zones have finished gliding */
-    recordChanges();board.updated=NOW();
+    if(goneElsewhere()&&!keepAsRecovered())return;
+    mergeBeforeSave();recordChanges();board.updated=NOW();stampRev();
     const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
-    const lsOk=store.set(".board."+board.id,slim);
+    const lsOk=store.set(".board."+board.id,slim);noteWrite(lsOk);
     /* "Saved" only from this save's own results, never from the last one's */
     storageOk=lsOk;
     putBoardIdb?.(slim).then(ok=>{idbBoardOk=!!ok;storageOk=lsOk||!!ok;if($("saveNote"))$("saveNote").textContent=storageOk?"Saved":"Session only"});
@@ -5495,7 +5500,7 @@ let txSeq=0;
 const txAuthor=()=>{const w=changeActor?.who;return w&&w!=="you"?w:"you"};
 const HIST_KEYS=["nodes","edges","proposals","declined"],HIST_MAPS=["adopted","threads","pins","meta"];
 /* board settings undo like cards do: adding a constraint, then Undo, takes the constraint back (it used to undo the step before) */
-const histMeta=()=>({constraints:board.constraints||"",template:board.template||null});
+const histMeta=()=>({constraints:board.constraints||"",template:board.template||null,memory:board.memory||""});
 /* History keeps a card's place inside its zone (zr: zone, offset), not its x on the board: when a zone widens and
    the zones after it slide over, nothing in them has really moved, so undo neither sees a conflict nor drags those
    cards back. A restored card is put back at its offset in its zone, and the zone widens first if it must. */
@@ -5549,13 +5554,15 @@ function checkpoint(){
   syncHistoryBtns();
 }
 const lastTxId=()=>undoStack[undoStack.length-1]?.id||null;
-function applyPatch(patch,dir){
-  /* dir "undo": set each entity back to before, if it still looks like after. "redo": the reverse. */
+function applyPatch(patch,dir,opt={}){
+  /* dir "undo": set each entity back to before, if it still looks like after. "redo": the reverse.
+     opt.merge (replaying one window's changes onto another's save): an entity that already looks like the wanted
+     state agrees, it is not a conflict */
   const conflicts=[],same=(x,y)=>histKey(x)===histKey(y);
-  if(patch?.meta){board.meta=histMeta();try{return applyPatchInner(patch,dir,conflicts,same)}finally{const m=board.meta||{};board.constraints=m.constraints||"";if(m.template)board.template=m.template;else delete board.template;delete board.meta}}
-  return applyPatchInner(patch,dir,conflicts,same);
+  if(patch?.meta){board.meta=histMeta();try{return applyPatchInner(patch,dir,conflicts,same,opt)}finally{const m=board.meta||{};board.constraints=m.constraints||"";board.memory=typeof m.memory==="string"?m.memory:(board.memory||"");if(m.template)board.template=m.template;else delete board.template;delete board.meta}}
+  return applyPatchInner(patch,dir,conflicts,same,opt);
 }
-function applyPatchInner(patch,dir,conflicts,same){
+function applyPatchInner(patch,dir,conflicts,same,{merge=false}={}){
   for(const k of HIST_KEYS){
     const P=patch?.[k];if(!P)continue;board[k]=Array.isArray(board[k])?board[k]:[];
     /* Order matters for the restored list: replace in place, then remove, then insert by ascending target index.
@@ -5565,7 +5572,7 @@ function applyPatchInner(patch,dir,conflicts,same){
       const want=dir==="undo"?before:after,expect=dir==="undo"?after:before;
       const at=board[k].findIndex(x=>x.id===id),cur=at>=0?board[k][at]:null;
       const curCmp=cur&&k==="nodes"?relNode(cur):cur;
-      if(!same(curCmp,expect)){conflicts.push({k,id,title:cur?(k==="nodes"?titleOf(cur):id):(expect&&k==="nodes"?titleOf(expect):id)});continue}
+      if(!same(curCmp,expect)){if(merge&&same(curCmp,want))continue;conflicts.push({k,id,title:cur?(k==="nodes"?titleOf(cur):id):(expect&&k==="nodes"?titleOf(expect):id)});continue}
       if(want&&at>=0)board[k][at]=JSON.parse(JSON.stringify(want));
       else if(want)inserts.push([idx,want]);
     }
@@ -5579,7 +5586,7 @@ function applyPatchInner(patch,dir,conflicts,same){
     const P=patch?.[k];if(!P)continue;board[k]=board[k]||{};
     for(const [id,[before,after]] of Object.entries(P)){
       const want=dir==="undo"?before:after,expect=dir==="undo"?after:before;
-      if(!same(board[k][id],expect)){conflicts.push({k,id,title:k==="adopted"?L("an adoption","一次采纳"):k==="meta"?L("the board's constraints","画板约束"):titleOf(byId(id))||id});continue}
+      if(!same(board[k][id],expect)){if(merge&&same(board[k][id],want))continue;conflicts.push({k,id,title:k==="adopted"?L("an adoption","一次采纳"):k==="meta"?L("the board's constraints","画板约束"):titleOf(byId(id))||id});continue}
       if(want==null)delete board[k][id];else board[k][id]=JSON.parse(JSON.stringify(want));
     }
   }
@@ -8193,7 +8200,7 @@ function fmtBadgeHTML(fmt){return fmt?`<span class="fmt-chip" data-fmt="${esc(fm
 /* Proof versions: proofs built from the same direction in the same format are versions of one card.
    Older kept versions are hidden from the canvas (reversible) and reached through the card's switcher. */
 const proofView=new Map();
-function proofVersions(n){if(!n||n.type!=="proof"||n.status==="sketch")return[n];return board.nodes.filter(x=>x.type==="proof"&&!x.tombstone&&x.status!=="sketch"&&x.dir===n.dir&&(x.spec?.mode||"")===(n.spec?.mode||"")).sort((a,b)=>a.ver-b.ver)}
+function proofVersions(n){if(!n||n.type!=="proof"||n.status==="sketch"||!n.dir)return[n];return board.nodes.filter(x=>x.type==="proof"&&!x.tombstone&&x.status!=="sketch"&&x.dir===n.dir&&(x.spec?.mode||"")===(n.spec?.mode||"")).sort((a,b)=>a.ver-b.ver)}
 /* A direction another one was chosen over stays readable: it says which one won, and keeps your reason for setting it aside */
 function setAsideFor(n){const w=n?.type==="direction"&&n.status==="ink"?board.adopted[n.idea]:null;return w&&w!==n.id?byId(w):null}
 /* the adopted direction keeps your reason for choosing it; the decision view shows the same words */
@@ -13360,12 +13367,15 @@ async function runAgent(k,{read=[],places=[],label,work,task:tk={}}){
   for(const pl of places){moveCursor(k,pl.x+pl.w*.85,pl.y+pl.h*.4);outlines.push(drawOutline(pl));await wait(calm()||fin?0:180)}
   let dots=0;const tick=setInterval(()=>{if(!places.length)return;const pl=places[dots%places.length];dots++;moveCursor(k,pl.x+pl.w*(.3+Math.random()*.6),pl.y+40+Math.random()*(pl.h-60))},900);
   await Promise.race([p,new Promise(res=>{const iv=setInterval(()=>{if(stopped()){clearInterval(iv);res()}},120);p.then(()=>clearInterval(iv))})]);clearInterval(tick);
-  if(stopped()){const moved=board!==homeBoard;read.forEach(n=>{const e=nodeEl(n.id);if(e){delete e.dataset.extra;e.classList.remove("reading")}});outlines.forEach(o=>o.remove());goHome(k);
-    if(moved)toast(L(`${AGENTS[k]?.name||"The crew"} stopped: you switched boards`,`${AGENTS[k]?.name||"助手"}已停止：你切换了画板`));
+  const bail=()=>{const moved=board!==homeBoard;read.forEach(n=>{const e=nodeEl(n.id);if(e){delete e.dataset.extra;e.classList.remove("reading")}});outlines.forEach(o=>o.remove());goHome(k);
+    if(moved)toast(replacedBy.has(homeBoard)?L(`${AGENTS[k]?.name||"The crew"} stopped: this board was updated in another window`,`${AGENTS[k]?.name||"助手"}已停止：这块画板在另一个窗口里更新了`):L(`${AGENTS[k]?.name||"The crew"} stopped: you switched boards`,`${AGENTS[k]?.name||"助手"}已停止：你切换了画板`));
     for(const t of Object.values(homeBoard.threads||{}))for(let i=t.length-1;i>=0;i--)if(t[i].who===k&&t[i].typing)t.splice(i,1);
-    crewState[k].cancel=false;setAgent(k,{busy:false,status:""});renderAll();task.cancelled();return STALL()}
+    crewState[k].cancel=false;setAgent(k,{busy:false,status:""});renderAll();task.cancelled();return STALL()};
+  if(stopped())return bail();
   if(parent){parent.cancel=null}
   const min=calm()?0:500,el=performance.now()-t0;if(el<min)await wait(min-el);
+  /* the board can change during that last pause too: the result must not land on the board that is open now */
+  if(stopped())return bail();
   read.forEach(n=>{const e=nodeEl(n.id);if(e){delete e.dataset.extra;e.classList.remove("reading")}});
   outlines.forEach(o=>{o.style.transition="opacity .3s";o.style.opacity=0;setTimeout(()=>o.remove(),320)});
   goHome(k);setAgent(k,{busy:false,status:""});
@@ -14038,9 +14048,15 @@ Fork it into exactly ${count} distinct directions. Reply with ONLY valid JSON: {
   const ideaText=(idea.title?idea.title+" — ":"")+(fullTextOf(idea)||idea.text||"");
   const small=smallModelOn()?smallForkPrompt(ideaText,count,brief,existing,(wallText(srcs)||"")+groundNote+earlierRoundsBlock(idea)):null;
   const {v,live}=await runAgent("muse",{read:[idea,...srcs.slice(0,3)],places,label:`forking into ${count}`,task:{parent:move,step:"draft"},work:()=>askAI({weight:"heavy",system:`${ROLE.muse}\n${STYLE}\n${CREATE_RULE}`,prompt,images:imgNodes,json:true,stance:"create",small,check:small?v=>forkProblems(v,count,ideaText,unkept):null},()=>forkLocal(idea,count))});
+  /* the claim was deleted, archived or covered while the crew drafted: nothing lands without its source */
+  const liveIdea=byId(idea.id);
+  if(!liveIdea||liveIdea.tombstone||liveIdea.archived||liveIdea.hidden){persist();return toast(L("The claim was removed while Strategist drafted, so the directions were dropped.","Strategist 起草时论点被移走了，这些方向已丢弃。"))}
+  /* letters taken while it drafted (another fork of the same claim) are not handed out twice */
+  free.splice(0,free.length,...LETTERS.filter(l=>!board.nodes.some(n=>n.type==="direction"&&n.idea===idea.id&&n.letter===l)));
+  if(!free.length){persist();return toast(L("This claim filled up with four directions while Strategist drafted.","Strategist 起草期间，这个论点已经有四个方向了。"))}
   const rawList=Array.isArray(v)?v:(Array.isArray(v?.directions)?v.directions:Array.isArray(v?.items)?v.items:null);
   const held=[];
-  const list=(rawList&&rawList.length?rawList:forkLocal(idea,count)).slice(0,count).filter(d=>{const e=echoOfDeclined(`${d.title||""} — ${d.plan||d.text||""}`,{kinds:["draft","passed-over","failed"]});if(e&&!e.answeredBy){held.push(e.d);holdBack("direction",{target:idea.id,who:"muse",text:`${d.title||""} — ${d.plan||d.text||""}`,payload:{title:d.title,plan:d.plan||d.text||"",test:d.test||"",mode:d.mode},declined:e.d});return false}if(e)d._revisits={id:e.d.id,by:e.answeredBy.id};return true});
+  const list=(rawList&&rawList.length?rawList:forkLocal(idea,count)).slice(0,Math.min(count,free.length)).filter(d=>{const e=echoOfDeclined(`${d.title||""} — ${d.plan||d.text||""}`,{kinds:["draft","passed-over","failed"]});if(e&&!e.answeredBy){held.push(e.d);holdBack("direction",{target:idea.id,who:"muse",text:`${d.title||""} — ${d.plan||d.text||""}`,payload:{title:d.title,plan:d.plan||d.text||"",test:d.test||"",mode:d.mode},declined:e.d});return false}if(e)d._revisits={id:e.d.id,by:e.answeredBy.id};return true});
   if(!list.length){persist();return toast(L(`Strategist only came up with directions you already turned down (${held.map(d=>`“${clip(d.title,28)}”`).join(", ")}). Add what changed, then fork again.`,`Strategist 只想到了你已否决的方向（${held.map(d=>`「${clip(d.title,28)}」`).join("、")}）。补充新的信息后再试。`))}
   checkpoint();const pid="p-"+uid();
   const made=list.map((d,i)=>{const n=node("direction",{_src:idea.id,idea:idea.id,letter:free[i],mode:MODES[d.mode]?d.mode:"story",title:clip(d.title,48),text:d.plan||d.text||"",test:d.test||"",...(d.risk?{risk:String(d.risk)}:{}),by:"muse",status:"sketch",pid,...(d._revisits?{revisits:d._revisits}:{})},places[i]);const e=edge(idea.id,n.id,"derive","live");captureDepSnapshot(n,[idea]);freshEdges.add(e.id);return n});
@@ -14097,6 +14113,9 @@ Write the real content for this prototype as the people in the test would see it
 {"title": short page title, "kicker": one short line of context, "lede": 1-2 sentences, "items": [4 to 6 objects {"title","body" (1-2 sentences),"tag" (one or two words, e.g. a status)${mode==="story"?',"choices" (optional array of 2-4 short options the person can mark)':""}}], "cta": a short button label for the main action}`;
   const fallbackFn=isTm?()=>treeMapToProofSpec(dir,mode):()=>specLocal(dir,mode);
   const {v,live}=await runAgent("wright",{read:[dir,...srcs.slice(0,3)],places,label:isTm?`building ${mode==="deck"?"deck":"UI"} v${ver}`:`building ${dir.letter} v${ver}`,work:()=>askAI({weight:"heavy",system:`${ROLE.wright}\n${STYLE}\n${CREATE_RULE}`,prompt:withSteer(prompt,steer),images:imgNodes,json:true,stance:"create",maxTokens:2400,...(smallModelOn()?{small:{system:`${ROLE.wright}\n${STYLE}\n${CREATE_RULE}`,prompt},check:v=>buildProblems(v,isTm?treeMapToMarkdown(treeMapOf(dir)):`${idea?.text||""} ${dir.title} ${dir.text} ${dir.test||""} ${brief}`,isTm)}:{})},fallbackFn)});
+  /* the direction (or the version being replaced) was removed while Wright built: nothing lands without its source */
+  const gone=x=>{const y=x&&byId(x.id);return !y||y.tombstone||y.archived||y.hidden};
+  if(gone(dir)||(from&&gone(from))){persist();toast(L("The source was removed while Wright built, so the prototype was dropped.","Wright 制作时来源被移走了，这个原型已丢弃。"));return null}
   const spec={...fallbackFn(),...(v&&typeof v==="object"?v:{})};spec.mode=mode;spec.letter=isTm?"":dir.letter;spec.version=ver;
   spec.items=(spec.items||[]).filter(i=>i&&i.title).slice(0,8);
   checkpoint();
@@ -14453,12 +14472,15 @@ function ink(ids,{quiet=false}={}){
   [...new Set(ns.map(n=>n.by))].forEach(k=>{const s=qs(`[data-agent="${k}"]`);if(s&&!calm()){s.classList.add("thanks");setTimeout(()=>s.classList.remove("thanks"),750)}});
   if(!quiet)toast(`Kept ${ns.length>1?ns.length+" suggestions":titleOf(ns[0])}`,{undo:true});
 }
+/* The deletion is applied to the board it was made on before the fade plays; only the fade waits. Applying it after
+   the wait used to delete the same ids from whatever board was open by then (an imported copy keeps card ids). */
 async function erase(ids,opts={}){
   const ns=ids.map(byId).filter(n=>n&&!n.tombstone);if(!ns.length)return;
+  const home=board,fade=async ms=>{await wait(calm()?0:ms);return board===home};
   if(!opts.force){
     if(ns.every(n=>n.status==="sketch")){
       checkpoint();
-      ns.forEach(n=>{const el=nodeEl(n.id);if(el){dissolve(el);el.classList.add("erasing")}});await wait(calm()?0:320);
+      ns.forEach(n=>{const el=nodeEl(n.id);if(el){dissolve(el);el.classList.add("erasing")}});
       for(const n of ns)declineRecord("draft",{title:n.type==="direction"?n.title:titleOf(n),text:[fullTextOf(n),n.test].filter(Boolean).join(" Test: "),by:n.by,target:n.idea||n._src||inputsOf(n.id)[0]?.id||null,reason:opts.reason||"",ref:n.id,meta:n.type==="direction"?{type:"direction",letter:n.letter,mode:n.mode,plan:n.text||"",test:n.test||""}:null});
       const gone=new Set(ns.map(n=>n.id));
       board.nodes=board.nodes.filter(n=>!gone.has(n.id));
@@ -14466,7 +14488,9 @@ async function erase(ids,opts={}){
       for(const k in board.adopted)if(gone.has(board.adopted[k]))delete board.adopted[k];
       sel=sel.filter(id=>!gone.has(id));
       log("you",`Discarded ${ns.length>1?ns.length+" suggestions":"<b>"+esc(titleOf(ns[0]))+"</b>"}`,null);
-      sfx("remove");renderAll();persist();if(!opts.quiet)toast(L("Discarded","已丢弃"),{undo:true});
+      persist();
+      if(!await fade(320))return "deleted";
+      sfx("remove");renderAll();if(!opts.quiet)toast(L("Discarded","已丢弃"),{undo:true});
       return "deleted";
     }
     const impact=computeUpstreamImpact(ns.map(n=>n.id),{skipRelations:true});
@@ -14477,7 +14501,7 @@ async function erase(ids,opts={}){
     if(!opts.permanent){
       checkpoint();
       for(const n of ns){const author=n.prov?.author||n.by;if(author&&author!=="you"&&txAuthor()==="you")declineRecord("deleted",{title:titleOf(n),text:fullTextOf(n),by:author,target:inputsOf(n.id)[0]?.id||null,ref:n.id})}
-      ns.forEach(n=>{const el=nodeEl(n.id);if(el)el.classList.add("erasing")});await wait(calm()?0:280);
+      ns.forEach(n=>{const el=nodeEl(n.id);if(el)el.classList.add("erasing")});
       const gone=new Set(ns.map(n=>n.id));
       board.nodes=board.nodes.filter(n=>!gone.has(n.id));
       board.edges=board.edges.filter(e=>!gone.has(e.a)&&!gone.has(e.b));
@@ -14486,7 +14510,9 @@ async function erase(ids,opts={}){
       if(focusId&&gone.has(focusId))closeFocus();
       sweepOrphanTombstones();
       log("you",`Removed ${ns.length>1?ns.length+" cards":"<b>"+esc(titleOf(ns[0]))+"</b>"}`,null);
-      sfx("remove");renderAll();persist();toast(ns.length>1?L(`Deleted ${ns.length} cards`,`已删除 ${ns.length} 张卡片`):L(`Deleted “${clip(titleOf(ns[0])||kindLabel(ns[0]),40)}”`,`已删除“${clip(titleOf(ns[0])||kindLabel(ns[0]),40)}”`),{undo:true});
+      persist();
+      if(!await fade(280))return "deleted";
+      sfx("remove");renderAll();toast(ns.length>1?L(`Deleted ${ns.length} cards`,`已删除 ${ns.length} 张卡片`):L(`Deleted “${clip(titleOf(ns[0])||kindLabel(ns[0]),40)}”`,`已删除“${clip(titleOf(ns[0])||kindLabel(ns[0]),40)}”`),{undo:true});
       return "deleted";
     }
   }
@@ -14548,9 +14574,15 @@ async function redraw(pid,{steer=""}={}){
   board.nodes=board.nodes.filter(n=>!oldIds.has(n.id));board.edges=board.edges.filter(e=>!oldIds.has(e.a)&&!oldIds.has(e.b));
   sel=sel.filter(id=>!oldIds.has(id));renderAll();
   let failed=false;
+  const home=board;
   const redo=ns.map(n=>declineRecord("retried",{title:n.type==="direction"?n.title:titleOf(n),text:[fullTextOf(n),n.test].filter(Boolean).join(" Test: "),by:n.by,target:n.idea||n._src||ins[0]?.id||null,reason:L("Asked for another version","要求换一个版本"),ref:n.id}).id);
-  try{await redrawMove(t,ns,ins,steerText(steer,ns))}catch(e){console.warn("Try again failed:",e);failed=true}
   const putBack=o=>{if(o.nodes.some(n=>oldIds.has(n.id)))return o;for(const {i,n} of lifted)o.nodes.splice(Math.min(i,o.nodes.length),0,JSON.parse(JSON.stringify(n)));const have=new Set(o.nodes.map(n=>n.id));o.edges=[...(o.edges||[]),...liftedEdges.filter(e=>have.has(e.a)&&have.has(e.b)&&!(o.edges||[]).some(x=>x.id===e.id))];return o};
+  /* leaving the board (or another window replacing it) while the replacement runs stops the run: the previous
+     drafts go back before the board is saved, instead of being lost with the unfinished run */
+  const onLeave=()=>{if(board!==home)return;board.declined=(board.declined||[]).filter(d=>!redo.includes(d.id));putBack(board)};
+  leaveHooks.add(onLeave);
+  try{await redrawMove(t,ns,ins,steerText(steer,ns))}catch(e){console.warn("Try again failed:",e);failed=true}
+  finally{leaveHooks.delete(onLeave)}
   const made=board.nodes.filter(n=>!known.has(n.id)&&n.status==="sketch"&&n.type===t.type&&n.by===t.by);
   const lr=agent?crewState[agent]?.lastRun:null;
   const rulesAnswered=!!lr&&lr.t>=t0&&lr.live===false;
@@ -14593,7 +14625,15 @@ async function redrawMove(t,ns,ins,steer=""){
   if(t.type==="image"&&t.src)return searchWeb(t.src.query,{nextPage:true});
 }
 function adopt(d,{kept=false}={}){
-  if(!d||d.type!=="direction")return toast(L("Select a direction to adopt.","请先选中一个方向再采纳。"));const wasDraft=d.status==="sketch"||kept;
+  if(!d||d.type!=="direction")return toast(L("Select a direction to adopt.","请先选中一个方向再采纳。"));
+  /* a copied direction whose claim stayed behind decides nothing: adopting it would fill one shared "no claim" slot */
+  if(!d.idea||!byId(d.idea)){
+    /* connected (snap or connector) to exactly one claim: that claim is the one it answers */
+    const claims=[...new Set(board.edges.filter(e=>e.a===d.id||e.b===d.id).map(e=>e.a===d.id?e.b:e.a))].map(byId).filter(c=>c&&!c.tombstone&&["idea","note","notepad","treemap"].includes(c.type)&&c.status!=="sketch");
+    if(claims.length!==1)return toast(claims.length?L("This direction is connected to more than one claim. Keep one connection to the claim it answers, then adopt it.","这个方向连着不止一个论点。只保留它回答的那个论点的连线，再采纳。"):L("This direction has no claim on this board. Connect it to the claim it answers, then adopt it.","这个方向在本画板上没有对应的论点。把它连到它回答的论点，再采纳。"));
+    d.idea=claims[0].id;
+  }
+  const wasDraft=d.status==="sketch"||kept;
   // Adopting a draft keeps it too: the intent is clear, and "Keep this direction first" was a dead end
   // adopting one direction of a fresh set is "go with it": the set is kept, the others set aside and recorded, one undo
   if(d.status==="sketch"&&d.pid){const set=board.nodes.filter(n=>n.pid===d.pid&&n.status==="sketch");if(pickSet(set)&&!txHold)return goWith(d,set.map(n=>n.id))}
@@ -17031,6 +17071,7 @@ async function execLineRequest(text){
 async function drainLineQueue(){
   if(crewBusy()||lineQueuePaused||!lineQueue.length)return;
   const item=lineQueue.shift();renderLineQueue();
+  if(item.board&&item.board!==board.id){if(lineQueue.length)setTimeout(drainLineQueue,90);return}
   if(item.ctxIds?.length||item.extras?.length){lineExtras=(item.extras||[]).filter(byId);select((item.ctxIds||[]).filter(byId))}
   await execLineRequest(item.text);
   if(!crewBusy()&&!lineQueuePaused&&lineQueue.length)setTimeout(drainLineQueue,90);
@@ -17053,7 +17094,7 @@ async function sendLine(){
   lineQueuePaused=false;
   if(crewBusy()){
     const pl=planOf(r),ag=AGENTS[pl?.agent||r.agent];
-    lineQueue.push({id:uid(),text,ctxIds:sel.slice(),extras:lineExtras.slice(),badge:ag?ag.name:""});
+    lineQueue.push({id:uid(),board:board.id,text,ctxIds:sel.slice(),extras:lineExtras.slice(),badge:ag?ag.name:""});
     lineIn.value="";if(wasCrew)setLineMode(null);autoGrow();closeMenu();closeSharpen();clearPreview();lastRouteKey=null;renderLineQueue();renderRoute();
     return;
   }
@@ -17966,6 +18007,8 @@ function syncCopilotBoard(){
   if(first)return;
   if(copilotStreaming&&copilotAbort){copilotAbort.abort("board-switch");copilotStreaming=false;copilotAbort=null}
   cpQueue=[];cpQueuePaused=false;cpTarget=null;
+  /* commands queued in the composer were meant for the board they were typed on */
+  lineQueue=[];lineQueuePaused=false;renderLineQueue?.();
   const inp=$("cpInput");if(inp){inp.value="";inp.style.height="auto"}
   if(copilotOpen&&!$("copilotPanel")?.hidden){renderCopilot();cpBoardTransition()}else syncCpSend();
 }
@@ -17974,11 +18017,26 @@ function cpBoardTransition(){
   clearTimeout(p._boardT);p.classList.remove("cp-board-in");void p.offsetWidth;p.classList.add("cp-board-in");
   p._boardT=setTimeout(()=>p.classList.remove("cp-board-in"),520);
 }
-/* a reply that finishes after its board was left is written straight to that board's storage, unless it was deleted */
-function saveBoardQuiet(b){
+/* A Copilot request that finishes after its board was left (or replaced by a merge) saves only what it changed
+   since then: its conversation entries and the context it attached, merged three-way against the board as it was
+   left. Context you detached later stays detached, and later edits to other messages are kept. Writing back the whole
+   board object it kept from when it started would undo everything done on that board since. */
+const leftTalk=new WeakMap();
+function detachTalk(b){try{if(b&&!leftTalk.has(b))leftTalk.set(b,talkMaps(b))}catch{}}
+async function saveBoardQuiet(b){
   if(!b?.id||!store.get(".list",[]).some(x=>x.id===b.id))return;
-  b.updated=NOW();const slim={...b,nodes:b.nodes.map(({_h,...n})=>n)};
-  store.set(".board."+b.id,slim);putBoardIdb?.(slim);
+  if(board===b){persist();return}
+  const base=leftTalk.get(b)||{msgs:new Map(),ctx:new Map()};
+  leftTalk.set(b,talkMaps(b)); // a later save from the same request only adds what changed after this one
+  const live=()=>board&&board.id===b.id&&board!==b;
+  if(live()){mergeTalk(base,b,board);renderCopilot?.();persist();return}
+  const ls=store.get(".board."+b.id,null),idb=await getBoardIdb?.(b.id);
+  if(live()){mergeTalk(base,b,board);renderCopilot?.();persist();return} // you came back to it meanwhile
+  const cur=(!ls||(idb&&(idb.updated||0)>(ls.updated||0)))?idb:ls;
+  const out=cur&&Array.isArray(cur.nodes)?normBoard(cur):b;
+  if(out!==b)mergeTalk(base,b,out);
+  out.updated=NOW();stampRev(out);const slim={...out,nodes:out.nodes.map(({_h,...n})=>n)};
+  store.set(".board."+out.id,slim);putBoardIdb?.(slim);
 }
 function copilotEmptyHTML(){
   /* the board's name is already under the title; one line says what this conversation is */
@@ -18838,7 +18896,7 @@ async function sendCopilotMessage(raw,ctxOverride=null){
       const res=await mcpPullProvider(detProv,pullCmd[2].trim());
       if(res.items.length){
         const added=attachMcpItem(res.items[0],{silent:true,to:home});
-        userMsg.extCtx=mcpActiveItems().map(x=>({provider:x.provider,title:x.title}));
+        userMsg.extCtx=(Array.isArray(home.mcpContext)?home.mcpContext:[]).filter(x=>x&&x.active!==false).map(x=>({provider:x.provider,title:x.title}));
         aiMsg.text=`Pulled **${added.title}** (${mcpMeta(detProv).name}) via \`${res.via}\` and attached it as active Supporting Context.\n\n- ${clip(String(added.content||"").replace(/\s+/g," "),220)}`;
         aiMsg.proposals=[{kind:"notepad",title:`[${mcpMeta(detProv).short}] ${added.title}`,text:clip(added.content,1600)}];
         aiMsg.chips=[`Summarize ${clip(added.title,22)}`,"Compare against board cards","Open MCP Sources"];
@@ -19005,7 +19063,7 @@ async function sendCopilotMessage(raw,ctxOverride=null){
       cpTask?.cancelled();
       if(aiMsg.trace)aiMsg.trace.steps.forEach(s=>{if(s.status==="running")s.status="skipped"});
       const kept=parseCopilotBlocks(aiMsg.text).text;
-      aiMsg.text=left()?(kept?kept+"\n\n":"")+"_"+L("Stopped here because you switched to another board.","你切换了画板，这条回答停在这里。")+"_":(kept||"Stopped.");
+      aiMsg.text=left()?(kept?kept+"\n\n":"")+"_"+(replacedBy.has(home)?L("Stopped here because this board was updated in another window.","这块画板在另一个窗口里更新了，这条回答停在这里。"):L("Stopped here because you switched to another board.","你切换了画板，这条回答停在这里。"))+"_":(kept||"Stopped.");
       if(left()){aiMsg.proposals=[];aiMsg.actions=[];aiMsg.chips=[];aiMsg.stoppedBy="board-switch"}
     }else{
       const r=failReason(localPref()&&studioState.status==="ready"?L("Local model","本地模型"):L("Cloud API","云端 API"),e);
@@ -19376,7 +19434,7 @@ function templateCriticNote(){const t=boardTpl();return t?`\n${t.def.critic}\n`:
    Used by the "New board" picker and by any first-run screen; returns the new board. */
 function createBoardFromTemplate(id="blank",{brief="",constraints="",variant="",title=""}={}){
   const def=WORKFLOW_TEMPLATES[id]||WORKFLOW_TEMPLATES.blank;
-  persistNow?.();
+  leaveBoard();
   const b=blank(String(title||"").trim()||(brief?clip(brief.replace(/\s+/g," "),48):def.id==="blank"?"":L(def.name[0],def.name[1])));
   if(def.id!=="blank")b.template={id:def.id,...(def.variants?{variant:def.variants[variant]?variant:Object.keys(def.variants)[0]}:{})};
   b.constraints=String(constraints||"").trim();
@@ -20166,29 +20224,34 @@ async function restoreMedia(){
 }
 async function addFiles(files,at,onto,{autoAdvisor=true,quiet=false,selectNodes=true,mergeSel=false}={}){
   files=[...files];if(!files.length)return [];checkpoint();
+  /* reading, storing and poster frames take time: if you switch boards meanwhile, files not yet placed are not added
+     to the board you switched to; the cards already placed stay on the board they were dropped on */
+  const home=board,LEFT={},here=async p=>{const r=await p;if(board!==home)throw LEFT;return r};let left=0;
   const v=viewRect();const base=at||toWorld(v.w/2,v.h/2);let x=base.x-150,y=base.y-100;const made=[];
   // a plain upload (no drop point, nothing to feed) is evidence: it goes in Gather, not wherever the screen centre falls
   if(!at&&!onto&&!quiet)x=clamp(x,40,zoneX(1)-380);
   /* a file whose bytes could not be stored (storage full or blocked) gets no card: it would be gone after a reload */
   const unsaved=[];
-  for(const f of files){
+  for(const [fi,f] of files.entries()){try{
     const key="u:"+uid();let n;
     const fmt=fileFormatOf({path:f.name,mime:f.type});
     const cleanTitle=humanFileTitle(f.name)||f.name.replace(/\.[^.]+$/,"")||f.name;
-    const tabDs=/\.(csv|tsv|json)$/i.test(f.name)&&!/\.vellum\.json$/i.test(f.name)&&f.size<20e6?datasetFromText(await f.text().catch(()=>""),f.name):null;
+    const tabDs=/\.(csv|tsv|json)$/i.test(f.name)&&!/\.vellum\.json$/i.test(f.name)&&f.size<20e6?datasetFromText(await here(f.text().catch(()=>"")),f.name):null;
     if(tabDs){n=makeTableCard(tabDs,{title:cleanTitle,source:{kind:"file",label:f.name},at:{x:x+150,y:y+100}})}
-    else if(f.type.startsWith("image/")||/\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(f.name)){if(!await putBlob(key,f)){unsaved.push(f.name);continue}userMedia.set(key,URL.createObjectURL(f));n=node("image",{title:cleanTitle,text:"",media:key,weight:null,path:f.name,fmt:fmt?.label||"Image",mime:f.type,size:f.size},freeSpot(x,y,W.image,380))}
-    else if(f.type.startsWith("video/")||/\.(mp4|webm|mov|m4v|mkv)$/i.test(f.name)){if(!await putBlob(key,f)){unsaved.push(f.name);continue}const url=URL.createObjectURL(f);userMedia.set(key,url);const {poster,dur}=await posterOf(url);const pk="u:"+uid();if(poster){userMedia.set(pk,poster);await putBlob(pk,poster)}
+    else if(f.type.startsWith("image/")||/\.(png|jpe?g|webp|gif|bmp|avif|svg)$/i.test(f.name)){if(!await here(putBlob(key,f))){unsaved.push(f.name);continue}userMedia.set(key,URL.createObjectURL(f));n=node("image",{title:cleanTitle,text:"",media:key,weight:null,path:f.name,fmt:fmt?.label||"Image",mime:f.type,size:f.size},freeSpot(x,y,W.image,380))}
+    else if(f.type.startsWith("video/")||/\.(mp4|webm|mov|m4v|mkv)$/i.test(f.name)){if(!await here(putBlob(key,f))){unsaved.push(f.name);continue}const url=URL.createObjectURL(f);userMedia.set(key,url);const {poster,dur}=await here(posterOf(url));const pk="u:"+uid();if(poster){userMedia.set(pk,poster);await here(putBlob(pk,poster))}
       n=node("recording",{title:cleanTitle,text:"",media:key,poster:poster?pk:"",dur,weight:null,path:f.name,fmt:fmt?.label||"Video",mime:f.type,size:f.size},freeSpot(x,y,W.recording,340))}
-    else if(f.type.startsWith("audio/")||/\.(mp3|wav|m4a|ogg|aac|flac|opus)$/i.test(f.name)){if(!await putBlob(key,f)){unsaved.push(f.name);continue}userMedia.set(key,URL.createObjectURL(f));n=node("audio",{title:cleanTitle,text:"",media:key,weight:null,path:f.name,fmt:fmt?.label||"Audio",mime:f.type,size:f.size},freeSpot(x,y,W.audio,190))}
-    else if(/\.(url|webloc)$/i.test(f.name)){const raw=await f.text().catch(()=>""),m=raw.match(/https?:\/\/[^\s<"]+/i);
+    else if(f.type.startsWith("audio/")||/\.(mp3|wav|m4a|ogg|aac|flac|opus)$/i.test(f.name)){if(!await here(putBlob(key,f))){unsaved.push(f.name);continue}userMedia.set(key,URL.createObjectURL(f));n=node("audio",{title:cleanTitle,text:"",media:key,weight:null,path:f.name,fmt:fmt?.label||"Audio",mime:f.type,size:f.size},freeSpot(x,y,W.audio,190))}
+    else if(/\.(url|webloc)$/i.test(f.name)){const raw=await here(f.text().catch(()=>"")),m=raw.match(/https?:\/\/[^\s<"]+/i);
       if(m){const spot=freeSpot(x,y,W.link,HGUESS.link);n=node("link",{title:cleanTitle,url:safeHref(m[0]),host:linkHost(m[0]),text:"",weight:null},spot)}
-      else{if(!await putBlob(key,f)){unsaved.push(f.name);continue}n=node("source",{kind:"Link",fmt:"Link",mime:f.type,size:f.size,title:cleanTitle,text:`Link file · ${fmtFileSize(f.size)}`,media:key,weight:null,path:f.name},freeSpot(x,y,W.source,200))}}
-    else if(f.type==="text/html"||/\.html?$/i.test(f.name)){if(!await putBlob(key,f)){unsaved.push(f.name);continue}const raw=await f.text();htmlDocs.set(key,raw);n=node("source",{kind:"HTML",fmt:"HTML",mime:f.type,size:f.size,title:f.name,text:"",media:key,html:raw.length<=40000?raw:undefined,weight:null,path:f.name},freeSpot(x,y,W.source,265))}
-    else if(/^text\/|json|markdown/.test(f.type)||/\.(txt|md|json|log)$/i.test(f.name)){if(!await putBlob(key,f)){unsaved.push(f.name);continue}const t=(await f.text()).slice(0,20000);n=node("source",{kind:fmt?.label||"TXT",fmt:fmt?.label||"TXT",mime:f.type,size:f.size,media:key,title:cleanTitle,text:clip(t,420),full:t.length>420?t:undefined,weight:null,path:f.name},freeSpot(x,y,W.source,250))}
-    else{if(!await putBlob(key,f)){unsaved.push(f.name);continue}n=node("source",{kind:fmt?.label||"File",fmt:fmt?.label||"File",mime:f.type,size:f.size,title:cleanTitle,text:`${fmt?.fullName||f.type||"Attached file"}${f.size?` · ${fmtFileSize(f.size)}`:""}`,media:key,weight:null,path:f.name},freeSpot(x,y,W.source,220))}
+      else{if(!await here(putBlob(key,f))){unsaved.push(f.name);continue}n=node("source",{kind:"Link",fmt:"Link",mime:f.type,size:f.size,title:cleanTitle,text:`Link file · ${fmtFileSize(f.size)}`,media:key,weight:null,path:f.name},freeSpot(x,y,W.source,200))}}
+    else if(f.type==="text/html"||/\.html?$/i.test(f.name)){if(!await here(putBlob(key,f))){unsaved.push(f.name);continue}const raw=await here(f.text());htmlDocs.set(key,raw);n=node("source",{kind:"HTML",fmt:"HTML",mime:f.type,size:f.size,title:f.name,text:"",media:key,html:raw.length<=40000?raw:undefined,weight:null,path:f.name},freeSpot(x,y,W.source,265))}
+    else if(/^text\/|json|markdown/.test(f.type)||/\.(txt|md|json|log)$/i.test(f.name)){if(!await here(putBlob(key,f))){unsaved.push(f.name);continue}const t=(await here(f.text())).slice(0,20000);n=node("source",{kind:fmt?.label||"TXT",fmt:fmt?.label||"TXT",mime:f.type,size:f.size,media:key,title:cleanTitle,text:clip(t,420),full:t.length>420?t:undefined,weight:null,path:f.name},freeSpot(x,y,W.source,250))}
+    else{if(!await here(putBlob(key,f))){unsaved.push(f.name);continue}n=node("source",{kind:fmt?.label||"File",fmt:fmt?.label||"File",mime:f.type,size:f.size,title:cleanTitle,text:`${fmt?.fullName||f.type||"Attached file"}${f.size?` · ${fmtFileSize(f.size)}`:""}`,media:key,weight:null,path:f.name},freeSpot(x,y,W.source,220))}
     made.push(n);y=n.y+nodeH(n)+40;if(onto&&onto.id!==n.id)makeRelation(n.id,onto.id,{via:"wire"});
-  }
+  }catch(e){if(e!==LEFT)throw e;left=files.length-fi;break}}
+  if(left){const what=left>1?left+" files":"“"+clip(files[files.length-left].name,40)+"”";
+    toast(L(`${what} ${left>1?"weren't":"wasn't"} added because you switched boards while ${left>1?"they were":"it was"} loading. Add ${left>1?"them":"it"} again where you want ${left>1?"them":"it"}.`,`${left>1?left+" 个文件":what}还在载入时你切换了画板，所以没有添加。请在需要的画板上重新添加。`),{ms:7000});return made}
   if(unsaved.length)toast(L(`Couldn't save ${unsaved.length>1?unsaved.length+" files":"“"+clip(unsaved[0],40)+"”"} on this device, so ${unsaved.length>1?"they weren't":"it wasn't"} added. Storage may be full or blocked.`,`${unsaved.length>1?unsaved.length+" 个文件":"“"+clip(unsaved[0],40)+"”"}没能存到这台设备上，所以没有添加。存储空间可能已满或被禁用。`),{ms:7000});
   if(!made.length){renderAll();return []}
   log("you",`Pinned ${made.length>1?made.length+" files":"<b>"+esc(made[0].title)+"</b>"}${onto?" feeding "+esc(titleOf(onto)):""}`,made[0].id);
@@ -20655,11 +20718,13 @@ function scrubNodeFromUndoRedo(goneSet,tombMap,scrubStrings=[]){
   redoStack=scrubStack(redoStack);
   syncHistoryBtns();
 }
-/* files other boards still point at (copies pasted before each card got its own bytes share one key) */
-async function blobKeysOnOtherBoards(){
+/* files other boards still point at (copies pasted before each card got its own bytes share one key); homeId is the
+   board doing the deleting, and a different board open by now counts with its unsaved state */
+async function blobKeysOnOtherBoards(homeId=board.id){
   const keys=new Set();
+  if(board&&board.id!==homeId)for(const x of board.nodes||[]){if(x&&!x.tombstone){if(x.media)keys.add(x.media);if(x.poster)keys.add(x.poster)}}
   for(const {id} of store.get(".list",[])||[]){
-    if(!id||id===board.id)continue;
+    if(!id||id===homeId)continue;
     let b=store.get(".board."+id,null);if(!b||!Array.isArray(b.nodes))b=await getBoardIdb(id);
     for(const x of b?.nodes||[]){if(x&&!x.tombstone){if(x.media)keys.add(x.media);if(x.poster)keys.add(x.poster)}}
   }
@@ -20667,9 +20732,10 @@ async function blobKeysOnOtherBoards(){
 }
 async function permanentlyDeleteNodes(ids,opts={}){
   const ns=ids.map(byId).filter(n=>n&&!n.tombstone);if(!ns.length)return;
-  const goneSet=new Set(ns.map(n=>n.id));
+  /* the deletion, its history scrub and its save happen on this board before the fade plays; only the fade and the
+     file cleanup wait, so switching boards meanwhile cannot delete matching ids on the board you switched to */
+  const goneSet=new Set(ns.map(n=>n.id)),home=board,faded=async()=>{if(opts.animate!==false)await wait(calm()?0:280);return board===home};
   ns.forEach(n=>{const el=nodeEl(n.id);if(el)el.classList.add("erasing")});
-  if(opts.animate!==false)await wait(calm()?0:280);
   /* undoable: the card goes and the cards made from it are marked for review, but nothing is scrubbed, so Undo brings it all back */
   const undoable=!!opts.undoable;
   if(undoable)checkpoint();
@@ -20702,14 +20768,17 @@ async function permanentlyDeleteNodes(ids,opts={}){
   }
   const scrubStrings=undoable?[]:[...scrubSet];
   if(undoable)blobKeysToDelete.clear();
-  if(blobKeysToDelete.size)for(const k of await blobKeysOnOtherBoards())blobKeysToDelete.delete(k);
-  for(const k of blobKeysToDelete){
-    htmlDocs.delete(k);
-    const um=userMedia.get(k);
-    if(typeof um==="string"&&um.startsWith("blob:")){try{URL.revokeObjectURL(um)}catch{}}
-    userMedia.delete(k);
-    await delBlob(k);
-  }
+  const dropBlobs=async()=>{
+    if(!blobKeysToDelete.size)return;
+    for(const k of await blobKeysOnOtherBoards(home.id))blobKeysToDelete.delete(k);
+    for(const k of blobKeysToDelete){
+      htmlDocs.delete(k);
+      const um=userMedia.get(k);
+      if(typeof um==="string"&&um.startsWith("blob:")){try{URL.revokeObjectURL(um)}catch{}}
+      userMedia.delete(k);
+      await delBlob(k);
+    }
+  };
   const nextNodes=[];
   for(const x of board.nodes){
     if(!x)continue;
@@ -20742,15 +20811,18 @@ async function permanentlyDeleteNodes(ids,opts={}){
   sweepOrphanTombstones();
   if(undoable){
     log("you",`Deleted ${ns.length>1?ns.length+" cards":"<b>"+esc(titleOf(ns[0]))+"</b>"}`+(tombMap.size?" · cards made from it marked for review":""),null);
-    sfx("remove");renderAll();persist();
+    persist();
+    if(!await faded())return;
+    sfx("remove");renderAll();
     const who=ns.length>1?L(`${ns.length} cards`,`${ns.length} 张卡片`):`“${clip(titleOf(ns[0])||kindLabel(ns[0]),32)}”`;
     toast(tombMap.size?L(`Deleted ${who} · linked cards marked for review`,`已删除${who} · 关联卡片已标记待审阅`):L(`Deleted ${who}`,`已删除${who}`),{undo:true});
     return;
   }
   scrubNodeFromUndoRedo(goneSet,tombMap,scrubStrings);
   log("you",`Permanently deleted ${ns.length>1?ns.length+" cards":"1 card"}`+(tombMap.size?" (downstream references marked unavailable)":""),null);
-  renderAll();persistNow?.();
-  toast(tombMap.size?"Permanently deleted · downstream marked unavailable":"Permanently deleted (cannot be undone)");
+  persistNow?.();
+  if(await faded()){renderAll();toast(tombMap.size?"Permanently deleted · downstream marked unavailable":"Permanently deleted (cannot be undone)")}
+  await dropBlobs();
 }
 /* Deleting a card that other cards were made from: one plain question, the cards it touches, and Delete as the answer.
    Delete is undoable (the made-from cards stay and are marked for review); Hide is offered as the quieter alternative.
@@ -21202,7 +21274,8 @@ function cloneNodesPayload(ns){
 }
 async function copyPastedBlobs(pairs){
   let lost=0;
-  for(const [k,nk] of pairs){const b=await getBlob(k);if(!b||!await putBlob(nk,b))lost++}
+  /* the copy gets its own object URL: deleting the original revokes the original's URL, never the copy's */
+  for(const [k,nk] of pairs){const b=await getBlob(k);if(!b||!await putBlob(nk,b)){lost++;continue}if(!userMedia.has(nk)&&b instanceof Blob)userMedia.set(nk,URL.createObjectURL(b))}
   if(lost)toast(L(`${lost} pasted file${lost>1?"s":""} couldn't be copied to this board`,`有 ${lost} 个粘贴的文件没能复制到这块画板`),{ms:6000});
   restoreMedia();
 }
@@ -21230,8 +21303,17 @@ function insertClonedPayload(payload,{offsetX=36,offsetY=36,centerInView=false,a
     delete copy.pid;delete copy.archived;delete copy.archivedAt;
     /* a copied direction belongs to the copied claim; one whose claim isn't on this board belongs to none */
     if(copy.idea){if(map.has(copy.idea))copy.idea=map.get(copy.idea);else if(!byId(copy.idea))delete copy.idea}
+    /* every other structural reference points at the copy when it was copied too. A direction or proof whose
+       claim/direction stayed behind is a free card: adopting a copy must never touch the original's decision. */
+    const remap=id=>map.get(id)||(!otherBoard&&byId(id)?id:null);
+    for(const f of ["_src","dir","proof","on","from","frame","versionOf"])if(typeof copy[f]==="string"){const v=remap(copy[f]);if(v)copy[f]=v;else delete copy[f]}
+    if(Array.isArray(copy.of))copy.of=copy.of.map(remap).filter(Boolean);
+    /* a frozen snapshot keeps its contents; only the ids it names follow the copy */
+    if(Array.isArray(copy.fixed))copy.fixed=copy.fixed.map(f=>f&&f.id&&map.has(f.id)?{...f,id:map.get(f.id)}:f);
+    if(copy.depAck&&typeof copy.depAck==="object"){const da={};for(const [k,v] of Object.entries(copy.depAck)){const nk=remap(k);if(nk)da[nk]=v}copy.depAck=da}
+    if(copy.type==="direction"&&raw.idea&&!map.has(raw.idea))delete copy.idea;
     if(otherBoard)for(const f of ["media","poster"]){const k=copy[f];if(typeof k==="string"&&k.startsWith("u:")){const nk="u:"+uid();copy[f]=nk;blobCopies.push([k,nk]);
-      if(userMedia.has(k))userMedia.set(nk,userMedia.get(k));if(htmlDocs.has(k))htmlDocs.set(nk,htmlDocs.get(k))}}
+      if(htmlDocs.has(k))htmlDocs.set(nk,htmlDocs.get(k))}}
     board.nodes.push(copy);created.push(copy);
     if(payload.threads?.[oldId])board.threads[newId]=JSON.parse(JSON.stringify(payload.threads[oldId]));
   }
@@ -21239,8 +21321,9 @@ function insertClonedPayload(payload,{offsetX=36,offsetY=36,centerInView=false,a
     const a=map.get(ed.a),b=map.get(ed.b);
     if(!a||!b)continue;
     /* a relation keeps its type, its note and who made it */
-    if(ed.rel)board.edges.push({...JSON.parse(JSON.stringify(ed)),id:uid(),a,b});
-    else edge(a,b,ed.kind||"src",ed.depType||null);
+    if(!ed.rel&&board.edges.some(e=>e.a===a&&e.b===b&&!e.rel))continue;
+    /* relations and origins are copied whole (type, note, author, line state, dependency), each kept apart */
+    board.edges.push({...JSON.parse(JSON.stringify(ed)),id:uid(),a,b});
   }
   if(blobCopies.length)copyPastedBlobs(blobCopies);
   select(created.map(c=>c.id),{menus:false});
@@ -21507,7 +21590,7 @@ async function exportCurrentBoard(){
    when you only moved the camera), and a failure is quiet: off here, tried again in ten minutes. */
 const BACKUP_EVERY_MS=120000,BACKUP_RETRY_MS=600000;
 const backupState={ok:null,at:0,display:"",sig:null,failedAt:0,busy:false,t:0};
-function backupSig(){const {cam,updated,...core}=board;core.nodes=core.nodes.map(({_h,...n})=>n);return hash32(JSON.stringify(core))}
+function backupSig(){const {cam,updated,rev,revs,...core}=board;core.nodes=core.nodes.map(({_h,...n})=>n);return hash32(JSON.stringify(core))}
 function backupLine(){
   if(backupState.ok===true)return L(`Auto backup · last ${new Date(backupState.at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})} · ${backupState.display}`,`自动备份 · 上次 ${new Date(backupState.at).toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})} · ${backupState.display}`);
   if(backupState.ok===false)return L("Auto backup is off here. Open Vellum from the app or Start Vellum to turn it on.","此处未开启自动备份。请从 Vellum 应用或 Start Vellum 打开。");
@@ -21540,8 +21623,8 @@ async function importBoardFile(file){
     const parsed=JSON.parse(await file.text());
     const raw=parsed?.board||parsed;
     if(!raw||!Array.isArray(raw.nodes))return toast("Invalid board file.");
-    persistNow();
-    const b={...raw,id:uid(),updated:NOW(),memory:typeof raw.memory==="string"?raw.memory:"",memoryFrom:typeof raw.memory==="string"&&raw.memory.trim()?"import":undefined,mcpContext:Array.isArray(raw.mcpContext)?raw.mcpContext:[],threads:raw.threads||{},pins:raw.pins||{},copilot:Array.isArray(raw.copilot)?raw.copilot:[],log:cleanLog(raw.log),adopted:raw.adopted||{},edges:Array.isArray(raw.edges)?raw.edges:[]};
+    leaveBoard();
+    const b={...raw,id:uid(),rev:undefined,revs:undefined,updated:NOW(),memory:typeof raw.memory==="string"?raw.memory:"",memoryFrom:typeof raw.memory==="string"&&raw.memory.trim()?"import":undefined,mcpContext:Array.isArray(raw.mcpContext)?raw.mcpContext:[],threads:raw.threads||{},pins:raw.pins||{},copilot:Array.isArray(raw.copilot)?raw.copilot:[],log:cleanLog(raw.log),adopted:raw.adopted||{},edges:Array.isArray(raw.edges)?raw.edges:[]};
     const keyMap=new Map();let lost=0;
     if(parsed?.blobs&&typeof parsed.blobs==="object"){
       for(const [k,v] of Object.entries(parsed.blobs)){
@@ -21566,7 +21649,7 @@ async function hydrateBoardFromIdb(){
   idbBoardOk=true;storageOk=true;
   if(!store.get(".board."+id,null)||(fromIdb.updated||0)>(board?.updated||0)){
     board=fromIdb;board.memory=typeof board.memory==="string"?board.memory:"";board.mcpContext=Array.isArray(board.mcpContext)?board.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(board.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=board.adopted||{};
-    renderAll();if(board.cam){cam=board.cam;paintCam()}else fitAll();restoreMedia();renderCopilot?.();
+    renderAll();if(board.cam){cam=board.cam;paintCam()}else fitAll();restoreMedia();renderCopilot?.();markSaved();
   }
 }
 $("lineCtx").addEventListener("click",e=>{
@@ -21711,9 +21794,9 @@ function renderBoardsPop(){
   qsa("[data-open]",pop).forEach(b=>b.onclick=()=>{switchBoard(b.dataset.open);toggleBoardsPop(false)});
   qs("[data-new]",pop).onclick=()=>{toggleBoardsPop(false);newBoardDialog()};
   qs("[data-import]",pop).onclick=()=>{toggleBoardsPop(false);$("boardImportIn").click()};
-  qs("[data-seed]",pop)?.addEventListener("click",()=>{persistNow();const ex=store.get(".board.modwork",null);if(ex&&ex.nodes)board=ex;else board=seed();sel=[];undoStack=[];redoStack=[];clearLineAttachments();syncHistoryBtns();renderAll();openingShot(false);persist();toggleBoardsPop(false)});
-  qs("[data-showcase]",pop)?.addEventListener("click",()=>{const reset=board.id==="showcase";persistNow();const ex=!reset&&store.get(".board.showcase",null);if(ex&&ex.nodes){board=ex;migrateStageNames()}else board=sampleShowcase();sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();ensureShowcaseAssets();restoreMedia();renderCopilot?.();openingShot(false);persist();toggleBoardsPop(false);if(reset)toast(L("Sample board restored","示例画板已恢复"))});
-  qs("[data-lantern]",pop)?.addEventListener("click",()=>{const reset=board.id==="lantern";persistNow();const ex=!reset&&store.get(".board.lantern",null);board=ex&&ex.nodes?ex:sampleLantern();sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();renderCopilot?.();openingShot(false);persist();toggleBoardsPop(false);if(reset)toast(L("Sample board restored","示例画板已恢复"))});
+  qs("[data-seed]",pop)?.addEventListener("click",()=>{leaveBoard();const ex=store.get(".board.modwork",null);if(ex&&ex.nodes)board=ex;else board=seed();sel=[];undoStack=[];redoStack=[];clearLineAttachments();syncHistoryBtns();renderAll();openingShot(false);persist();toggleBoardsPop(false)});
+  qs("[data-showcase]",pop)?.addEventListener("click",()=>{const reset=board.id==="showcase";leaveBoard();const ex=!reset&&store.get(".board.showcase",null);if(ex&&ex.nodes){board=ex;migrateStageNames()}else board=sampleShowcase();sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();ensureShowcaseAssets();restoreMedia();renderCopilot?.();openingShot(false);persist();toggleBoardsPop(false);if(reset)toast(L("Sample board restored","示例画板已恢复"))});
+  qs("[data-lantern]",pop)?.addEventListener("click",()=>{const reset=board.id==="lantern";leaveBoard();const ex=!reset&&store.get(".board.lantern",null);board=ex&&ex.nodes?ex:sampleLantern();sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();renderCopilot?.();openingShot(false);persist();toggleBoardsPop(false);if(reset)toast(L("Sample board restored","示例画板已恢复"))});
   const del=qs("[data-del]",pop);del.onclick=()=>{if(del.dataset.sure){deleteCurrentBoard();toggleBoardsPop(false);toast(L("Board deleted","画板已删除"))}
     else{del.dataset.sure=1;del.classList.add("sure");qs("span",del).textContent=L("Delete this board?","确认删除当前画板?");setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove("sure");qs("span",del).textContent=L("Delete board","删除当前画板")}},4000)}};
 }
@@ -21773,38 +21856,157 @@ function systemSettingsDialog(){
   qs("[data-export]",d).onclick=()=>{d.close();exportCurrentBoard()};
 }
 function persistNow(){
-  clearTimeout(saveT);finishZoneGlide();board.updated=NOW();
+  clearTimeout(saveT);if(goneElsewhere()&&!keepAsRecovered())return;finishZoneGlide();mergeBeforeSave();board.updated=NOW();stampRev();
   const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
-  const lsOk=store.set(".board."+board.id,slim);
+  const lsOk=store.set(".board."+board.id,slim);noteWrite(lsOk);
   storageOk=lsOk;
   putBoardIdb?.(slim).then(ok=>{idbBoardOk=!!ok;storageOk=lsOk||!!ok});
   const list=store.get(".list",[]).filter(b=>b.id!==board.id);list.unshift({id:board.id,title:board.title,updated:board.updated});
   store.set(".list",list);store.set(".active",board.id);
 }
-/* The same board open in two windows: a newer save from the other window is taken here instead of being overwritten
-   by this window's next save. */
+/* The same board open in two windows. Every save is stamped with a revision (rev) and lists the revisions it was
+   built on (revs). Each window keeps the version it knows is stored (the base) and holds its own last write as
+   pending until a later read shows that write survived: localStorage has no cross-window lock, so two saves can
+   overlap and the second can overwrite the first. A window whose write was overwritten sees it in the next stored
+   version (its rev is not among that version's revs) and replays everything since its base again, so its changes
+   are never taken as already saved. The other window's version is the starting point and this window's own changes
+   since the base are replayed on top (the history machinery's three-way patch): a card only one side changed keeps
+   that change, a card both changed keeps the other window's version and says so. A save still in flight in the other
+   window may be built on an older version than this window's base, so the last few bases are kept and the replay
+   starts from the newest one that the incoming version was built on (its common ancestor). */
+let savedBase=null,pendingSave=null,baseLog=[];
+function setBase(b){savedBase=b;baseLog=b?[...baseLog.filter(x=>x.id===b.id&&x.rev!==b.rev),b].slice(-4):[]}
+function baseFor(nb){
+  if(!savedBase||savedBase.id!==board.id)return null;
+  if(!Array.isArray(nb.revs))return savedBase; // a window on older code: its save has no lineage to compare
+  const has=new Set(nb.revs);
+  if(pendingSave&&has.has(pendingSave.rev))return pendingSave;
+  return [...baseLog].reverse().find(x=>x.rev&&has.has(x.rev))||baseLog[0]||savedBase;
+}
+const talkMaps=b=>({msgs:new Map((b.copilot||[]).map(m=>[m.id,JSON.stringify(m)])),ctx:new Map((b.mcpContext||[]).map(x=>[x.id||x.url,JSON.stringify(x)]))});
+function baseNow(){return {id:board.id,rev:board.rev||null,updated:board.updated||0,snap:histSnap(),title:board.title||"",...talkMaps(board)}}
+function markSaved(){try{setBase(baseNow())}catch{setBase(null)}pendingSave=null}
+function stampRev(b=board){const rev=uid();b.rev=rev;b.revs=[...(Array.isArray(b.revs)?b.revs:[]),rev].slice(-32);return rev}
+/* a write is pending until seen to survive; a board's first write (new, imported, sample) is its base */
+function noteWrite(ok){if(!ok)return;try{const w=baseNow();if(!savedBase||savedBase.id!==board.id){setBase(w);pendingSave=null}else pendingSave=w}catch{pendingSave=null}}
+/* a stored version this window has not seen: its rev is not one this board was built on, or it was saved later
+   than this window's last save without a new rev (a window still running an older version keeps the rev it loaded) */
+const unseen=nb=>(nb.rev&&!(board.revs||[]).includes(nb.rev))||(nb.updated||0)>Math.max(board.updated||0,savedBase?.updated||0);
+/* this window's last write is what is stored: it survived, so it becomes the base */
+function confirmWrite(nb){if(pendingSave&&nb.rev&&nb.rev===pendingSave.rev){setBase(pendingSave);pendingSave=null;return true}return false}
+const normBoard=b=>{b.memory=typeof b.memory==="string"?b.memory:"";b.mcpContext=Array.isArray(b.mcpContext)?b.mcpContext:[];b.threads=b.threads||{};b.pins=b.pins||{};b.copilot=Array.isArray(b.copilot)?b.copilot:[];b.log=b.log||[];b.adopted=b.adopted||{};return b};
+/* three-way merge of keyed entries (conversation messages, attached context): an entry added, changed or removed on
+   one side only takes that change; one changed on both keeps theirs and counts as a conflict, unless prefer() says
+   this side owns it */
+function merge3(base,mine,theirs,key,prefer){
+  const M=new Map(mine.map(x=>[key(x),x])),T=new Map(theirs.map(x=>[key(x),x])),out=theirs.slice(),at=k=>out.findIndex(x=>key(x)===k);
+  let conflicts=0,changed=false;
+  for(const [k,x] of M){const b=base.get(k),mj=JSON.stringify(x);if(b===mj)continue;changed=true;
+    const t=T.get(k),tj=t===undefined?undefined:JSON.stringify(t);if(tj===mj)continue;
+    if(b===undefined){if(t===undefined)out.push(x);else conflicts++}
+    else if(tj===b||(t!==undefined&&prefer?.(b,x,t)))out[at(k)]=x;
+    else conflicts++}
+  for(const [k,b] of base){if(M.has(k))continue;changed=true;const t=T.get(k);if(t===undefined)continue;
+    if(JSON.stringify(t)===b)out.splice(at(k),1);else conflicts++}
+  return {list:out,conflicts,changed};
+}
+/* a reply that was still streaming at the base belongs to the request that streamed it: its finished text beats the
+   "Stopped." a board shows for a reply that was in flight when it was opened */
+const ownReply=(b,x)=>{try{return JSON.parse(b).streaming===true&&!x.streaming}catch{return false}};
+function mergeTalk(base,from,into){
+  const m=merge3(base.msgs,from.copilot||[],into.copilot||[],x=>x.id,ownReply),c=merge3(base.ctx,from.mcpContext||[],into.mcpContext||[],x=>x.id||x.url);
+  into.copilot=m.list.slice(-300);into.mcpContext=c.list;
+  return {changed:m.changed||c.changed,conflicts:m.conflicts+c.conflicts};
+}
+/* a board object replaced by a merge: work still holding it says the board was updated, not that you switched */
+const replacedBy=new WeakSet();
+/* Take another window's version as the starting point and replay this window's own changes since the base on top.
+   Cards, lines, decisions, threads and pins go through the history's three-way patch; the conversation and attached
+   context are merged entry by entry the same way; a rename made here wins. An adoption left pointing at a direction
+   the other window deleted falls back to theirs. Work that changed this board provisionally (Try again) puts it back
+   first, and an open undo step closes on this window's own changes before the other window's arrive. */
+function mergeFrom(nb){
+  runLeaveHooks();closeTx();
+  const base=baseFor(nb);
+  const mine=base?diffBoards(JSON.parse(base.snap),histState()):null;
+  const local=board,renamed=base&&(local.title||"")!==base.title?local.title:null;
+  const theirAdopted={...(nb.adopted||{})};
+  detachTalk(local);replacedBy.add(local);
+  board=normBoard(nb);markSaved(); // the base is now what is stored; this window's changes are replayed on top of it
+  const conflicts=mine?applyPatch(mine,"redo",{merge:true}):[];
+  for(const [claim,id] of Object.entries(board.adopted||{})){const d=byId(id);if(d&&!d.tombstone)continue;
+    const t=theirAdopted[claim];if(t&&t!==id&&byId(t))board.adopted[claim]=t;else delete board.adopted[claim];conflicts.push({k:"adopted",id:claim})}
+  const talk=base?mergeTalk(base,local,board):{changed:false,conflicts:0};
+  for(let i=0;i<talk.conflicts;i++)conflicts.push({k:"talk"});
+  if(renamed!=null)board.title=renamed;
+  return {changed:!!(mine||talk.changed||renamed!=null),conflicts};
+}
+const mergedToast=r=>toast(!r.changed?L("This board changed in another window. Showing that version.","这块画板在另一个窗口里改过了，现在显示那个版本。")
+  :r.conflicts.length?L(`Merged with changes from another window. ${r.conflicts.length} item${r.conflicts.length>1?"s":""} changed in both: the other window's version was kept.`,`已合并另一个窗口的改动。有 ${r.conflicts.length} 处两边都改了，保留了另一个窗口的版本。`)
+  :L("Merged with changes from another window.","已合并另一个窗口的改动。"),{ms:6000});
+/* before writing, a save reads what is stored: a version from another window that this one has not seen is merged in
+   first, so a save never drops what the other window saved */
+function mergeBeforeSave(){
+  if(DEMO||!board||!savedBase||savedBase.id!==board.id)return;
+  const cur=store.get(".board."+board.id,null);
+  if(!cur||!Array.isArray(cur.nodes)||cur.id!==board.id||confirmWrite(cur)||!unseen(cur))return;
+  const r=mergeFrom(cur);sel=sel.filter(byId);renderAll();restoreMedia();renderCopilot?.();
+  if(r.conflicts.length)mergedToast(r);
+}
+/* A board deleted in another window is never written back from this one (the delete leaves a tombstone). Changes made
+   here since its last save are kept as a new board, so nothing typed is lost and nothing deleted comes back by itself;
+   with nothing unsaved, this window moves to another board. */
+const goneElsewhere=()=>!DEMO&&!!board&&store.get(".deleted",[]).some(d=>d.id===board.id);
+function keepAsRecovered(){
+  let dirty=true;try{dirty=!savedBase||savedBase.id!==board.id||!!diffBoards(JSON.parse(savedBase.snap),histState())}catch{}
+  if(!dirty)return false;
+  const was=board.title||L("Untitled board","未命名画板");
+  board.id=uid();board.title=L(`${was} (recovered)`,`${was}（恢复）`);delete board.rev;delete board.revs;setBase(null);pendingSave=null;
+  toast(L(`This board was deleted in another window. Your changes here were kept as “${clip(board.title,40)}”.`,`这块画板已在另一个窗口里删除，你在这里的改动另存为“${clip(board.title,40)}”。`),{ms:7000});
+  return true;
+}
 addEventListener("storage",e=>{
+  if(!DEMO&&board&&e.key===KEY+".board."+board.id&&!e.newValue&&goneElsewhere()){
+    runLeaveHooks();clearTimeout(saveT);
+    if(keepAsRecovered()){renderAll();renderCopilot?.();persist();return}
+    toast(L("This board was deleted in another window.","这块画板已在另一个窗口里删除。"),{ms:6000});
+    const next=store.get(".list",[]).find(b=>b.id!==board.id);
+    if(next)switchBoard(next.id,{save:false});
+    else{board=blank("");sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;syncHistoryBtns();renderAll();renderCopilot?.();persist()}
+    return;
+  }
   if(DEMO||!board||e.key!==KEY+".board."+board.id||!e.newValue)return;
-  let nb;try{nb=JSON.parse(e.newValue)}catch{return}
-  if(!nb||!Array.isArray(nb.nodes)||nb.id!==board.id||(nb.updated||0)<=(board.updated||0))return;
+  /* what is stored now, not the event's own value: that may already have been overwritten */
+  const nb=store.get(".board."+board.id,null);
+  if(!nb||!Array.isArray(nb.nodes)||nb.id!==board.id||confirmWrite(nb)||!unseen(nb))return;
   clearTimeout(saveT);
-  board=nb;board.memory=typeof nb.memory==="string"?nb.memory:"";board.mcpContext=Array.isArray(nb.mcpContext)?nb.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(nb.copilot)?nb.copilot:[];board.log=board.log||[];board.adopted=nb.adopted||{};
+  const r=mergeFrom(nb);
   sel=sel.filter(byId);undoStack=[];redoStack=[];syncHistoryBtns();renderAll();restoreMedia();renderCopilot?.();
-  toast(L("This board changed in another window. Showing that version.","这块画板在另一个窗口里改过了，现在显示那个版本。"),{ms:5000});
+  if(r.changed)persist(); // the merged board is saved, so the other window picks up this window's changes in turn
+  mergedToast(r);
 });
+/* work in flight that changed the board provisionally (Try again lifts the old drafts out) restores it here, before
+   the board is saved and left */
+const leaveHooks=new Set();
+function runLeaveHooks(){for(const h of [...leaveHooks]){leaveHooks.delete(h);try{h()}catch(e){console.warn("leave hook",e)}}}
+/* every way off a board (switch, new board, import, samples, delete) goes through here */
+function leaveBoard({save=true}={}){runLeaveHooks();if(save)persistNow();else clearTimeout(saveT);detachTalk(board)}
 async function switchBoard(id,{save=true}={}){
-  if(save)persistNow();else clearTimeout(saveT);
+  leaveBoard({save});
   const ls=store.get(".board."+id,null),idbB=await getBoardIdb(id);
   const b=(!ls||(idbB&&(idbB.updated||0)>(ls.updated||0)))?idbB:ls;
   if(!b||!Array.isArray(b.nodes))return toast("That board could not be opened.");
   board=b;board.memory=typeof b.memory==="string"?b.memory:"";board.mcpContext=Array.isArray(b.mcpContext)?b.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(b.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=b.adopted||{};
-  closeAdvPop?.();sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();if(board.cam){cam=board.cam;paintCam()}else fitAll();restoreMedia();renderCopilot?.();persist();
+  closeAdvPop?.();sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();if(board.cam){cam=board.cam;paintCam()}else fitAll();restoreMedia();renderCopilot?.();markSaved();persist();
 }
 /* Deleting a board: nothing writes it back (switching away used to save it again first, so a deleted board came back
    on the list and in both stores), its files go unless another board uses them, and deleting the last board opens a
    blank one instead of an old sample from another project. */
 async function deleteCurrentBoard(){
-  const gone=board,goneId=gone.id;clearTimeout(saveT);
+  leaveBoard({save:false});
+  const gone=board,goneId=gone.id;
+  /* a tombstone first, so another window with this board open never saves it back */
+  store.set(".deleted",[...store.get(".deleted",[]).filter(d=>d.id!==goneId),{id:goneId,t:NOW()}].slice(-50));
   store.del(".board."+goneId);store.set(".list",store.get(".list",[]).filter(b=>b.id!==goneId));
   if(store.get(".active",null)===goneId)store.del(".active");
   const delDone=delBoardIdb(goneId);
@@ -22774,7 +22976,7 @@ wall.addEventListener("pointerdown",e=>{
   if(e.target.closest("button,textarea,input,audio,a,[contenteditable='true'],.aud-bar,.kb-item,.kb-add,.tm-node,.tm-acts,.tm-tog,.todo li[data-todo-key],.todo-add,.wire-pop,.tbl-block tbody td,.tbl-chart"))return;
   const card=e.target.closest(".card");const port=e.target.closest("[data-port]");const rsz=e.target.closest("[data-resize]");const wh=e.target.closest(".w-hit[data-edge]");stopCam();
   if(port&&card){selectedEdgeId=null;const n=byId(card.dataset.id);wireDrag={from:n,role:port.dataset.port==="in"?"in":"out",side:port.dataset.side||"right",d:""};gesture={type:"wire"};wall.setPointerCapture(e.pointerId);return}
-  if(rsz&&card&&tool!=="hand"&&!spaceHeld&&e.button===0){selectedEdgeId=null;const n=byId(card.dataset.id);if(n){finishZoneGlide();gesture={type:"resize",id:n.id,n,mode:rsz.dataset.resize||"both",sx:e.clientX,sy:e.clientY,ox:n.x,ow:nodeW(n),oh:nodeH(n),moved:false,snap:null,handleEl:rsz,...resizeRiders(n)};wall.setPointerCapture(e.pointerId);return}}
+  if(rsz&&card&&tool!=="hand"&&!spaceHeld&&e.button===0){selectedEdgeId=null;const n=byId(card.dataset.id);if(n){finishZoneGlide();gesture={type:"resize",id:n.id,n,mode:rsz.dataset.resize||"both",sx:e.clientX,sy:e.clientY,ox:n.x,ow:nodeW(n),oh:nodeH(n),og:{gw:n.gw,gh:n.gh,x:n.x,y:n.y},moved:false,snap:null,handleEl:rsz,...resizeRiders(n)};wall.setPointerCapture(e.pointerId);return}}
   if(wh&&tool!=="hand"&&!spaceHeld&&e.button===0){
     const eid=wh.dataset.edge;
     selectedEdgeId=selectedEdgeId===eid?null:eid;
@@ -22839,7 +23041,7 @@ wall.addEventListener("pointermove",e=>{
     const el=nodeEl(gesture.id);
     if(!gesture.moved&&Math.hypot(e.clientX-gesture.sx,e.clientY-gesture.sy)<2.5)return;
     if(!gesture.moved){
-      gesture.moved=true;checkpoint();
+      gesture.moved=true;gesture.redoKeep=redoStack.slice();checkpoint();
       document.body.classList.add("is-resizing-w");
       el?.classList.add("resizing");
       gesture.handleEl?.classList.add("is-active");
@@ -22870,7 +23072,7 @@ wall.addEventListener("pointermove",e=>{
   }
   if(gesture.type==="drag"){const dx=(e.clientX-gesture.sx)/cam.s,dy=(e.clientY-gesture.sy)/cam.s;if(!gesture.moved&&Math.hypot(e.clientX-gesture.sx,e.clientY-gesture.sy)<4)return;
     if(gesture.penInk&&!gesture.moved){penFromCard(gesture,e);return}
-    if(!gesture.moved){gesture.moved=true;checkpoint();if(selectedEdgeId){selectedEdgeId=null;renderWirePop?.()}if(!gesture.shift&&!sel.includes(gesture.id))select([gesture.id],{menus:false});gesture.ids.forEach(i=>{const el=nodeEl(i);if(el){el.classList.remove("born");el.classList.add("dragging")}});document.body.classList.add("is-dragging-card")}
+    if(!gesture.moved){gesture.moved=true;gesture.redoKeep=redoStack.slice();checkpoint();if(selectedEdgeId){selectedEdgeId=null;renderWirePop?.()}if(!gesture.shift&&!sel.includes(gesture.id))select([gesture.id],{menus:false});gesture.ids.forEach(i=>{const el=nodeEl(i);if(el){el.classList.remove("born");el.classList.add("dragging")}});document.body.classList.add("is-dragging-card")}
     const m=snapDuring(gesture,dx,dy,e);
     for(const o of gesture.orig){o.n.x=Math.round(o.x+m.dx);o.n.y=Math.round(o.y+m.dy);const el=nodeEl(o.n.id);if(el){el.style.left=o.n.x+"px";el.style.top=o.n.y+"px"}}
     orbitTension(gesture,dx,dy,m);watchTear(gesture);drawWires();placeMargin();placeBars();return}
@@ -22891,10 +23093,36 @@ wall.addEventListener("pointermove",e=>{
   if(gesture.type==="wire"){const a=wireDrag.from,p=toWorld(e.clientX,e.clientY),p1=portPoint(a,wireDrag.side),d=Math.max(48,Math.hypot(p.x-p1.x,p.y-p1.y)*.42);
     wireDrag.d=`M${p1.x},${p1.y} C${p1.x+p1.vx*d},${p1.y+p1.vy*d} ${p.x-p1.vx*d},${p.y-p1.vy*d} ${p.x},${p.y}`;paintWireTarget(a,e.clientX,e.clientY);drawWires()}
 });
+/* Esc, or the browser taking the pointer away (pointercancel), cancels a gesture: everything goes back to where it
+   was and nothing is committed. Before, a cancelled connector still landed and a cancelled drag still snapped. */
+const CANCELLABLE=new Set(["drag","resize","wire","marquee"]);
+function cancelGesture(g){
+  if(!g)return;
+  if(g.type==="drag"){if(g.moved){keepFocusOnPress=false;
+    /* the same preview cleanup a drop does: snap guide, skip cursor, a snapped card's pull */
+    g.snap=null;paintSnapGuide(null);document.body.classList.remove("snap-skip");
+    for(const id of g.ids||[g.id]){const el=nodeEl(id);if(el?.style.translate)el.style.translate=""}
+    dragPutBack(g)}}
+  else if(g.type==="resize"){
+    document.body.classList.remove("is-resizing-w");const el=nodeEl(g.id);el?.classList.remove("resizing");g.handleEl?.classList.remove("is-active");paintResizeHud(el,null);
+    if(g.moved){const o=g.og||{};for(const k of ["gw","gh"]){if(o[k]===undefined)delete g.n[k];else g.n[k]=o[k]}g.n.x=o.x??g.ox;if(o.y!=null)g.n.y=o.y;delete g.n._h;
+      for(const r of g.riders||[]){r.n.x=r.x;r.n.y=r.y}renderAll()}
+  }
+  else if(g.type==="wire"){wireDrag=null;qsa(".card.hit,.clasp.hit").forEach(c=>c.classList.remove("hit"));drawWires()}
+  else if(g.type==="marquee"){$("marquee").hidden=true;qsa(".card",nodesEl).forEach(el=>el.classList.toggle("sel",sel.includes(el.dataset.id)))}
+  closeTx(); // a put-back move leaves no empty step in the history
+  if(g.redoKeep&&!redoStack.length)redoStack=g.redoKeep; // and the redo it cleared on the way in comes back
+  syncHistoryBtns();
+}
+addEventListener("keydown",e=>{
+  if(e.key!=="Escape"||!gesture||!CANCELLABLE.has(gesture.type))return;
+  e.preventDefault();e.stopImmediatePropagation();const g=gesture;gesture=null;wall.classList.remove("panning");cancelGesture(g);
+},true);
 function endPointer(e){
   pointers.delete(e.pointerId);if(!gesture)return;const g=gesture;
   if(g.type==="pinch"){pinchLift(g);return}
   gesture=null;wall.classList.remove("panning");
+  if(e.type==="pointercancel"&&CANCELLABLE.has(g.type)){cancelGesture(g);return}
   if(g.fromPinch){pinchTap(g.fromPinch,g);return}
   if(g.type==="relsel"){selectEdge(g.id);return}
   if(g.type==="pen"){if(e.type==="pointercancel"){gesture=g;penCancel()}else penEnd(g,e);return}
@@ -23947,7 +24175,7 @@ function showWelcome(){
   </div>`,d=>{
     qs('[data-welcome="start"]',d).onclick=()=>{d.close();
       if(typeof newBoardDialog==="function"){newBoardDialog();return tourWhenClear()}
-      persistNow();board=blank("");sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-160,x1:zoneX(1)+240,y1:820},.85),0);persist();tourWhenClear()};
+      leaveBoard();board=blank("");sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-160,x1:zoneX(1)+240,y1:820},.85),0);persist();tourWhenClear()};
     qs('[data-welcome="sample"]',d).onclick=()=>{d.close();tourWhenClear()};
     setTimeout(()=>qs('[data-welcome="start"]',d)?.focus({focusVisible:false}),0);  /* Enter still starts; the ring only appears once the keyboard is used */
   });
@@ -24031,7 +24259,7 @@ function boot(){
 function syncMarginEdges(){const m=document.getElementById("margin"),b=m&&m.querySelector(".m-body");if(!b)return;m.classList.toggle("is-scrolled",b.scrollTop>2);m.classList.toggle("has-more",b.scrollTop+b.clientHeight<b.scrollHeight-2)}
 document.addEventListener("scroll",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("m-body"))syncMarginEdges()},true);
 try{new MutationObserver(()=>requestAnimationFrame(syncMarginEdges)).observe(document.getElementById("margin"),{childList:true,subtree:true})}catch(e){}
-applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";loadBoard();renderAll();syncHistoryBtns();
+applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";loadBoard();renderAll();markSaved();syncHistoryBtns();
   document.fonts?.ready?.then(()=>{renderNodes();drawWires();placeBars();placeMargin()});
   const firstRun=!store.get(".seen",false);
   if(board.cam&&!firstRun){cam={...board.cam};paintCam()}else{openingShot(true);store.set(".seen",true)}

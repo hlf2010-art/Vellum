@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-/* How much the crew joins in, per board: Focus · Listening · Teamwork.
+/* How much the crew joins in, per board: Focus · Quiet · Teamwork.
  * The switch in the top bar, its shortcut, each board keeping its own level, Focus keeping the crew quiet while board
- * checks wait, the one catch-up when you leave Focus, Listening's single quiet dot after a pause, Teamwork's two, board
+ * checks wait, the one catch-up when you leave Focus, Quiet's single dot after a pause, Teamwork's two, board
  * checks that need no model (new evidence against a decision, a decision with no evidence) labelled as board checks,
  * and cards you kept changing only when you accept. Drives the real Vellum-Lumen.html against a scripted model endpoint.
  *
@@ -83,13 +83,13 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     /* ── P1. the switch ─────────────────────────────────────────────────── */
     const p = await open(browser, base);
     await p.newBoard(); await p.rename('Lantern');
-    check('the switch has three levels and a new board starts on Listening', await p.sw() === 'never,matters*,often' && await p.evaluate(() => board.speak === 'matters' && crewSpeak === 'matters'), await p.sw());
-    check('it is a radio group with names: Focus, Listening, Teamwork', await p.evaluate(() => { const s = $('partSw'); return s.getAttribute('role') === 'radiogroup' && [...s.querySelectorAll('[role="radio"]')].map(b => b.querySelector('.part-l').textContent).join('|') === 'Focus|Listening|Teamwork'; }));
+    check('the switch has three levels and a new board starts on Quiet', await p.sw() === 'never,matters*,often' && await p.evaluate(() => board.speak === 'matters' && crewSpeak === 'matters'), await p.sw());
+    check('it is a radio group with names: Focus, Quiet, Teamwork', await p.evaluate(() => { const s = $('partSw'); return s.getAttribute('role') === 'radiogroup' && [...s.querySelectorAll('[role="radio"]')].map(b => b.querySelector('.part-l').textContent).join('|') === 'Focus|Quiet|Teamwork'; }));
     await p.waitForTimeout(600);
     check('only the chosen level shows its name (after the transition)', await p.evaluate(() => [...document.querySelectorAll('#partSw .part-l')].map(s => s.getBoundingClientRect().width > 10 ? 1 : 0).join('')) === '010');
     await p.click('#partSw [data-part="often"]'); await p.waitForTimeout(500);
     check('choosing Teamwork takes effect: talkative, drafted follow-ups', await p.sw() === 'never,matters,often*' && await p.evaluate(() => crewSpeak === 'often' && advisorMode && advisorAuto && board.speak === 'often'));
-    check('the crew popover does not repeat the switch', await p.evaluate(() => { toggleCrewPop(true); const t = $('crewPop').innerText; const ok = !document.querySelector('#crewPop [data-crew-speak]') && !/Focus|Listening|Teamwork|Joins in/.test(t) && /Acts on the board/.test(t) && !/Cards you kept change only when you accept/.test(t); toggleCrewPop(false); return ok; }));
+    check('the crew popover does not repeat the switch', await p.evaluate(() => { toggleCrewPop(true); const t = $('crewPop').innerText; const ok = !document.querySelector('#crewPop [data-crew-speak]') && !/Focus|Quiet|Teamwork|Joins in/.test(t) && /Acts on the board/.test(t) && !/Cards you kept change only when you accept/.test(t); toggleCrewPop(false); return ok; }));
     await p.keyboard.press('Meta+Shift+Period'); await p.waitForTimeout(400);
     check('⌘⇧. turns Focus on', await p.evaluate(() => crewSpeak === 'never' && !advisorMode && document.body.classList.contains('is-focus')));
     await p.keyboard.press('Meta+Shift+Period'); await p.waitForTimeout(400);
@@ -112,7 +112,7 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     /* ── P2. each board keeps its own level ─────────────────────────────── */
     await p.evaluate(() => setSpeak('never'));
     await p.newBoard(); await p.rename('Desk fan');
-    check('a new board starts on Listening even if the last board was in Focus', await p.evaluate(() => crewSpeak === 'matters' && board.speak === 'matters' && !document.body.classList.contains('is-focus')));
+    check('a new board starts on Quiet even if the last board was in Focus', await p.evaluate(() => crewSpeak === 'matters' && board.speak === 'matters' && !document.body.classList.contains('is-focus')));
     await p.evaluate(() => setSpeak('often'));
     await p.openBoard('Lantern');
     check('opening Lantern brings back its Focus', await p.evaluate(() => crewSpeak === 'never' && !advisorMode && document.body.classList.contains('is-focus')) && await p.sw() === 'never*,matters,often');
@@ -121,7 +121,7 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     check('the level is saved with the board', await p.evaluate(() => { const l = store.get('.list', []); const g = t => store.get('.board.' + l.find(b => b.title === t).id, null)?.speak; return g('Lantern') === 'never' && g('Desk fan') === 'often'; }));
     await p.openBoard('Lantern'); await p.evaluate(() => setSpeak('matters'));
 
-    /* ── P3. Listening, no model: board checks, one quiet dot after a pause ─ */
+    /* ── P3. Quiet, no model: board checks, one quiet dot after a pause ─ */
     await p.newBoard(); await p.rename('Checks');
     const D = await p.decisionBoard();
     check('an existing decision with evidence raises nothing on the first look', (await p.checkPins()).length === 0 && await p.evaluate(() => !board.watch.queue.length));
@@ -138,11 +138,11 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     const pop = await p.evaluate(() => ({ t: $('advPop').innerText, tag: $('advPop').querySelector('.adv-eng')?.textContent, tip: $('advPop').querySelector('.adv-eng')?.title, reroll: !!$('advPop').querySelector('[data-adv-reroll]') }));
     check('opened, it is labelled a board check, not a model\'s thought, with no fresh-angle button', pop.tag === 'board check' && !pop.reroll && /No AI model wrote this/.test(pop.tip) && /Based on/.test(pop.t) && /Conflicts/.test(pop.t), JSON.stringify(pop));
     await p.evaluate(() => closeAdvPop());
-    /* Listening holds the next one while one is unread */
+    /* Quiet holds the next one while one is unread */
     await p.evaluate(id => { board.pins[id].forEach(x => x.seen = false); }, D.dir);
     const e2 = await p.addEvidence(D.dir, { rel: 'supports', title: 'Logger: lantern ran 41 hours at 20°C' });
     await p.evaluate(() => { lastUserAct = NOW() - 10000; }); await p.settle(1800);
-    check('Listening: no second dot while the first is unread', (await p.checkPins()).length === 1 && await p.evaluate(() => board.watch.queue.length === 1));
+    check('Quiet: no second dot while the first is unread', (await p.checkPins()).length === 1 && await p.evaluate(() => board.watch.queue.length === 1));
     await p.evaluate(id => { board.pins[id].forEach(x => x.seen = true); persist(); }, D.dir); await p.evaluate(() => { lastUserAct = NOW() - 10000; }); await p.settle(1800);
     pins = await p.checkPins();
     check('read it, and the next one comes', pins.length === 2 && pins.some(x => x.rel === 'supports' && /supports/.test(x.note)), JSON.stringify(pins.map(x => x.rel)));
@@ -208,13 +208,13 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     for (let i = 0; i < 30 && requests.filter(r => r.advisor).length === before; i++) await q.waitForTimeout(200);
     for (let i = 0; i < 30 && !(await q.evaluate(() => Object.values(board.pins || {}).flat().some(p => !p.check))); i++) await q.waitForTimeout(200);
     check('and one look goes out for the lot, after you come back', requests.filter(r => r.advisor).length === before + 1, String(requests.filter(r => r.advisor).length - before));
-    check('it lands as a dot, with no thinking bubble in Listening', await q.evaluate(() => Object.values(board.pins || {}).flat().some(p => !p.check && p.engine === 'model') && document.body.classList.contains('adv-quiet')));
-    /* Listening waits for a pause before it looks */
+    check('it lands as a dot, with no thinking bubble in Quiet', await q.evaluate(() => Object.values(board.pins || {}).flat().some(p => !p.check && p.engine === 'model') && document.body.classList.contains('adv-quiet')));
+    /* Quiet waits for a pause before it looks */
     await q.evaluate(() => { board.pins = {}; lastUserAct = NOW() + 60000; renderAll(); });
     const b2 = requests.filter(r => r.advisor).length;
     await q.evaluate(() => { const n = node('note', { text: 'Ship with a USB-C port and a lid light' }, { x: 300, y: 600 }); scheduleAdvisor(n.id, { delay: 50 }); renderAll(); persist(); });
     await q.settle(1500);
-    check('Listening: no look while you keep working', requests.filter(r => r.advisor).length === b2);
+    check('Quiet: no look while you keep working', requests.filter(r => r.advisor).length === b2);
     await q.evaluate(() => { lastUserAct = NOW() - 60000; });
     for (let i = 0; i < 30 && requests.filter(r => r.advisor).length === b2; i++) await q.waitForTimeout(200);
     check('and it looks once you pause', requests.filter(r => r.advisor).length === b2 + 1);
@@ -226,7 +226,7 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     await z.evaluate(() => { store.set('.lang', 'zh'); }); await z.reload(); await z.waitForTimeout(2200); await z.evaluate(() => { IDLE_NEED.matters = 250; });
     await z.newBoard();
     const zh = await z.evaluate(() => [...document.querySelectorAll('#partSw .part-l>span')].map(s => s.textContent).join('|'));
-    check('Chinese UI: 专注 · 旁听 · 协作', zh === '专注|旁听|协作', zh);
+    check('Chinese UI: 专注 · 安静 · 协作', zh === '专注|安静|协作', zh);
     const Dz = await z.decisionBoard();
     await z.evaluate(() => setSpeak('never')); await z.evaluate(() => { board.focusAt = NOW() - 12 * 60000; });
     await z.addEvidence(Dz.dir, { rel: 'conflicts', title: '实测：零下两度三盏灯一夜没电' });

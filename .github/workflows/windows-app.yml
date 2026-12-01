@@ -114,7 +114,8 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter *.log -ErrorAction SilentlyContinue | Where-Object { $_.FullName -match "Vellum" } | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
+          Get-ChildItem "$env:LOCALAPPDATA\Vellum" -Recurse -ErrorAction SilentlyContinue | Select-Object FullName, Length | Format-Table -AutoSize | Out-String -Width 200
+          Get-ChildItem "$env:LOCALAPPDATA\Vellum\logs" -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.FullName)"; Get-Content $_.FullName -Tail 40 }
 
       - uses: actions/upload-artifact@v4
         if: always()

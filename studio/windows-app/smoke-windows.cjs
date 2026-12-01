@@ -81,7 +81,21 @@ async function until(what, fn, ms) {
   check("the canvas loads without page errors", errors.length === 0, errors.slice(0, 3).join(" | "));
   const env = await page.evaluate(() => ({ ua: navigator.userAgent, tauri: typeof window.__TAURI__ !== "undefined" || typeof window.__TAURI_INTERNALS__ !== "undefined", cards: typeof board !== "undefined" ? board.nodes.length : -1 }));
   check("it runs in WebView2 (Edge)", /Edg\//.test(env.ua), env.ua);
-  check("the page gets no Tauri API", !env.tauri, env);
+  // Tauri injects its IPC bridge into every page, but no capability names this origin, so every call must be refused.
+  const ipc = await page.evaluate(async () => {
+    const inv = window.__TAURI_INTERNALS__?.invoke;
+    if (!inv) return { bridge: false, refused: [] };
+    const tries = [["plugin:opener|open_url", { url: "https://example.com/" }], ["plugin:app|version", {}],
+      ["plugin:window|close", { label: "main" }], ["plugin:webview|create_webview_window", { options: { label: "x", url: "https://example.com/" } }],
+      ["plugin:window-state|save_window_state", { flags: 1 }]];
+    const out = [];
+    for (const [cmd, args] of tries) {
+      try { await inv(cmd, args); out.push([cmd, "ALLOWED"]); } catch (e) { out.push([cmd, String(e).slice(0, 80)]); }
+    }
+    return { bridge: true, results: out };
+  });
+  check("the page can't call the shell: every Tauri command is refused", !env.tauri || (ipc.results || []).every(([, r]) => r !== "ALLOWED"), ipc);
+  check("the page has no public Tauri API object", typeof (await page.evaluate(() => window.__TAURI__)) === "undefined");
   check("the sample board has cards", env.cards > 0, env.cards);
 
   // Shortcut labels read Ctrl on Windows; Ctrl shortcuts work

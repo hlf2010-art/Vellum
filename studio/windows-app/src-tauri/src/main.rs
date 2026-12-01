@@ -2,8 +2,9 @@
 // the same Vellum-Lumen.html served by the same Python services, started from a bundled Python.
 //
 // Security model, kept from the Mac app (PR 115):
-// - The canvas is a plain page on http://127.0.0.1:8791. It gets no Tauri API: no capability names that origin and
-//   withGlobalTauri is off, so a page cannot reach the shell. The services check Origin and a custom header themselves.
+// - The canvas is a plain page on http://127.0.0.1:8791. Tauri injects its IPC bridge into every page, but the app
+//   defines no capability at all, so every command from any page is refused (CI checks this), and withGlobalTauri is
+//   off. The services check Origin and a custom header themselves.
 // - Only Vellum's own page loads in the window. Any other address opens in the default browser, never in here.
 // - A connector command runs only after the person allows it in a system dialog (Start Local Model.command draws a
 //   Windows message box there); nothing in this shell can approve one.

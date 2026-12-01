@@ -39,7 +39,7 @@ cd studio/windows-app; npx @tauri-apps/cli@2 build
 
 ## Security (kept from PR 115)
 
-- The canvas is `http://127.0.0.1:8791`. It gets no Tauri API (no capability names it, `withGlobalTauri` is off).
+- The canvas is `http://127.0.0.1:8791`. Tauri's IPC bridge is injected into every page, but the app defines no capability, so every command is refused (CI tries five, including opening a URL and a new window).
 - Only Vellum's page loads in the window. Other addresses and `target=_blank` links open in the default browser.
 - A stdio connector runs only after a system message box says Yes. A `.cmd`/`.bat` connector can't carry `& | < > ^ % !` or quotes,
   because cmd.exe would read them again.

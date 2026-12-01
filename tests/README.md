@@ -326,7 +326,7 @@ And it checks finding archived cards again (A): archiving flies a copy of the ca
 
 ## Award pass
 
-`tests/award-pass.cjs` checks the first-impression details: the first lane's title sits just above its cards (no empty band under it), the sample has a snapped pair and the walkthrough's snap step spotlights the whole pair with its card beside it (gliding to it at the same zoom when it is off screen), the sample's link card embeds no live page, the Chinese Decisions subtitle leaves no lone 字 on its last line, and the ⌘K hint steps back after three opens (also after a reload). The first view cuts no card at its right edge, and the sample is in sentence case (and in Chinese when the interface is). Light English and dark Chinese.
+`tests/award-pass.cjs` checks the first-impression details: the first lane's title sits just above its cards (no empty band under it), the sample has a snapped pair and the walkthrough's snap step spotlights the whole pair with its card beside it (gliding to it at the same zoom when it is off screen), the sample's link card embeds no live page, the Chinese Decisions subtitle leaves no lone 字 on its last line, and the ⌘K hint steps back after three opens (also after a reload). The first view cuts no card at its right edge, and the sample is in sentence case (and in Chinese when the interface is). Far out (below 40%), no card is a blank box: each keeps its shape with its words greeked into quiet bars and its name on top, a table still shows its rows, the byline steps back, a sticky keeps its own words, a card too narrow on screen for its name keeps only its shape, and zooming back in leaves no bars behind. Light English and dark Chinese.
 
 ## Copilot as a teammate
 

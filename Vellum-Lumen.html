@@ -27,7 +27,7 @@
   /* veils behind dialogs, sheets and the palette: milky white in light mode, not grey */
   --veil:color-mix(in srgb,#FFFFFF 72%,transparent); --veil-soft:color-mix(in srgb,#FFFFFF 50%,transparent);
   --canvas:#ECEDF0; --canvas-lift:#F8F8FA; --card:#FFFFFF; --card-2:#F5F6F8; --card-3:#ECEDF1;
-  --label:#0B0C0E; --label-2:rgba(11,12,14,.70); --label-3:rgba(11,12,14,.58); --label-4:rgba(11,12,14,.14);
+  --label:#0B0C0E; --label-2:rgba(11,12,14,.70); --label-3:rgba(11,12,14,.58); --label-4:rgba(11,12,14,.14); --greek:#D8D8D8;
   --hair:rgba(11,12,14,.075); --hair-2:rgba(11,12,14,.13); --thread:rgba(11,12,14,.2); --hover:rgba(11,12,14,.045); --press:rgba(11,12,14,.08);
   --seg-on:#FFFFFF; --seg-on-shadow:0 1px 2px rgba(11,12,14,.07),0 0 0 .5px rgba(11,12,14,.05); --seg-track:#E9EAEE; --seg-sm-on:#E6E7EB;
   --sw-off-track:#F1F2F4; --sw-off-line:#8A8D93; --sw-off-knob:#7D8087;
@@ -56,7 +56,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --veil:color-mix(in srgb,var(--canvas) 52%,transparent); --veil-soft:color-mix(in srgb,var(--canvas) 34%,transparent);
   --canvas:#050608; --canvas-lift:#0A0B0E; --card:#1B1C20; --card-2:#22242A; --card-3:#2A2C33;
-  --label:#F4F5F7; --label-2:rgba(244,245,247,.68); --label-3:rgba(244,245,247,.52); --label-4:rgba(244,245,247,.11);
+  --label:#F4F5F7; --label-2:rgba(244,245,247,.68); --label-3:rgba(244,245,247,.52); --label-4:rgba(244,245,247,.11); --greek:#3E3F42;
   --seg-on:#34363E; --seg-on-shadow:0 1px 2px rgba(0,0,0,.22),0 0 0 .5px rgba(255,255,255,.10); --seg-track:#22242A; --seg-sm-on:#34363E;
   --sw-off-track:#26282D; --sw-off-line:#74777E; --sw-off-knob:#8B8E95;
   --viz-1:#3987E5; --viz-good:#0CA30C; --viz-muted:#74777E;
@@ -74,7 +74,7 @@
 :root[data-theme="dark"]{
   --veil:color-mix(in srgb,var(--canvas) 52%,transparent); --veil-soft:color-mix(in srgb,var(--canvas) 34%,transparent);
   --canvas:#050608; --canvas-lift:#0A0B0E; --card:#1B1C20; --card-2:#22242A; --card-3:#2A2C33;
-  --label:#F4F5F7; --label-2:rgba(244,245,247,.68); --label-3:rgba(244,245,247,.52); --label-4:rgba(244,245,247,.11);
+  --label:#F4F5F7; --label-2:rgba(244,245,247,.68); --label-3:rgba(244,245,247,.52); --label-4:rgba(244,245,247,.11); --greek:#3E3F42;
   --seg-on:#34363E; --seg-on-shadow:0 1px 2px rgba(0,0,0,.22),0 0 0 .5px rgba(255,255,255,.10); --seg-track:#22242A; --seg-sm-on:#34363E;
   --sw-off-track:#26282D; --sw-off-line:#74777E; --sw-off-knob:#8B8E95;
   --viz-1:#3987E5; --viz-good:#0CA30C; --viz-muted:#74777E;
@@ -3947,15 +3947,28 @@ html{text-wrap-style:pretty}
 .card.direction.sketch .test>span[data-edit="test"]{color:var(--label-3)}
 .card.inking h4,.card.inking p,.card.inking li,.card.inking .test{animation:inkIn .5s var(--ease) both}
 @keyframes inkIn{from{color:var(--label-3)}}
-/* far out, a card is its title */
+/* Far out, a card keeps its shape and its name. Words too small to read become quiet bars (print layout tools
+   "greek" type below a readable size), so a table still reads as rows and columns, a list as ticks, a board as
+   columns. The name and where the card stands sit on top at a readable size; the byline steps back; pictures stay
+   pictures. A card too narrow on screen for its name keeps only its shape, the way a map drops a label that won't
+   fit. The words dissolve into bars and back: the bars are laid in clear a moment before (lod-pre), so they fade in
+   rather than flash dark. Set once on the card's body, the bars reach its text without restyling every element.
+   --greek is the label at 16% over the card, pre-mixed per theme. A sticky's own words are its name: they stay. */
 .card>.far-lbl{display:none}
-#world:is(.far,.lod-t) .card:not(.group):not(.note)>.far-lbl{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:calc(4px*var(--far-s));padding:calc(10px*var(--far-s));pointer-events:none;overflow:hidden;opacity:0;transition:opacity .12s var(--ease-out)}
+#world:is(.far,.lod-t) .card:not(.group):not(.note)>.far-lbl{position:absolute;inset:0 0 auto;max-height:100%;z-index:2;display:flex;flex-direction:column;gap:calc(4px*var(--far-s));padding:calc(10px*var(--far-s)) calc(10px*var(--far-s)) calc(14px*var(--far-s));box-sizing:border-box;border-radius:inherit;corner-shape:inherit;background:linear-gradient(var(--far-bg,var(--card)) calc(100% - 5px*var(--far-s)),transparent);pointer-events:none;overflow:hidden;opacity:0;transition:opacity .12s var(--ease-out)}
 #world.far .card:not(.group):not(.note)>.far-lbl{opacity:1;transition:opacity .18s var(--ease-out) .1s}
+#world.far .card:not(.group):not(.note)>.far-lbl.off{opacity:0;transition:opacity .12s var(--ease-out)}
 @starting-style{#world.far .card:not(.group):not(.note)>.far-lbl{opacity:0}}
-#world.lod-t .card:not(.group):not(.note)>:not(.far-lbl):not(.adv-pin):not(.media){transition:opacity .18s var(--ease-out) .1s}
-#world.far .card:not(.group):not(.note)>:not(.far-lbl):not(.adv-pin):not(.media){opacity:0;transition:opacity .12s var(--ease-out)}
+.card.sketch>.far-lbl{--far-bg:color-mix(in srgb,var(--card) var(--sketch-bg),var(--canvas))}
+.card.print>.far-lbl{--far-bg:transparent}
+#world.far .card:not(.group):not(.note):not(.print)>.in,#world.lod-t .card:not(.group):not(.note):not(.print)>.in,#world.lod-pre .card:not(.group):not(.note):not(.print)>.in,#world.far .card.note .card-k,#world.lod-t .card.note .card-k,#world.lod-pre .card.note .card-k{text-decoration-line:line-through;text-decoration-thickness:.6em;text-decoration-skip-ink:none;text-decoration-color:transparent;transition:-webkit-text-fill-color .18s var(--ease-out),text-decoration-color .18s var(--ease-out)}
+#world.lod-pre .card:not(.group):not(.note):not(.print)>.in,#world.lod-pre .card.note .card-k{transition:none}
+#world.far .card:not(.group):not(.note):not(.print)>.in,#world.far .card.note .card-k{-webkit-text-fill-color:transparent;text-decoration-color:var(--greek);text-shadow:none}
+#world.lod-t .card:not(.group) .foot,#world.lod-t .card.print>:not(.far-lbl):not(.adv-pin):not(.media){transition:opacity .18s var(--ease-out) .1s}
+#world.far .card:not(.group) .foot,#world.far .card.print>:not(.far-lbl):not(.adv-pin):not(.media){opacity:0;transition:opacity .12s var(--ease-out)}
 #world.far .card:not(.group):not(.note)>*{pointer-events:none}
-@media (prefers-reduced-motion:reduce){#world .card>*{transition-duration:0s!important;transition-delay:0s!important}}
+@media (prefers-reduced-motion:reduce){#world .card>*,#world .card .card-k,#world .card .foot{transition-duration:0s!important;transition-delay:0s!important}}
+.far-lbl>*{flex:none}
 .far-lbl b{font:600 calc(12.5px*var(--far-s))/1.26 var(--ui);letter-spacing:-.01em;color:var(--label);display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--fl,4);overflow:hidden;overflow-wrap:anywhere;text-wrap:pretty}
 .far-lbl .far-st{flex:none;font:600 calc(10.5px*var(--far-s))/1.2 var(--ui);color:var(--label-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .far-lbl .far-st.pg{color:var(--pg-ink,var(--label-2))}
@@ -7929,7 +7942,7 @@ function paintCam(fast=false){
   const invS=clamp(1/Math.max(.12,cam.s),0.8,1.75).toFixed(2);
   if(invS!==lastInvS){lastInvS=invS;world.style.setProperty("--inv-s",invS)}
   world.style.setProperty("--far-s",(1/Math.max(.05,cam.s)).toFixed(4));
-  {const far=lastLod==="far"?cam.s<LOD_OUT:cam.s<LOD_IN;if((far?"far":"near")!==lastLod){const first=!lastLod;lastLod=far?"far":"near";world.classList.toggle("far",far);if(!first){world.classList.add("lod-t");clearTimeout(lodT);lodT=setTimeout(()=>world.classList.remove("lod-t"),340)}if(far)queueFarLines()}else if(far&&Math.abs(cam.s-farLinesS)>.004)queueFarLines()}
+  {const far=lastLod==="far"?cam.s<LOD_OUT:cam.s<LOD_IN;if((far?"far":"near")!==lastLod){const first=!lastLod;lastLod=far?"far":"near";if(!first){if(far){world.classList.add("lod-pre");void world.offsetWidth;world.classList.remove("lod-pre")}world.classList.add("lod-t");clearTimeout(lodT);lodT=setTimeout(()=>world.classList.remove("lod-t"),340)}world.classList.toggle("far",far);if(far)queueFarLines()}else if(far&&Math.abs(cam.s-farLinesS)>.004)queueFarLines()}
   {const d=$("dots"),g=22*cam.s;if(d){d.style.backgroundSize=g+"px "+g+"px";d.style.backgroundPosition=cam.x+"px "+cam.y+"px";d.style.opacity=clamp((cam.s-.22)*2.2,0,1)}}
   const zpct=Math.round(cam.s*100)+"%";
   if($("zoomTxt"))$("zoomTxt").textContent=zpct;
@@ -9706,8 +9719,8 @@ function taperRootPath(p){
 function pathBetween(a,b){const p=edgeEndpoints(a,b);return `M${p.x1},${p.y1} C${p.cx1},${p.cy1} ${p.cx2},${p.cy2} ${p.x2},${p.y2}`}
 function edgeMidpoint(a,b){const p=edgeEndpoints(a,b);return {x:0.125*p.x1+0.375*p.cx1+0.375*p.cx2+0.125*p.x2,y:0.125*p.y1+0.375*p.cy1+0.375*p.cy2+0.125*p.y2}}
 const freshEdges=new Set();
-/* Far out, a card is its title and where it stands: a direction chosen or set aside, a claim's backing, a source's
-   weight. Pictures stay pictures. The title gets as many whole lines as the card has room for at this zoom. */
+/* Far out, a card's name and where it stands stay readable above its shape: a direction chosen or set aside, a claim's
+   backing, a source's weight. The name gets as many whole lines as the card has room for at this zoom. */
 function farStatus(n){
   if(n.status==="sketch")return {t:L("Draft","草稿"),k:""};
   if(n.type==="direction"){if(board.adopted?.[n.idea]===n.id)return {t:L("Adopted","已采纳"),k:"pg"};if(setAsideFor(n))return {t:L("Set aside","已搁置"),k:""};if(n.outcome?.result)return {t:outcomeWord(n.outcome.result),k:n.outcome.result==="passed"?"ok":n.outcome.result==="failed"?"bad":""};return null}
@@ -9720,11 +9733,15 @@ function farLblHTML(n){
   const t=clip(n.type==="print"&&(n.title||n.spec?.title)?`No. ${n.ed} · ${n.title||n.spec.title}`:titleOf(n),90),st=farStatus(n);
   return `<div class="far-lbl" aria-hidden="true"><b>${esc(t)}</b>${st?`<span class="far-st${st.k?" "+st.k:""}">${esc(st.t)}</span>`:""}</div>`;
 }
+/* cards whose shape is the point (rows, columns, ticks, a page): the name takes at most two lines and about the top
+   third, so most of the shape shows under it */
+const FAR_SHAPE=new Set(["table","kanban","list","treemap","notepad","link","audio","proof"]);
 function queueFarLines(){
   if(farLinesRaf)return;
   farLinesRaf=requestAnimationFrame(()=>{farLinesRaf=0;farLinesS=cam.s;const lh=12.5*1.26;
     for(const el of nodesEl.children){const lb=el.querySelector(":scope>.far-lbl"),n=lb&&byId(el.dataset.id);if(!n)continue;
-      const k=String(clamp(Math.floor((nodeH(n)*cam.s-20-(lb.childElementCount>1?17:0))/lh),1,6));if(lb._fl!==k){lb._fl=k;lb.style.setProperty("--fl",k)}}});
+      const h=nodeH(n)*cam.s,shape=FAR_SHAPE.has(n.type),k=String(shape?clamp(Math.floor(h*.4/lh),1,2):clamp(Math.floor((h-24-(lb.childElementCount>1?17:0))/lh),1,6));
+      if(lb._fl!==k){lb._fl=k;lb.style.setProperty("--fl",k)}lb.classList.toggle("off",nodeW(n)*cam.s<80)}});
 }
 /* the "From …" line is a detail too: on a card that expands it opens and closes with the rest; warnings always show */
 /* A picture still on its way: its box keeps the final size and shows the quiet fill (see .media.ld), and the picture fades

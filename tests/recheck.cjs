@@ -57,7 +57,7 @@ function serve() {
     await c.route('http://127.0.0.1:59631/**', r => r.abort()); await c.route(/wikipedia|wikimedia|openrouter|gdcvault/, r => r.abort());
     const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
     await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2500);
-    /* a fresh sample board with its one decision, the cloud slot pointed at the scripted model, Listening */
+    /* a fresh sample board with its one decision, the cloud slot pointed at the scripted model, Quiet */
     const fresh = async () => p.evaluate(url => {
       abortRecheck(); board = sampleShowcase(); sel = []; renderAll();
       apiCfg = { enabled: true, baseUrl: url + '/v1', model: 'scripted', key: 'k' }; aiPref = 'api'; setApiHealth('ok', {}); cloudBudget = { day: '', by: {} };

@@ -72,11 +72,13 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
 - **Buttons sit on the right; the primary is the rightmost.** On cards, dialogs, bubbles and bars alike: *Later* · **Show**, *Discard* · *Retry* · **Keep**, **Create board** alone at the bottom right. One primary per card or dialog, and siblings match in size and label grammar. Button labels are plain verbs and never end in an ellipsis (*Change*, not *Change…*).
 - **Decisions are verbs, never OK/Cancel.** Real examples: **Keep** · **Retry** · **Discard** · **Accept** · **Decline** · **Review** · **Fit**.
 - **Counts, not adjectives.** *“1 waiting”*, *“1 draft”*, *“2 notes · 5:44 AM”*. Use tabular numerals (`meta`).
-- **Evidence is a plain verdict, then numbers on demand.** A judgment card says *Mostly observed*, *Partly observed*, *Mostly second-hand*, *Second-hand only*, *Proposals only* or *Not rated yet* (`EvidenceLine`); hovering gives the sentence in numbers (*“2 of 4 sources were watched first-hand.”*). Never *“5/7 rated”*.
+- **Evidence is a plain verdict, then numbers on demand.** A judgment card says *Mostly observed*, *Partly observed*, *Mostly second-hand*, *Second-hand only*, *Rests on proposals* or *Not rated yet* (`EvidenceLine`); hovering gives the sentence in numbers (*“2 of 4 sources were watched first-hand.”*). Never *“5/7 rated”*.
 - **Say it once.** If the picture's badge already says PNG, the eyebrow does not. If the selection rings show what is selected, no bar says *“2 selected”*. A placeholder never repeats the suggestions under it.
 - **Professional, with a dry wit when it fits.** Notion-like: a sharp colleague's note, short, specific, never cute.
 - **Chinese is written, not translated.** Write it natively and short (盖起来 · 掀开 · 拿出来, 估算, 新建画板), the way apple.com.cn would, not word for word from the English.
-- **No badge or subtitle unless it prevents a real mistake.** A dialog head is its title and ×; optional fields fold behind a quiet *+ Constraints*.
+- **No subtitle unless the screen is unclear without it,** and then one short line. A head is its title and ×: panels, lanes, empty lanes, settings, sheets and the crew popover carry no line under the title. Status lines (what is connected, the last backup) are not subtitles and stay. Optional fields fold behind a quiet *+ Constraints*.
+- **Source on top.** A card's *From …* line sits in the card head beside the kind word, on every card type. The footer holds status and actions only.
+- **A chosen direction says *Adopted* (采纳).**
 - **Middle dot `·` joins facts.** It separates kind and source (*“Markdown · Playtest Telemetry”* in a tooltip), actions in hints (*“Double-click canvas to add a sticky · Drag card O port to connect · Drop files anywhere”*) and a label from its shortcut in tooltips (*“Pen · P · circle to select”*, *“Undo · ⌘Z”*).
 - **Every tool tooltip carries its keyboard shortcut.** Every icon-only button has an `aria-label`.
 - **No emoji, no exclamation marks, no marketing adjectives.** Honesty beats hype. The crew shows what it doubts: evidence weight is always visible on sources, and unrated evidence is counted, never hidden.
@@ -142,7 +144,13 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
 - **Layers:** `z-card` 1 · `z-wire` 5 · `z-chrome` 30 · `z-popover` 50 · `z-dialog` 60 · `z-toast` 70 · `z-tooltip` 80. Never write a raw z-index.
 
 ### Shape
-- Radii grow with the size of the object: `radius-xs` 6 (kbd, tiny inset) · `radius-chip` 5.5 → `radius-sm` 10 → `radius-md` 12 → `radius-media` 14 → `radius-control` 16 → `radius-card` 20 → `radius-field` 22 → `radius-sheet` 28. Pills use `radius-pill`. Where supported, sheets, menus and strips use `corner-shape: squircle`.
+- Radii grow with the size of the object: `radius-xs` 6 (kbd, tiny inset) · `radius-chip` 5.5 → `radius-sm` 10 → `radius-md` 12 → `radius-media` 14 → `radius-control` 16 → `radius-card` 20 → `radius-field` 22 → `radius-sheet` 28. Pills use `radius-pill`.
+- **Every corner is continuous (Apple-style), not circular.** A circular corner jumps from straight to curved; a continuous corner eases in, so curvature has no seam. The tokens are the *visual* radius, the number you'd type in Figma with iOS corner smoothing on.
+- **On the web:** inside `@supports (corner-shape: squircle)` every rounded element gets `corner-shape: squircle` and its radius drawn **1.5×** (card 20 → 30, sheet 28 → 42). Squircle at the same radius looks much tighter (the corner gap at r 20 drops from 6px to 3.5px); at 1.5× the gap is 5px and the curve eases in over 1.5r, which matches UIKit's continuous corner (about 1.53r). Browsers without support draw the plain radii. `bundle.css` does this for everything inside `Vellum.Root`; in your own CSS use the tokens and the same rule.
+- **Stay round:** anything that is meant to be a circle, whether it says `50%` or is a square box with a radius of at least half its side (avatars, dots, rings, round icon buttons); hairline bars of 3px or less; the sticky note's paper curl and the speech-pin tails. Mark them `corner-shape: round`, or squircle turns them into little app icons. A small rounded square (an 18px checkbox) may reach half its side after 1.5×; that full squircle is intended.
+- **Raw radii** of 5px and up get the same 1.5× (`calc(Npx * var(--sq))` in the app, where `--sq` is 1.5 inside the `@supports` block and 1 outside it).
+- **Pills are continuous too,** like SwiftUI's continuous capsule.
+- **Nest concentrically:** inner radius = outer radius − inset, using token values (a card's 20 minus a 6px inset = media 14). Then both scale together.
 
 ### Elevation and glass
 - **Content is opaque, controls are glass.** Cards use `card` + `shadow-card`, and lift to `shadow-card-up` on hover or drag (scale 1.02 while dragging).
@@ -160,10 +168,25 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
   - **Outlines are allowed in four places only, kept as quiet as possible:** the keyboard focus ring; a control that holds state and would otherwise vanish (an unchecked checkbox, a radio ring, at 3:1); a group's frame on the canvas; and the edge of a colour swatch, so a white swatch shows on white.
 
 ### Motion
-- Durations: `duration-press` 90ms, `duration-quick` 150ms (hover and colour), `duration-base` 240ms, `duration-spring` 410ms, `duration-slow` 600ms. Easing: `easing-standard` `cubic-bezier(.22,.8,.24,1)`.
-- Springs, used sparingly: `easing-snappy` with `duration-spring` (0.41s) for chips, pills and the relation picker; `easing-bouncy` with `duration-bouncy` (0.75s) for buttons, toasts and menus rising; `easing-smooth` with `duration-smooth` (0.59s) for layout shifts, zones sliding over and cards gliding to rest.
+One grammar, from Emil Kowalski's animation rules (and the LottieFiles motion skill for stagger; where they disagree, Emil's wins).
+- **Curves.** `easing-out` `cubic-bezier(.23,1,.32,1)` is the default for anything entering **and** leaving. `easing-in-out` `cubic-bezier(.77,0,.175,1)` moves something already on screen. `easing-drawer` `cubic-bezier(.32,.72,0,1)` slides side panels. `easing-standard` survives in older rules only.
+- **Timings.** Exits run about 20% quicker than entrances.
+
+| What | In | Out | From |
+| --- | --- | --- | --- |
+| Hover (colour only: no lift, no scale) | `duration-quick` 150ms | 150ms | |
+| Press | `duration-press` 120ms | | scale .95 |
+| Tooltip (first one waits 420ms) | `duration-tooltip` 125ms | 100ms | scale .97 |
+| Menu, popover, hover card | `duration-menu` 180ms | 150ms | scale .96 |
+| Dialog | `duration-base` 240ms | 190ms | scale .96 |
+| Side panel | `duration-drawer` 300–320ms on `easing-drawer` | 240ms | off the edge |
+| Expand in place | `duration-expand` 260ms | 200ms | |
+| Toast | `duration-toast` 400ms | 240ms | |
+
+- **Loading:** no whole-canvas skeleton. A `Skeleton` only where content is really pending (link previews, pictures, cards the crew is still writing), at its final size with a quiet fill at once; the shimmer starts after 300ms and stops when the content is in, which fades in over 200ms. A cached picture just appears.
+- **Never animated:** anything opened from the keyboard (⌘K, Esc, shortcuts) and bars shown on every selection. **Nothing loops at rest.** A card on hover changes its shadow only.
+- **Springs are rare.** `easing-snappy` with `duration-spring` (0.41s) for chips settling and a peek; `easing-smooth` with `duration-smooth` (0.59s) for layout shifts, zones sliding over and cards gliding to rest; `easing-bouncy` with `duration-bouncy` (0.5s) only for rare moments, the Adopted stamp and a star. Buttons, toasts and menus never bounce.
 - **Motion explains, never overwhelms.** Each motion answers a question (where did this come from, what is it connected to, what is it doing) and stops. The cloth lifts like fabric when you peek; a crew ring fills by step; plates ease apart on hover. Nothing loops for decoration.
-- Press feedback is a scale: buttons go to `.92–.95`, tool buttons to `.93`.
 - **One rhythm: `duration-breath` (2.4s).** Anything that is waiting or thinking breathes at this pace: the answering crew member's avatar (beside one quiet status line, no caret), a busy seat, the review dot, a reading card's light sweep, a card that is forming. Spinners, carets and flowing wires keep their own pace because they mean something else (busy, typing, moving). The review dot beats three times when new work arrives, then holds still.
 - **Matter settles.** A dropped card sinks a hair and comes to rest (0.4s); a snapped pair gives a little.
 - **Ink (PR 55).** With the Pen (P), ⌥+drag or a stylus on empty board, a felt-tip stroke follows the pen: width from pressure (or speed), tapered ends. Ink is read when you lift: a loop around cards selects them, a loop around one direction adopts it (the nib says *“Adopt B”* before you lift), and any other stroke dries away. Your loop stays on an adopted direction as a hairline mark, full ink on hover or selection.
@@ -220,7 +243,7 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
 | `CommandMenu` | The palette's rows: suggestions, commands after `/`, card search results. |
 | `Dialog` | A question that needs an answer before you go on. Use rarely. |
 | `DecisionPanel` | Every decision on the board: why, rests on, reopen if, set aside, new since, the crew's re-check. |
-| `AssumptionFlag` | *Proposals only* on a direction's Test header, from the one `groundOf()` reading. |
+| `AssumptionFlag` | *Rests on proposals* at the right of a direction's card head, from the one `groundOf()` reading. |
 | `ReviewBar` | A fresh set of directions as a single choice: Go with A/B/C, or Decide later. |
 | `SpotComment` | A comment pinned to a spot on a picture, sent to the crew; acting makes a v2 beside it. |
 | `StartBoardDialog` | Start a board: four tiles, a brief, constraints folded, one primary. The pattern for every sheet. |
@@ -240,6 +263,14 @@ The system was last changed on 17 Nov; the app moved on. This update covers what
 - **Rules:** one-word card eyebrows; colour has one job each; solid surfaces over cards; one breathing rhythm; ink gestures; the Pen replaces Lasso in the tool rail.
 - **Colour check:** `.omni-dot` (card search results) and the *supports* / *extends* wire strokes in the app now use `-fill` colours; `lint_colors.py` passes.
 
+## What changed on 30 Nov
+- Motion follows one grammar (table under Motion): ease-out in and out, press 120ms to .95, bouncy only for rare moments, nothing animated from the keyboard, card hover is shadow only. New tokens `easing-out`, `easing-in-out`, `easing-drawer`, `duration-tooltip`, `duration-menu`, `duration-expand`, `duration-drawer`, `duration-toast`.
+- Assumption flag and idea evidence line say *Rests on proposals*. Skeletons only where content is pending, shimmer after 300ms.
+- Source on top, no subtitles that don't earn their place, *Adopted* on chosen directions. The decision panel lost its subtitle.
+- Continuous (Apple-style) corners on every rounded element, with the 1.5× rule above. Tokens unchanged.
+- The assumption flag says *Rests on proposals* (Mars, 30 Nov) and sits at the right of the direction's card head (PR 114). Idea cards' evidence line says the same (one `groundOf()` reading).
+- Direction letter chips are a thin ring, as in the app since 28 Nov. Decision panel title lines up with its sections.
+
 ## What changed on 29 Nov
 
 Two weeks of app work since the last pass. Everything here was read from `Vellum-Lumen.html`, not from memory.
@@ -254,6 +285,6 @@ Two weeks of app work since the last pass. Everything here was read from `Vellum
 - **Tokens:** zones (`zone`…`zone-dash`), springs as tokens (`easing-snappy`, `easing-bouncy`, `easing-smooth`, `duration-smooth`, `duration-bouncy`), and **Vellum Sans SC** in both font stacks with its font file.
 - **Rules:** buttons right with the primary rightmost; no brand colour; Chinese written natively; motion explains and stops.
 
-- **Decisions and review (PR 46, 47, 53, 88, 96):** new `DecisionPanel` (with the crew's re-check), `AssumptionFlag`, `ReviewBar` and `SpotComment`. `EvidenceLine` says *Proposals only* / *Illustrations only* instead of *No evidence yet*.
+- **Decisions and review (PR 46, 47, 53, 88, 96):** new `DecisionPanel` (with the crew's re-check), `AssumptionFlag`, `ReviewBar` and `SpotComment`. `EvidenceLine` says *Rests on proposals* / *Rests on illustrations* instead of *No evidence yet*.
 
 **Not in the system yet:** the before-drawing card (PR 104, still open). Add it when it lands.

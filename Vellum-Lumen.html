@@ -5754,7 +5754,9 @@ function persist(){
     /* "Saved" only from this save's own results, never from the last one's */
     storageOk=lsOk;
     /* a full disk aborts the transaction and a blocked database throws: either way nothing was kept */
-    Promise.resolve().then(()=>putBoardIdb?.(slim)).catch(()=>false).then(ok=>{idbBoardOk=!!ok;storageOk=lsOk||!!ok;if(!storageOk)warnNotSaved();if($("saveNote"))$("saveNote").textContent=storageOk?"Saved":"Session only"});
+    /* queued now, in order with any delete that follows; a blocked database throws at once */
+    let idbP;try{idbP=putBoardIdb?.(slim)}catch{idbP=false}
+    Promise.resolve(idbP).catch(()=>false).then(ok=>{idbBoardOk=!!ok;storageOk=lsOk||!!ok;if(!storageOk)warnNotSaved();if($("saveNote"))$("saveNote").textContent=storageOk?"Saved":"Session only"});
     const list=store.get(".list",[]).filter(b=>b.id!==board.id);list.unshift({id:board.id,title:board.title,updated:board.updated});
     store.set(".list",list);store.set(".active",board.id);syncCopilotContext?.();
     scheduleBackup?.();
@@ -22213,7 +22215,7 @@ async function importBoardFile(file){
     const clean=sanitizeBoard(parsed?.board||parsed);
     if(!clean)return toast(L("That file is not a board file.","这个文件不是画板文件。"));
     leaveBoard();
-    const b={...clean,id:uid(),rev:undefined,revs:undefined,updated:NOW(),memoryFrom:clean.memory.trim()?"import":undefined};delete b._dropped;
+    const b={...clean,id:uid(),rev:undefined,revs:undefined,updated:NOW(),memoryFrom:clean.memory.trim()?"import":undefined,log:cleanLog((parsed?.board||parsed).log)};delete b._dropped;
     const keyMap=new Map();let lost=0;
     if(parsed?.blobs&&typeof parsed.blobs==="object"){
       for(const [k,v] of Object.entries(parsed.blobs)){
@@ -22482,7 +22484,8 @@ function persistNow(){if(tv)return;
   const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
   const lsOk=store.set(".board."+board.id,slim);noteWrite(lsOk);
   storageOk=lsOk;
-  Promise.resolve().then(()=>putBoardIdb?.(slim)).catch(()=>false).then(ok=>{idbBoardOk=!!ok;storageOk=lsOk||!!ok});
+  let idbP;try{idbP=putBoardIdb?.(slim)}catch{idbP=false}
+  Promise.resolve(idbP).catch(()=>false).then(ok=>{idbBoardOk=!!ok;storageOk=lsOk||!!ok});
   const list=store.get(".list",[]).filter(b=>b.id!==board.id);list.unshift({id:board.id,title:board.title,updated:board.updated});
   store.set(".list",list);store.set(".active",board.id);
 }

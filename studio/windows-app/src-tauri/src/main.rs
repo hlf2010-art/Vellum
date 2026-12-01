@@ -237,7 +237,15 @@ fn main() {
 
             let nav_app = app.handle().clone();
             let popup_app = app.handle().clone();
-            let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
+            let mut builder = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()));
+            // CI drives the real window through WebView2's DevTools port (smoke-windows.cjs). Only a process that can
+            // already set this app's environment, and so could run code as this user anyway, can turn it on.
+            if let Some(port) = std::env::var("VELLUM_DEVTOOLS_PORT").ok().and_then(|p| p.parse::<u16>().ok()) {
+                builder = builder.additional_browser_args(&format!(
+                    "--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port={port}"
+                ));
+            }
+            let window = builder
                 .title("Vellum")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(960.0, 640.0)

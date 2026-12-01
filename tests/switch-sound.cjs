@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* The participation switch sound: one kalimba tine per change the person makes, pitched by level
- * (Focus falls, Listening one note, Teamwork rises), about 0.8 s with a soft room tail. Sounds are on by default.
+ * (Focus falls, Quiet one note, Teamwork rises), about 0.8 s with a soft room tail. Sounds are on by default.
  *
  *   node tests/switch-sound.cjs            (from the repo root)
  */

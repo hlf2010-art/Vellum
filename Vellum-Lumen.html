@@ -3737,6 +3737,61 @@ body.snap-skip #wall{cursor:copy}
 .dv-since .dv-row .dv-rt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .dv-since .dv-row.ctr .dv-rt{color:inherit}
 .dv-kept{margin:6px 0 0;font:450 12.5px/1.45 var(--ui);color:var(--label-2)}
+/* time view */
+body.tv #tools,body.tv #topTools,body.tv .top,body.tv #selbar,body.tv #crew,body.tv #rail,body.tv #margin,body.tv #strip,body.tv #line,body.tv #copilotBtn{opacity:.32;pointer-events:none;transition:opacity var(--d-quick)}
+body.tv #nodes [data-id]{cursor:pointer}
+body.tv #nodes [data-id] *{cursor:inherit}
+.tv-bar{position:fixed;left:0;right:0;margin:0 auto;bottom:18px;z-index:60;width:min(760px,calc(100% - 32px));display:grid;gap:8px;padding:10px 12px;border-radius:18px;background:var(--card);box-shadow:0 0 0 1px var(--hair),0 18px 40px -18px rgba(0,0,0,.35);animation:dvIn .28s var(--smooth) both}
+.tv-row{display:flex;align-items:center;gap:8px;min-width:0}
+.tv-step{flex:none;width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:50%;background:none;color:var(--label-2);cursor:pointer}
+.tv-step:hover{background:var(--hover);color:var(--label)}
+.tv-step .ico{width:15px;height:15px;transform:rotate(90deg)}
+.tv-step.nx .ico{transform:rotate(-90deg)}
+.tv-track{position:relative;flex:1;min-width:120px;height:28px;display:flex;align-items:center}
+.tv-range{width:100%;margin:0;appearance:none;-webkit-appearance:none;background:none;height:28px;cursor:pointer;position:relative;z-index:1}
+.tv-range::-webkit-slider-runnable-track{height:2px;border-radius:2px;background:var(--hair-2)}
+.tv-range::-moz-range-track{height:2px;border-radius:2px;background:var(--hair-2)}
+.tv-range::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;margin-top:-6px;border-radius:50%;background:var(--card);box-shadow:0 0 0 1.5px var(--label),0 2px 6px rgba(0,0,0,.2)}
+.tv-range::-moz-range-thumb{width:14px;height:14px;border:0;border-radius:50%;background:var(--card);box-shadow:0 0 0 1.5px var(--label),0 2px 6px rgba(0,0,0,.2)}
+.tv-range:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:6px}
+.tv-tick{position:absolute;top:50%;width:7px;height:7px;padding:0;border:0;border-radius:50%;transform:translate(-50%,-50%);background:var(--label-3);z-index:2;cursor:pointer}
+.tv-tick::after{content:"";position:absolute;inset:-7px}
+.tv-tick:hover{background:var(--label)}
+.tv-tick.on{background:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 22%,transparent)}
+.tv-cap{flex:none;width:170px;min-width:0;display:grid;gap:1px}
+.tv-cap b{font:600 13px/16px var(--ui);color:var(--label);font-variant-numeric:tabular-nums}
+.tv-cap span{font:450 12px/15px var(--ui);color:var(--label-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-bar .dv-act{flex:none}
+.tv-pick{display:flex;align-items:center;gap:10px;padding:2px 2px 8px 6px;border-bottom:1px solid var(--hair);min-width:0}
+.tv-pk-t{min-width:0;font:600 13px/18px var(--ui);color:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tv-pk-s{flex:1;min-width:0;font:450 12px/16px var(--ui);color:var(--label-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tv-bar .dv-act[disabled]{opacity:.45;cursor:default}
+#nodes .tv-picked{outline:2px solid var(--focus);outline-offset:3px}
+#nodes .tv-born{animation:tvBorn .6s var(--smooth) both}
+#nodes .tv-src{animation:tvSrc 1.4s ease-out both}
+#nodes .tv-lit{animation:tvLit 2.6s ease-out both}
+@keyframes tvBorn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+@keyframes tvSrc{0%,100%{box-shadow:none}25%{box-shadow:0 0 0 2px color-mix(in srgb,var(--focus) 55%,transparent),0 0 24px color-mix(in srgb,var(--focus) 28%,transparent)}}
+@keyframes tvLit{0%,100%{box-shadow:none}20%,60%{box-shadow:0 0 0 2px color-mix(in srgb,var(--A) 60%,transparent),0 0 28px color-mix(in srgb,var(--A) 25%,transparent)}}
+.dv-ht-at{border:0;padding:0;background:none;cursor:pointer;color:inherit;border-radius:4px}
+.dv-ht-at:hover time{color:var(--label);text-decoration:underline;text-underline-offset:2px}
+@media (max-width:640px){.tv-cap{width:auto;flex:1 1 100%;order:5}.tv-row{flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){#nodes .tv-born,#nodes .tv-src,#nodes .tv-lit{animation:none}}
+/* the decision record: a card changed since the choice was made, and the choices before this one */
+.dv-chg{flex:none;font:600 11px/1 var(--ui);color:var(--A);padding:3px 6px;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--A) 11%,transparent)}
+.dv-ev>summary .dv-cnt.dv-chg-n{color:var(--A)}
+.dv-row.old{opacity:.62}
+span.dv-row{cursor:default}
+.dv-sub.calm{color:var(--label-3)}
+.dv-hl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:6px}
+.dv-hr{display:grid;grid-template-columns:auto auto auto minmax(0,1fr);column-gap:7px;align-items:center;font:450 12.5px/18px var(--ui);color:var(--label-2)}
+.dv-hr time{font:500 11.5px/18px var(--ui);color:var(--label-3);font-variant-numeric:tabular-nums}
+.dv-hr .dv-ha{font-weight:600;color:var(--label-2);white-space:nowrap}
+.dv-hr .chip{width:18px;height:18px;font-size:10px;--chip-k:var(--label-3)}
+.dv-hr .dv-ht{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--label-2)}
+.dv-hr .chip+.dv-ht{grid-column:4}
+.dv-hr .dv-ha+.dv-ht{grid-column:3/-1}
+.dv-hr .dv-hq{grid-column:3/-1;color:var(--label-3);quotes:"“" "”"}
 .dv-kept q{color:var(--label);quotes:"“" "”"}
 .dv-acts{display:flex;justify-content:flex-end;gap:6px;flex-wrap:wrap;margin-top:10px}
 .dv-act{height:30px;padding:0 12px;border:0;border-radius:var(--radius-sm);background:var(--hover);color:var(--label);font:560 13px/1 var(--ui);cursor:pointer;transition:background var(--d-quick),transform var(--duration-press)}
@@ -4904,7 +4959,7 @@ const ICONS={
   swap:'<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>',
   noteAdd:'<path d="M4.5 6.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H11l-4 3.5V16.5h-.5a2 2 0 0 1-2-2z"/><path d="M8.5 9h7M8.5 12h4.5"/>',
   more:'<circle cx="5" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.8" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.8" fill="currentColor" stroke="none"/>',
-  x:'<path d="M7 7l10 10M17 7 7 17"/>',check:'<path d="m5.5 12.5 4 4 9-9.5"/>',chev:'<path d="m7 9.5 5 5 5-5"/>',lineage:'<circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7.2 6c6.3 0 3.3 12 9.6 12"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  x:'<path d="M7 7l10 10M17 7 7 17"/>',clock:'<circle cx="12" cy="12" r="8.2"/><path d="M12 7.6V12l3 1.8"/>',check:'<path d="m5.5 12.5 4 4 9-9.5"/>',chev:'<path d="m7 9.5 5 5 5-5"/>',lineage:'<circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="18" r="2.2"/><path d="M7.2 6c6.3 0 3.3 12 9.6 12"/>',arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
   play:'<path d="M8 5.7v12.6a1 1 0 0 0 1.53.85l10.07-6.3a1 1 0 0 0 0-1.7L9.53 4.85A1 1 0 0 0 8 5.7z" fill="currentColor" stroke="none"/>',
   pause:'<rect x="6.5" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/><rect x="13.9" y="5" width="3.6" height="14" rx="1.2" fill="currentColor" stroke="none"/>',
   eye:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',
@@ -5684,6 +5739,7 @@ function syncHistoryBtns(){
   if($("topRedoBtn"))$("topRedoBtn").disabled=!redoStack.length;
 }
 function persist(){
+  if(tv)return; /* looking back in time: the board shown is a reconstruction, never saved */
   clearTimeout(saveT);
   saveT=setTimeout(()=>{
     if(zoneGlide){persist();return} /* save the layout once zones have finished gliding */
@@ -5756,7 +5812,7 @@ function closeTx(){
    set, inner checkpoints join the transaction already open instead of starting new ones */
 let txHold=0;
 function oneTx(fn){checkpoint();txHold++;try{return fn()}finally{txHold--}}
-function checkpoint(){
+function checkpoint(){if(tv)return;
   if(txHold)return;
   closeTx();const author=txAuthor();
   undoStack.push({id:"tx"+(++txSeq),author,t:NOW(),before:histSnap(),patch:null});
@@ -5823,7 +5879,7 @@ function redo(){
   sfx("redo");historyApplied(conflicts,L("Redone","已重做"));
   setTimeout(()=>{recordChanges();changeActor=null},0);
 }
-function log(who,html,node){board.log.push({t:NOW(),who,html,node:node||null});if(board.log.length>300)board.log.shift();if(!$("ledger").hidden)renderLedger()}
+function log(who,html,node){board.log.push({t:NOW(),who,html,node:node||null});if(board.log.length>300)coldPush(board.id,"log",board.log.splice(0,board.log.length-300));if(!$("ledger").hidden)renderLedger()}
 
 function node(type,props,pos){
   const n={id:uid(),type,x:Math.round(pos?.x??0),y:Math.round(pos?.y??0),created:NOW(),by:"you",status:"ink",rev:1,...props};
@@ -5853,13 +5909,41 @@ function shadowOf(b){const m=new Map();for(const n of b.nodes)m.set(n.id,{d:dige
 /* The change log keeps the last 500 entries, but a decision is the point of keeping a trail: what you kept,
    discarded, adopted, accepted or turned down must not be pushed out by a day of routine edits. When the log is
    full the oldest routine entries go first; decisions are only dropped past 5,000. */
-const KEY_CHANGE_OPS=new Set(["accept","discard","delete","adopt","accept-proposal","reject-proposal","outcome","go-back","new-round","bring-back"]);
+const KEY_CHANGE_OPS=new Set(["decision-why","hold","accept","discard","delete","adopt","accept-proposal","reject-proposal","outcome","go-back","new-round","bring-back"]);
 const isKeyChange=c=>KEY_CHANGE_OPS.has(c?.op)||String(c?.op||"").startsWith("decline-");
 function trimChanges(){
   const a=board.changes;if(!Array.isArray(a)||a.length<=500)return;
   let over=a.length-500;
-  board.changes=a.filter(c=>{if(over>0&&!isKeyChange(c)){over--;return false}return true});
-  if(board.changes.length>5000)board.changes.splice(0,board.changes.length-5000);
+  const cold=[];
+  board.changes=a.filter(c=>{if(over>0&&!isKeyChange(c)){over--;cold.push(c);return false}return true});
+  if(board.changes.length>5000)cold.push(...board.changes.splice(0,board.changes.length-5000));
+  coldPush(board.id,"changes",cold);
+}
+/* ── cold history ──────────────────────────────────────────────────────────
+   Compress the context, not the history. A board keeps a hot window of its card versions, turned-down ideas, change
+   log, activity log and Copilot conversation; what falls out of that window moves to the board's cold archive in
+   IndexedDB ("cold:<board id>" in the blobs store) instead of being dropped. Export and backup carry it, Import
+   restores it, deleting a card for good removes its versions from it, and nothing reads it into a prompt. */
+const COLD_KINDS=["changes","declined","log","copilot"],coldQ=new Map();
+const coldKey=id=>"cold:"+id;
+function coldPush(boardId,kind,items,nodeId=null){
+  if(!boardId||!Array.isArray(items)||!items.length||DEMO)return Promise.resolve(false);
+  const prev=coldQ.get(boardId)||Promise.resolve();
+  const p=prev.then(async()=>{
+    const c=(await getBlob(coldKey(boardId)))||{v:1,versions:{}};
+    c.versions=c.versions||{};
+    if(kind==="versions"&&nodeId)(c.versions[nodeId]=c.versions[nodeId]||[]).push(...items);
+    else if(COLD_KINDS.includes(kind))(c[kind]=Array.isArray(c[kind])?c[kind]:[]).push(...items);
+    return putBlob(coldKey(boardId),c);
+  }).catch(()=>false);
+  coldQ.set(boardId,p);return p;
+}
+async function coldGet(boardId){await coldQ.get(boardId);return (await getBlob(coldKey(boardId)))||null}
+async function coldPutAll(boardId,c){if(!boardId||!c||typeof c!=="object")return false;await coldQ.get(boardId);return putBlob(coldKey(boardId),c)}
+function coldForget(boardId,ids){
+  const prev=coldQ.get(boardId)||Promise.resolve();
+  const p=prev.then(async()=>{const c=await getBlob(coldKey(boardId));if(!c?.versions)return;let hit=false;for(const id of ids)if(c.versions[id]){delete c.versions[id];hit=true}if(hit)await putBlob(coldKey(boardId),c)}).catch(()=>{});
+  coldQ.set(boardId,p);return p;
 }
 function recordChanges(){
   if(!board)return;
@@ -6129,7 +6213,7 @@ const IDLE_NEED={never:Infinity,matters:4000,often:2200};
 const userIdleFor=()=>NOW()-lastUserAct;
 for(const ev of ["pointerdown","keydown","wheel"])addEventListener(ev,()=>{lastUserAct=NOW()},{capture:true,passive:true});
 function scheduleChecks(ms=1500){clearTimeout(checksT);checksT=setTimeout(tickChecks,ms)}
-function tickChecks(){
+function tickChecks(){if(tv)return scheduleChecks(4000);
   if(!board)return;
   const seen=runBoardChecks();rcPrune();if(!kickPremortem())kickRechecks();
   if(seen.length||decOpen)renderDecisions();   // a hit on a reopen sign shows on the entry and in the panel at once
@@ -6845,7 +6929,7 @@ function recordNodeEdit(n,prevDigest,prevTitle,prevText){
   const prevRev=n.rev||1;
   n.versions=Array.isArray(n.versions)?n.versions:[];
   n.versions.push({rev:prevRev,t:n.updated||n.created||NOW(),digest:prevDigest,title:clip(prevTitle||"",160),text:clipDoc(prevText||"",4000)});
-  if(n.versions.length>20)n.versions.shift();
+  if(n.versions.length>20)coldPush(board.id,"versions",n.versions.splice(0,n.versions.length-20),n.id);
   n.rev=prevRev+1;n.digest=nd;n.updated=NOW();
 }
 function captureDepSnapshot(child,srcs){
@@ -7250,7 +7334,7 @@ function ctxResolveBasis(raw,rows){
 function declineRecord(kind,{title="",text="",by="",target=null,reason="",ref=null,meta=null}={}){
   board.declined=Array.isArray(board.declined)?board.declined:[];
   const d={id:"dc-"+uid(),kind,title:clip(title,120),text:clipDoc(String(text||""),1200),by:by||"",target:target||null,ref:ref||null,reason:clip(reason||"",300),at:NOW(),...(meta?{meta}:{})};
-  board.declined.push(d);if(board.declined.length>1000)board.declined.shift();
+  board.declined.push(d);if(board.declined.length>1000)coldPush(board.id,"declined",board.declined.splice(0,board.declined.length-1000));
   noteChange({op:"decline-"+kind,id:target||ref||d.id,type:kind,title:clip(title||text,60),who:"you",engine:"human",...(d.reason?{reason:clip(d.reason,120)}:{})});
   return d;
 }
@@ -9880,6 +9964,7 @@ function fromLineHTML(n,s=null){
   return `<button type="button" class="from-line" data-a="go-origin" data-oid="${esc(o.node.id)}" title="${esc(L("Show where it came from","查看它从哪来"))}"><i aria-hidden="true"></i><span>${esc(txt)}${esc(more)}</span></button>`;
 }
 function originShown(e){
+  if(tv?.show?.has(e.id))return true;   /* looking back: a card that just appeared shows the lines it was made from */
   if(selectedEdgeId===e.id||sel.includes(e.a)||sel.includes(e.b))return true;
   return litSet().edges.has(e.id);
 }
@@ -11677,7 +11762,21 @@ function splitRelOrigin(){
   board.edges.push(...add);board.edgesV=2;
   relateCrewCards();
 }
-function renderAll(){splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
+/* Nothing from nowhere: a card the crew made must say what it was based on. One with no card behind it (no input line,
+   no live card it came from, no outside source it cites) is labelled a Proposal, with the reason on the label, so it
+   cannot pass as evidence. Linking a card into it later takes the label back off, unless a person set it. */
+const NO_BASIS_SKIP=new Set(["group","proof","print","frame","research","align","question"]);
+function markUnsourced(){
+  if(!board?.nodes)return;
+  const fed=new Set((board.edges||[]).map(e=>e.b));
+  for(const n of board.nodes){
+    if(!n||n.tombstone||!AGENTS[n.by]||NO_BASIS_SKIP.has(n.type))continue;
+    const src=n._src&&byId(n._src),based=fed.has(n.id)||(src&&!src.tombstone)||!!(n.src?.url||n.url||(n.type==="source"&&n.path))||!!n.dug||(n.type==="direction"&&n.idea&&byId(n.idea));
+    if(!based&&!n.weight){n.weight="proposed";n.noBasis=true;n.wBy={who:"rules",t:NOW(),why:L("Made by the crew with no card behind it","团队成员做的，背后没有卡片支撑")}}
+    else if(based&&n.noBasis){delete n.noBasis;if(n.wBy?.who==="rules"&&n.weight==="proposed"){delete n.weight;delete n.wBy}}
+  }
+}
+function renderAll(){markUnsourced();splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
   litCache=null;renderBays();renderNodes();drawWires();renderRail();renderCrew();renderMargin();renderSelbar();renderBars();renderLineCtx();renderWirePop?.();syncHistoryBtns?.();syncCopilotBoard?.();if(typeof renderDecisions==="function")renderDecisions();
   $("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+"Vellum";
   const archCount=board.nodes.filter(n=>!n.tombstone&&n.archived).length;
@@ -13229,9 +13328,12 @@ async function splitRecordingShots(n){
 const studioMemory=()=>String(store.get(".memory","")||"").trim();
 const boardMemory=()=>String(board?.memory||"").trim();
 const hasAnyMemory=()=>!!(studioMemory()||boardMemory());
+/* Memory is written by appending, so the newest line is the last one. Read from the newest back: when memory is
+   longer than the budget, the oldest lines are the ones left out, never the correction you saved a minute ago.
+   The result lists newest first, and the prompt says a newer line wins over an older one. */
 function dedupeMemLines(raw,maxChars=1600,seen=new Set()){
   const out=[];let used=0;
-  for(const ln of String(raw||"").split(/\r?\n/)){
+  for(const ln of String(raw||"").split(/\r?\n/).reverse()){
     const t=ln.trim();if(!t)continue;
     const key=t.replace(/^[-*•]\s*/,"").toLowerCase();
     if(seen.has(key))continue;
@@ -13244,8 +13346,8 @@ function memoryPromptBlock(mode="full"){
   if(mode==="none")return "";
   const parts=[],compact=mode==="compact",seen=new Set();
   const g=compact?"":dedupeMemLines(studioMemory(),900,seen),b=dedupeMemLines(boardMemory(),compact?500:1200,seen);
-  if(g)parts.push(`Studio Rules (apply across all boards):\n${g}`);
-  if(b)parts.push(`Project Memory for "${board?.title||"Untitled board"}":\n${b}`);
+  if(g)parts.push(`Studio Rules (apply across all boards; newest first, a newer line wins over an older one):\n${g}`);
+  if(b)parts.push(`Project Memory for "${board?.title||"Untitled board"}" (newest first, a newer line wins over an older one):\n${b}`);
   const c=constraintsPromptBlock();if(c)parts.push(c);
   return parts.join("\n\n");
 }
@@ -13275,17 +13377,6 @@ function restoreMemorySnap(snap,{silent=false}={}){
   if(!silent)toast("Removed saved memory");
   return true;
 }
-function seedBoardBrief(){
-  const adopted=Object.values(board.adopted||{}).map(byId).filter(Boolean);
-  const claims=board.nodes.filter(n=>n.status==="ink"&&n.type==="idea").slice(0,3);
-  const obs=board.nodes.filter(n=>n.status==="ink"&&n.weight==="observed").slice(0,4);
-  const lines=[];
-  if(board.title)lines.push(`- Project: ${board.title}`);
-  if(claims.length)lines.push(`- Core claim: ${clip((claims[0].text||titleOf(claims[0])).replace(/\s+/g," "),240)}`);
-  if(adopted.length)lines.push(`- Adopted directions: ${adopted.map(d=>d.title?`${d.letter} · ${d.title}`:titleOf(d)).join("; ")}`);
-  if(obs.length)lines.push(`- Key observed evidence: ${obs.map(o=>titleOf(o)).join("; ")}`);
-  return lines.length?lines:["- Goal: ","- Audience: ","- Constraints: "];
-}
 function shBackBtn(onBack){return onBack?`<button type="button" class="sh-back" data-sh-back aria-label="${L("Back to Settings","返回设置")}" title="${L("Back to Settings","返回设置")}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>`:""}
 function memoryDialog(opts={}){
   const onBack=typeof opts.onBack==="function"?opts.onBack:null;
@@ -13308,7 +13399,7 @@ function memoryDialog(opts={}){
   dlg.className="sheet mem-sheet"+(onBack?" in-settings":"");
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="mem-badge">${ic("book")}</span>`}
     <div class="sh-id"><h2>${L("Memory and brief","记忆与简述")}</h2></div>
-    <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
+    <button type="button" class="sh-x" data-d="close" aria-label="${L("Close","关闭")}">${ic("x")}</button></header>
   <div class="sh-main">
     <div class="mem-tpl"><span>${L("Template","模板")}: <b>${esc(boardTpl()?.name||L("Blank","空白画板"))}</b></span><button type="button" class="mem-mini" data-mem="template">${L("Change","更换")}</button></div>
     <div class="mem-field">
@@ -13316,22 +13407,22 @@ function memoryDialog(opts={}){
       <textarea id="memCons" class="mem-box" style="min-height:72px" placeholder="${esc(L("Hard limits, one per line: weight, cost, platform, error rate…","硬性限制，每行一条：重量、成本、平台、错误率…"))}">${esc(board.constraints||"")}</textarea>
     </div>
     <div class="mem-field">
-      <div class="mem-field-top"><span class="mem-label"><label for="memBoard">Project Memory</label></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="seed">Seed from board</button><button type="button" class="mem-mini" data-mem="clear-board">Clear</button></span></div>
-      <div class="mem-proj-sel" data-mem-proj><button type="button" class="mem-proj-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(board.title||"Untitled board")}"><span>${esc(board.title||"Untitled board")}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${projList.map(pr=>`<button type="button" class="v-sel-opt" role="option" data-mproj="${esc(pr.id)}" aria-selected="${pr.id===targetId}"><span>${esc(pr.title)}${pr.cur?" · Current":""}</span>${ic("check")}</button>`).join("")}</div></div>
-      <textarea id="memBoard" class="mem-box" placeholder="Project goal, target users, constraints, settled decisions…">${esc(bMem)}</textarea>
+      <div class="mem-field-top"><span class="mem-label"><label for="memBoard">${L("Project Memory","项目记忆")}</label></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-board">${L("Clear","清空")}</button></span></div>
+      <div class="mem-proj-sel" data-mem-proj><button type="button" class="mem-proj-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(board.title||"Untitled board")}"><span>${esc(board.title||"Untitled board")}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${projList.map(pr=>`<button type="button" class="v-sel-opt" role="option" data-mproj="${esc(pr.id)}" aria-selected="${pr.id===targetId}"><span>${esc(pr.title)}${pr.cur?L(" · Current"," · 当前"):""}</span>${ic("check")}</button>`).join("")}</div></div>
+      <textarea id="memBoard" class="mem-box" placeholder="${esc(L("Project goal, who it is for, facts to keep in mind. Decisions live in the Decisions panel.","项目目标、为谁而做、需要记住的事实。决定记在决定面板里。"))}">${esc(bMem)}</textarea>
     </div>
     <div class="mem-field">
-      <div class="mem-field-top"><span class="mem-label"><label for="memStudio">Studio Rules</label><span class="mem-scope">All boards</span></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-studio">Clear</button></span></div>
-      <textarea id="memStudio" class="mem-box" placeholder="Standing preferences for every project (like AGENTS.md): tone, conventions, research standards…">${esc(sMem)}</textarea>
+      <div class="mem-field-top"><span class="mem-label"><label for="memStudio">${L("Studio Rules","工作室规则")}</label><span class="mem-scope">${L("All boards","所有画板")}</span></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-studio">${L("Clear","清空")}</button></span></div>
+      <textarea id="memStudio" class="mem-box" placeholder="${esc(L("Standing preferences for every project (like AGENTS.md): tone, conventions, research standards…","适用于所有项目的长期偏好（类似 AGENTS.md）：语气、惯例、研究标准…"))}">${esc(sMem)}</textarea>
     </div>
   </div>
-  <footer class="sh-foot">${onBack?"":`<button type="button" class="sh-link" data-act2="settings">${L("System Settings","系统设置")}</button>`}<span class="sp"></span><span class="mem-status${active?" on":""}" id="memStatus" title="Saved in this browser and injected into Copilot &amp; crew prompts"><i></i><span>${active?"Active · Saved":"Not set"}</span></span><button type="button" class="cbtn solid" data-d="close" title="Done (⌘↵)" style="height:32px;padding:0 16px;font-size:13px">Done</button></footer>`;
+  <footer class="sh-foot">${onBack?"":`<button type="button" class="sh-link" data-act2="settings">${L("System Settings","系统设置")}</button>`}<span class="sp"></span><span class="mem-status${active?" on":""}" id="memStatus" title="${esc(L("Saved in this browser and given to Copilot and the crew","保存在本浏览器，并提供给 Copilot 和团队成员"))}"><i></i><span>${active?L("Active · Saved","已生效 · 已保存"):L("Not set","未设置")}</span></span><button type="button" class="cbtn solid" data-d="close" title="${L("Done","完成")} (⌘↵)" style="height:32px;padding:0 16px;font-size:13px">${L("Done","完成")}</button></footer>`;
   if(!dlg.open)dlg.showModal();const d=dlg;
   if(onBack)qs("[data-sh-back]",d)?.addEventListener("click",()=>onBack());
   const bIn=qs("#memBoard",d),sIn=qs("#memStudio",d),st=qs("#memStatus",d);
-  const seedBtn=qs('[data-mem="seed"]',d),clrB=qs('[data-mem="clear-board"]',d),clrS=qs('[data-mem="clear-studio"]',d);
+  const clrB=qs('[data-mem="clear-board"]',d),clrS=qs('[data-mem="clear-studio"]',d);
   const fitBox=(el,minH,maxH)=>{if(!el)return;el.style.height="auto";el.style.height=clamp(el.scrollHeight,minH,maxH)+"px"};
-  const syncBtns=()=>{if(clrB)clrB.disabled=!bIn.value.trim();if(clrS)clrS.disabled=!sIn.value.trim();if(seedBtn)seedBtn.disabled=targetId!==board.id};
+  const syncBtns=()=>{if(clrB)clrB.disabled=!bIn.value.trim();if(clrS)clrS.disabled=!sIn.value.trim()};
   const syncMem=()=>{
     writeProjMem(targetId,bIn.value);
     store.set(".memory",sIn.value);
@@ -13354,23 +13445,13 @@ function memoryDialog(opts={}){
     bIn.value=readProjMem(targetId);
     syncBtns();fitBox(bIn,112,220);
     const on=!!(bIn.value.trim()||sIn.value.trim());
-    if(st){st.classList.toggle("on",on);qs("span",st).textContent=on?"Active · Saved":"Not set"}
+    if(st){st.classList.toggle("on",on);qs("span",st).textContent=on?L("Active · Saved","已生效 · 已保存"):L("Not set","未设置")}
   });
   d.addEventListener("click",e=>{if(!e.target.closest("[data-mem-proj]"))closeProjPop()});
   bIn.oninput=syncMem;sIn.oninput=syncMem;
   const consIn=qs("#memCons",d);if(consIn)consIn.oninput=()=>{board.constraints=consIn.value;board.updated=NOW();persist();fitBox(consIn,72,180)};
   qs('[data-mem="template"]',d)?.addEventListener("click",()=>newBoardDialog({apply:true}));
   [bIn,sIn].forEach(el=>el.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();d.close()}});
-  seedBtn.onclick=()=>{
-    if(targetId!==board.id)return;
-    const candidates=seedBoardBrief();
-    const norm=l=>l.replace(/^[-*•]\s*/,"").trim().toLowerCase();
-    const existing=new Set(bIn.value.split(/\n/).map(norm).filter(Boolean));
-    const missing=candidates.filter(l=>!existing.has(norm(l)));
-    if(!missing.length)return toast("Board details are already included");
-    bIn.value=bIn.value.trim()?`${bIn.value.trimEnd()}\n${missing.join("\n")}`:missing.join("\n");
-    syncMem();fitBox(bIn,112,220);bIn.focus();bIn.setSelectionRange(bIn.value.length,bIn.value.length);
-  };
   clrB.onclick=()=>{if(!bIn.value.trim())return;if(targetId===board.id)checkpoint();bIn.value="";syncMem();toast("Cleared project memory",targetId===board.id?{undo:true}:undefined)};
   clrS.onclick=()=>{if(!sIn.value.trim())return;sIn.value="";syncMem();toast("Cleared studio rules")};
   const setBtn=qs('[data-act2="settings"]',d);if(setBtn)setBtn.onclick=()=>{d.close();systemSettingsDialog()};
@@ -14917,7 +14998,7 @@ function adopt(d,{kept=false}={}){
   // adopting one direction of a fresh set is "go with it": the set is kept, the others set aside and recorded, one undo
   if(d.status==="sketch"&&d.pid){const set=board.nodes.filter(n=>n.pid===d.pid&&n.status==="sketch");if(pickSet(set)&&!txHold)return goWith(d,set.map(n=>n.id))}
   if(d.status==="sketch"){ink([d.id],{quiet:true});if(d.status==="sketch")return}
-  if(board.adopted[d.idea]===d.id)return;checkpoint();board.adopted[d.idea]=d.id;d.adoptedAt=NOW();d.adoptedBy="you";delete d.held;seedReopen(d);
+  if(board.adopted[d.idea]===d.id)return;checkpoint();board.adopted[d.idea]=d.id;d.adoptedAt=NOW();d.adoptedBy="you";delete d.held;seedReopen(d);decRecord(byId(d.idea),"adopt",d);
   {const sibs=board.nodes.filter(x=>x.type==="direction"&&x.idea===d.idea&&x.id!==d.id&&x.status==="ink"&&!x.tombstone);board.declined=(board.declined||[]).filter(r=>!(r.kind==="passed-over"&&(r.target===d.idea||r.ref===d.id)));for(const x of sibs)declineRecord("passed-over",{title:`${x.letter} · ${x.title}`,text:[x.text,x.test].filter(Boolean).join(" Test: "),by:x.by,target:d.idea,reason:L(`Adopted ${d.letter} · ${d.title} instead`,`改为采纳 ${d.letter} · ${d.title}`),ref:x.id})}
   noteChange({op:"adopt",id:d.id,type:"direction",title:clip(`${d.letter} ${d.title}`,60),who:"you",engine:"human"});
   log("you",`Adopted <b>${d.letter} ${esc(d.title)}</b>`,d.id);sfx("keep");renderAll();persist();
@@ -14952,6 +15033,7 @@ function setOutcome(d,result,note){
   board.declined=(board.declined||[]).filter(r=>!(r.kind==="failed"&&r.ref===d.id));
   if(result){
     d.outcome={result,note,at:NOW()};
+    decRecord(byId(d.idea),"outcome",d,{result,...(note?{note}:{})});
     if(result==="failed")declineRecord("failed",{title:`${d.letter} · ${d.title}`,text:[d.text,d.test].filter(Boolean).join(" Test: "),by:d.by,target:d.idea,reason:note,ref:d.id});
   }else delete d.outcome;
   noteChange({op:"outcome",id:d.id,type:"direction",title:clip(`${d.letter} ${d.title}`,60),who:"you",engine:"human",result:result||"open",...(result&&note?{reason:clip(note,120)}:{})});
@@ -14984,6 +15066,7 @@ function goBack(claim){
   const cur=byId(board.adopted[claim.id]);
   if(!cur)return toast(L("Nothing is adopted on this claim, so its choice is already open.","这个论点还没有采纳方向，选择仍然开放。"));
   checkpoint();
+  decRecord(claim,"reopen",cur);
   delete board.adopted[claim.id];
   /* the other directions were passed over for this one; with the choice open again they are candidates again */
   board.declined=(board.declined||[]).filter(r=>!(r.kind==="passed-over"&&r.target===claim.id));
@@ -18076,7 +18159,67 @@ function relatedLine({n,why}){
   const body=clip(String(fullTextOf(n)||"").replace(/\s+/g," "),420);
   return `- ${kindLabel(n)} (${why}${st?"; "+st:""}): ${prettyTitle(n,76)}${body&&body!==titleOf(n)?". "+body:""}${n.test?"\n  Test: "+clip(n.test,260):""}`;
 }
-function boardDigestForCopilot({query="",ctx=[]}={}){
+/* ── context for the model: a budget, not a pile ─────────────────────────────
+   Compress the context, not the history. What the model reads is rebuilt from the board each time, in priority
+   order, until the budget is used: the decision ledger first (each decision in one line, the ones this question is
+   about in full), then the cards tied to the selection, related cards, turned-down ideas, docs, connectors and
+   recent cards. A block that does not fit is cut at a line and says how much was left out; later blocks wait for
+   the next question. Nothing here is written by a model, so the same board always gives the same context.
+   Rough tokens: a CJK character is about one, other text about four characters to one. */
+const estTok=t=>{const s=String(t||""),cjk=(s.match(/[\u3000-\u9fff\uff00-\uffef]/g)||[]).length;return Math.ceil(cjk+(s.length-cjk)/4)};
+const CTX_BUDGET={local:1500,cloud:4000};
+function packBudget(blocks,budget){
+  let used=0;const out=[],left=[];
+  for(const b of blocks){
+    const t=String(b.text||"");if(!t.trim())continue;
+    const need=estTok(t);
+    if(used+need<=budget){out.push(t);used+=need;continue}
+    const room=budget-used;
+    if(room>=60){
+      const lines=t.split("\n"),keep=[];let u=0;
+      for(const ln of lines){const n=estTok(ln)+1;if(u+n>room-20)break;keep.push(ln);u+=n}
+      const cut=lines.length-keep.length;
+      if(keep.length>1||(keep.length===1&&cut===0)){out.push(keep.join("\n")+(cut?`\n(${cut} more line${cut>1?"s":""} left out to keep this short; ask about them by name)`:""));used+=u+12}
+      else left.push(b.key);
+    }else left.push(b.key);
+  }
+  return {text:out.join(""),used,left};
+}
+/* The decision ledger: the AI-side reading of the same decisions the Decisions panel shows (decisionList), with
+   short ids to cite. A decision this question is about (the selection touches it, or it shares words with the
+   question) gets its full line: why, what it rests on and how well, what was set aside and why, changes since, and
+   earlier choices; the rest get half a line. With three decisions or fewer, all are in full. */
+let lastDigestBudget=null;
+function decisionLedger({query="",focus=null,full=null}={}){
+  const {decided,open}=decisionList();if(!decided.length&&!open.length)return "";
+  const q=ctxTerms(query),line=t=>String(t||"").replace(/\s+/g," ").trim();
+  const touches=x=>{
+    if(focus&&[x.claim.id,x.dir.id,...x.aside.map(a=>a.id),...x.rests.sup.map(n=>n.id),...x.rests.ctr.map(n=>n.id)].includes(focus.id))return true;
+    if(!q.size)return false;
+    const t=ctxTerms([x.claim.text,x.claim.title,x.dir.title,x.dir.whyYes,...x.aside.map(a=>a.title)].join(" "));
+    let k=0;for(const key of q.keys())if(t.has(key))k++;return k>=2;
+  };
+  const st={failed:"its test failed",trip:"a reopen sign was hit",ctr:"countered by new evidence",maybe:"may touch a reopen sign",new:"new evidence since",passed:"its test passed"};
+  const all=full??decided.length<=3;
+  const rows=decided.map((x,i)=>{
+    const id=`D${i+1}`,dir=x.dir,claim=x.claim,when=x.at?new Date(x.at).toISOString().slice(0,10):"";
+    const head=`[${id}] For "${clip(line(claim.text||claim.title||titleOf(claim)),all||touches(x)?140:70)}" the designer chose ${dir.letter||""} "${clip(line(dir.title||titleOf(dir)),70)}"${when?` (${when})`:""}`;
+    if(!(all||touches(x)))return `${head}${dir.whyYes?`; why: ${clip(line(dir.whyYes),70)}`:""}${x.st?`; ${st[x.st]}`:""}.`;
+    const g=groundOf(dir),dr=decDrift(claim,dir),rec=decRecOf(claim);
+    const parts=[`${head}.`,`  Why: ${dir.whyYes?line(dir.whyYes):"no reason written"}.`,
+      `  Rests on (${g.txt.toLowerCase()}): ${x.rests.sup.length?x.rests.sup.slice(0,4).map(n=>`"${clip(line(titleOf(n)),50)}" (${WEIGHTS[n.weight]?.label?.toLowerCase()||"unrated"})`).join("; ")+(x.rests.sup.length>4?` and ${x.rests.sup.length-4} more`:""):"nothing yet"}.`];
+    if(x.rests.ctr.length)parts.push(`  Countered by: ${x.rests.ctr.slice(0,3).map(n=>`"${clip(line(titleOf(n)),50)}"`).join("; ")}.`);
+    if(x.aside.length)parts.push(`  Set aside: ${x.aside.map(a=>`${a.letter||""} "${clip(line(a.title||titleOf(a)),50)}"${a.whyNot?` because ${clip(line(a.whyNot),80)}`:" (no reason written)"}`).join("; ")}.`);
+    if(dr.changed.size||dr.gone.length)parts.push(`  Since the choice: ${dr.changed.size?`${dr.changed.size} card${dr.changed.size>1?"s":""} it rested on changed`:""}${dr.changed.size&&dr.gone.length?", ":""}${dr.gone.length?`${dr.gone.length} no longer behind it`:""}.`);
+    if(x.st)parts.push(`  Status: ${st[x.st]}${dir.held?.why?`; the designer kept it, saying "${clip(line(dir.held.why),80)}"`:""}.`);
+    if(rec.some(e=>e.act==="reopen")){const ci=rec.indexOf(decCurrentEntry(claim,dir)),past=rec.filter((e,j)=>e.act==="adopt"&&(ci<0||j<ci));
+      if(past.length)parts.push(`  Earlier: ${past.map(e=>`chose ${e.letter||""} "${clip(line(e.title),40)}"${decWhyThen(rec,e)?` because ${clip(line(decWhyThen(rec,e)),70)}`:""}, then reopened`).join("; ")}.`)}
+    return parts.join("\n");
+  });
+  const openRows=open.map(o=>`[open] "${clip(line(o.claim.text||o.claim.title||""),70)}": ${o.dirs.map(d=>d.letter).filter(Boolean).join("/")} still undecided.`);
+  return `\nDecisions (the designer's own choices and reasons; cite [D#] when asked why; never change them, you may question them with evidence):\n${[...rows,...openRows].join("\n")}`;
+}
+function boardDigestForCopilot({query="",ctx=[],budget=CTX_BUDGET.local}={}){
   const excludeIds=new Set((ctx||[]).map(n=>n.id));
   const counts={};for(const n of board.nodes)if(!n.archived)counts[n.type]=(counts[n.type]||0)+1;
   const summary=Object.entries(counts).map(([k,v])=>`${v} ${k}${v>1?"s":""}`).join(", ");
@@ -18100,7 +18243,15 @@ function boardDigestForCopilot({query="",ctx=[]}={}){
   const mcpBlock=mcpContextDigest({query,excludeIds});
   const recentBlock=recent.length?`\nOther recent cards (excluding selected & full docs):\n${wallText(recent,{shortCap:190,totalCap:1400})}`:"";
   const relatedBlock=related.length?`\nCards connected to the selection (full text; a draft is a suggestion the designer has not kept yet):\n${related.map(relatedLine).join("\n")}`:"";
-  return `Board "${board.title||"Untitled"}" (${board.nodes.length} cards: ${summary||"empty"}). Adopted: ${adopted.join(", ")||"none"}.\n${stageBrief()}${prefLine}${relatedBlock}${relBlock}${declBlock}${docsBlock}${mcpBlock}${recentBlock}`;
+  const ledger=decisionLedger({query,focus});
+  /* the ledger already names every adopted direction, so the header only lists them when there is no ledger */
+  const head=`Board "${board.title||"Untitled"}" (${board.nodes.length} cards: ${summary||"empty"}).${ledger?"":` Adopted: ${adopted.join(", ")||"none"}.`}\n${stageBrief()}`;
+  const fit=packBudget([
+    {key:"ledger",text:ledger},{key:"connected",text:relatedBlock},{key:"related",text:relBlock},{key:"declined",text:declBlock},
+    {key:"docs",text:docsBlock},{key:"mcp",text:mcpBlock},{key:"recent",text:recentBlock},{key:"feedback",text:prefLine}
+  ],Math.max(300,budget-estTok(head)));
+  lastDigestBudget={budget,used:fit.used+estTok(head),left:fit.left};
+  return head+fit.text;
 }
 const CP_SCHEMA_RE=/^(?:for (?:direction|image|search)|short title|body|string|\.\.\.|concrete 5-minute user check|detailed visual scene description|concise web search keywords|concise rule or project decision to save|action \d+)$/i;
 const UI_TONES={A:"var(--A)",B:"var(--B)",C:"var(--C)",D:"var(--D)",amber:"var(--A)",green:"var(--B)",blue:"var(--C)",coral:"var(--D)",red:"var(--D)"};
@@ -19058,7 +19209,8 @@ function scopeSubAgentContext(role,query,ctx,handoffFrom){
   if(role==="muse"){
     const claims=dedupeNodes([...ctx,...inked.filter(n=>n.type==="idea"||n.type==="direction")]).slice(0,5);
     const adopted=Object.values(board.adopted||{}).map(byId).filter(Boolean).map(d=>`${d.letter}: ${d.title}`);
-    const body=`Adopted: ${adopted.join(", ")||"none"}\nKey claims & directions:\n${wallText(claims,{docCap:1200,shortCap:240,totalCap:2400,compactDocs:true})||"(none)"}`;
+    const ledger=packBudget([{key:"ledger",text:decisionLedger({query,focus:ctx[0]||null})}],500).text;
+    const body=`Adopted: ${adopted.join(", ")||"none"}${ledger}\nKey claims & directions:\n${wallText(claims,{docCap:1200,shortCap:240,totalCap:2400,compactDocs:true})||"(none)"}`;
     return {text:body,tag:`${claims.length} claim/dir card${claims.length===1?"":"s"} · ~${body.length} chars`,docNames:[],images:[]};
   }
   if(role==="wright"){
@@ -19166,7 +19318,7 @@ async function sendCopilotMessage(raw,ctxOverride=null){
   const userMsg={id:uid(),role:"user",text,t:NOW(),...(forced?{to:forced}:{}),ctxIds:ctx.slice(0,3).map(n=>n.id),extCtx:mcpActiveItems().map(x=>({provider:x.provider,title:x.title}))};
   const aiMsg={id:uid(),role:"ai",agent:forced||null,text:"",visuals:[],proposals:[],chips:[],streaming:true,t:NOW()};
   board.copilot.push(userMsg,aiMsg);
-  if(board.copilot.length>300)board.copilot=board.copilot.slice(-300);
+  if(board.copilot.length>300)coldPush(board.id,"copilot",board.copilot.splice(0,board.copilot.length-300));
   renderCopilot();
   const inp=$("cpInput");if(inp){inp.value="";inp.dispatchEvent(new Event("input"))}
 
@@ -19292,7 +19444,8 @@ async function sendCopilotMessage(raw,ctxOverride=null){
       /* the designer decides: options come flat unless they ask for a pick; pushback moves Copilot only with new evidence */
       const teammateBlock=isCasual?"":`\n\nA SMART TEAMMATE, NOT THE DECIDER:\n- Turn the designer's ask, even a wild one, into concrete steps. Where it matters, say the pros, cons and risks plainly and kindly, with the card each rests on.\n- ${askRec?"The designer asked for your recommendation: pick exactly one option by its title, starting with \"I'd go with …\" (in Chinese: \"我会选…\"), even when the evidence is thin; say why in one line and name its main risk. Do not answer that it is too early to choose. It stays their call.":"Never decide for the designer and never say which option you would pick. Lay options out flat, each with its upside, downside and risk. Do not mark any option as recommended."}${push?(holding?`\n- PUSHBACK WITHOUT NEW EVIDENCE: the designer disagrees with your last answer but gave no new reason and no new card. Do not change your view, do not apologise and do not say they are right. In 2-4 sentences: acknowledge their view in their words, restate the card or reason your view rests on, say what would change your mind (a specific card, number or test), and say it is their call.`:`\n- PUSHBACK WITH NEW EVIDENCE: the designer disagrees and brought something new: ${push.evidence.map(e=>`"${e.title}"`).join("; ")}. Re-check your last answer against it. If it changes your view, say so plainly and name which of these changed it; if not, say why not. Their call either way.`):""}\n- Never replace a direction the designer adopted; you may question it, with evidence and a fix.\n- Tone: a smart colleague who is easy to work with. Warm and brief, plain words, no lecturing, no stiff or formal phrasing.`;
       if(!isCasual&&ctx[0])await ctxEnsureEmbeddings(visibleNodes().filter(x=>x.status==="ink"),{signal:ac.signal});
-      const digestBlock=isCasual?"":boardDigestForCopilot({query:subSteps.length?"":text,ctx});
+      const cpLocal=autoPlan(!isCasual&&/\b(merge|combine|fold|blend|fuse|unify|synthesi[sz]e)\w*|合并|融合|结合|整合/i.test(text)?"heavy":"light").order[0]==="studio";
+      const digestBlock=isCasual?"":boardDigestForCopilot({query:subSteps.length?"":text,ctx,budget:cpLocal?CTX_BUDGET.local:CTX_BUDGET.cloud});
       const sys=isCasual
         ?`You are Lumen Copilot, a concise design workspace assistant for board "${board.title||"Untitled"}". The user sent a brief conversational message ("${text.trim()}"). Reply in 1 short, natural sentence (under 18 words). Do NOT roleplay as a human teammate, do NOT mention playtests, synthesis docs, or background work, do NOT output multiple paragraphs, and do NOT add a sign-off.`
         :withMemorySystem(`You are Lumen Copilot — the Orchestrator coordinating 4 specialized sub-agents (Scout=evidence/search, Strategist=directions/tradeoffs, Wright=builds/docs/assets, Critic=verification/risks).\n${STYLE}\nMode: ${copilotMode}. ${systemConfigSummary()}\nSelected cards:\n${selectedText}\n\n${digestBlock}${traceSummaryBlock}\n\n${forced?`The designer is addressing ${AGENTS[forced].name} directly (${AGENTS[forced].craft}) Answer as ${AGENTS[forced].name}, in first person, and stay in that role.\n\n`:""}CONTEXT GOVERNANCE:\n- STRICT GROUNDING: Never roleplay as a human teammate, never claim you were running tests or writing code in the background, and NEVER invent off-board technical details, APIs, game engines, or data not present in the board cards.\n- PROPORTIONAL LENGTH: Keep prose scannable (~60–130 words unless drafting a brief). Lead with a 1–2 sentence takeaway + 2–4 bullets (**label:** insight). No \`---\`, no emoji headings, no sign-offs.\n- CONVERSATIONAL CLOSE: For substantive answers, design critiques, and card analyses, conclude naturally with exactly 1 brief, relevant follow-up question or creative angle connecting back to the board (e.g. asking whether to fork a visual direction, test an alternative aesthetic, or anchor on a specific layout element). Keep casual/small-talk answers short and quiet without asking questions.\n- Never repeat card bodies verbatim; synthesize concisely. Cite full-text docs only when expanded.\n- Default to clear markdown prose + an optional populated proposal card. Emit a \`\`\`ui block ONLY when the user explicitly asks for a data chart or side-by-side comparison table.${teammateBlock}\n\nCANVAS ACTION PROTOCOL (\`\`\`actions [...] \`\`\` before proposals):\nYou and your subagents have direct permission to operate the whiteboard! When the user asks to add, create, edit, tag, connect, or delete cards, or when changes should land directly on the board, emit a \`\`\`actions [...] \`\`\` block:\n- Add card: {"action":"create","cardType":"note|notepad|list|kanban|treemap|direction","title":"...","text":"...","tag":"...","from":"nodeId or title","by":"scout|muse|wright|critic"}\n- Edit card: {"action":"edit","target":"nodeId or title","field":"text|title|tag","value":"..."}\n- Add tasks to a kanban that already exists: {"action":"add_cards","target":"kanban nodeId or title","cards":[{"title":"...","col":0}]}\n- ONE KANBAN PER PROJECT: if a kanban is already on the board, add tasks to it with add_cards and never create a second one. Only when the designer asks for a separate or phased board, create it with "separate":true. A kanban holds tasks to do: a design direction or option is a "direction" card, not a kanban.\n- THREE ROLES, ONE VOICE: when you inspire, offer options the designer can ignore, and never commit anything; when you facilitate, help the designer decide, ask only if you cannot guess, and end with choices; when you execute, act only on what the designer decided or asked for, and add to what exists instead of starting again. The STAGE line in the board summary says which fits now.\n- CHOOSING A DIRECTION IS NOT PLANNING: while nothing is adopted yet ("Adopted: none") and the designer is exploring or asking for options, offer 2-3 options as "direction" cards, each with a one-line test it could fail. Do not use a kanban or list for options. A kanban or list is for tasks, once a direction is adopted or when the designer asks for a plan.\n- Never emit the same card as both an action and a proposal. An action lands on the board directly, so leave it out of the proposals.\n- Delete card: {"action":"erase","targets":["nodeId or title"]}\n- Connect: {"action":"connect","from":"nodeId or title","to":"nodeId or title","depType":"live|reference|frozen"}\n- Start editing: {"action":"startEdit","target":"nodeId or title","field":"text|tag"}\n- ${autonomyPromptLine()}\n\nOPTIONAL UI BLOCKS (\`\`\`ui [...] \`\`\` before \`\`\`proposals — ONLY when explicitly comparing options or charting metrics):\n- "chart": {"kind":"chart","title":"...","subtitle":"...","unit":"cards|%","mode":"bar|donut","items":[{"label":"...","value":4,"tone":"B|C|A|D","note":"..."}]}\n- "compare": {"kind":"compare","title":"...","left":"Option A","right":"Option B","rows":[{"dim":"...","a":"...","b":"...","winner":"left|right|tie","note":"..."}]}\n\nPROPOSALS (\`\`\`proposals [...] \`\`\` at END): kinds = config, memory, direction, note (MUST include non-empty "title" and "text"), notepad (MUST include non-empty "title" and "text"), list, kanban, treemap, generate_media (with [{"kind":"generate_media","media_kind":"image"|"video","prompt":"..."}]), gif, search. Never emit a proposal without a concrete title and text/prompt. Optional \`\`\`chips ["..."] \`\`\` at the very end (2–3 short verb-first prompts under 36 chars, never card titles).`);
@@ -21001,6 +21154,7 @@ async function permanentlyDeleteNodes(ids,opts={}){
     userMedia.delete(k);
     await delBlob(k);
   }
+  if(!undoable)coldForget(board.id,goneSet);
   const nextNodes=[];
   for(const x of board.nodes){
     if(!x)continue;
@@ -21764,7 +21918,8 @@ async function buildBoardBundle(){
       else if(userMedia.has(k)&&String(userMedia.get(k)).startsWith("data:"))blobs[k]=userMedia.get(k);
     }
   }
-  return {format:"vellum-board.v1",exportedAt:NOW(),board:slim,blobs};
+  const cold=await coldGet(board.id).catch(()=>null);
+  return {format:"vellum-board.v1",exportedAt:NOW(),board:slim,blobs,...(cold?{cold}:{})};
 }
 async function exportCurrentBoard(){
   const bundle=await buildBoardBundle();
@@ -21792,7 +21947,7 @@ function scheduleBackup(){
   if(backupState.t||backupState.busy)return; // trailing throttle: the first change starts the clock, later ones do not extend it
   backupState.t=setTimeout(()=>{backupState.t=0;runBackup()},BACKUP_EVERY_MS);
 }
-async function runBackup(){
+async function runBackup(){if(tv)return;
   if(DEMO)return;
   const b=board;if(!b||backupState.busy)return;
   if(!b.nodes.length&&!(b.copilot||[]).length)return; // an empty board is nothing to keep
@@ -21867,6 +22022,7 @@ async function importBoardFile(file){
       }
       b.nodes.forEach(n=>{if(keyMap.has(n.media))n.media=keyMap.get(n.media);if(keyMap.has(n.poster))n.poster=keyMap.get(n.poster)});
     }
+    if(parsed?.cold&&typeof parsed.cold==="object")await coldPutAll(b.id,parsed.cold);
     board=b;sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;syncHistoryBtns();
     try{renderAll()}catch(err){board=prev;cam=prevCam;renderAll();paintCam();return toast(L("That board file is damaged, so nothing was changed.","这个画板文件已损坏，当前画板没有改动。"))}
     await restoreMedia();if(board.cam){cam=board.cam;paintCam()}else fitAll();
@@ -22061,7 +22217,9 @@ function renderBoardsPop(){
       store.del(".board."+board.id);delBoardIdb(board.id);store.set(".list",store.get(".list",[]).filter(b=>b.id!==board.id));const nxt=store.get(".list",[])[0];
       /* the last board gone leaves a clean, empty board (never another project's study) */
       if(nxt)switchBoard(nxt.id);else{board=blank("");sel=[];undoStack=[];redoStack=[];syncHistoryBtns();renderAll();openingShot(false);persist()}
-      toggleBoardsPop(false);toast(L(`Deleted “${clip(name,40)}”`,`已删除「${clip(name,40)}」`),{onAct:()=>restoreBoard(gone),actLabel:L("Undo","撤销"),ms:8000})}
+      /* its cold archive goes only once the Undo has passed */
+      let undone=false;const goneId=gone.id;setTimeout(()=>{if(!undone)delBlob(coldKey(goneId))},9000);
+      toggleBoardsPop(false);toast(L(`Deleted “${clip(name,40)}”`,`已删除「${clip(name,40)}」`),{onAct:()=>{undone=true;restoreBoard(gone)},actLabel:L("Undo","撤销"),ms:8000})}
     else{del.dataset.sure=1;del.classList.add("sure");qs("span",del).textContent=L("Delete this board?","确认删除当前画板？");setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove("sure");qs("span",del).textContent=L("Delete board","删除当前画板")}},4000)}};
 }
 function boardsDialog(){toggleBoardsPop()}
@@ -22119,7 +22277,7 @@ function systemSettingsDialog(){
   });
   qs("[data-export]",d).onclick=()=>{d.close();exportCurrentBoard()};
 }
-function persistNow(){
+function persistNow(){if(tv)return;
   clearTimeout(saveT);finishZoneGlide();board.updated=NOW();
   const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
   const lsOk=store.set(".board."+board.id,slim);
@@ -22128,13 +22286,208 @@ function persistNow(){
   const list=store.get(".list",[]).filter(b=>b.id!==board.id);list.unshift({id:board.id,title:board.title,updated:board.updated});
   store.set(".list",list);store.set(".active",board.id);
 }
+/* ── time view: the board as it was ─────────────────────────────────────────
+   Drag back through time and the board shows itself as it stood then: the cards that existed, each with the words it
+   had at that moment (card versions), the links drawn by then, and the choices as they were (the decision record).
+   Ticks on the track are decision moments; ← → step between them. It is read-only: nothing can be edited, nothing is
+   saved, no check or crew runs; empty canvas still pans. Moving forward, a card that appears does not come from
+   nowhere: the cards it was made from light up and its lines draw in from them. Clicking a card shows how it read
+   then, and "Bring back as v2" makes a new version beside today's card with those words (never overwriting it).
+   Back to now, everything new or changed since the moment you were looking at glows once.
+   Honest limits: cards sit where they are today, and a card deleted for good is not there to show. */
+var tv=null;
+function tvRevAt(n,t){
+  const revs=revisionsOf(n).slice().sort((a,b)=>(a.t||0)-(b.t||0));
+  let pick=null;for(const r of revs)if((r.t||0)<=t)pick=r;
+  return pick||revs[0]||null;
+}
+function tvStart(real){return Math.min(real.created||NOW(),...real.nodes.filter(n=>!n.tombstone).map(n=>n.created||NOW()))}
+function tvMoments(real){
+  const out=[];
+  for(const c of real.nodes)for(const e of decRecOf(c))out.push({t:e.t,act:e.act,letter:e.letter||"",title:e.title||"",result:e.result||"",claim:c.id});
+  return out.sort((a,b)=>a.t-b.t);
+}
+function tvMomentLabel(m){
+  if(!m)return"";
+  if(m.act==="adopt")return L(`Chose ${m.letter} · ${clip(m.title,40)}`,`选了 ${m.letter} · ${clip(m.title,40)}`);
+  if(m.act==="hold")return L(`Kept ${m.letter}`,`保留了 ${m.letter}`);
+  if(m.act==="reopen")return L(`Reopened, leaving ${m.letter}`,`重新选择，离开 ${m.letter}`);
+  if(m.act==="outcome")return m.result==="failed"?L(`${m.letter} failed its test`,`${m.letter} 测试未通过`):L(`${m.letter} passed its test`,`${m.letter} 测试通过`);
+  return"";
+}
+/* the board at time t, rebuilt from the real one; the real board is never touched */
+function pastBoard(real,t){
+  const b=structuredClone({...real,nodes:real.nodes.map(({_h,...n})=>n)});
+  b._past=t;
+  b.nodes=b.nodes.filter(n=>!n.tombstone&&n.status==="ink"&&(n.created||0)<=t&&(!n.inked||n.inked<=t));
+  for(const n of b.nodes){
+    const r=tvRevAt(n,t);if(r&&!r.current){if(r.title)n.title=r.title;else delete n.title;if(typeof n.text==="string"||r.text)n.text=r.text||""}
+    if(n.outcome&&(n.outcome.at||0)>t)delete n.outcome;
+    delete n._sig;
+  }
+  const ids=new Set(b.nodes.map(n=>n.id));
+  b.edges=(b.edges||[]).filter(e=>ids.has(e.a)&&ids.has(e.b)&&(e.at||0)<=t);
+  /* the choices as they were: the last adopt or reopen before t, from the decision record */
+  const adopted={};
+  for(const c of b.nodes){
+    const rec=decRecOf(c).filter(e=>e.t<=t);let last=null;for(const e of rec)if(e.act==="adopt"||e.act==="reopen")last=e;
+    if(last){if(last.act==="adopt"&&ids.has(last.dir)){adopted[c.id]=last.dir;const d=b.nodes.find(x=>x.id===last.dir);if(d){if(last.why)d.whyYes=last.why;else delete d.whyYes;const held=rec.filter(e=>e.act==="hold"&&e.dir===d.id&&e.t>=last.t).at(-1);if(held)d.held={t:held.t,...(held.held?{why:held.held}:{})};else delete d.held}}}
+    else if(real.adopted?.[c.id]){const d=b.nodes.find(x=>x.id===real.adopted[c.id]);if(d&&(adoptedAt(d)||0)<=t)adopted[c.id]=d.id}
+    c.decRec=decRecOf(c).filter(e=>e.t<=t);
+  }
+  b.adopted=adopted;
+  for(const d of b.nodes)if(d.type==="direction"&&adopted[d.idea]!==d.id){delete d.held}
+  b.pins={};b.proposals=[];b.held=[];
+  return b;
+}
+function tvEnter(t=null){
+  if(DEMO)return;
+  if(tv)return tvSet(t??tv.t);
+  persistNow?.();
+  if(decOpen)openDecisions(false);if(copilotOpen)openCopilot?.(false);
+  closeAdvPop?.();select([],{menus:false});setTool?.("select");
+  const real=board,ms=tvMoments(real),start=tvStart(real);
+  tv={real,t:NOW(),start,end:NOW(),moments:ms,seen:new Set(real.nodes.map(n=>n.id)),pick:null};
+  document.body.classList.add("tv");
+  tvBar();tvSet(t??(ms.length?ms.at(-1).t:start+(NOW()-start)/2));
+}
+function tvSet(t){
+  if(!tv)return;
+  t=clamp(Math.round(t),tv.start,tv.end);
+  const forward=t>tv.t,prev=new Set(board===tv.real?tv.real.nodes.map(n=>n.id):board.nodes.map(n=>n.id));
+  tv.t=t;tv.pick=null;
+  board=pastBoard(tv.real,t);sel=[];
+  renderAll();tvPaint();
+  /* nothing from nowhere: a card that appears brings its sources with it */
+  if(forward&&!calm()){
+    const born=board.nodes.filter(n=>!prev.has(n.id));
+    if(born.length&&born.length<=40){
+      const ins=board.edges.filter(x=>born.some(n=>n.id===x.b));
+      tv.show=new Set(ins.map(e=>e.id));ins.forEach(e=>freshEdges.add(e.id));drawWires();   // the existing "grow" draw-in
+      requestAnimationFrame(()=>{for(const n of born)nodeEl(n.id)?.classList.add("tv-born");for(const e of ins)nodeEl(e.a)?.classList.add("tv-src")});
+      const shown=tv.show;
+      setTimeout(()=>{ins.forEach(e=>freshEdges.delete(e.id));qsa(".tv-born,.tv-src").forEach(el=>el.classList.remove("tv-born","tv-src"));if(tv&&tv.show===shown){tv.show=null;drawWires()}},1600);
+    }
+  }
+}
+function tvStep(dir){
+  if(!tv)return;const ts=[tv.start,...tv.moments.map(m=>m.t),tv.end];
+  const next=dir>0?ts.find(x=>x>tv.t+500):ts.slice().reverse().find(x=>x<tv.t-500);
+  if(next!=null)tvSet(next);
+}
+function tvExit({focus=null}={}){
+  if(!tv)return;
+  const past=board,real=tv.real,t=tv.t;
+  board=real;tv=null;document.body.classList.remove("tv");$("tvBar")?.remove();
+  sel=[];renderAll();
+  if(focus)return;
+  /* back to now: what is new or changed since the moment you were looking at glows once */
+  const pastById=new Map(past.nodes.map(n=>[n.id,n]));
+  const lit=board.nodes.filter(n=>!n.tombstone&&n.status==="ink"&&!isNodeHidden(n)&&(()=>{const p=pastById.get(n.id);return !p||p.text!==n.text||p.title!==n.title||(past.adopted[n.idea]===n.id)!==(board.adopted[n.idea]===n.id)})());
+  if(!lit.length||calm())return;
+  requestAnimationFrame(()=>{for(const n of lit)nodeEl(n.id)?.classList.add("tv-lit");setTimeout(()=>qsa(".tv-lit").forEach(el=>el.classList.remove("tv-lit")),2600)});
+  const added=lit.filter(n=>!pastById.has(n.id)).length,changed=lit.length-added;
+  toast(L(`Since ${exactTime(t)}: ${added} new, ${changed} changed`,`自 ${exactTime(t)} 以来：新增 ${added} 张，改过 ${changed} 张`));
+}
+function tvPick(id){
+  if(!tv)return;const p=board.nodes.find(n=>n.id===id);if(!p)return;
+  tv.pick=id;qsa("#nodes .tv-picked").forEach(el=>el.classList.remove("tv-picked"));nodeEl(id)?.classList.add("tv-picked");tvPaint();
+}
+function tvBringBack(){
+  if(!tv?.pick)return;
+  const id=tv.pick,past=board.nodes.find(n=>n.id===id),t=tv.t;if(!past)return;
+  tvExit({focus:id});
+  const n=byId(id);if(!n||n.tombstone)return toast(L("That card is no longer on the board.","这张卡已不在画板上。"));
+  const nv=createNewVersionFromNode(n);if(!nv)return;
+  const vTag=` v${nv.ver||2}`;
+  if(typeof past.text==="string")nv.text=past.text;
+  if(past.title)nv.title=String(past.title).replace(/\s+v\d+$/,"")+vTag;
+  nv.pastOf={id,t};nv.digest=digest(nv);
+  log("you",`Brought back <b>${esc(prettyTitle(nv,48))}</b> as it read on ${esc(exactTime(t))}`,nv.id);
+  const el=nodeEl(nv.id);if(el)el._sig="";renderAll();persist();
+}
+function tvSame(id){const p=board.nodes.find(n=>n.id===id),n=tv?.real.nodes.find(x=>x.id===id);return !!p&&!!n&&p.text===n.text&&p.title===n.title}
+function tvBar(){
+  $("tvBar")?.remove();
+  const bar=document.createElement("div");bar.id="tvBar";bar.className="tv-bar";bar.setAttribute("role","group");bar.setAttribute("aria-label",L("Look back in time","回看"));
+  document.body.appendChild(bar);
+  bar.addEventListener("input",e=>{if(e.target.matches(".tv-range")){const f=+e.target.value/1000;let t=tv.start+f*(tv.end-tv.start);
+    const near=tv.moments.find(m=>Math.abs(m.t-t)<(tv.end-tv.start)*.012);if(near)t=near.t;
+    tv.want=t;if(!tv.raf)tv.raf=requestAnimationFrame(()=>{const w=tv?.want;if(tv){tv.raf=0;tvSet(w)}})}});
+  bar.addEventListener("click",e=>{const b=e.target.closest("[data-tv]");if(!b)return;const k=b.dataset.tv;
+    if(k==="now")tvExit();else if(k==="prev")tvStep(-1);else if(k==="next")tvStep(1);else if(k==="back")tvBringBack();else if(k==="m")tvSet(+b.dataset.t)});
+}
+function tvPaint(){
+  const bar=$("tvBar");if(!bar||!tv)return;
+  const span=Math.max(1,tv.end-tv.start),pos=t=>((t-tv.start)/span*100).toFixed(2),on=m=>Math.abs(m.t-tv.t)<1000;
+  if(!bar.firstChild){
+    bar.innerHTML=`<div class="tv-pick" hidden></div><div class="tv-row"><button type="button" class="tv-step" data-tv="prev" aria-label="${esc(L("Previous decision","上一个决定"))}" title="${esc(L("Previous decision (←)","上一个决定（←）"))}">${ic("chev")}</button>
+    <div class="tv-track"><input class="tv-range" type="range" min="0" max="1000" step="1" aria-label="${esc(L("Point in time","时间点"))}">
+    ${tv.moments.map(m=>`<button type="button" class="tv-tick" data-tv="m" data-t="${m.t}" style="left:${pos(m.t)}%" title="${esc(exactTime(m.t)+" · "+tvMomentLabel(m))}" aria-label="${esc(tvMomentLabel(m))}"></button>`).join("")}</div>
+    <button type="button" class="tv-step nx" data-tv="next" aria-label="${esc(L("Next decision","下一个决定"))}" title="${esc(L("Next decision (→)","下一个决定（→）"))}">${ic("chev")}</button>
+    <div class="tv-cap" title="${esc(L("Cards sit where they are today. Cards deleted for good are not shown.","卡片按现在的位置显示；永久删除的卡不会出现。"))}"><b></b><span></span></div>
+    <button type="button" class="dv-act primary" data-tv="now">${esc(L("Back to now","回到现在"))}</button></div>`;
+  }
+  const at=tv.moments.filter(on),rg=qs(".tv-range",bar);
+  if(rg&&document.activeElement!==rg)rg.value=String(Math.round((tv.t-tv.start)/span*1000));
+  if(rg)rg.setAttribute("aria-valuetext",exactTime(tv.t));
+  qsa(".tv-tick",bar).forEach(b=>b.classList.toggle("on",Math.abs(+b.dataset.t-tv.t)<1000));
+  qs(".tv-cap b",bar).textContent=exactTime(tv.t);
+  const last=tv.moments.filter(m=>m.t<=tv.t+999).at(-1);
+  qs(".tv-cap span",bar).textContent=at.length?tvMomentLabel(at.at(-1)):last?L(`Last: ${tvMomentLabel(last)}`,`上一步：${tvMomentLabel(last)}`):L("Before any decision","还没有做任何决定");
+  const pk=tv.pick&&board.nodes.find(n=>n.id===tv.pick),same=pk&&tvSame(pk.id),gone=pk&&!tv.real.nodes.some(n=>n.id===pk.id&&!n.tombstone),row=qs(".tv-pick",bar);
+  row.hidden=!pk;
+  row.innerHTML=pk?`<span class="tv-pk-t">${esc(clip(titleOf(pk),60))}</span><span class="tv-pk-s">${esc(gone?L("No longer on the board","现在已不在画板上"):same?L("Reads the same today","和现在一样"):L("Read like this then","当时是这样写的"))}</span><button type="button" class="dv-act" data-tv="back"${same||gone?" disabled":""}>${esc(L("Bring back as v2","拿回来，做成 v2"))}</button>`:"";
+}
+/* read-only: only the bar, the toasts and the minimap take clicks; empty canvas still pans and wheel still zooms */
+function tvGuard(e){
+  if(!tv)return;const t=e.target;
+  if(t?.closest?.("#tvBar,#toasts,#map"))return;
+  if(e.type==="keydown"){
+    if(e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();tvExit();return}
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();e.stopImmediatePropagation();tvStep(e.key==="ArrowLeft"?-1:1);return}
+    if(e.key===" "||((e.metaKey||e.ctrlKey)&&["=","-","+","0"].includes(e.key)))return;
+    e.preventDefault();e.stopImmediatePropagation();return;
+  }
+  const card=t?.closest?.("#nodes [data-id]");
+  if(card){e.preventDefault();e.stopImmediatePropagation();if(e.type==="click")tvPick(card.dataset.id);return}
+  if(e.type==="pointerdown"&&t?.closest?.("#wall")&&!t.closest("button,a,input,textarea,[contenteditable]"))return;
+  e.preventDefault();e.stopImmediatePropagation();
+}
+["pointerdown","mousedown","click","dblclick","contextmenu","keydown","paste","drop","dragover"].forEach(k=>addEventListener(k,tvGuard,true));
+/* ── since you were last here ────────────────────────────────────────────────
+   When a board opens, one line, only if something that arrived while you were away bears on a decision (new
+   evidence, a counter, a reopen sign hit) and only on a board you have opened before. It names how much and opens
+   the Decisions panel; it says nothing about other new cards. "Away" starts when you leave the board: switching to
+   another board, hiding or closing the window. Kept per browser, outside the board, so it is not history or undo. */
+const seenKey=id=>".seen."+id;
+function markBoardSeen(b=board){if(b?.id&&!DEMO)store.set(seenKey(b.id),NOW())}
+function sinceLastVisit(){
+  const seen=+store.get(seenKey(board?.id),0)||0;if(!seen)return null;
+  /* what the panel calls new since the decision, plus any material kept after you left that bears on a decision
+     (a decision older than its adopt time still counts what reached it while you were away) */
+  const hits=decisionList().decided.map(x=>{const m=new Map(x.fresh.filter(f=>(f.t||0)>seen).map(f=>[f.e.id,f]));
+    for(const e of board.nodes)if(!m.has(e.id)&&isMaterial(e)&&keptAt(e)>seen){const b=bearsOn(e,x);if(b)m.set(e.id,{e,rel:b.rel,t:keptAt(e)})}
+    return [...m.values()]}).filter(f=>f.length);
+  if(!hits.length)return null;
+  return {cards:new Set(hits.flat().map(f=>f.e.id)).size,decisions:hits.length,ctr:hits.flat().some(f=>f.rel==="conflicts")};
+}
+function greetReturn(){
+  const r=sinceLastVisit();if(!r)return null;
+  const c=r.cards,d=r.decisions;
+  toast(L(`Since you were last here: ${c} new card${c>1?"s":""} ${r.ctr?(c>1?"push back on":"pushes back on"):(c>1?"bear on":"bears on")} ${d} decision${d>1?"s":""}.`,`上次之后：${c} 张新卡片${r.ctr?"反驳了":"关系到"} ${d} 个决定。`),{onAct:()=>openDecisions(true),actLabel:L("Look","去看看"),ms:9000});
+  return r;
+}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")markBoardSeen()});
+addEventListener("pagehide",()=>markBoardSeen());
 async function switchBoard(id){
-  persistNow();
+  markBoardSeen();persistNow();
   const ls=store.get(".board."+id,null),idbB=await getBoardIdb(id);
   const b=(!ls||(idbB&&(idbB.updated||0)>(ls.updated||0)))?idbB:ls;
   if(!b||!Array.isArray(b.nodes))return toast("That board could not be opened.");
   board=b;board.memory=typeof b.memory==="string"?b.memory:"";board.mcpContext=Array.isArray(b.mcpContext)?b.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(b.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=b.adopted||{};
   closeAdvPop?.();sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();if(board.cam){cam=board.cam;paintCam()}else fitAll();restoreMedia();renderCopilot?.();persist();
+  setTimeout(greetReturn,700);
 }
 function activitySettingsDialog(opts={}){
   const onBack=typeof opts.onBack==="function"?opts.onBack:null;
@@ -22720,7 +23073,7 @@ function startEdit(id,field,opts){
     const isDefTag=f==="tag"&&(!v||v.toLowerCase()===defT.toLowerCase());
     const nextVal=isDefTag?"":v;
     const changed=save&&nextVal!==(n[f]||"");
-    if(changed){checkpoint();const prevD=digest(n),prevT=n.title,prevTx=n.text;if(f==="tag"&&!nextVal)delete n.tag;else n[f]=nextVal;recordNodeEdit(n,prevD,prevT,prevTx);log("you",`Edited <b>${esc(titleOf(n))}</b>`,n.id);if(f==="whyNot")syncSetAsideReason(n)}
+    if(changed){checkpoint();const prevD=digest(n),prevT=n.title,prevTx=n.text;if(f==="tag"&&!nextVal)delete n.tag;else n[f]=nextVal;recordNodeEdit(n,prevD,prevT,prevTx);log("you",`Edited <b>${esc(titleOf(n))}</b>`,n.id);if(f==="whyNot")syncSetAsideReason(n);if(f==="whyYes"&&n.type==="direction")decSyncWhy(n)}
     if((n.type==="note"||n.type==="idea")&&f==="text"&&!n.text&&!hadText){dropEmptyNote(n,el)}
     else if(changed&&n.type!=="group"&&f!=="tag"&&v.length>=10)scheduleAdvisor(n.id,{delay:1400});
     el._sig="";renderAll();persist();if(f==="whyNot"||f==="whyYes")makeRoomBelow(n)};
@@ -23812,22 +24165,61 @@ function decSince(d){
   return [...seen.values()].map(x=>({...x,fresh:x.t>held})).sort((a,b)=>(b.fresh-a.fresh)||(b.t-a.t));
 }
 /* what the decision rests on: the chosen direction's and its claim's backing, once each; counters apart */
+/* ── decision record ───────────────────────────────────────────────────────
+   Append-only, kept on the claim (claim.decRec). Each act the person already makes on a claim's choice adds one
+   entry: adopt, still holds, reopen, a test result. An entry says when, which direction, the reason as it was then,
+   what the choice rested on at that moment (card id, revision and digest, so editing a card later cannot rewrite why
+   it was decided), what it was already countered by, and what was set aside and why. The reason typed right after
+   adopting belongs to that choice and is written into its entry until the next act. Entries are never removed; an
+   Undo of the act takes its entry back with it, since it is part of the same transaction. Decisions made before the
+   record existed get one entry the first time the panel reads them, marked as recorded later. */
+function decSnap(n){ensureRevision(n);return {id:n.id,rev:n.rev||1,d:n.digest||digest(n),w:n.weight||"",title:clip(titleOf(n),80)}}
+const decRecOf=claim=>Array.isArray(claim?.decRec)?claim.decRec:[];
+function decRecord(claim,act,dir,extra={}){
+  if(!claim||!dir)return null;
+  const r=decRests({dir,claim});
+  const aside=board.nodes.filter(n=>n.type==="direction"&&n.idea===claim.id&&n.id!==dir.id&&n.status==="ink"&&!n.tombstone)
+    .map(a=>({id:a.id,letter:a.letter||"",title:clip(a.title||titleOf(a),80),...(a.whyNot?{whyNot:clip(a.whyNot,200)}:{})}));
+  const e={t:NOW(),act,dir:dir.id,letter:dir.letter||"",title:clip(dir.title||titleOf(dir),100),...(dir.whyYes?{why:clip(dir.whyYes,300)}:{}),
+    rests:r.sup.map(decSnap),ctr:r.ctr.map(decSnap),aside,...extra};
+  claim.decRec=decRecOf(claim).slice();claim.decRec.push(e);
+  return e;
+}
+/* the entry that made the current choice: the latest adopt of this direction */
+function decCurrentEntry(claim,dir){const r=decRecOf(claim);for(let i=r.length-1;i>=0;i--)if(r[i].act==="adopt"&&r[i].dir===dir?.id)return r[i];return null}
+/* a reason written after adopting belongs to that choice, until the next act on the claim */
+function decSyncWhy(dir){
+  const claim=byId(dir?.idea),e=decCurrentEntry(claim,dir);if(!e||decRecOf(claim).at(-1)!==e)return;
+  const why=clip(String(dir.whyYes||""),300);
+  claim.decRec=decRecOf(claim).map(x=>x===e?(why?{...x,why}:(({why:_,...rest})=>rest)(x)):x);
+}
+/* what the choice rested on when it was made, against now: cards edited or re-weighed since, and cards no longer behind it */
+function decDrift(claim,dir){
+  const e=decCurrentEntry(claim,dir);if(!e)return {changed:new Set(),gone:[],entry:null};
+  const now=new Set(decRests({dir,claim}).sup.map(n=>n.id)),changed=new Set(),gone=[];
+  for(const s of e.rests||[]){const n=byId(s.id);if(!n||n.tombstone||!now.has(s.id)){gone.push({...s,deleted:!n||!!n.tombstone});continue}
+    if((n.digest||digest(n))!==s.d||(n.weight||"")!==(s.w||""))changed.add(s.id)}
+  return {changed,gone,entry:e};
+}
 function decRests(d){
   const a=restsOn(d.dir),b=d.claim?restsOn(d.claim):{sup:[],ctr:[]};
   const ctr=new Map([...a.ctr,...b.ctr].map(x=>[x.id,x]));
   const sup=new Map();for(const x of [...a.sup,...b.sup])if(!ctr.has(x.id)&&isMaterial(x))sup.set(x.id,x);
   return {sup:[...sup.values()].sort((x,y)=>(WEIGHTS[y.weight]?.n??-1)-(WEIGHTS[x.weight]?.n??-1)),ctr:[...ctr.values()]};
 }
+let decBackfilled=false;
 function decisionList(){
   const out=[],open=[];
   for(const c of decClaims()){
     const dirs=decDirs(c);if(!dirs.length)continue;
     const dir=byId(board.adopted?.[c.id]);
     if(!dir||dir.tombstone||dir.status!=="ink"){open.push({claim:c,dirs});continue}
+    if(!decCurrentEntry(c,dir)&&!DEMO){const e=decRecord(c,"adopt",dir,{late:true});if(e){e.t=adoptedAt(dir)||e.t;decBackfilled=true}}
     const d={claim:c,dir},since=decSince(d),fresh=since.filter(x=>x.fresh),outcome=dir.outcome?.result||null;
     const trip=signTrip(dir),st=outcome==="failed"?"failed":trip&&!trip.h.maybe?"trip":fresh.some(x=>x.rel==="conflicts")?"ctr":trip?"maybe":fresh.length?"new":outcome==="passed"?"passed":"";
     out.push({...d,aside:dirs.filter(x=>x.id!==dir.id),since,fresh,rests:decRests(d),at:adoptedAt(dir),st,trip});
   }
+  if(decBackfilled){decBackfilled=false;persist()}
   const rank={failed:0,trip:1,ctr:2,maybe:3,new:4};
   out.sort((a,b)=>(rank[a.st]??3)-(rank[b.st]??3)||(b.at-a.at));
   return {decided:out,open};
@@ -23835,9 +24227,9 @@ function decisionList(){
 function decWhen(t){if(!t)return"";const d=new Date(t),same=new Date().toDateString()===d.toDateString();
   return same?d.toLocaleTimeString(uiLang()==="zh"?"zh-CN":undefined,{hour:"numeric",minute:"2-digit"}):d.toLocaleDateString(uiLang()==="zh"?"zh-CN":undefined,{month:"short",day:"numeric"})}
 const DEC_ST={trip:["Hit a reopen sign","碰到重开条件"],maybe:["May touch a reopen sign","可能碰到重开条件"],new:["New evidence","有新证据"],ctr:["Countered","被反驳"],failed:["Test failed","测试未通过"],passed:["Test passed","测试通过"]};
-function decRowHTML(e,{rel=null,t=0,old=false,ctr=false}={}){
+function decRowHTML(e,{rel=null,t=0,old=false,ctr=false,chg=false}={}){
   const k=WEIGHTS[e.weight]?e.weight:"none";
-  return `<li><button type="button" class="dv-row ev-k-${k}${ctr?" ctr":""}${old?" old":""}" data-dv-go="${esc(e.id)}" title="${esc(titleOf(e))}">${evIconHTML(k,"ev-ico")}<span class="dv-rt">${esc(clip(titleOf(e),80))}</span>${rel?`<span class="dv-rel rel-${esc(rel)}">${esc(relName(rel))}</span>`:""}${t?`<time>${esc(decWhen(t))}</time>`:""}</button></li>`}
+  return `<li><button type="button" class="dv-row ev-k-${k}${ctr?" ctr":""}${old?" old":""}" data-dv-go="${esc(e.id)}" title="${esc(titleOf(e))}">${evIconHTML(k,"ev-ico")}<span class="dv-rt">${esc(clip(titleOf(e),80))}</span>${chg?`<span class="dv-chg" title="${esc(L("Edited or re-weighed since you decided","决定之后改过"))}">${esc(L("Changed","改过了"))}</span>`:""}${rel?`<span class="dv-rel rel-${esc(rel)}">${esc(relName(rel))}</span>`:""}${t?`<time>${esc(decWhen(t))}</time>`:""}</button></li>`}
 /* the crew's re-check of the new evidence, when a model read it: the verdict, the reason, and Critic's objection if any */
 const RC_LABEL={stronger:["Stronger","更站得住"],holds:["Still holds","仍然成立"],weaker:["Weaker","被削弱"],reopen:["Worth reopening","值得重新考虑"]};
 function decRecheckHTML(dir,fresh){
@@ -23856,10 +24248,12 @@ function decCardHTML(x,i){
     :`${evIconHTML("none","ev-ico")}<span>${esc(L("Nothing behind it yet","还没有依据"))}</span>`;
   const ctrN=rests.ctr.length?`<span class="dv-cnt" style="color:var(--danger)">· ${esc(L(`${rests.ctr.length} counter${rests.ctr.length>1?"s":""}`,`${rests.ctr.length} 条反驳`))}</span>`:"";
   const wl=weakLegs(dir),wkN=wl.length?`<span class="dv-cnt">· ${esc(L(`${wl.length} claim${wl.length>1?"s":""} unbacked`,`${wl.length} 个论点没依据`))}</span>`:"";
-  const evOpen=decEvOpen.has(dir.id);
-  const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${wkN}${ic("chev","ico dv-tw")}</summary>
-    ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e)).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag evidence beside it or its claim.","把证据拖到它或它的论点旁边。"))}</p>`}
-    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}</details></div>`;
+  const evOpen=decEvOpen.has(dir.id),dr=decDrift(claim,dir);
+  const chgN=dr.changed.size+dr.gone.length?`<span class="dv-cnt dv-chg-n">· ${esc(L(`${dr.changed.size+dr.gone.length} changed since`,`${dr.changed.size+dr.gone.length} 条决定后改过`))}</span>`:"";
+  const goneH=dr.gone.length?`<p class="dv-sub calm">${L("Was behind it when you decided","决定时的依据，现在不在了")}</p><ul class="dv-list">${dr.gone.map(g=>`<li>${g.deleted?`<span class="dv-row ev-k-none old" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Deleted","已删除"))}</span></span>`:`<button type="button" class="dv-row ev-k-none old" data-dv-go="${esc(g.id)}" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Unlinked","已断开"))}</span></button>`}</li>`).join("")}</ul>`:"";
+  const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${wkN}${chgN}${ic("chev","ico dv-tw")}</summary>
+    ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e,{chg:dr.changed.has(e.id)})).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag evidence beside it or its claim.","把证据拖到它或它的论点旁边。"))}</p>`}
+    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}${goneH}</details></div>`;
   const why=`<div class="dv-sec"><span class="dv-k">${L("Why this one","为什么选它")}</span><textarea class="dv-why" rows="1" data-dv-why="${esc(dir.id)}" placeholder="${esc(L("One line is enough.","一句话就够。"))}" aria-label="${esc(L("Why this one","为什么选它"))}">${esc(dir.whyYes||"")}</textarea></div>`;
   const signsH=decSignsHTML(dir);
   const aside=x.aside.length?`<div class="dv-sec"><span class="dv-k">${L("Set aside","搁置的")}</span><div class="dv-aside">${x.aside.map(a=>`<div class="dv-al"><span class="chip">${esc(a.letter||"")}</span><button type="button" class="dv-at" data-dv-go="${esc(a.id)}" title="${esc(a.title||"")}">${esc(clip(a.title||titleOf(a),60))}</button><textarea class="dv-why" rows="1" data-dv-whynot="${esc(a.id)}" placeholder="${esc(L("Why not this one?","为什么不选它？"))}" aria-label="${esc(L(`Why not ${a.letter||"this one"}`,`为什么不选 ${a.letter||"它"}`))}">${esc(a.whyNot||"")}</textarea></div>`).join("")}</div></div>`:"";
@@ -23880,7 +24274,24 @@ function decCardHTML(x,i){
   return `<article class="dv-dec" data-dv-dec="${esc(dir.id)}" style="--i:${i}">
     <button type="button" class="dv-q" data-dv-go="${esc(claim.id)}" title="${esc(L("The claim this decides","这个决定回答的论点"))}">${(claim.round||1)>1?`<b class="dv-round">${esc(L(`Round ${claim.round}`,`第 ${claim.round} 轮`))}</b> `:""}${esc(clip(claim.text||claim.title||"",200))}</button>
     <button type="button" class="dv-chose" data-dv-go="${esc(dir.id)}"><span class="chip${lin(dir)?" pg-"+lin(dir):""}">${esc(dir.letter||"")}</span><span class="dv-ct">${esc(dir.title||titleOf(dir))}</span>${x.st?`<span class="dv-st ${x.st}">${esc(L(...DEC_ST[x.st]))}</span>`:""}</button>
-    <p class="dv-meta">${esc(meta)}</p>${why}${ev}${signsH}${res}${aside}${sinceH}</article>`;
+    <p class="dv-meta">${esc(meta)}</p>${why}${ev}${signsH}${res}${aside}${sinceH}${decHistoryHTML(claim,dir)}</article>`;
+}
+/* Earlier choices: shown only once the choice has changed at least once (a reopen), newest first, folded. A hold or a
+   test result on the current choice is already in the card above, so it is not repeated here. */
+/* the reason a past choice was made: as written into its entry, or, when it was only written later, as it stood when
+   the choice was left (the reopen entry keeps the reason of the direction it leaves) */
+function decWhyThen(rec,e){if(e.why)return e.why;const i=rec.indexOf(e),r=rec.slice(i+1).find(x=>x.act==="reopen"&&x.dir===e.dir);return r?.why||""}
+const DEC_ACT={adopt:["Chose","选了"],hold:["Kept","保留了"],reopen:["Reopened","重新选择"],outcome:["Test","测试"]};
+function decHistoryHTML(claim,dir){
+  const rec=decRecOf(claim),cur=decCurrentEntry(claim,dir);
+  if(!rec.some(e=>e.act==="reopen"))return "";
+  const ci=rec.indexOf(cur),past=rec.filter((e,i)=>ci<0||i<ci).reverse();if(!past.length)return "";
+  const key="h:"+dir.id;
+  const row=e=>{const act=e.act==="outcome"?(e.result==="failed"?L("Test failed","测试未通过"):L("Test passed","测试通过")):L(...(DEC_ACT[e.act]||[e.act,e.act]));
+    const what=e.act==="adopt"||e.act==="outcome"?`<span class="chip">${esc(e.letter||"")}</span><span class="dv-ht">${esc(clip(e.title||"",60))}</span>`:e.act==="reopen"?`<span class="dv-ht">${esc(L(`left ${e.letter||""}`,`离开 ${e.letter||""}`))}</span>`:`<span class="chip">${esc(e.letter||"")}</span>`;
+    const why=e.act==="adopt"?decWhyThen(rec,e):e.act==="hold"?e.held:e.act==="outcome"?e.note:"";
+    return `<li class="dv-hr"><button type="button" class="dv-ht-at" data-dv-time-at="${e.t}" title="${esc(L("See the board at this moment","看这一刻的画板"))}"><time>${esc(decWhen(e.t))}</time></button><span class="dv-ha">${esc(act)}</span>${what}${why?`<q class="dv-hq">${esc(clip(why,140))}</q>`:""}</li>`};
+  return `<details class="dv-since calm dv-ev dv-hist" data-dv-ev="${esc(key)}"${decEvOpen.has(key)?" open":""}><summary><span>${esc(L(`Earlier choices · ${past.length}`,`之前的选择 · ${past.length}`))}</span>${ic("chev","ico dv-tw")}</summary><ul class="dv-hl">${past.map(row).join("")}</ul></details>`;
 }
 /* "Reopen if": the signs kept on the decision, each editable in place; a hit names the evidence and takes you to it */
 function decSignsHTML(dir){
@@ -23935,6 +24346,8 @@ function decisionMemo(){
     if(x.aside.length){out.push(`- ${K("Set aside","搁置")}`.trimEnd());for(const a of x.aside)out.push(`  - ${lt(a)}${full(a)}${a.whyNot?` — ${line(a.whyNot)}`:""}`)}
     if(x.fresh.length){out.push(`- ${K("Since you decided","决定之后")}`.trimEnd());for(const f of x.fresh){const e=f.e;if(e)out.push(`  - ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反驳）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
     if(dir.held?.why)out.push(`- ${K("Still holds","仍然成立")}${line(dir.held.why)}`);
+    {const dr=decDrift(claim,dir);if(dr.changed.size||dr.gone.length){out.push(`- ${K("Changed since you decided","决定之后变了的依据")}`.trimEnd());for(const id of dr.changed){const e=byId(id);if(e)out.push(`  - ${full(e)}`)}for(const g of dr.gone)out.push(`  - ${line(g.title)} ${g.deleted?T("(deleted)","（已删除）"):T("(unlinked)","（已断开）")}`)}}
+    {const rec=decRecOf(claim),ci=rec.indexOf(decCurrentEntry(claim,dir));if(rec.some(e=>e.act==="reopen")){const past=rec.filter((e,i)=>ci<0||i<ci);if(past.length){out.push(`- ${K("Earlier choices","之前的选择")}`.trimEnd());for(const e of past){const w=e.act==="adopt"?decWhyThen(rec,e):e.act==="hold"?e.held:e.note;out.push(`  - ${day(e.t)} · ${e.act==="adopt"?T("chose","选了"):e.act==="hold"?T("kept","保留了"):e.act==="reopen"?T("reopened, leaving","重新选择，离开"):e.result==="failed"?T("test failed","测试未通过"):T("test passed","测试通过")} ${e.letter||""}${e.act==="adopt"&&e.title?` ${line(e.title)}`:""}${w?` — ${line(w)}`:""}`)}}}}
     const signs=typeof reopenSigns==="function"?reopenSigns(dir):[];
     if(signs.length){out.push(`- ${K("Reopen if","出现这些就重开")}`.trimEnd());for(const sg of signs)out.push(`  - ${line(sg.text)}`)}
   }
@@ -23991,7 +24404,7 @@ function renderDecisions(){
   const act=document.activeElement;if(act&&pane.contains(act)&&act.matches("textarea"))return;
     const empty=!decided.length?`<div class="dv-empty"><b>${L("Nothing decided yet","还没有做出决定")}</b>${L("Adopted directions land here, with their reasons.","采纳的方向会连同理由留在这里。")}</div>`:"";
   const openH=open.length?`<p class="dv-open-h">${L("Still open","尚未决定")}</p>${open.map(o=>`<button type="button" class="dv-open" data-dv-go="${esc(o.claim.id)}"><span class="dv-ot">${esc(clip(o.claim.text||o.claim.title||"",160))}</span><span class="dv-on" aria-label="${esc(L(`${o.dirs.length} directions`,`${o.dirs.length} 个方向`))}">${o.dirs.map(d=>`<span class="chip">${esc(d.letter||"")}</span>`).join("")}</span></button>`).join("")}`:"";
-  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b></div>${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
+  pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b></div>${decided.length?`<button type="button" class="dv-x dv-time" data-dv-time aria-label="${esc(L("Look back","回看"))}" title="${esc(L("Look back: the board as it was at each decision","回看：每个决定那一刻画板的样子"))}">${ic("clock")}</button>`:""}${decided.length?`<button type="button" class="dv-x dv-memo" data-dv-memo aria-label="${esc(L("Copy as a memo","复制为纪要"))}" title="${esc(L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}">${ic("copy")}</button><button type="button" class="dv-x dv-page" data-dv-page aria-label="${esc(L("Save as a read-only page","保存为只读网页"))}" title="${esc(L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}">${ic("down")}</button>`:""}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
     <div class="dv-body">${decided.map(decCardHTML).join("")}${empty}${openH}</div>`;
 }
 function openDecisions(force,{focusWhy=null}={}){
@@ -24007,6 +24420,7 @@ function openDecisions(force,{focusWhy=null}={}){
 function decSaveText(n,f,val){
   if(!n)return;val=clip(String(val||"").replace(/\s+/g," ").trim(),300);if((n[f]||"")===val)return;
   checkpoint();const prevD=digest(n),prevT=n.title,prevTx=n.text;if(val)n[f]=val;else delete n[f];recordNodeEdit(n,prevD,prevT,prevTx);
+  if(f==="whyYes")decSyncWhy(n);
   if(f==="whyYes")noteChange({op:"decision-why",id:n.id,type:"direction",title:clip(`${n.letter||""} ${n.title||""}`,60),who:"you",engine:"human",...(val?{reason:clip(val,120)}:{})});
   if(f==="whyNot")syncSetAsideReason(n);
   const el=nodeEl(n.id);if(el)el._sig="";renderNodes();persist();renderDecBtn();makeRoomBelow(n);
@@ -24014,6 +24428,7 @@ function decSaveText(n,f,val){
 function holdDecision(dir,why){
   if(!dir)return;checkpoint();const t=NOW();why=clip(String(why||"").replace(/\s+/g," ").trim(),300);
   dir.held={t,...(why?{why}:{})};
+  decRecord(byId(dir.idea),"hold",dir,why?{held:why}:{});
   for(const p of board.pins?.[dir.id]||[])if(p.check==="revisit")p.seen=1;
   noteChange({op:"hold",id:dir.id,type:"direction",title:clip(`${dir.letter||""} ${dir.title||""}`,60),who:"you",engine:"human",...(why?{reason:clip(why,120)}:{})});
   log("you",`Kept the decision <b>${esc(dir.letter||"")} ${esc(dir.title||"")}</b> after new evidence`,dir.id);
@@ -24030,8 +24445,10 @@ function decGo(id){
   const pane=$("decPanel"),btn=$("decBtn");
   btn?.addEventListener("click",()=>openDecisions());
   pane?.addEventListener("click",e=>{
-    const t=e.target.closest("[data-dv-memo],[data-dv-page],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
+    const t=e.target.closest("[data-dv-time],[data-dv-time-at],[data-dv-memo],[data-dv-page],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
     if(t.dataset.dvSignX){const [did,sid]=t.dataset.dvSignX.split(":");decSaveSign(byId(did),sid,"");renderDecisions();toast(L("Sign removed","已删掉这一条"),{undo:true});return}
+    if(t.hasAttribute("data-dv-time"))return tvEnter();
+    if(t.dataset.dvTimeAt)return tvEnter(+t.dataset.dvTimeAt);
     if(t.hasAttribute("data-dv-memo"))return copyDecisionMemo();
     if(t.hasAttribute("data-dv-page"))return saveDecisionPage();
     if(t.hasAttribute("data-dv-close"))return openDecisions(false);
@@ -24518,7 +24935,7 @@ function boot(){
 function syncMarginEdges(){const m=document.getElementById("margin"),b=m&&m.querySelector(".m-body");if(!b)return;m.classList.toggle("is-scrolled",b.scrollTop>2);m.classList.toggle("has-more",b.scrollTop+b.clientHeight<b.scrollHeight-2)}
 document.addEventListener("scroll",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("m-body"))syncMarginEdges()},true);
 try{new MutationObserver(()=>requestAnimationFrame(syncMarginEdges)).observe(document.getElementById("margin"),{childList:true,subtree:true})}catch(e){}
-applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";loadBoard();renderAll();syncHistoryBtns();
+applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";loadBoard();renderAll();syncHistoryBtns();setTimeout(()=>{try{greetReturn()}catch{}},1600);
   document.fonts?.ready?.then(()=>{renderNodes();drawWires();placeBars();placeMargin()});
   const firstRun=!store.get(".seen",false);
   if(store.get(".palUses",0)>=3)$("line")?.classList.add("pal-learned");

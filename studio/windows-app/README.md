@@ -11,6 +11,13 @@ The Windows twin of `studio/macos-app`. Same `Vellum-Lumen.html`, same Python se
 | Connector permission | native macOS dialog | native Windows message box (defaults to No, gives up after 90 s) |
 | Installer | `.app`, ad-hoc signed | NSIS `.exe`, per user, no admin; not signed yet |
 
+## Installing the unsigned build
+
+The installer isn't code-signed yet (Mars, 2026-12-01: no budget for a certificate now), so the first time Windows shows
+"Windows protected your PC". Choose **More info**, then **Run anyway**. It installs for the current user only, without admin.
+
+安装包暂未签名，第一次打开时 Windows 会提示“Windows 已保护你的电脑”。点 **更多信息**，再点 **仍要运行**。只为当前用户安装，不需要管理员权限。
+
 ## Why Tauri
 
 It reuses the page as is and ships about 30 MB instead of Electron's 150+ MB, because WebView2 comes with Windows. WebView2
@@ -51,7 +58,7 @@ cd studio/windows-app; npx @tauri-apps/cli@2 build
 - **Code signing.** Unsigned, Windows SmartScreen says "Windows protected your PC" (More info, then Run anyway). Options, cheapest first:
   Azure Artifact Signing (formerly Trusted Signing, about $10 a month, identity check; individuals only in some countries),
   an OV certificate on a hardware key or cloud HSM (about $200 to $400 a year). EV no longer skips SmartScreen's reputation check.
-  Needs Mars's decision before anything is bought.
+  Mars decided on 2026-12-01 to ship unsigned for now and buy nothing; revisit before a public launch.
 - **Auto-update.** Plan: Tauri's updater plugin, reading `latest.json` from GitHub Releases, updates signed with a free
   updater key (separate from code signing). Needs one repository secret.
 - **Audio transcription** (whisper.cpp) and **image cutout** (Apple Vision) are Mac-only for now; on Windows the services answer that they aren't available.

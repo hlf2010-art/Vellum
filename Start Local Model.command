@@ -323,6 +323,7 @@ def start_model(force=False):
 
 
 speech_lock = threading.Lock()
+ZH_HANS_PROMPT = "以下是普通话的句子。"
 
 
 def transcribe(audio):
@@ -346,7 +347,11 @@ def transcribe(audio):
             wav = Path(folder) / "clip.wav"
             wav.write_bytes(audio)
             target = str(Path(folder) / "speech")
-            subprocess.run([cli, "-m", str(weights), "-f", str(wav), "-l", "auto", "-nt", "-otxt", "-of", target],
+            # Whisper writes Mandarin in traditional characters about a third of the time. A simplified
+            # Chinese prompt steers it to simplified; language detection runs before the prompt, so
+            # English and other languages are unaffected.
+            subprocess.run([cli, "-m", str(weights), "-f", str(wav), "-l", "auto", "--prompt", ZH_HANS_PROMPT,
+                            "-nt", "-otxt", "-of", target],
                            cwd=folder, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180, check=True)
             return Path(target + ".txt").read_text().strip()
 

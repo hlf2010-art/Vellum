@@ -1,0 +1,122 @@
+name: Windows app
+
+# Builds the Windows installer (Tauri 2 + WebView2 + embedded Python), installs it on a clean Windows runner, starts it
+# and drives the real app window over WebView2's DevTools port: the canvas loads from Vellum's own page server, the
+# local services answer, shortcuts read Ctrl, and screenshots in light/dark x English/Chinese are kept as artifacts.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "studio/windows-app/**"
+      - "studio/macos-app/serve_vellum.py"
+      - "Start Local Model.command"
+      - "Start MOD WORK Image Service.command"
+      - "Vellum-Lumen.html"
+      - "tests/test_windows_launcher.py"
+      - "tests/test_local_security.py"
+      - ".github/workflows/windows-app.yml"
+  push:
+    branches: [main]
+    paths:
+      - "studio/windows-app/**"
+      - "studio/macos-app/serve_vellum.py"
+      - "Start Local Model.command"
+      - "Vellum-Lumen.html"
+      - ".github/workflows/windows-app.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-app-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: studio/windows-app/src-tauri
+
+      - name: Launcher and security checks on Windows
+        shell: pwsh
+        run: |
+          python tests/test_windows_launcher.py
+          python tests/test_local_security.py
+
+      - name: Stage the page, services and embedded Python
+        run: python studio/windows-app/stage_windows_app.py
+
+      - name: Build the installer
+        working-directory: studio/windows-app
+        run: npx --yes @tauri-apps/cli@2 build --ci
+
+      - name: Collect the installer
+        id: installer
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem studio/windows-app/src-tauri/target/release/bundle/nsis/*.exe | Select-Object -First 1
+          "path=$($exe.FullName)" >> $env:GITHUB_OUTPUT
+          "Installer: $($exe.Name), $([math]::Round($exe.Length / 1MB, 1)) MB" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vellum-windows-installer
+          path: ${{ steps.installer.outputs.path }}
+          if-no-files-found: error
+
+      - name: Install it like a person would (per user, no admin)
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "${{ steps.installer.outputs.path }}" -ArgumentList "/S" -Wait
+          $app = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter Vellum.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $app) { throw "Vellum.exe was not installed" }
+          "VELLUM_EXE=$($app.FullName)" >> $env:GITHUB_ENV
+          "Installed to $($app.DirectoryName)" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Start Vellum and drive the real window
+        shell: pwsh
+        env:
+          WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: --remote-debugging-port=9222
+          SHOTS: windows-shots
+        run: |
+          npm i --no-save --no-package-lock playwright-core@1.49.1
+          Start-Process -FilePath $env:VELLUM_EXE
+          node studio/windows-app/smoke-windows.cjs
+
+      - name: Screenshot of the desktop
+        if: always()
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force windows-shots | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save("windows-shots/desktop.png")
+
+      - name: Service logs
+        if: always()
+        shell: pwsh
+        run: |
+          Get-ChildItem "$env:LOCALAPPDATA\Vellum\logs" -ErrorAction SilentlyContinue | ForEach-Object { "== $($_.Name)"; Get-Content $_.FullName -Tail 40 }
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: vellum-windows-screenshots
+          path: windows-shots

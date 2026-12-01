@@ -19,6 +19,7 @@ import sys
 import threading
 import time
 import tempfile
+import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
@@ -31,7 +32,18 @@ def local_urlopen(target, timeout=5):
     return _LOCAL_OPENER.open(target, timeout=timeout)
 
 PORT = 59631
-MODEL_DIR = Path.home() / "Library/Caches/InfiniteCanvas/models"
+IS_WINDOWS = sys.platform == "win32"
+# Windows keeps big downloads in the per-user app data folder; the Mac path stays where it always was.
+_WIN_DATA = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / "AppData" / "Local")) / "Vellum"
+MODEL_DIR = (_WIN_DATA / "models") if IS_WINDOWS else (Path.home() / "Library/Caches/InfiniteCanvas/models")
+# On Windows there is no Homebrew: llama.cpp's own release build is fetched (after the person agrees), checked against
+# this digest, and unpacked here. The Vulkan build runs on NVIDIA, AMD and Intel GPUs and falls back to the CPU.
+WIN_RUNTIME_DIR = _WIN_DATA / "runtime" / "llama.cpp"
+WIN_RUNTIME = {
+    "url": "https://github.com/ggml-org/llama.cpp/releases/download/b12000/llama-b12000-bin-win-vulkan-x64.zip",
+    "sha256": "7377042036a1db75639316459accc336e8fd4b772b27ae35f7ce19a66226a95d",
+    "size": 37490081,
+}
 ACTIVE_FILE = MODEL_DIR / "active_model.txt"
 def default_model_id():
     """Qwen3-VL 8B where there is room for it (16 GB of memory or more), else 4B. In Vellum's model eval the 8B
@@ -122,7 +134,50 @@ PROGRESS_TEXT = ""
 SWITCH_GEN = 0
 MODEL_LOCK = threading.Lock()
 MODEL_THREAD = None
-os.environ["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", "")
+if not IS_WINDOWS:  # ":" would corrupt a Windows PATH, and there is no Homebrew there
+    os.environ["PATH"] = "/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", "")
+
+
+def find_llama_server():
+    if IS_WINDOWS:
+        bundled = WIN_RUNTIME_DIR / "llama-server.exe"
+        if bundled.is_file():
+            return str(bundled)
+    return shutil.which("llama-server")
+
+
+def install_windows_runtime():
+    """Fetch llama.cpp's Windows build, check its digest, unpack it. Only reached after the person agreed."""
+    global PROGRESS_TEXT
+    WIN_RUNTIME_DIR.parent.mkdir(parents=True, exist_ok=True)
+    part = WIN_RUNTIME_DIR.parent / "llama.cpp.zip.part"
+    PROGRESS_TEXT = "Downloading llama.cpp…"
+    subprocess.run(["curl", "-fsSL", "--retry", "3", "-o", str(part), WIN_RUNTIME["url"]], check=True, timeout=900,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    h = hashlib.sha256()
+    with part.open("rb") as src:
+        for block in iter(lambda: src.read(8 << 20), b""):
+            h.update(block)
+    if h.hexdigest() != WIN_RUNTIME["sha256"]:
+        part.unlink(missing_ok=True)
+        raise ValueError("llama.cpp download incomplete. Retry to download it again.")
+    PROGRESS_TEXT = "Unpacking llama.cpp…"
+    staging = WIN_RUNTIME_DIR.with_name("llama.cpp.new")
+    shutil.rmtree(staging, ignore_errors=True)
+    with zipfile.ZipFile(part) as z:
+        root = staging.resolve()
+        for name in z.namelist():  # never write outside the runtime folder
+            if not (root / name).resolve().is_relative_to(root):
+                raise ValueError("Unexpected file in the llama.cpp download")
+        z.extractall(staging)
+    found = next(staging.rglob("llama-server.exe"), None)
+    if not found:
+        raise RuntimeError("The llama.cpp download has no llama-server.exe")
+    shutil.rmtree(WIN_RUNTIME_DIR, ignore_errors=True)
+    found.parent.replace(WIN_RUNTIME_DIR)  # the folder holding llama-server.exe and its DLLs
+    shutil.rmtree(staging, ignore_errors=True)
+    part.unlink(missing_ok=True)
+    return str(WIN_RUNTIME_DIR / "llama-server.exe")
 
 
 def load_active_id():
@@ -240,7 +295,9 @@ def model_server(spec, gen):
         if gen != SWITCH_GEN:
             return
         PROGRESS_TEXT = f"Checking runtime for {spec['label']}…"
-        tool = shutil.which("llama-server")
+        tool = find_llama_server()
+        if not tool and IS_WINDOWS:
+            tool = install_windows_runtime()
         if not tool:
             brew = shutil.which("brew")
             if not brew:
@@ -309,8 +366,11 @@ def setup_needed():
     if not is_cached(spec):
         need["bytes"] = sum(f["size"] for f in spec["files"] if not (MODEL_DIR / f["name"]).exists())
         need["model"] = spec["label"]
-    if not shutil.which("llama-server"):
+    if not find_llama_server():
         need["runtime"] = "llama.cpp"
+        if IS_WINDOWS:  # a direct download, not Homebrew; the page says so and adds its size
+            need["runtimeVia"] = "download"
+            need["runtimeBytes"] = WIN_RUNTIME["size"]
     return need
 
 
@@ -339,6 +399,8 @@ speech_lock = threading.Lock()
 
 
 def transcribe(audio):
+    if IS_WINDOWS:
+        raise RuntimeError("Audio transcription isn't available on Windows yet.")
     with speech_lock:
         cli = shutil.which("whisper-cli")
         if not cli:
@@ -549,6 +611,11 @@ def _stdio_remember(key, shown):
 
 
 def _prefers_chinese():
+    if IS_WINDOWS:
+        with contextlib.suppress(Exception):
+            import ctypes
+            return (ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF) == 0x04  # LANG_CHINESE
+        return False
     with contextlib.suppress(Exception):
         out = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True, timeout=2).stdout
         return out.split('"')[1].lower().startswith("zh") if '"' in out else "zh" in out.lower()
@@ -556,7 +623,9 @@ def _prefers_chinese():
 
 
 def ask_to_run(shown):
-    """Native macOS dialog; False anywhere it can't be shown, so nothing runs unasked."""
+    """Native system dialog (macOS or Windows); False anywhere it can't be shown, so nothing runs unasked."""
+    if IS_WINDOWS:
+        return ask_to_run_windows(shown)
     if sys.platform != "darwin" or not shutil.which("osascript"):
         return False
     zh = _prefers_chinese()
@@ -571,6 +640,32 @@ def ask_to_run(shown):
         return out.returncode == 0 and out.stdout.strip() == yes
     except (OSError, subprocess.SubprocessError):
         return False
+
+
+def ask_to_run_windows(shown):
+    """A Windows message box drawn by the system, not the page, so a web page can neither show nor click it.
+    Yes/No buttons are labelled by Windows in its own language; it gives up (No) after 90 seconds like the Mac one."""
+    zh = _prefers_chinese()
+    text = (f"Vellum 想在这台电脑上运行一个连接器：\n\n{shown}\n\n只有你自己设置了这个连接器时才选“是”。" if zh else
+            f"Vellum wants to run a connector on this PC:\n\n{shown}\n\nOnly choose Yes if you set this connector up yourself.")
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        flags = 0x4 | 0x30 | 0x100 | 0x10000 | 0x40000  # YESNO, WARNING icon, default button No, SETFOREGROUND, TOPMOST
+        box = getattr(user32, "MessageBoxTimeoutW", None)
+        if box:
+            box.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_ushort, ctypes.c_uint]
+            wait_ms = int(os.environ.get("VELLUM_ASK_TIMEOUT_MS") or 90_000)
+            answer = box(None, text[:1500], "Vellum", flags, 0, wait_ms)
+        else:
+            answer = user32.MessageBoxW(None, text[:1500], "Vellum", flags)
+        return answer == 6  # IDYES; IDNO is 7, a timeout is 32000
+    except Exception:
+        return False
+
+
+# cmd.exe re-reads a .bat/.cmd command line, so these characters could run something other than what the dialog showed.
+_BATCH_UNSAFE = re.compile(r'[&|<>^%!"\r\n]')
 
 
 def stdio_approved(resolved, args, env):
@@ -595,6 +690,8 @@ def mcp_stdio_rpc(command, args, env_map, method, params=None, timeout=22):
     if not resolved:
         raise FileNotFoundError(f"Command not found on PATH: {cmd_name}")
     safe_args = [str(a) for a in (args or [])]
+    if IS_WINDOWS and resolved.lower().endswith((".bat", ".cmd")) and any(_BATCH_UNSAFE.search(a) for a in safe_args):
+        raise PermissionError("Connector arguments can't contain & | < > ^ % ! or quotes when the command is a .cmd or .bat file.")
     extra_env = {str(k): str(v) for k, v in (env_map or {}).items() if k and v is not None}
     blocked = sorted(k for k in extra_env if _env_key_blocked(k))
     if blocked:
@@ -1051,7 +1148,7 @@ class Handler(BaseHTTPRequestHandler):
                 "mcp": True,
                 "protocolVersion": MCP_PROTOCOL_VERSION,
                 "transports": ["http", "sse", "stdio", "direct-api"],
-                "clis": {k: bool(shutil.which(k)) for k in ("npx", "uvx", "node", "python3", "gh")},
+                "clis": {k: bool(shutil.which(k)) for k in ("npx", "uvx", "node", "python" if IS_WINDOWS else "python3", "gh")},
             })
         elif path in {"/", "/index.html"} and SITE.is_file():
             html = SITE.read_bytes()
@@ -1177,6 +1274,8 @@ class Handler(BaseHTTPRequestHandler):
             if not 0 < size <= 10 * 1024 * 1024:
                 return self.reply(413, {"error": "Request too large"})
             if path == "/studio/transcribe":
+                if IS_WINDOWS:
+                    return self.reply(501, {"error": "Audio transcription isn't available on Windows yet."})
                 if size > 3000000 or self.headers.get("Content-Type") != "audio/wav":
                     return self.reply(400, {"error": "Expected a 90-second mono WAV excerpt"})
                 return self.reply(200, {"text": transcribe(self.rfile.read(size))})
@@ -1227,6 +1326,8 @@ def open_studio():
     # Served from this server, not opened as a file: a file page sends Origin "null", which is never trusted.
     if SITE.is_file() and sys.platform == "darwin":
         subprocess.Popen(["open", f"http://127.0.0.1:{PORT}/"])
+    elif SITE.is_file() and IS_WINDOWS:
+        os.startfile(f"http://127.0.0.1:{PORT}/")
 
 
 def main():
@@ -1276,7 +1377,8 @@ if __name__ == "__main__":
         raise SystemExit(0)
 
     signal.signal(signal.SIGTERM, closing)
-    signal.signal(signal.SIGHUP, closing)
+    if hasattr(signal, "SIGHUP"):  # not on Windows
+        signal.signal(signal.SIGHUP, closing)
     atexit.register(stop_download)
     atexit.register(stop_model)
     main()

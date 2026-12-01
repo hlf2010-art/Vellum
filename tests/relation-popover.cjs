@@ -131,6 +131,40 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
       check('no page errors (P4)', p.errors.length === 0, p.errors.join(' | '));
       await p.context().close();
     }
+    // P6. with the pen, a stroke that starts on a line is ink; a pen tap on a line selects it
+    {
+      const p = await open(browser, base);
+      const [a, b] = await p.two('One', 'Two');
+      const id = await p.evaluate(([a, b]) => { const r = makeRelation(a, b, { via: 'wire' }).e; r.rel = 'supports'; renderAll(); setTool('lasso'); return r.id; }, [a, b]);
+      await p.waitForTimeout(250);
+      const pt = await p.evaluate(id => { const h = document.querySelector(`#wires .w-hit[data-edge="${id}"]`), q = h.getPointAtLength(h.getTotalLength() / 4), m = h.getScreenCTM(); return { x: q.x * m.a + m.e, y: q.y * m.d + m.f }; }, id);
+      await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(200);
+      check('a pen tap on a line selects it', await p.evaluate(id => selectedEdgeId === id && !$('wirePop').hidden, id));
+      await p.evaluate(() => { selectedEdgeId = null; renderAll(); });
+      await p.mouse.move(pt.x, pt.y); await p.mouse.down(); for (let i = 1; i <= 12; i++) await p.mouse.move(pt.x + i * 8, pt.y + 120 + Math.sin(i) * 20);
+      const inking = await p.evaluate(() => ({ live: document.querySelectorAll('#lasso .ink-live').length, sid: selectedEdgeId, g: gesture && gesture.type }));
+      await p.mouse.up();
+      check('a pen stroke that starts on a line draws ink instead of selecting the line', inking.g === 'pen' && !inking.sid, JSON.stringify(inking));
+      check('no page errors (P6)', p.errors.length === 0, p.errors.join(' | '));
+      await p.context().close();
+    }
+    // P7. zoomed out: a relation line stays at least ~1.4 screen px, and a table keeps its grid
+    {
+      const p = await open(browser, base);
+      const r = await p.evaluate(() => {
+        const t = makeTableCard({ columns: [{ name: 'Q', type: 'text' }, { name: 'Pay', type: 'text' }], rows: [['Notion', '$5'], ['None', '0']] }, { title: 'Pricing Survey', at: { x: 400, y: 400 } }); t.status = 'ink';
+        const out = dispatchCanvasActionsRun([{ action: 'create', cardType: 'note', text: 'Interview non-respondents', from: t.id, by: 'critic' }], { userIntent: true });
+        select([]); selectedEdgeId = null; cam = { x: 100, y: 60, s: .3 }; paintCam(); renderAll();
+        const e = relBetween(t.id, out.createdNodes[0].id), path = document.querySelector(`#wires path.w.rel[d]`);
+        const w = parseFloat(getComputedStyle(path).strokeWidth) * cam.s;
+        const grid = getComputedStyle(nodeEl(t.id).querySelector('.tbl-wrap')).visibility;
+        return { w, grid, far: world.classList.contains('far') };
+      });
+      check('zoomed out to 30%, a relation line is still at least 1.4 screen px wide', r.far && r.w >= 1.4, JSON.stringify(r));
+      check('zoomed out, a table card still shows its grid', r.grid === 'visible', JSON.stringify(r));
+      check('no page errors (P7)', p.errors.length === 0, p.errors.join(' | '));
+      await p.context().close();
+    }
     // P5. light and dark, English and Chinese
     if (SHOTS) for (const [theme, lang] of [['light', 'en'], ['dark', 'en'], ['light', 'zh'], ['dark', 'zh']]) {
       const p = await open(browser, base, { theme, lang }); const zh = lang === 'zh', tag = `${theme}-${lang}`;

@@ -139,9 +139,11 @@ const reset = p => p.evaluate(() => { ringClose(true); closeCardMenu(); if (focu
       await slide(p, e1, [st.cx + 100, st.cy]); const fitHot = await p.evaluate(() => RING.hot); await lift(p); await wait(700);
       check(`${tag}: slide toward Fit to screen picks it`, fitHot === 2 && !(await p.evaluate(() => RING.open)), String(fitHot));
       await reset(p); await wait(300);
+      /* Fit moved the camera: read the cards again from where they are now */
+      const A2 = await cardRect(p, "n=>n.type==='direction'&&n.letter==='A'"), onA2 = [A2.x + A2.w / 2, A2.y + 40];
 
       /* a tap elsewhere only lets the ring go */
-      await hold(p, onA); await lift(p); await wait(150);
+      await hold(p, onA2); await lift(p); await wait(150);
       const e2 = await emptyNear(p, 700, 600); const notes0 = await p.evaluate(() => board.nodes.filter(n => n.type === 'note').length);
       await tap(p, e2); await wait(120); await tap(p, e2); await wait(400);
       const after = await p.evaluate(() => ({ open: RING.open, notes: board.nodes.filter(n => n.type === 'note').length }));
@@ -150,8 +152,8 @@ const reset = p => p.evaluate(() => { ringClose(true); closeCardMenu(); if (focu
 
       /* several cards selected: the selection ring */
       const B = await cardRect(p, "n=>n.type==='direction'&&n.letter==='B'");
-      await p.evaluate(ids => select(ids), [A.id, B.id]); await wait(200);
-      await hold(p, onA); await wait(250); st = await RING(p);
+      await p.evaluate(ids => select(ids), [A2.id, B.id]); await wait(200);
+      await hold(p, onA2); await wait(250); st = await RING(p);
       check(`${tag}: a hold on a selected card opens the selection ring`, st.kind === 'sel' && st.slots[2] === 'gather' && st.slots[5] === 'delete' && st.slots[4] === 'more', JSON.stringify(st));
       if (full) await p.shot('ring-selection-light-en');
       await lift(p); await p.keyboard.press('Escape'); await wait(300);

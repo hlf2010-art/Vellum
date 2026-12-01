@@ -11384,13 +11384,15 @@ function renderLedger(){
    relation and one origin, and turn Scout's old background-source edges (source -> idea, "made from") into the
    relation Scout meant. Runs once per board; cheap and idempotent. */
 const AI_RELATES=new Set(["note","notepad","list","kanban","treemap"]);
+/* drawn as a line even when the crew placed the card edge to edge with its source: a snap is a gesture you make */
+function crewRelate(src,dst,who){const had=relBetween(src,dst),e=suggestRelation(src,dst,who);if(e&&!had)e.line=true;return e}
 /* boards from before v3: a card the crew wrote from another card gets the suggested relation it now gets when written */
 function relateCrewCards(){
   if(!board||board.edgesV>=3||!Array.isArray(board.edges))return;
   for(const e of [...board.edges]){
     if(e.rel||e.kind!=="derive")continue;
     const a=byId(e.a),b=byId(e.b);
-    if(a&&b&&!a.tombstone&&!b.tombstone&&AI_RELATES.has(b.type)&&AGENTS[b.by]&&!relBetween(a.id,b.id))suggestRelation(a.id,b.id,b.by);
+    if(a&&b&&!a.tombstone&&!b.tombstone&&AI_RELATES.has(b.type)&&AGENTS[b.by]&&!relBetween(a.id,b.id))crewRelate(a.id,b.id,b.by);
   }
   board.edgesV=3;
 }
@@ -19624,7 +19626,7 @@ function dispatchCanvasActionsRun(rawActions, opts={}){
           edge(fromNode.id,n.id,ek,dt);
           /* a card the crew writes from another card is related to it on the board, not only in its footer: a suggested
              "related" line, the pair's one relation, which the person can retype, note or remove like any other */
-          if(AI_RELATES.has(cardType))suggestRelation(fromNode.id,n.id,who);
+          if(AI_RELATES.has(cardType))crewRelate(fromNode.id,n.id,who);
         }
         if(isComment&&fromNode&&text){
           addMsg(fromNode,who,text);

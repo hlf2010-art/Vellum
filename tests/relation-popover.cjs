@@ -102,8 +102,9 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
       const p = await open(browser, base);
       const [t] = await p.two('Pricing Survey', 'unrelated');
       const r = await p.evaluate(t => { select([t]); const out = dispatchCanvasActionsRun([{ action: 'create', cardType: 'note', text: 'Interview non-respondents', from: t, by: 'critic' }], { userIntent: true }); select([]); selectedEdgeId = null; renderAll();
-        const n = out.createdNodes[0], e = relBetween(t, n.id); return { n: n.id, rel: e?.rel, by: e?.by, origin: !!board.edges.find(x => x.a === t && x.b === n.id && !x.rel) }; }, t);
+        const n = out.createdNodes[0], e = relBetween(t, n.id); return { n: n.id, rel: e?.rel, by: e?.by, line: !!e?.line, origin: !!board.edges.find(x => x.a === t && x.b === n.id && !x.rel) }; }, t);
       check('a crew-written card gets a suggested "related" relation to its source, and keeps its origin', r.rel === 'related' && r.by === 'critic' && r.origin, JSON.stringify(r));
+      check('it is drawn as a line, never a snap, even if the crew placed the card edge to edge', r.line, JSON.stringify(r));
       check('with nothing selected, that pair shows exactly one line', JSON.stringify(await p.drawn(t, r.n)) === '["related"]', JSON.stringify(await p.drawn(t, r.n)));
       const d = await p.evaluate(t => { const out = dispatchCanvasActionsRun([{ action: 'create', cardType: 'direction', title: 'Go free', from: t, by: 'muse' }], { userIntent: true }); return !!relBetween(t, out.createdNodes[0].id); }, t);
       check('directions keep their quiet origin (no relation line)', !d);

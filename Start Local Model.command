@@ -5,6 +5,7 @@ import base64
 import contextlib
 import hashlib
 import html as html_lib
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -21,7 +22,7 @@ import tempfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlencode, urlsplit
-from urllib.request import ProxyHandler, Request, build_opener, urlopen
+from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener, urlopen
 
 _LOCAL_OPENER = build_opener(ProxyHandler({}))
 
@@ -301,6 +302,18 @@ def model_server(spec, gen):
 USER_STOPPED = False
 
 
+def setup_needed():
+    """What starting would fetch or install: {} when the runtime and the active model are already on this Mac."""
+    spec = active_spec()
+    need = {}
+    if not is_cached(spec):
+        need["bytes"] = sum(f["size"] for f in spec["files"] if not (MODEL_DIR / f["name"]).exists())
+        need["model"] = spec["label"]
+    if not shutil.which("llama-server"):
+        need["runtime"] = "llama.cpp"
+    return need
+
+
 def start_model(force=False):
     global MODEL_THREAD, START_ERROR, SWITCH_GEN, PROGRESS_TEXT, USER_STOPPED
     with MODEL_LOCK:
@@ -370,6 +383,40 @@ def _http_json(url, method="GET", body=None, headers=None, timeout=18):
     except HTTPError as err:
         raw = err.read().decode("utf-8", errors="replace") if err.fp else str(err)
         raise RuntimeError(f"HTTP {err.code}: {raw[:400]}") from err
+
+
+def is_public_host(host):
+    if not host or host.lower() in ("localhost", "ip6-localhost"):
+        return False
+    try:
+        infos = socket.getaddrinfo(host, None)
+        for info in infos:
+            ip = ipaddress.ip_address(info[4][0].split("%")[0])
+            if ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast or ip.is_unspecified:
+                return False
+        return bool(infos)
+    except (OSError, ValueError):
+        return False
+
+
+class PublicRedirects(HTTPRedirectHandler):
+    """Follow a redirect only to a public host, so a pasted address can't bounce a fetch into the local network."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        u = urlsplit(newurl)
+        if u.scheme not in ("http", "https") or not is_public_host(u.hostname or ""):
+            raise HTTPError(newurl, code, "Redirect to a private address refused", headers, fp)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch_public_text(url, timeout=18, limit=2_000_000):
+    """GET a page with no credentials, only from public hosts at every hop."""
+    u = urlsplit(url)
+    if u.scheme not in ("http", "https") or not is_public_host(u.hostname or ""):
+        raise ValueError("Only public web addresses can be fetched")
+    req = Request(url, headers={"User-Agent": "Vellum-Lumen/1.0", "Accept": "text/html,text/plain,*/*"})
+    with build_opener(PublicRedirects()).open(req, timeout=timeout) as res:
+        return res.read(limit).decode("utf-8", errors="replace")
 
 
 def _parse_mcp_payload(raw, content_type=""):
@@ -460,6 +507,86 @@ def _read_stdio_message(proc, target_id, deadline):
     raise TimeoutError(f"Stdio MCP server timed out waiting for id={target_id}")
 
 
+# A stdio connector is a program this Mac runs, so the page alone can never start one: the first time a command (with
+# its exact arguments and variables) is used, macOS asks the person in a native dialog the page can't draw or click.
+# An allowed command is remembered in ~/.vellum/mcp-allowed.json; removing a line there takes the permission back.
+_ENV_BLOCKED_PREFIXES = ("DYLD_", "LD_")
+_ENV_BLOCKED = {"NODE_OPTIONS", "PYTHONSTARTUP", "PYTHONPATH", "PYTHONHOME", "PERL5OPT", "RUBYOPT", "BASH_ENV", "ENV",
+                "PATH", "HOME", "SHELL", "ZDOTDIR", "PROMPT_COMMAND", "GIT_SSH_COMMAND", "NPM_CONFIG_PREFIX"}
+STDIO_ALLOW_FILE = Path(os.environ.get("VELLUM_MCP_ALLOW_FILE") or (Path.home() / ".vellum" / "mcp-allowed.json"))
+_STDIO_ASK_LOCK = threading.Lock()
+
+
+def _env_key_blocked(key):
+    k = str(key).upper()
+    return k in _ENV_BLOCKED or k.startswith(_ENV_BLOCKED_PREFIXES)
+
+
+def stdio_key(resolved, args, env):
+    return hashlib.sha256(json.dumps([resolved, list(args), sorted(env.items())]).encode("utf-8")).hexdigest()
+
+
+def _stdio_allowed_keys():
+    try:
+        data = json.loads(STDIO_ALLOW_FILE.read_text(encoding="utf-8"))
+        return {str(e.get("key")) for e in data if isinstance(e, dict)}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return set()
+
+
+def _stdio_remember(key, shown):
+    try:
+        data = json.loads(STDIO_ALLOW_FILE.read_text(encoding="utf-8")) if STDIO_ALLOW_FILE.is_file() else []
+        if not isinstance(data, list):
+            data = []
+    except (OSError, ValueError):
+        data = []
+    data.append({"key": key, "command": shown, "allowed": time.strftime("%Y-%m-%d %H:%M")})
+    with contextlib.suppress(OSError):
+        STDIO_ALLOW_FILE.parent.mkdir(parents=True, exist_ok=True)
+        STDIO_ALLOW_FILE.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        os.chmod(STDIO_ALLOW_FILE, 0o600)
+
+
+def _prefers_chinese():
+    with contextlib.suppress(Exception):
+        out = subprocess.run(["defaults", "read", "-g", "AppleLanguages"], capture_output=True, text=True, timeout=2).stdout
+        return out.split('"')[1].lower().startswith("zh") if '"' in out else "zh" in out.lower()
+    return False
+
+
+def ask_to_run(shown):
+    """Native macOS dialog; False anywhere it can't be shown, so nothing runs unasked."""
+    if sys.platform != "darwin" or not shutil.which("osascript"):
+        return False
+    zh = _prefers_chinese()
+    text = (f"Vellum 想在这台 Mac 上运行一个连接器：\n\n{shown}\n\n只有你自己设置了这个连接器时才允许。" if zh else
+            f"Vellum wants to run a connector on this Mac:\n\n{shown}\n\nOnly allow it if you set this connector up yourself.")
+    no, yes = ("不允许", "允许") if zh else ("Don't allow", "Allow")
+    script = ["-e", "on run argv",
+              "-e", 'display dialog (item 1 of argv) buttons {(item 2 of argv), (item 3 of argv)} cancel button 1 with title "Vellum" with icon caution giving up after 90',
+              "-e", "return button returned of result", "-e", "end run"]
+    try:
+        out = subprocess.run(["osascript", *script, text[:1500], no, yes], capture_output=True, text=True, timeout=100)
+        return out.returncode == 0 and out.stdout.strip() == yes
+    except (OSError, subprocess.SubprocessError):
+        return False
+
+
+def stdio_approved(resolved, args, env):
+    key = stdio_key(resolved, args, env)
+    if key in _stdio_allowed_keys():
+        return True
+    shown = " ".join([resolved, *args])[:400] + (f"  ({', '.join(sorted(env))})" if env else "")
+    with _STDIO_ASK_LOCK:
+        if key in _stdio_allowed_keys():
+            return True
+        if not ask_to_run(shown):
+            return False
+        _stdio_remember(key, shown)
+        return True
+
+
 def mcp_stdio_rpc(command, args, env_map, method, params=None, timeout=22):
     cmd_name = str(command or "").strip()
     if not cmd_name:
@@ -468,10 +595,14 @@ def mcp_stdio_rpc(command, args, env_map, method, params=None, timeout=22):
     if not resolved:
         raise FileNotFoundError(f"Command not found on PATH: {cmd_name}")
     safe_args = [str(a) for a in (args or [])]
+    extra_env = {str(k): str(v) for k, v in (env_map or {}).items() if k and v is not None}
+    blocked = sorted(k for k in extra_env if _env_key_blocked(k))
+    if blocked:
+        raise PermissionError(f"These variables can change how programs load and aren't allowed for connectors: {', '.join(blocked)}")
+    if not stdio_approved(resolved, safe_args, extra_env):
+        raise PermissionError("Not allowed on this Mac. Vellum runs a connector command only after you allow it in the system dialog.")
     merged_env = dict(os.environ)
-    for k, v in (env_map or {}).items():
-        if k and v is not None:
-            merged_env[str(k)] = str(v)
+    merged_env.update(extra_env)
     proc = subprocess.Popen(
         [resolved, *safe_args],
         stdin=subprocess.PIPE,
@@ -773,6 +904,16 @@ def _mcp_tool_args_for_schema(pick, query):
     return out
 
 
+WRITE_TOOL_WORDS = {"create", "update", "delete", "remove", "write", "edit", "send", "post", "put", "patch", "move", "rename",
+                    "archive", "trash", "set", "add", "insert", "append", "upload", "publish", "merge", "close", "run",
+                    "exec", "execute", "commit", "push", "drop", "clear", "reset", "invite", "share", "comment", "reply"}
+
+
+def tool_writes(name):
+    words = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", str(name or "")).lower()
+    return any(w in WRITE_TOOL_WORDS for w in re.split(r"[^a-z0-9]+", words))
+
+
 def _mcp_auto_pull(prov, query, mcp_cfg, label="MCP"):
     q = (query or "").strip()
     params = mcp_cfg.get("toolArgs") if isinstance(mcp_cfg.get("toolArgs"), dict) else None
@@ -790,7 +931,9 @@ def _mcp_auto_pull(prov, query, mcp_cfg, label="MCP"):
         }]
     listed = _call_configured_mcp(mcp_cfg, "tools/list", {})
     tools = ((listed.get("result") or {}).get("tools")) or []
-    pick = next((t for t in tools if re.search(r"query|ask|search|get|read|fetch|list|notebook|file|page|issue|repo|source", t.get("name", ""), re.I)), tools[0] if tools else None)
+    # Only a tool whose name says it reads; never fall back to the first tool, which could write or delete.
+    pick = next((t for t in tools if re.search(r"query|ask|search|get|read|fetch|list|notebook|file|page|issue|repo|source", t.get("name", ""), re.I)
+                 and not tool_writes(t.get("name", ""))), None)
     if pick:
         args_payload = params or _mcp_tool_args_for_schema(pick, q)
         call_res = _call_configured_mcp(mcp_cfg, "tools/call", {"name": pick["name"], "arguments": args_payload})
@@ -817,12 +960,13 @@ def _notebooklm_pull(query, token="", mcp_cfg=None):
         return _mcp_auto_pull("notebooklm", q, mcp_cfg, label="Google Notebook")
     # Direct URL / Google Doc / Public Notebook preview fallback when URL is given
     if re.match(r"^https?://", q, re.I):
-        hdr = {"Authorization": f"Bearer {token}"} if token else {}
-        gdoc = re.search(r"docs\.google\.com/document/d/([A-Za-z0-9_-]+)", q)
+        gdoc = re.search(r"^https://docs\.google\.com/document/d/([A-Za-z0-9_-]+)", q)
         if gdoc and token:
+            # The Google token goes only to Google's own API, never to the address that was pasted.
+            hdr = {"Authorization": f"Bearer {token}"}
             _, _, raw = _http_json(f"https://www.googleapis.com/drive/v3/files/{gdoc.group(1)}/export?mimeType=text/markdown", headers=hdr)
             return [{"id": f"nlm-gdoc-{gdoc.group(1)[:8]}", "provider": "notebooklm", "kind": "Google Doc Source", "title": "NotebookLM Google Doc Source", "subtitle": gdoc.group(1), "url": q, "content": raw[:5000]}]
-        _, _, raw = _http_json(q, headers=hdr)
+        raw = fetch_public_text(q)
         m_t = re.search(r"<title[^>]*>([\s\S]*?)</title>", raw, re.I)
         title = html_lib.unescape(re.sub(r"\s+", " ", m_t.group(1)).strip()) if m_t else "Google Notebook Reference"
         clean = re.sub(r"<(script|style)[^>]*>[\s\S]*?</\1>", " ", raw, flags=re.I)
@@ -851,8 +995,9 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin", "")
         if self.headers.get("Host", "").split(":")[0] not in {"127.0.0.1", "localhost"}:
             return False
-        if origin in {"", "null"}:
-            return True
+        if origin == "":
+            return True  # not a browser page (curl, the app's own wake call); browsers always send Origin on these
+        # "null" is what a sandboxed iframe on any website sends, so it is never trusted.
         parsed = urlsplit(origin)
         return parsed.scheme in {"http", "https"} and parsed.hostname in LOCAL_HOSTS
 
@@ -916,6 +1061,13 @@ class Handler(BaseHTTPRequestHandler):
         else:
             self.reply(404, {"error": "Not found"})
 
+    def _wants_download(self):
+        try:
+            size = int(self.headers.get("Content-Length", "0") or 0)
+            return 0 < size <= 4096 and json.loads(self.rfile.read(size)).get("download") is True
+        except (ValueError, TypeError, AttributeError, json.JSONDecodeError):
+            return False
+
     def do_POST(self):
         global ACTIVE_ID, USER_STOPPED, START_ERROR, PROGRESS_TEXT, SWITCH_GEN
         path = self.path.split("?")[0]
@@ -968,6 +1120,11 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as err:
                 return self.reply(400, {"ok": False, "error": str(err)})
         if path == "/studio/start":
+            # Nothing big is fetched or installed unasked: a model that isn't on this Mac yet (gigabytes) or a missing
+            # runtime (Homebrew install) needs {"download": true}, which the page sends only after the person agrees.
+            need = setup_needed()
+            if need and not self._wants_download():
+                return self.reply(409, {"service": "infinite-canvas", "needsDownload": need, "active": ACTIVE_ID, "models": model_inventory()})
             start_model()
             return self.reply(200, {"service": "infinite-canvas", "active": ACTIVE_ID, "models": model_inventory()})
         if path == "/studio/stop":
@@ -1067,11 +1224,13 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def open_studio():
+    # Served from this server, not opened as a file: a file page sends Origin "null", which is never trusted.
     if SITE.is_file() and sys.platform == "darwin":
-        subprocess.Popen(["open", str(SITE)])
+        subprocess.Popen(["open", f"http://127.0.0.1:{PORT}/"])
 
 
 def main():
+    global USER_STOPPED
     silent = "--serve" in sys.argv
     try:
         server = ThreadingHTTPServer(("127.0.0.1", PORT), Handler)
@@ -1088,7 +1247,10 @@ def main():
                         open_studio()
                     return
         raise
-    start_model()
+    if setup_needed():
+        USER_STOPPED = True  # waits for the page's Start, where the person agrees to the download
+    else:
+        start_model()
     print(f"Local model · http://127.0.0.1:{PORT}/ · opening {SITE.name}", flush=True)
     if not silent:
         open_studio()

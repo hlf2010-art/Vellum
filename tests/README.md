@@ -89,6 +89,7 @@ python3 studio/macos-app/test_serve_launch.py
 
 ```bash
 python3 tests/test_studio_ai.py
+python3 tests/test_transcribe_zh.py
 ```
 
 ## Data reader (local server)

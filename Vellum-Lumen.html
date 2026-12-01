@@ -197,6 +197,8 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 :root[data-theme="dark"] #wall{--pen-cur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='2.6' fill='%23f2f2f4'/%3E%3Ccircle cx='8' cy='8' r='4.6' fill='none' stroke='%23000' stroke-opacity='.6' stroke-width='1.4'/%3E%3C/svg%3E") 8 8,crosshair}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #wall{--pen-cur:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Ccircle cx='8' cy='8' r='2.6' fill='%23f2f2f4'/%3E%3Ccircle cx='8' cy='8' r='4.6' fill='none' stroke='%23000' stroke-opacity='.6' stroke-width='1.4'/%3E%3C/svg%3E") 8 8,crosshair}}
 #wall.lasso,#wall.lasso .card,body.alt-ink #wall:not(.hand):not(.panning),body.is-inking #wall,body.is-inking #wall *{cursor:var(--pen-cur)}
+/* ink never selects page text: a stray text selection would turn the next stroke into a native drag (and a pointercancel) */
+body.is-inking,body.is-inking *{-webkit-user-select:none;user-select:none}
 #lasso{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:12;overflow:visible}
 #lasso .ink-live{fill:var(--label);opacity:.9}
 #lasso .ink-live.dry{opacity:0;transition:opacity .3s cubic-bezier(.3,0,.2,1)}
@@ -22485,7 +22487,7 @@ function penStart(e){
     card:e.target.closest?.(".card")?.dataset.id||null,edge:e.target.closest?.(".w-hit[data-edge]")?.dataset.edge||null,path:null,state:null};
   penPush(gesture,{x:p.x,y:p.y,t:e.timeStamp,pressure:e.pressure,pointerType:e.pointerType});
   const svg=$("lasso");gesture.path=document.createElementNS("http://www.w3.org/2000/svg","path");gesture.path.setAttribute("class","ink-live");svg.appendChild(gesture.path);
-  document.body.classList.add("is-inking");
+  document.body.classList.add("is-inking");try{const ts=getSelection();if(ts&&ts.rangeCount&&!ts.isCollapsed)ts.removeAllRanges()}catch{}
   wall.setPointerCapture(e.pointerId);penPaint(gesture);
 }
 function penPush(g,ev){

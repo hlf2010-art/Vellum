@@ -27,9 +27,9 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.evaluate(() => { studioState.status = 'ready'; studioState.model = 'mlx/Qwen3.5-9B-4bit'; renderCrew(); });
     const away = () => p.mouse.move(700, 600);
 
-    // C1. each member has its own hue, and the hues differ
-    const plates = await p.evaluate(() => [...document.querySelectorAll('#crewSetBtn .hub-mk .mk')].map(e => getComputedStyle(e).backgroundColor));
-    check('C1 four members, four different plate colours', plates.length === 4 && new Set(plates).size === 4, JSON.stringify(plates));
+    // C1. each member has its own hue on its icon; the plates are one neutral (Mars, 2026-12-02)
+    const plates = await p.evaluate(() => [...document.querySelectorAll('#crewSetBtn .hub-mk .mk')].map(e => ({ bg: getComputedStyle(e).backgroundColor, ink: getComputedStyle(e).color })));
+    check('C1 four members, four different icon colours on one neutral plate', plates.length === 4 && new Set(plates.map(x => x.ink)).size === 4 && new Set(plates.map(x => x.bg)).size === 1, JSON.stringify(plates));
 
     // C2. at rest the marks are whole circles: no overlap
     const gaps = await p.evaluate(() => { const r = [...document.querySelectorAll('#crewSetBtn .hub-mk')].map(e => e.getBoundingClientRect()); return r.slice(1).map((b, i) => b.left - r[i].right); });
@@ -102,12 +102,12 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       const out = {};
       document.querySelectorAll('article .by-seal .mk, article .by-av .mk').forEach(m => {
         const s = m.querySelector('svg[data-a]'); if (!s || s.dataset.a === 'you') return;
-        out[s.dataset.a] = { bg: getComputedStyle(m).backgroundColor, text: m.textContent.trim() };
+        out[s.dataset.a] = { bg: getComputedStyle(m).backgroundColor, ink: getComputedStyle(m).color, text: m.textContent.trim() };
       });
       return out;
     });
-    const keys = Object.keys(cardPlates), bgs = new Set(keys.map(k => cardPlates[k].bg));
-    check('C10 crew avatars on cards are icons on their own tinted plate', keys.length >= 3 && bgs.size === keys.length && keys.every(k => /oklch/.test(cardPlates[k].bg) && !cardPlates[k].text), JSON.stringify(cardPlates));
+    const keys = Object.keys(cardPlates), inks = new Set(keys.map(k => cardPlates[k].ink)), bgs = new Set(keys.map(k => cardPlates[k].bg));
+    check('C10 crew avatars on cards are icons in their own hue on the same neutral plate', keys.length >= 3 && inks.size === keys.length && bgs.size === 1 && keys.every(k => /oklch/.test(cardPlates[k].ink) && !cardPlates[k].text), JSON.stringify(cardPlates));
 
     check('C8 no page errors', !errors.length, errors.join(' | '));
   } finally { await browser.close(); srv.close(); }

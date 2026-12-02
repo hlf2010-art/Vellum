@@ -30,7 +30,7 @@ Everything that isn't real yet lives in `CONFIG` at the top of `site.js`.
    - Storage & Databases → KV → create `vellum-waitlist`. In the `sympoai` Pages project: Settings → Bindings → add KV namespace, variable `WAITLIST`. Optionally add the secret `ADMIN_TOKEN`. Run the workflow again so the binding applies.
 
    Fonts and assets are self-hosted, so the page doesn't depend on Google Fonts. Don't use the dashboard's drag-and-drop upload: it skips `functions/`, so the waitlist wouldn't work.
-5. **Domain and sharing.** Add the domain, then an `og:image` (a 1200×630 crop of the board) and a canonical URL in `<head>`.
+5. **Domain and sharing.** The public address is `https://sympoai.com`. It appears in `<head>` (canonical, hreflang, `og:*`, `twitter:*`), `robots.txt`, `sitemap.xml` and `demo/config.json`; change all four together if the domain or brand changes. `assets/og.png` is the 1200×630 share image (the light English hero; reshoot it if the headline changes). In Cloudflare: Pages project `sympoai` → Custom domains → add `sympoai.com` and `www.sympoai.com`, then the zone's Rules → Redirect Rules → "Redirect from WWW to root" so www lands on the bare domain. `sympoai.pages.dev` keeps working; the canonical tag tells search engines which address is the real one. `/lab/` pages are internal and marked noindex.
 
 ## Design rules
 

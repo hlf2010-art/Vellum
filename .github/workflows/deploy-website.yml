@@ -5,6 +5,7 @@
 # Settings > Secrets and variables > Actions > Secrets > Repository secrets. The account ID isn't
 # secret, so it lives here (a CLOUDFLARE_ACCOUNT_ID secret overrides it). Without the token the
 # run skips with a warning that says what's missing, instead of failing.
+# The in-browser demo is built from the app here too and published inside the site at /demo/, so app changes redeploy.
 name: Deploy website
 
 on:
@@ -13,6 +14,11 @@ on:
     paths:
       - "website/**"
       - "tools/website/**"
+      - "Vellum-Lumen.html"
+      - "demo/**"
+      - "tools/demo/**"
+      - "package.json"
+      - "package-lock.json"
       - ".github/workflows/deploy-website.yml"
   workflow_dispatch:
 
@@ -65,6 +71,11 @@ jobs:
           npm ci --ignore-scripts
           node tools/website/minify.mjs
 
+      # The release build fails on purpose if demo/recording.json is not a real recorded run.
+      - name: Build the demo (release)
+        if: steps.keys.outputs.ready == 'true'
+        run: node tools/demo/build.mjs --release
+
       - name: Create the Pages project (first run only)
         if: steps.keys.outputs.ready == 'true'
         working-directory: website
@@ -89,4 +100,5 @@ jobs:
         run: |
           OUT="$RUNNER_TEMP/site"; mkdir -p "$OUT"
           tar --exclude=./lab --exclude=./functions --exclude=./README.md -cf - . | tar -xf - -C "$OUT"
+          node ../tools/demo/place-in-site.cjs "$OUT"
           npx --yes wrangler@4 pages deploy "$OUT" --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"

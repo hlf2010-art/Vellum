@@ -5740,9 +5740,16 @@ function linkTitleFromUrl(href){
 /* ── demo mode: the in-browser demo the website links to (VELLUM_DEMO, set by tools/demo/build.mjs; ?demo for a dev look) ──
    Nothing is saved: boards, settings and files live in memory, so a refresh starts over and nothing leaves the visitor's browser.
    No model is called: the crew replays one recorded real run (DEMO.recording), and everything that needs no model works for real. */
+/* The system's language, for whenever nobody has picked one in Settings. The Mac app passes macOS's own first
+   preferred language as ?syslang= because WKWebView reports the app bundle's language (English) in navigator.language;
+   a browser falls back to its own list. Any Chinese variant gives Chinese, unless English comes first. */
+function systemLang(){let q=null;try{q=new URLSearchParams(location.search)}catch{}
+  const sys=q?.get("syslang");if(sys)return /^zh/i.test(sys)?"zh":"en";
+  const first=navigator.language||"",all=navigator.languages||[first];
+  return all.some(l=>/^zh/i.test(l))&&!/^en/i.test(first)?"zh":"en"}
 const DEMO=(()=>{let q=null;try{q=new URLSearchParams(location.search)}catch{}const c=window.VELLUM_DEMO;if(!c&&!q?.has("demo"))return null;
   const d=Object.assign({recording:null,site:"",terms:"terms.html"},typeof c==="object"&&c?c:{});
-  const lang=q?.get("lang")||((navigator.languages||[navigator.language||""]).some(l=>/^zh/i.test(l))&&!/^en/i.test(navigator.language||"")?"zh":"en");
+  const lang=q?.get("lang")||systemLang();
   d.lang=lang==="zh"?"zh":"en";d.theme=/^(light|dark)$/.test(q?.get("theme")||"")?q.get("theme"):null;return d})();
 /* NOAI: the demo as visitors get it. tools/demo/record-run.cjs sets record:true to drive the same board against a real model. */
 const NOAI=!!DEMO&&!DEMO.record;
@@ -10814,7 +10821,8 @@ function connSummary(){
   const dot=engine==="rules"?"warn":"ok"; // the dot describes the mode; the issue line carries its own color
   return {engine,dot,mode:L(`Using ${name}`,`正在使用${name}`)+(model?` · ${model}`:""),issue,tone};
 }
-function uiLang(){return store.get(".lang","en")==="zh"?"zh":"en"}
+/* A language picked in Settings is saved and wins; until then the app follows the system language. */
+function uiLang(){return store.get(".lang",systemLang.v||(systemLang.v=systemLang()))==="zh"?"zh":"en"}
 function L(en,zh){return uiLang()==="zh"?zh:en}
 /* the same, for code where a local L (a card's lineage letter) hides it */
 function Lang(en,zh){return L(en,zh)}

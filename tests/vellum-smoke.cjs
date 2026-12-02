@@ -120,8 +120,8 @@ const dirs = tag => ({ directions: ['A', 'B', 'C'].map(l => ({ title: `${tag} ${
 
 async function page(browser, base, { model = true, theme = 'dark' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
-  // the local model may be running on this machine; the suite must not depend on it (section 9 routes its own)
-  await ctx.route('http://127.0.0.1:59631/**', r => r.abort());
+  // the local model and the image service may be running on this machine; the suite must not depend on them (section 9 routes its own)
+  await ctx.route('http://127.0.0.1:59631/**', r => r.abort()); await ctx.route('http://127.0.0.1:59639/**', r => r.abort());
   await ctx.route(/wikipedia\.org/, r => r.abort()); // the suite never reaches the real Wikipedia
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
@@ -945,6 +945,19 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('a rejected key: said once on its row (red, Fix key next), the fallback said once under the switch, dot is red', bad.h === 'Authentication failed' && /err/.test(bad.cls) && bad.headTxt === 'Connection' && bad.sub === 'Using built-in rules for now' && /primary/.test(bad.fix) && /Fix key/.test(bad.fix) && /\berr\b/.test(bad.dot), JSON.stringify(bad));
       check('routing agrees with the header: a rejected key is skipped, no API request is made', await p.evaluate(async () => { const before = performance.getEntriesByType('resource').filter(e => /chat\/completions/.test(e.name)).length; const r = await viaClaude(() => null, () => 'rules', { studio: () => null, prompt: 'x' }); const after = performance.getEntriesByType('resource').filter(e => /chat\/completions/.test(e.name)).length; return !apiRoutable() && aiSource().kind !== 'api' && r.engine === 'local' && after === before; }));
       check('Test all connections never loads the local model', await p.evaluate(async () => { const urls = []; const f = window.fetch; window.fetch = (u, o) => { urls.push(String(u)); return f(u, o); }; connManualCheck = true; try { await refreshStudioFromPop({ wake: false }); } finally { connManualCheck = false; window.fetch = f; } return !urls.some(u => /studio\/start/.test(u)) && urls.some(u => /chat\/completions/.test(u)); }));
+      check('a Test all press while a background check is still out waits for it, then tests the key again', await p.evaluate(async () => {
+        while (studioChecking) await new Promise(r => setTimeout(r, 50));
+        const realImg = refreshImageService, f = window.fetch; let release, calls = 0;
+        refreshImageService = () => new Promise(r => { release = r; }); // the image service is slow to answer
+        window.fetch = (u, o) => { if (/chat\/completions/.test(String(u))) calls++; return f(u, o); };
+        try {
+          const bg = refreshStudioFromPop({ wake: false }); // a background check: no key test
+          connManualCheck = true; const press = refreshStudioFromPop({ wake: false });
+          await new Promise(r => setTimeout(r, 80)); const held = studioChecking && calls === 0;
+          refreshImageService = realImg; release(); await bg; await press;
+          return held && calls === 1 && !studioChecking;
+        } finally { refreshImageService = realImg; window.fetch = f; connManualCheck = false; }
+      }));
       probe.status = 200;
       queue.push({ id: 'heal', match: 'heal-me', text: 'fine' });
       await p.evaluate(() => apiChat({ prompt: 'heal-me' }));

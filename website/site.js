@@ -118,6 +118,8 @@
       "get.l1": "Early builds for Mac and Windows are on the way.", "get.l2": "We'll email you the day yours is ready.",
       "get.os": "Preferred system", "get.mac": "macOS", "get.win": "Windows", "get.use": "What will you use it for?", "get.email": "Email",
       "get.useph": "A product launch, a short film…", "get.step": "Request early access", "get.close": "Close", "get.join": "Join",
+      "get.still": "Still needed: {list}.", "get.n.email": "email", "get.n.os": "system", "get.n.use": "use case", "get.and": " and ",
+      "get.privacy": "We only use this to tell you when your build is ready. It isn't shared or sold.",
       "get.needos": "Pick a system first.", "get.needemail": "Where should we write to?", "get.needuse": "A few words on what it's for.",
       "cta.waitlist": "Join the waitlist", "cta.demo": "Try the demo", "get.dlfor": "Download for {os}",
       "get.thanks": "You're on the list.", "get.thanksos": "You're on the list for {os}.",
@@ -186,6 +188,8 @@
       "get.l1": "Mac 和 Windows 内测版即将推出。", "get.l2": "留下邮箱，上线第一时间通知你。",
       "get.os": "常用系统", "get.mac": "macOS", "get.win": "Windows", "get.use": "打算用它做什么？", "get.email": "邮箱",
       "get.useph": "比如：新品立项、短视频脚本……", "get.step": "申请内测资格", "get.close": "关闭", "get.join": "提交",
+      "get.still": "还差{list}。", "get.n.email": "邮箱", "get.n.os": "系统", "get.n.use": "用途", "get.and": "和",
+      "get.privacy": "这些信息只用来通知你内测版何时可用，不会分享或出售。",
       "get.needos": "请先选择系统。", "get.needemail": "请填写邮箱。", "get.needuse": "简单说说你的用途。",
       "cta.waitlist": "加入内测", "cta.demo": "在线体验", "get.dlfor": "下载 {os} 版",
       "get.thanks": "你已加入内测名单。", "get.thanksos": "你已加入 {os} 版内测名单。",
@@ -195,7 +199,7 @@
       "get.fail": "提交失败，请稍后再试。",
       "board.label": "{brand} 白板演示：AI 剪辑助手该怎么工作",
       "lang.label": "语言 Language", "theme.switch": "切换深色或浅色外观", "steps.label": "演示步骤", "cases.label": "使用场景",
-      "title": "{brand} 思波：好想法，何必挤在对话框里"
+      "title": "{brand}：好想法，何必挤在对话框里"
     }
   };
 
@@ -418,7 +422,7 @@
     if (right > 0 && right < box.width - 1) el.style.width = Math.ceil(right * el.offsetWidth / box.width + 1) + "px";
   }
 
-  function applyCopy() {
+  function applyCopy(first) {
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       var k = el.getAttribute("data-i18n"), v = t(k);
       if (!v && !has(k)) return;
@@ -436,7 +440,7 @@
     if (scene) scene.relabel();
     if (anywhere) anywhere.relabel();
     $("hero-title").setAttribute("aria-label", t("hero.title"));
-    headline.type(true);
+    headline.type(!!first);
     zones.render(false);
     reel.relabel();
     renderMode(false);
@@ -486,12 +490,15 @@
       var full = t("hero.kw"), chars = Array.from(full);
       box.classList.remove("typing", "sent");
       if (!animate || still.matches) { txt.textContent = full; box.classList.add("sent"); return; }
-      // Hold the box at its final width so the line never reflows while letters arrive.
-      txt.textContent = full; box.style.width = box.getBoundingClientRect().width + "px";
-      txt.textContent = ""; box.classList.add("typing");
+      // The sentence is never half there: the keyword waits in the box as a faint placeholder and is typed over
+      // in ink, the caret riding between what's typed and what's left. Same width throughout, so nothing reflows.
+      var paint = function (n) {
+        txt.innerHTML = '<span class="cb-typed">' + esc(chars.slice(0, n).join("")) + '</span><span class="cb-caret"></span><span class="cb-ghost">' + esc(chars.slice(n).join("")) + "</span>";
+      };
+      paint(0); box.classList.add("typing");
       var step = lang === "zh" ? 150 : 72, at = 520;
-      chars.forEach(function (c, i) { timers.push(setTimeout(function () { txt.textContent = chars.slice(0, i + 1).join(""); }, at + i * step)); });
-      timers.push(setTimeout(function () { box.classList.remove("typing"); box.classList.add("sent"); box.style.width = ""; }, at + chars.length * step + 650));
+      chars.forEach(function (c, i) { timers.push(setTimeout(function () { paint(i + 1); }, at + i * step)); });
+      timers.push(setTimeout(function () { box.classList.remove("typing"); box.classList.add("sent"); txt.textContent = full; }, at + chars.length * step + 650));
     }
     window.addEventListener("resize", function () { box.style.width = ""; });
     return { type: type };
@@ -701,7 +708,7 @@
       if (pinned) {
         stepPx = Math.round(Math.max(260, window.innerHeight * 0.48));
         track.style.setProperty("--pin-top", pinTop + "px");
-        track.style.height = (el.parentNode.offsetHeight + stepPx * 4 + Math.round(window.innerHeight * 0.25)) + "px";
+        track.style.height = (el.parentNode.offsetHeight + stepPx * 4 + Math.round(window.innerHeight * 0.08)) + "px";
       } else track.style.height = "";
       svg.setAttribute("viewBox", "0 0 " + lay.w + " " + lay.h);
       svg.setAttribute("width", lay.w); svg.setAttribute("height", lay.h);
@@ -1240,7 +1247,7 @@
         var list = zb.querySelectorAll(".zc");
         list.forEach(function (c) { c.classList.add("swap"); });
         requestAnimationFrame(function () { requestAnimationFrame(function () {
-          list.forEach(function (c, i) { c.style.transitionDelay = (i * 35) + "ms"; c.classList.remove("swap"); });
+          list.forEach(function (c, i) { c.style.transitionDelay = (i * 18) + "ms"; c.classList.remove("swap"); });
           setTimeout(function () { list.forEach(function (c) { c.style.transitionDelay = ""; }); }, 700);
         }); });
       }
@@ -1833,7 +1840,17 @@
   });
   // Join stays off until all three are there: a real-looking email, a system, and what it's for.
   function okEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
-  function ready() { joinBtn.disabled = busy || !(okEmail(email.value.trim()) && pick.os && useText.value.trim()); }
+  // While Join is off, the line beside it says what's still missing, so a grey button is never a riddle.
+  function ready() {
+    var miss = [];
+    if (!okEmail(email.value.trim())) miss.push(t("get.n.email"));
+    if (!pick.os) miss.push(t("get.n.os"));
+    if (!useText.value.trim()) miss.push(t("get.n.use"));
+    joinBtn.disabled = busy || miss.length > 0;
+    var sep = lang === "zh" ? "、" : ", ";
+    var list = miss.length > 1 ? miss.slice(0, -1).join(sep) + t("get.and") + miss[miss.length - 1] : miss.join("");
+    $("joinNeed").textContent = miss.length && !busy ? t("get.still").replace("{list}", list) : "";
+  }
   var busy = false;
   email.addEventListener("input", function () { if ((need === "get.bademail" && okEmail(email.value.trim())) || need === "get.needemail") setNeed(""); ready(); });
   // A typo is pointed out when you leave the field, not while you're still typing.
@@ -1958,5 +1975,5 @@
     return { relabel: relabel };
   })();
 
-  applyCopy();
+  applyCopy(true);
 })();

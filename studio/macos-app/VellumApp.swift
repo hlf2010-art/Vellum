@@ -404,10 +404,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         waitForUIAndLoad(attemptsRemaining: 50)
     }
 
+    /// The canvas URL, carrying macOS's first preferred language (e.g. "zh-Hans-CN") so the canvas can follow
+    /// the system language until a language is picked in Settings. WKWebView's navigator.language only reports
+    /// the bundle's own localization (English), so the page can't see the system language by itself.
+    private func canvasURL() -> URL {
+        var c = URLComponents(string: "http://127.0.0.1:\(uiPort)/Vellum-Lumen.html")!
+        if let sys = Locale.preferredLanguages.first, !sys.isEmpty {
+            c.queryItems = [URLQueryItem(name: "syslang", value: sys)]
+        }
+        return c.url!
+    }
+
     private func waitForUIAndLoad(attemptsRemaining: Int) {
         if ServiceManager.portInUse(uiPort) {
             splashView?.setStatus("Loading canvas…")
-            let url = URL(string: "http://127.0.0.1:\(uiPort)/Vellum-Lumen.html")!
+            let url = canvasURL()
             webView.load(URLRequest(url: url))
             return
         }
@@ -415,7 +426,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
             splashView?.setStatus("Local server did not start — retrying…")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
                 guard let self else { return }
-                let url = URL(string: "http://127.0.0.1:\(self.uiPort)/Vellum-Lumen.html")!
+                let url = self.canvasURL()
                 self.webView.load(URLRequest(url: url))
             }
             return
@@ -556,7 +567,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         splashView?.setStatus("Retrying local connection…")
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }
-            let url = URL(string: "http://127.0.0.1:\(self.uiPort)/Vellum-Lumen.html")!
+            let url = self.canvasURL()
             self.webView.load(URLRequest(url: url))
         }
     }

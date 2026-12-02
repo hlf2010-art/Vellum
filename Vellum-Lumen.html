@@ -134,11 +134,12 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 /* lanes are zones: a tinted band under each, a hairline between them; every other lane a shade deeper */
 .bay-zone{position:absolute;left:18px;right:18px;top:64px;bottom:0;border-radius:36px 36px 0 0;background:var(--zone);box-shadow:inset 0 0 0 1px var(--zone-edge)}
 .bay-1 .bay-zone,.bay-3 .bay-zone{background:var(--zone-2)}
-.bay-head{position:absolute;left:62px;right:62px;top:96px;display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1.5px solid var(--zone-rule)}
+/* every lane head is as tall as a two-line subtitle, so the rules under them line up whichever ones wrap */
+.bay-head{position:absolute;left:62px;right:62px;top:96px;height:calc(max(44px * max(1, var(--inv-s,1) * .8), 42.5px * var(--inv-s,1)) + 23.5px);display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1.5px solid var(--zone-rule)}
 .bay-ico{width:calc(44px * max(1, var(--inv-s,1) * .8));height:calc(44px * max(1, var(--inv-s,1) * .8));flex:none;display:grid;place-items:center;border-radius:var(--radius-media);background:var(--card);color:var(--label-2);box-shadow:0 0 0 1px var(--zone-edge)}
 .bay-ico .ico{width:calc(24px * max(1, var(--inv-s,1) * .8));height:calc(24px * max(1, var(--inv-s,1) * .8));stroke-width:1.6}
 .bay-head h2{margin:0;font:650 calc(44px * max(1, var(--inv-s,1) * .8))/1 var(--ui);flex:none;letter-spacing:-.04em;color:var(--label)}
-.bay-head p{margin:0;font:500 calc(17px * var(--inv-s,1))/1.25 var(--ui);color:var(--label-2);letter-spacing:-.012em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bay-head p{margin:0;font:500 calc(17px * var(--inv-s,1))/1.25 var(--ui);color:var(--label-2);letter-spacing:-.012em;min-width:0;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;text-wrap:balance}
 .bay-head .bay-lock{margin-left:auto;flex:none}
 /* the way into an empty lane */
 .bay-start{position:absolute;left:62px;top:300px;width:max-content;max-width:600px;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;gap:16px;align-items:stretch;padding:30px 32px;border-radius:var(--radius-sheet);
@@ -542,7 +543,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .pgname{color:var(--label-3)}
 .card.direction h4{font:650 21px/1.18 var(--ui);letter-spacing:-.032em;margin-top:10px}
 .card.direction .test{margin-top:12px;padding:11px 13px;background:var(--card-2);border-radius:var(--radius-md);font:14px/1.45 var(--ui);color:var(--label-2)}
-.card.direction .test b{display:inline;font:600 13px/18px var(--ui);color:var(--pg);margin-right:5px}   /* label and test on one line */
+.card.direction .test b{display:inline;font:600 13px/18px var(--ui);color:var(--pg);margin-right:1px}   /* label and test on one line */
 .card.direction.passed{opacity:.42;filter:saturate(.4)}
 #wall:not(.hover-off) .card.direction.passed:hover{opacity:.9;filter:none}
 /* paths: a direction's test result, and the cards built on a direction that failed */
@@ -685,7 +686,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 :lang(zh) .weight{height:22px}
 :lang(zh) .card-menu{width:auto;min-width:196px}
 .edition{font:700 46px/1 var(--ui);letter-spacing:-.05em;font-variant-numeric:tabular-nums}
-.edition sup{font:500 12px/1 var(--ui);letter-spacing:0;vertical-align:top;margin-left:6px;opacity:.8}
+.edition sup{font:500 12px/1 var(--ui);letter-spacing:0;vertical-align:top;margin-left:2px;opacity:.8}
 .todo-bar{height:3px;border-radius:var(--radius-pill);background:var(--hover);overflow:hidden;margin-top:8px}
 .todo-bar i{display:block;height:100%;border-radius:inherit;background:var(--label);transition:width .25s var(--ease)}
 .todo{list-style:none;margin:10px 0 0;padding:0;display:grid}
@@ -5439,6 +5440,8 @@ function linkTitleFromUrl(href){
 /* ── demo mode: the in-browser demo the website links to (VELLUM_DEMO, set by tools/demo/build.mjs; ?demo for a dev look) ──
    Nothing is saved: boards, settings and files live in memory, so a refresh starts over and nothing leaves the visitor's browser.
    No model is called: the crew replays one recorded real run (DEMO.recording), and everything that needs no model works for real. */
+/* the product name in the tab title: a working name, swappable (the demo build passes the public one) */
+const appBrand=()=>{const c=window.VELLUM_DEMO||{};return (typeof uiLang==="function"&&uiLang()==="zh"&&c.brandZh)||c.brand||"Vellum"};
 const DEMO=(()=>{let q=null;try{q=new URLSearchParams(location.search)}catch{}const c=window.VELLUM_DEMO;if(!c&&!q?.has("demo"))return null;
   const d=Object.assign({recording:null,site:"",terms:"terms.html"},typeof c==="object"&&c?c:{});
   const lang=q?.get("lang")||((navigator.languages||[navigator.language||""]).some(l=>/^zh/i.test(l))&&!/^en/i.test(navigator.language||"")?"zh":"en");
@@ -7827,7 +7830,7 @@ function renderBays(){
   const host=$("bays");while(host.children.length<BAYS.length){const d=document.createElement("div");host.appendChild(d)}
   BAYS.forEach((b,i)=>{const el=host.children[i];el.className=`bay bay-${i}`;el.style.left=zoneX(i)+"px";el.style.width=zoneW(i)+"px";el.innerHTML=`
     <div class="bay-zone" aria-hidden="true"></div>
-    <div class="bay-head"><h2>${esc(bayName(b))}</h2><p>${esc(baySub(b))}</p><button type="button" class="bay-lock${lockedBays().includes(i)?" on":""}" data-bay-lock="${i}" aria-pressed="${lockedBays().includes(i)}" data-tip="${esc(lockedBays().includes(i)?L("Locked: only you can change kept cards here. Click to unlock.","已锁定：只有你能修改这里已确认的卡片。点击解锁。"):L("Lock this lane so only you can change its kept cards","锁定此泳道，只有你能修改其中已确认的卡片"))}" aria-label="${esc(L(`Lock ${bayName(b)}`,`锁定${bayName(b)}`))}">${ic(lockedBays().includes(i)?"lock":"unlock")}</button></div>
+    <div class="bay-head"><h2>${esc(bayName(b))}</h2><p title="${esc(baySub(b))}">${esc(baySub(b))}</p><button type="button" class="bay-lock${lockedBays().includes(i)?" on":""}" data-bay-lock="${i}" aria-pressed="${lockedBays().includes(i)}" data-tip="${esc(lockedBays().includes(i)?L("Locked: only you can change kept cards here. Click to unlock.","已锁定：只有你能修改这里已确认的卡片。点击解锁。"):L("Lock this lane so only you can change its kept cards","锁定此泳道，只有你能修改其中已确认的卡片"))}" aria-label="${esc(L(`Lock ${bayName(b)}`,`锁定${bayName(b)}`))}">${ic(lockedBays().includes(i)?"lock":"unlock")}</button></div>
     ${used.has(i)||has[i]?"":bayStartHTML(i)}`});
 }
 /* the way into an empty lane: what to do next, and a control that does it */
@@ -7856,7 +7859,7 @@ function bayStartHTML(i){
 function bayGo(a,el){
   const id=el?.dataset.id,n=id&&byId(id);
   if(a==="files")return pickFilesFor("gather");
-  if(a==="note"){newNoteAt({x:80+W.note/2+40,y:140});return}
+  if(a==="note"){newNoteAt({x:80+W.note/2+40,y:140},{hold:true});return}
   if(a==="claim")return startClaim();
   if(a==="build"&&n)return build(n);
   if(a==="fork"&&n)return fork(n,3);
@@ -8254,7 +8257,7 @@ function cardBody(n){
     const flagH=sk?"":dirFlagHTML(n);
     const res=!sk&&n.outcome?.result,resHTML=res?`<span class="res ${res}"><b>${outcomeWord(res)}</b>${n.outcome.note?` · ${esc(n.outcome.note)}`:""}</span>`:"";
     return `<div class="in">${head(`<span class="chip">${esc(n.letter)}</span><span class="pgname">${uiLang()==="zh"?"探索方向":"Direction"}</span>`,flagH)}
-    <h4 data-edit="title">${esc(n.title)}</h4><p data-edit="text">${esc(n.text)}</p>${n.test||resHTML?`<div class="test">${n.test?`<b>${uiLang()==="zh"?"验证标准":"Test"}</b><span data-edit="test">${esc(n.test)}</span>`:""}${resHTML}</div>`:""}${sk?"":setAsideHTML(n)+choseHTML(n)}
+    <h4 data-edit="title">${esc(n.title)}</h4><p data-edit="text">${esc(n.text)}</p>${n.test||resHTML?`<div class="test">${n.test?`<b>${uiLang()==="zh"?"验证标准":"Test"}</b> <span data-edit="test">${esc(n.test)}</span>`:""}${resHTML}</div>`:""}${sk?"":setAsideHTML(n)+choseHTML(n)}
     ${sk?sketchActs(n):foot(fL(adopted?`<span class="stamp" data-stamp="${n.id}">${uiLang()==="zh"?"已采纳":"Adopted"}</span>`:"",counterMark(restsOn(n).ctr)),fR(hasProof?`<button type="button" class="foot-link" data-a="goto-proof" title="${uiLang()==="zh"?"跳到这个方向的原型":"Go to this direction's proof"}">${uiLang()==="zh"?"看原型":"See proof"}${ic("arrow")}</button>`:adopted?`<button type="button" class="foot-branch" data-a="build" title="${uiLang()==="zh"?`从这个方向分支出一个原型（${mode}）`:`Branch a prototype from this direction (${mode})`}">${uiLang()==="zh"?"做原型":"Prototype"}${ic("arrow")}</button>`:"",threadCount(n)))}</div>`}
   case"proof":{
     /* A proof is an experiment that tests its direction: results first, thumbnail second, one next step. */
@@ -8285,7 +8288,7 @@ function cardBody(n){
     ${sk?sketchActs(n):`${foot(`<span class="pc-from" title="${esc(L_(`Built from Direction ${L||""}${fx.length?` and ${fx.length} sources`:""}`,`基于方向 ${L||""}${fx.length?` 和 ${fx.length} 份来源`:""}`))}">${ic("lineage")}${L||""}${fx.length?` · ${L_(`${fx.length} sources`,`${fx.length} 份来源`)}`:""}</span>`,fR(threadCount(n)))}
     <div class="pc-acts">${old?"":btn("pc-change",L_("Change","修改"))}${btn("try",L_("Open","打开"))}${primary}</div>`}</div>`}
   case"print":return `<div class="in">${head(ebHTML(n))}
-    <div class="edition" style="margin-top:14px">No. ${n.ed}<sup>${uiLang()==="zh"?`来自原型 v${n.spec?.version||1}`:`of proof v${n.spec?.version||1}`}</sup></div><h4 style="margin-top:8px">${esc(n.spec?.title||"")}</h4><p>${esc(clip(n.spec?.lede,140))}</p>
+    <div class="edition" style="margin-top:14px">No. ${n.ed} <sup>${uiLang()==="zh"?`来自原型 v${n.spec?.version||1}`:`of proof v${n.spec?.version||1}`}</sup></div><h4 style="margin-top:8px">${esc(n.spec?.title||"")}</h4><p>${esc(clip(n.spec?.lede,140))}</p>
     ${foot(`<span>${uiLang()==="zh"?"独立离线 HTML":"Standalone HTML"}</span>`,fR(threadCount(n)))}</div>`;
   case"list":{const items=n.items||[],done=items.filter(i=>i.done).length;
     return `<div class="in">${head(ebHTML(n))}
@@ -11292,9 +11295,9 @@ function splitRelOrigin(){
   }
   board.edges.push(...add);board.edgesV=2;
 }
-function renderAll(){splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
+function renderAll(){if(DEMO)renderDemoCue();splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
   litCache=null;renderBays();renderNodes();drawWires();renderRail();renderCrew();renderMargin();renderSelbar();renderBars();renderLineCtx();renderWirePop?.();syncHistoryBtns?.();syncCopilotBoard?.();if(typeof renderDecisions==="function")renderDecisions();
-  $("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+"Vellum";
+  $("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+appBrand();
   const archCount=board.nodes.filter(n=>!n.tombstone&&n.archived).length;
   const hidCount=board.nodes.filter(n=>!n.tombstone&&isNodeHidden(n)&&!n.archived&&!digFolded(n)&&n.cl?.kind!=="deck").length;
   const offCount=archCount+hidCount;
@@ -13192,7 +13195,7 @@ function demoCueHTML(){
 }
 function renderDemoCue(){
   const el=$("dmCue");if(!el)return;
-  const h=demoCueHTML();el.hidden=!h;el.classList.toggle("wait",demoStep==="wait");if(h)el.innerHTML=h;
+  const h=board?.demo?demoCueHTML():"";el.hidden=!h;el.classList.toggle("wait",demoStep==="wait");if(h&&el._h!==h)el.innerHTML=h;el._h=h;
 }
 function demoSetStep(s){demoStep=s;renderDemoCue()}
 function demoWatch(){
@@ -16613,7 +16616,7 @@ function restoreConfigSnapshot(snap,{silent=false}={}){
   if(snap.tool)setTool(snap.tool);
   /* Copilot picks who helps automatically; old saved modes are ignored. */
   if(typeof snap.copilotOpen==="boolean"&&snap.copilotOpen!==copilotOpen)openCopilot(snap.copilotOpen);
-  if(snap.boardTitle!==undefined&&snap.boardTitle!==board.title){board.title=snap.boardTitle;$("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+"Vellum";persist()}
+  if(snap.boardTitle!==undefined&&snap.boardTitle!==board.title){board.title=snap.boardTitle;$("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+appBrand();persist()}
   renderCopilot?.();
   if(!silent)toast("Restored previous settings");
   return true;
@@ -16640,7 +16643,7 @@ function applyConfigPatch(rawPatch,{source="line",silent=false}={}){
   if(typeof p.copilotOpen==="boolean"&&p.copilotOpen!==copilotOpen){openCopilot(p.copilotOpen);applied.push(p.copilotOpen?"Opened Copilot":"Closed Copilot")}
   if(p.tool&&["select","hand"].includes(p.tool)){setTool(p.tool);applied.push(`${p.tool[0].toUpperCase()+p.tool.slice(1)} tool`)}
   if(typeof p.boardTitle==="string"&&p.boardTitle.trim()){
-    board.title=p.boardTitle.trim();$("projectName").textContent=board.title;document.title=board.title+" · Vellum";persist();
+    board.title=p.boardTitle.trim();$("projectName").textContent=board.title;document.title=board.title+" · "+appBrand();persist();
     applied.push(`Renamed to “${clip(board.title,24)}”`);persistUndoable=true;
   }
   if(p.zoom==="fit"){fitAll();applied.push("Fitted board")}
@@ -22044,11 +22047,11 @@ $("plusBtn").onclick=e=>{e.stopPropagation();const m=$("plusMenu");if(!m.hidden)
   m.hidden=false;syncLineClearance();m.querySelectorAll("button").forEach(b=>{b.onclick=()=>{m.hidden=true;syncLineClearance();const k=b.dataset.plus;if(k==="files")pickFilesFor("line");else if(k==="mcp")mcpDialog();else if(k==="note")newNoteAt();else if(k==="notepad")createNotepadNode();else if(k==="list")createActionListNode();else if(k==="kanban")createKanbanNode();else if(k==="treemap")createTreeMapNode();else if(k==="link")openLinkDialog();else if(k==="group")createGroupNode();else if(["image","video","gif","search"].includes(k)){lineIn.value="";setLineMode(k);lineIn.focus()}else if(k==="question"){lineIn.value="/question ";lineIn.focus();renderRoute();updateMenu()}else{lineIn.value="/claim ";lineIn.focus();renderRoute();updateMenu()}}})};
 addEventListener("pointerdown",e=>{const m=$("plusMenu");if(!m.hidden&&!e.target.closest("#plusMenu,#plusBtn")){m.hidden=true;syncLineClearance()}},true);
 $("ledgerBtn").onclick=()=>{const l=$("ledger");l.hidden=!l.hidden;$("ledgerBtn").classList.toggle("on",!l.hidden);if(!l.hidden)renderLedger()};
-function newNoteAt(pt){
+function newNoteAt(pt,editOpts){
   const v=viewRect(),hasPt=!!pt,p=pt||toWorld(v.w/2,v.h/2);checkpoint();
   const pos=hasPt?{x:p.x-W.note/2,y:p.y-40}:freeSpot(p.x-W.note/2,p.y-40,W.note,140);
   const n=node("note",{text:""},pos);settleInZones([n]);sfx("create");renderAll();select([],{menus:false});
-  const el=nodeEl(n.id);el?.classList.add("born");startEdit(n.id,"text");
+  const el=nodeEl(n.id);el?.classList.add("born");startEdit(n.id,"text",editOpts);
 }
 let tidyAnim=0;
 function tidyBoard(){
@@ -22255,7 +22258,10 @@ function startEdit(id,field,opts){
     else if(changed&&n.type!=="group"&&f!=="tag"&&v.length>=10)scheduleAdvisor(n.id,{delay:1400});
     el._sig="";renderAll();persist();if(f==="whyNot"||f==="whyYes")makeRoomBelow(n)};
   const multiline=(n.type==="notepad"||n.type==="note")&&f==="text";
-  const onBlur=()=>done(true);const onKey=e=>{e.stopPropagation();if(e.key==="Enter"&&(!multiline&&!e.shiftKey||(multiline&&(e.metaKey||e.ctrlKey)))){e.preventDefault();t.blur()}if(e.key==="Escape"){if(f==="tag")t.innerText=n.tag||(n.type==="note"?(uiLang()==="zh"?"便签":"Sticky"):(uiLang()==="zh"?"记事本":"Notepad"));else if(n.type!=="note"||f!=="text")t.innerText=n[f]||"";t.blur()}};
+  const born=performance.now();let leaving=false;
+  /* a sticky made from a button ("Write a note") keeps its caret when a click right after it (the second half of a
+     double-click) lands on the canvas; a deliberate move to another field or control still ends the edit */
+  const onBlur=e=>{const to=e.relatedTarget;if(opts?.hold&&!leaving&&!t.innerText.trim()&&performance.now()-born<500&&!(to&&(to.isContentEditable||/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(to.tagName)))){requestAnimationFrame(()=>{if(t.contentEditable==="true"&&t.isConnected){t.focus({preventScroll:true});placeCaretIn(t,{collapseEnd:true})}else done(true)});return}done(true)};const onKey=e=>{e.stopPropagation();if(e.key==="Escape"||e.key==="Enter")leaving=true;if(e.key==="Enter"&&(!multiline&&!e.shiftKey||(multiline&&(e.metaKey||e.ctrlKey)))){e.preventDefault();t.blur()}if(e.key==="Escape"){if(f==="tag")t.innerText=n.tag||(n.type==="note"?(uiLang()==="zh"?"便签":"Sticky"):(uiLang()==="zh"?"记事本":"Notepad"));else if(n.type!=="note"||f!=="text")t.innerText=n[f]||"";t.blur()}};
   t.addEventListener("blur",onBlur);t.addEventListener("keydown",onKey);
   requestAnimationFrame(()=>{if(t.contentEditable!=="true")return;t.focus({preventScroll:true});placeCaretIn(t,{...opts,collapseEnd:opts?.collapseEnd||multiline})});
 }
@@ -23735,7 +23741,7 @@ function openingShot(animate=true){
   // which also keeps its waiting draft tray off screen until you get there.
   const sample=board.id==="showcase"&&!phone;
   /* the demo opens on the decision: the evidence it rests on, the judgment, and the three directions */
-  if(board.demo){const ex=vis.filter(n=>n.type==="idea"||n.type==="direction"),eb=bbox(ex.length?ex:vis);const t=phone?camFor({x0:eb.x0-20,y0:eb.y0-40,x1:eb.x1+20,y1:eb.y0+900},.9):camFor({x0:-20,y0:-150,x1:zoneX(2)-40,y1:1180},.9);if(!animate||calm()){cam=t;paintCam();return}const all=bbox(vis);cam=camFor({x0:all.x0-200,y0:all.y0-300,x1:all.x1+800,y1:all.y1+200},.6);paintCam();setTimeout(()=>flyTo(t,1600),350);return}
+  if(board.demo){const ex=vis.filter(n=>n.type==="idea"||n.type==="direction"),eb=bbox(ex.length?ex:vis);const t=phone?camFor({x0:eb.x0-20,y0:eb.y0-40,x1:eb.x1+20,y1:eb.y0+900},.9):camFor({x0:-20,y0:-150,x1:zoneX(4)-20,y1:1200},.95);if(!animate||calm()){cam=t;paintCam();return}const all=bbox(vis);cam=camFor({x0:all.x0-200,y0:all.y0-300,x1:all.x1+800,y1:all.y1+200},.6);paintCam();setTimeout(()=>flyTo(t,1600),350);return}
   const b=bbox(ns),target=sample?camFor({x0:0,y0:-140,x1:clamp(bbox(ns.filter(n=>bayOf(n)===0).concat({x:0,y:0,type:'note'})).x1+60,700,zoneX(1)),y1:880},.8):camFor({x0:b.x0-30,y0:phone?b.y0-30:Math.min(b.y0-30,-170),x1:b.x1+30,y1:b.y1+30},.95);
   if(!animate||calm()){cam=target;paintCam();return}
   const all=bbox(vis);cam=camFor({x0:all.x0-200,y0:all.y0-300,x1:all.x1+800,y1:all.y1+200},.6);paintCam();

@@ -48,15 +48,17 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       check('every crew card shows its maker first', crewInk.length >= 6 && crewInk.every(c => firstOf(c) === c.by), JSON.stringify(crewInk));
       check('your own cards show you: "You" until you set a name', yours.length >= 10 && yours.every(c => c.seal === 'you' && c.label === 'You' && /set your name in Settings/.test(c.tip)), JSON.stringify(yours.filter(c => c.seal !== 'you')));
       check('drafts show nobody (their header already says who suggested them)', drafts.length >= 1 && drafts.every(c => !c.seal && !c.group), JSON.stringify(drafts));
-      const syn = all.find(c => c.type === 'synthesis'), dirs = await p.evaluate(() => board.nodes.filter(n => n.type === 'direction' && n.status === 'ink').map(n => ({ id: n.id, adopted: board.adopted[n.idea] === n.id, vote: n.vote })));
-      const sB = all.find(c => c.id === dirs.find(d => d.adopted).id), sA = all.find(c => c.id === dirs.find(d => !d.adopted && d.vote === 'down').id);
+      const syn = all.find(c => c.type === 'synthesis'), dirs = await p.evaluate(() => board.nodes.filter(n => n.type === 'direction' && n.status === 'ink').map(n => ({ id: n.id, adopted: board.adopted[n.idea] === n.id})));
+      const sB = all.find(c => c.id === dirs.find(d => d.adopted).id), sA = all.find(c => c.id === dirs.find(d => !d.adopted).id);
       check('a crew card you kept shows both of you: the crew member, then you', JSON.stringify(syn.group) === '["scout","you"]' && /2 contributors: Scout, You/.test(syn.groupLabel), JSON.stringify(syn));
       check('an adopted direction counts as kept by you', JSON.stringify(sB.group) === '["muse","you"]', JSON.stringify(sB));
-      check('a direction you voted down shows only its maker, not yet confirmed', sA.seal === 'muse' && !sA.group && /not yet confirmed/.test(sA.tip), JSON.stringify(sA));
+      check('a direction you set aside shows only its maker, not yet confirmed', sA.seal === 'muse' && !sA.group && /not yet confirmed/.test(sA.tip), JSON.stringify(sA));
 
-      // where it sits: in the foot, right before the time
-      const place = await p.evaluate(() => [...document.querySelectorAll('#nodes .by-seal, #nodes .by-group')].map(s => { const by = s.closest('.foot-by'); return { type: s.closest('.card').classList[1], foot: !!s.closest('.foot-r'), ok: by?.lastElementChild?.tagName === 'TIME' && by.firstElementChild === s }; }));
-      check('the mark sits in the bottom row, right before the time', place.length >= 20 && place.every(x => x.foot && x.ok), JSON.stringify(place.filter(x => !(x.foot && x.ok))));
+      // where it sits: in the foot; one maker sits right before the time, a group of contributors carries no time
+      // (one time beside several faces reads as "all of them, then"; each person's time is in the hover card)
+      const place = await p.evaluate(() => [...document.querySelectorAll('#nodes .by-seal, #nodes .by-group')].map(s => { const by = s.closest('.foot-by'), grp = s.classList.contains('by-group'); return { type: s.closest('.card').classList[1], grp, foot: !!s.closest('.foot-r'), ok: by?.firstElementChild === s && (grp ? !by.querySelector('time') : by.lastElementChild?.tagName === 'TIME') }; }));
+      check('one maker sits in the bottom row, right before the time', place.filter(x => !x.grp).length >= 18 && place.filter(x => !x.grp).every(x => x.foot && x.ok), JSON.stringify(place.filter(x => !x.grp && !(x.foot && x.ok))));
+      check('a group of contributors sits in the bottom row with no time', place.filter(x => x.grp).length >= 2 && place.filter(x => x.grp).every(x => x.foot && x.ok), JSON.stringify(place.filter(x => x.grp && !(x.foot && x.ok))));
 
       // the crew avatars are the marks on the top-bar entry
       const same = await p.evaluate(() => ['scout', 'muse', 'wright', 'critic'].every(k => {

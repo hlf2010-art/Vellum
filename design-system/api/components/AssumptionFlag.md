@@ -1,7 +1,7 @@
 <!-- Generated from components/index.d.ts by scripts/build_api.py. -->
 # AssumptionFlag
 
-A direction that rests on proposals only says so, once, in its Test header.
+A direction that rests on proposals only says so, once, at the right of its card head.
 
 `Vellum.AssumptionFlag` · Lineage
 

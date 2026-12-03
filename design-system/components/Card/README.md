@@ -5,12 +5,12 @@ Hand-written from `Vellum-Lumen.html` (`.card.<kind>` and its parts). Updated on
 ## The eyebrow: one word
 The kind line at the top of a card is **one word for what the card is**, with no icon: *Idea*, *Document*, *Slides*, *Spreadsheet*, *Page*, *Video*, *Image*, *Frame*, *Audio*, *Link*, *Notepad*, *Sticky*, *Synthesis*, *Direction*, *Question*, *Proof*, *Snapshot*, *Action list*, *Kanban*, *Tree map*, *Group*. In Chinese: 想法, 文档, 视频, 方向, 快照 and so on. A person's own kind for an idea or source (*Claim*, *Core thesis*, *Brief*) replaces the word.
 
-- Only directions, snapshots and questions add a letter chip before the word (*[B] Direction*).
+- Only directions, snapshots and questions add a letter chip before the word (*[B] Direction*). The chip is a 1.25px ring in the direction colour with the letter in the same ink, never a filled block; a set-aside direction turns the ring grey, and on a snapshot it is white.
 - Everything else the old line carried (file format, model, seed, where it came from, which card a question is on) moves into the word's tooltip: *“Made with Qwen Image 2.1 · From the web”*. The format shows once, as the badge on the picture.
 - The word is `card-kind` in `label-3`, truncated before it ever wraps.
 
 ## The footer: evidence, people, time
-Left to right: the `EvidenceLine` on judgment cards (idea, synthesis, direction, question) or `EvidenceWeight` on material, then the `AvatarGroup` of everyone who worked on the card, then the time. Nothing else; counts like “5/7 rated” are gone.
+Left to right: the `EvidenceLine` on judgment cards (idea, synthesis, question; a direction says it once, at the right of its head, through `AssumptionFlag`) or `EvidenceWeight` on material, then the `AvatarGroup` of everyone who worked on the card, then the time. Nothing else; counts like “5/7 rated” are gone.
 
 ## Kinds by stage
 
@@ -69,7 +69,7 @@ Left to right: the `EvidenceLine` on judgment cards (idea, synthesis, direction,
 
 ## Rules
 - **Media** sits inset 6px with `radius-media`. Badges are dark glass pills with an uppercase format (“WEBM”, “JPEG”, “FRAME”). Timecodes are in mono.
-- **Every card names who worked on it**, beside the time, with an `AvatarGroup` (one avatar alone, up to three stacked, then “+N”). A crew draft you confirmed carries a small check. Stickies have no pen button. The `by` prop still draws an 18px orb for quick mock-ups; in product screens use the footer group.
+- **Every card names who worked on it** with an `AvatarGroup`, beside the creation time when there is one maker; a group of contributors shows no time (each person's time is in its hover card) (one avatar alone, up to three stacked, then “+N”). A crew draft you confirmed carries a small check. Stickies have no pen button. The `by` prop still draws an 18px orb for quick mock-ups; in product screens use the footer group.
 - **Proofs list the sources they were built from.** Never hide that provenance.
 - **Snapshot text is white on the lineage gradient.** In light theme it passes 4.5:1 on `B`, `C` and `D` (5.1–6.4:1), and amber `A` is just under (about 4.2–4.4:1). In dark theme the lighter hues drop white to 2.5–4.0:1, which is a source issue and flagged here. Keep snapshot copy at 14px or larger and titles at 17px/600, and prefer `B` or `D` snapshots where the copy matters.
 - **Don't** fill any card except a snapshot with lineage colour, don't add coloured left borders or tint kanban columns by position, and don't hide evidence weight.

@@ -1,0 +1,57 @@
+# Runs the deterministic test suites on every pull request and on main. Every suite drives the real Vellum-Lumen.html in
+# headless Chromium against scripted model servers it starts itself, so no API key or network is needed.
+# Live-model evals are not run here (they need a model and report scores); see tests/README.md.
+name: Tests
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suites:
+    name: Suites (${{ matrix.shard }}/4)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install (esbuild for the demo build, Playwright)
+        run: |
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+      - name: Chinese fonts (screenshots and text measurement in Chinese)
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk >/dev/null
+      - name: Run suites
+        run: node tests/ci.cjs --shard ${{ matrix.shard }}/4
+
+  local-server:
+    name: Local server (Python)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run
+        run: |
+          set -e
+          for t in tests/test_local_security.py tests/test_studio_ai.py tests/test_transcribe_zh.py studio/macos-app/test_serve_*.py; do
+            echo "── $t"; python3 "$t"
+          done

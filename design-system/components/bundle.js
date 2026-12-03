@@ -497,7 +497,7 @@
       h('path', { d: d }), p.rel ? null : h('circle', { cx: b[0], cy: b[1], r: 3 }));
   }
   /* RelationPicker: what a relation means, picked on the line or on the seam of two snapped cards. */
-  var REL = [['related', 'Related', '有关'], ['supports', 'Supports', '支持'], ['counters', 'Counters', '反驳'], ['refines', 'Refines', '细化']];
+  var REL = [['related', 'Related', '有关'], ['supports', 'Supports', '支持'], ['counters', 'Counters', '反对'], ['refines', 'Refines', '细化']];
   function RelationPicker(p){
     var zh = p.lang === 'zh', vs = React.useState(p.value || 'related'), v = vs[0], setV = vs[1];
     return h('div', { className: 'vl-relpick', role: 'radiogroup', 'aria-label': zh ? '关系类型' : 'What this relation means' },
@@ -730,7 +730,7 @@
 
   /* EvidenceLine: one plain verdict on a judgment card (idea, synthesis, direction, question) instead of "x/y rated".
      The mark is the weight's own glyph; hovering or focusing it opens the breakdown (EvidenceCard). */
-  var EV_VERDICT = { mostly: ['observed', 'Mostly observed'], partly: ['observed', 'Partly observed'], secondhand: ['reported', 'Mostly second-hand'], hearsay: ['reported', 'Second-hand only'], thin: ['proposed', 'Proposals only'], illustrations: ['illustrative', 'Illustrations only'], unrated: ['none', 'Not rated yet'] };
+  var EV_VERDICT = { mostly: ['observed', 'Mostly observed'], partly: ['observed', 'Partly observed'], secondhand: ['reported', 'Mostly second-hand'], hearsay: ['reported', 'Second-hand only'], thin: ['proposed', 'Rests on proposals'], illustrations: ['illustrative', 'Rests on illustrations'], unrated: ['none', 'Not rated yet'] };
   function EvGlyph(p){ return h('svg', { className: cx('vl-ev-ico', 'is-' + p.k), viewBox: '0 0 12 12', 'aria-hidden': 'true', dangerouslySetInnerHTML: { __html: W_GLYPH[p.k] } }); }
   function EvidenceLine(p){
     var v = EV_VERDICT[p.verdict || 'mostly'], n = p.sources == null ? 3 : p.sources;
@@ -826,11 +826,11 @@
     var zh = p.lang === 'zh', T = function(e, c){ return zh ? c : e; }, ctr = p.state === 'countered';
     var sec = function(k, body, cls){ return h('div', { className: cx('vl-dv-sec', cls) }, h('span', { className: 'vl-dv-k' }, k), body); };
     return h('aside', { className: 'vl-dv', 'aria-label': T('Decisions', '决策') },
-      h('header', { className: 'vl-dv-head' }, h('div', { className: 'vl-dv-t' }, h('b', null, T('Decisions', '决策')), h('small', null, T('What you chose, why, and what has turned up since.', '你选了什么、为什么，以及之后出现了什么。'))),
+      h('header', { className: 'vl-dv-head' }, h('div', { className: 'vl-dv-t' }, h('b', null, T('Decisions', '决策'))),
         h(Button, { variant: 'ghost', icon: 'x', 'aria-label': T('Close · Esc', '关闭 · Esc') })),
       h('article', { className: 'vl-dv-dec' },
         h('button', { type: 'button', className: 'vl-dv-q' }, T('Players read faction shifts in under 1.2s when the change shows on the world, not in a screen corner.', '当变化出现在场景里而不是屏幕角落时，玩家能在 1.2 秒内读懂阵营变化。')),
-        h('div', { className: 'vl-dv-chose' }, h(LineageChip, { lineage: 'B' }), h('span', { className: 'vl-dv-ct' }, T('Wrist pager and rim glow', '腕部寻呼与轮廓光')), ctr ? h('span', { className: 'vl-dv-st' }, T('Countered', '被反驳')) : null),
+        h('div', { className: 'vl-dv-chose' }, h(LineageChip, { lineage: 'B' }), h('span', { className: 'vl-dv-ct' }, T('Wrist pager and rim glow', '腕部寻呼与轮廓光')), ctr ? h('span', { className: 'vl-dv-st' }, T('Countered', '有反对证据')) : null),
         h('p', { className: 'vl-dv-meta' }, T('Decided Nov 27 by you', '11 月 27 日由你决定')),
         sec(T('Why this one', '为什么选它'), h('p', { className: 'vl-dv-why' }, T('It keeps eyes on the rooftop route.', '视线可以一直留在屋顶路线上。'))),
         sec(T('Rests on', '依据'), h('span', { className: 'vl-dv-ev' }, h(EvGlyph, { k: 'observed' }), h('span', null, T('Mostly observed', '以实测为主')), h('span', { className: 'vl-dv-cnt' }, T('· 6 sources', '· 6 个来源')))),
@@ -839,25 +839,25 @@
           h('span', { className: 'vl-dv-k' }, T('New since you decided', '决定之后新增')),
           h('div', { className: 'vl-dv-row is-ctr' }, h(EvGlyph, { k: 'observed' }), h('span', null, T('Rain playtest: 5 of 12 missed the glow', '雨天试玩：12 人里 5 人没看到轮廓光')), h('time', null, T('2h ago', '2 小时前'))),
           h('div', { className: 'vl-dv-rc' }, h('span', { className: 'vl-dv-k' }, T('The crew', '成员')),
-            h('p', null, h('b', null, T('Weaker.', '被削弱。')), ' ', T('The rain test counters the claim on rooftops; the street result still holds.', '雨天测试反驳了屋顶场景的判断，街道上的结果仍然成立。')),
+            h('p', null, h('b', null, T('Weaker.', '被削弱。')), ' ', T('The rain test counters the claim on rooftops; the street result still holds.', '雨天测试与屋顶场景的判断相悖，街道上的结果仍然成立。')),
             h('p', { className: 'vl-dv-c' }, T('Critic suggests: pair the glow with a short haptic pulse and rerun the rain test.', 'Critic 建议：给轮廓光配一次短震动，再跑一次雨天测试。'))),
           h('div', { className: 'vl-dv-acts' }, h(Button, { size: 'sm' }, T('Reopen the choice', '重新选择')), h(Button, { size: 'sm', variant: 'primary' }, T('Still holds', '仍然成立')))) : null,
         sec(T('Set aside', '已搁置'), h('div', { className: 'vl-dv-aside' }, h(LineageChip, { lineage: 'A' }), h('span', null, T('Corner toast and audio chime', '角落提示与提示音')), h('small', null, T('Corner toasts were missed by 9 of 12.', '12 人里有 9 人没注意到角落提示。'))))));
   }
 
-  /* AssumptionFlag: a direction that rests on proposals only says so in its Test header. A fact, not AI, so it shows in every mode.
+  /* AssumptionFlag: a direction that rests on proposals only says so at the right of its card head. A fact, not AI, so it shows in every mode.
      Before choosing it appears only when a sibling is grounded; after adopting it stays until the direction is backed. */
   function AssumptionFlag(p){
     var zh = p.lang === 'zh', T = function(e, c){ return zh ? c : e; };
-    var lbl = p.adopted ? T('Decided on assumptions: Proposals only', '这个决定只靠设想：只靠设想') : T('Rests on assumptions: Proposals only', '只靠设想');
+    var lbl = p.adopted ? T('Decided on proposals only', '这个决定只靠设想') : T('Rests on proposals', '只靠设想');
+    var flag = h('span', { className: cx('vl-evl', 'vl-af-flag'), tabIndex: 0, role: 'button', 'aria-haspopup': 'dialog', 'aria-label': lbl }, h(EvGlyph, { k: 'proposed' }), h('span', null, T('Rests on proposals', '只靠设想')));
     return h('div', { className: 'vl-af' },
       h('div', { className: 'vl-af-card' },
-        h('div', { className: 'vl-af-top' }, h(LineageChip, { lineage: p.lineage || 'C' }), h('span', { className: 'vl-af-kind' }, T('Direction', '方向'))),
+        h('div', { className: 'vl-af-top' }, h(LineageChip, { lineage: p.lineage || 'C' }), h('span', { className: 'vl-af-kind' }, T('Direction', '方向')), h('span', { className: 'vl-sp' }), flag),
         h('h4', null, p.title || T('Audio-first alerts', '以声音为先的提醒')),
         h('p', null, T('Faction shifts arrive as a short motif; visuals only confirm.', '阵营变化先用一段短旋律提示，画面只做确认。')),
         h('div', { className: 'vl-af-test' },
-          h('div', { className: 'vl-af-th' }, h('span', null, T('Test', '测试')), h('span', { className: cx('vl-evl', 'vl-af-flag'), tabIndex: 0, role: 'button', 'aria-haspopup': 'dialog', 'aria-label': lbl }, h(EvGlyph, { k: 'proposed' }), h('span', null, T('Proposals only', '只靠设想')))),
-          h('p', null, T('Run with 6 players in rain; pass if 5 react within 1.2s.', '6 人雨天试玩，5 人 1.2 秒内反应即通过。')))));
+          h('p', null, h('b', null, T('Test', '验证标准')), T('Run with 6 players in rain; pass if 5 react within 1.2s.', '6 人雨天试玩，5 人 1.2 秒内反应即通过。')))));
   }
 
   /* ReviewBar: a fresh set of directions is a single choice. Go with A, B or C (the rest stay, set aside), or Decide later.

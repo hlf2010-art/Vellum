@@ -27,25 +27,27 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       const A = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); return n.id; });
       const st = await p.evaluate(id => { const el = document.querySelector(`[data-id="${id}"]`), cs = getComputedStyle(el); return { op: +cs.opacity, aside: el.querySelector('.aside-h')?.textContent || '', btn: el.querySelector('.aside-add')?.textContent }; }, A);
       check('a set-aside direction is fully readable', st.op === 1, st.op);
-      check('it says which direction was chosen instead', /Set aside for\s*B\s*Diegetic Wrist Pager/.test(st.aside), st.aside);
-      check('it offers to add a reason', st.btn === 'Add a reason', st.btn);
+      check('it says which direction was chosen instead', /Set aside for\s*B\s*Wrist pager/i.test(st.aside), st.aside);
+      check('it offers to add a reason', st.btn === 'Why not this one?', st.btn);
       check('the adopted direction has no set-aside line', await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === 'B'); return !document.querySelector(`[data-id="${n.id}"] .aside`); }));
       check('a draft direction has no set-aside line', await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.status === 'sketch'); return !document.querySelector(`[data-id="${n.id}"] .aside`); }));
       await p.evaluate(id => { const n = byId(id); focusNodes([n, byId(board.adopted[n.idea])], 1, 0); }, A); await p.waitForTimeout(700);
       const gap0 = await p.evaluate(id => { const n = byId(id), w = byId(board.adopted[n.idea]); return w.y - (n.y + nodeEl(n.id).offsetHeight); }, A);
+      await p.evaluate(id => { select([id]); setXp(id); }, A); await p.waitForTimeout(400); /* the reason lives in the expanded card */
       await p.click(`[data-id="${A}"] .aside-add`); await p.waitForTimeout(300);
-      check('Add a reason opens the reason for typing', await p.evaluate(id => document.querySelector(`[data-id="${id}"] .aside-why`).contentEditable === 'true', A));
+      check('Why not this one? opens the reason for typing', await p.evaluate(id => document.querySelector(`[data-id="${id}"] .aside-why`).contentEditable === 'true', A));
       await p.keyboard.type('Testers already ignore the top-right corner, so a louder chime only adds noise during combat.'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
       const saved = await p.evaluate(id => ({ why: byId(id).whyNot, shown: document.querySelector(`[data-id="${id}"] .aside-why`).textContent, btn: document.querySelector(`[data-id="${id}"] .aside-add`)?.textContent || '', rec: (board.declined || []).filter(r => r.kind === 'passed-over' && r.ref === id).map(r => r.reason) }), A);
       check('the reason is kept on the card', /louder chime/.test(saved.why) && saved.shown === saved.why && saved.btn === '', JSON.stringify(saved));
       check('the crew learns the reason (passed-over record)', saved.rec.length === 1 && /louder chime[\s\S]*Adopted B/.test(saved.rec[0]), JSON.stringify(saved.rec));
       const gap1 = await p.evaluate(id => { const n = byId(id), w = byId(board.adopted[n.idea]); return w.y - (n.y + nodeEl(n.id).offsetHeight); }, A);
       check('the card below moves down instead of being covered', gap1 >= 20, `before ${gap0}, after ${gap1}`);
+      await p.evaluate(id => { select([id]); setXp(id); }, A); await p.waitForTimeout(400);
       await p.dblclick(`[data-id="${A}"] .aside-why`); await p.waitForTimeout(300);
       check('no Edit reason link; double-clicking the reason edits it', await p.evaluate(id => document.querySelector(`[data-id="${id}"] .aside-why`).contentEditable === 'true', A));
       await p.keyboard.press('Escape'); await p.waitForTimeout(300);
       await p.evaluate(() => document.activeElement?.blur?.()); await p.keyboard.press('Control+z'); await p.waitForTimeout(400);
-      { const u = await p.evaluate(id => ({ why: byId(id).whyNot || '', btn: document.querySelector(`[data-id="${id}"] .aside-add`)?.textContent }), A); check('undo takes the reason back', !u.why && u.btn === 'Add a reason', JSON.stringify(u)); }
+      { const u = await p.evaluate(id => ({ why: byId(id).whyNot || '', btn: document.querySelector(`[data-id="${id}"] .aside-add`)?.textContent }), A); check('undo takes the reason back', !u.why && u.btn === 'Why not this one?', JSON.stringify(u)); }
       check('lines do not take stage colours', await p.evaluate(() => { select(board.nodes.map(n => n.id)); paintEdges(); const ws = [...document.querySelectorAll('#wires path.w.pgB:not(.rel)')]; const t = getComputedStyle(document.documentElement).getPropertyValue('--thread').trim(); const ok = ws.length > 0 && ws.every(w => getComputedStyle(w).stroke === getComputedStyle(document.querySelector('#wires path.w:not([class*="pg"]):not(.rel)') || w).stroke); select([]); paintEdges(); return ok; }));
       check('the empty task pill is hidden when nothing has run', await p.evaluate(() => { const i = $('island'); return i.dataset.mode === 'idle' && +getComputedStyle(i).opacity === 0; }));
       await p.evaluate(() => { cam = { s: 1, x: 5000, y: 5000 }; paintCam(); paintEdges(); }); await p.waitForTimeout(200);

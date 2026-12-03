@@ -1,4 +1,4 @@
-Who worked on a card, beside its time: one avatar alone, up to three stacked, and more than three as two avatars plus “+N”.
+Who worked on a card: one avatar alone (beside the card's time), up to three stacked, and more than three as two avatars plus “+N”.
 
 Taken from `.by-group`, `.by-av` and `.by-pop` in `Vellum-Lumen.html`. `Avatar` is a single seat.
 

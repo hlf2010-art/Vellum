@@ -54,7 +54,7 @@ for (const [key, file] of Object.entries(cfg.media || {})) {
   const p = path.join(DEMO_DIR, 'media', file);
   if (fs.existsSync(p)) { media[key] = asset(fs.readFileSync(p), path.extname(p).slice(1)); log(`media ${key} ← ${file}`); }
 }
-const demoCfg = { recording, site: cfg.site || '', terms: 'terms.html', media };
+const demoCfg = { recording, site: cfg.site || "", terms: "terms.html", media, brand: cfg.brand || "", brandZh: cfg.brandZh || "" };
 
 /* 2. embedded media the demo never shows, and fonts as files */
 html = html.replace(/window\.VELLUM_MEDIA=\{[^}]*\};?/, 'window.VELLUM_MEDIA={};');

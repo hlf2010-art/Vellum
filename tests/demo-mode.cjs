@@ -112,6 +112,31 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
     check('phone: no page errors', !errs.length, errs.join(' | '));
     if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'phone-en-1-open.png') });
     await c.close();
+    /* the main path on a big screen (Mars's review, 2026-12-02): all four lanes in view, nothing cut, nothing glued,
+       the public name in the tab, a new board without the demo's cue, and Write a note that keeps the caret */
+    for (const lang of ['en', 'zh']) {
+      const c = await b.newContext({ viewport: { width: 1920, height: 1000 } });
+      const p = await c.newPage();
+      await p.goto(`${base}?lang=${lang}`); await p.waitForTimeout(3000);
+      const v = await p.evaluate(() => {
+        const heads = [...document.querySelectorAll('.bay-head')].map(h => h.getBoundingClientRect());
+        return { inView: heads.length === 4 && heads.every(r => r.left >= 0 && r.right <= innerWidth), rules: new Set(heads.map(r => Math.round(r.bottom))).size,
+          cut: [...document.querySelectorAll('.bay-head p')].filter(e => e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1).length,
+          glued: document.body.innerText.match(/\b(Test|验证标准)(?=[A-Z一-鿿])|No\. \d+(?:of|来自)/g) || [], title: document.title };
+      });
+      check(`${lang} 1920: all four lanes in view, rules in line, no lane title cut`, v.inView && v.rules === 1 && !v.cut, JSON.stringify(v));
+      check(`${lang}: no words glued together (Test + text, No. 1 + of)`, !v.glued.length, v.glued.join(','));
+      check(`${lang}: the tab says the public name, not Vellum`, /Sympo|思波/.test(v.title) && !/Vellum/.test(v.title), v.title);
+      await p.evaluate(() => { const n = blank(''); board = n; renderAll(); });
+      await p.waitForTimeout(300);
+      const cue = await p.evaluate(() => { const el = document.querySelector('#dmCue'); return el && !el.hidden ? el.textContent : ''; });
+      check(`${lang}: a new board does not carry the demo's cue`, !cue, cue);
+      await p.click('[data-bay-go="note"]'); await p.waitForTimeout(120); await p.mouse.click(1200, 700); await p.waitForTimeout(250);
+      await p.keyboard.type('kept'); await p.waitForTimeout(150);
+      const kept = await p.evaluate(() => ({ inSticky: !!document.activeElement.closest?.('.card.note'), text: document.activeElement.innerText || '' }));
+      check(`${lang}: Write a note keeps the caret through a quick second click`, kept.inSticky && /kept/.test(kept.text), JSON.stringify(kept));
+      await c.close();
+    }
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n'));
   console.log(failures ? `\n${failures} failed` : `\nall ${results.length} passed`);

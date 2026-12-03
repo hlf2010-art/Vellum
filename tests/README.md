@@ -24,6 +24,20 @@ Those questions stay about the idea: for an idea with no place or period of its 
 
 Run it before committing a change to `Vellum-Lumen.html`.
 
+# Running everything (CI)
+
+`node tests/ci.cjs` runs every deterministic suite in this folder, one after another, and exits non-zero if any fails. GitHub Actions runs it on every pull request and on main in four shards (`.github/workflows/test.yml`), plus the local-server Python tests. Live-model evals are left out: they need a model and report scores (the list is at the top of `ci.cjs`).
+
+```bash
+node tests/ci.cjs                       # everything (about 40 minutes on one machine)
+node tests/ci.cjs --shard 2/4           # one quarter, as CI runs it
+node tests/ci.cjs --only relations,decision-view
+```
+
+## Copilot routing gate
+
+`tests/copilot-routing-eval.cjs` sends 40 real asks on 7 golden boards through `sendCopilotMessage` with a stub model and checks who Copilot calls (Scout, Strategist, Wright, Critic or nobody), plus 5 fault cases (no model, a worker that times out, a failed synthesis, card text telling the AI to delete cards, model output rewriting a decision). In CI it runs with `--gate`, a ratchet against `copilot-routing-baseline.json`: it fails when a case that passed before now fails, when any hard case fails (@mentions, "just answer yourself", out of scope, small talk), or when an edge case stops being honest. Baseline 2026-12-03: 25 of 40 routed right, hard 7 of 7, edges 5 of 5. After a router change that fixes cases, record them with `--update-baseline`, so the score can only go up.
+
 ## The board as a reasoning workflow
 
 `tests/reasoning-flow.cjs` checks that lanes are zones (a tinted band, a header saying what lives there, no step numbers, no lane-wide groups in the sample); that an empty lane is a way in that starts the action (Choose files / Write a note, Write your core judgment, pick a direction to prototype or branch a judgment, freeze a prototype) and stops inviting once its kind of card exists anywhere; that evidence tied to a judgment reads evidence → judgment, shows on the judgment's bottom row with counter-evidence apart, and lights up when the judgment is selected; that an adopted direction offers Prototype; and that the crew, the model and settings are one entry in the top bar.

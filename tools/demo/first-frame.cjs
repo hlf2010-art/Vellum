@@ -24,7 +24,7 @@ const OUT = path.join(ROOT, 'demo', 'first-frame.json');
         title: document.getElementById('projectName').textContent,
         bays: [...document.getElementById('bays').children].map(e => e.outerHTML).join(''),
         open: [all.x0 - 200, all.y0 - 300, all.x1 + 800, all.y1 + 200, 0.6],
-        calm: [-20, -150, zoneX(2) - 40, 1180, 0.9],
+        calm: [-20, -150, zoneX(4) - 20, 1200, 0.95],
         phone: [eb.x0 - 20, eb.y0 - 40, eb.x1 + 20, eb.y0 + 900, 0.9],
       };
     });

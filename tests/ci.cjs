@@ -18,11 +18,13 @@ if (arg('only')) { const want = String(arg('only')).split(','); suites = suites.
 const shard = arg('shard');
 if (shard) { const [k, n] = String(shard).split('/').map(Number); suites = suites.filter((_, i) => i % n === k - 1); }
 if (arg('list')) { console.log(suites.join('\n')); process.exit(0); }
+/* suites that report scores by default and need a flag to act as a gate */
+const GATE_ARGS = { 'copilot-routing-eval': ['--gate', '--out', require('os').tmpdir() + '/copilot-routing-ci'] };
 const TIMEOUT = (+arg('timeout') || 900) * 1000;
 const rows = []; let failed = 0;
 for (const s of suites) {
   const t0 = Date.now();
-  const r = spawnSync(process.execPath, [path.join(DIR, s + '.cjs')], { cwd: path.join(DIR, '..'), encoding: 'utf8', timeout: TIMEOUT, maxBuffer: 64 << 20 });
+  const r = spawnSync(process.execPath, [path.join(DIR, s + '.cjs'), ...(GATE_ARGS[s] || [])], { cwd: path.join(DIR, '..'), encoding: 'utf8', timeout: TIMEOUT, maxBuffer: 64 << 20 });
   const out = (r.stdout || '') + (r.stderr || ''), secs = Math.round((Date.now() - t0) / 1000);
   const ok = r.status === 0, tally = (out.match(/(\d+)\/(\d+) passed/g) || []).pop() || '';
   rows.push(`${ok ? 'PASS' : 'FAIL'}  ${s.padEnd(22)} ${String(secs).padStart(4)}s  ${tally}`);

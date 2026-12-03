@@ -19606,6 +19606,8 @@ function planCopilotDelegation(text,ctx,mode,forced=null){
     const task={scout:`Gather relevant evidence & source weight for: “${clip(t,90)}”`,muse:`Analyze strategic options, directions & trade-offs for: “${clip(t,90)}”`,wright:`Draft concrete executable structure / next steps for: “${clip(t,90)}”`,critic:`Audit gaps, unverified assumptions & risks around: “${clip(t,90)}”`}[forced];
     return [{id:"st-"+uid(),from:"copilot",to:forced,handoff:false,status:"pending",ms:0,output:"",contextTag:"",task}];
   }
+  /* "just answer yourself", "no crew": the designer asked for Copilot alone, whatever keywords follow */
+  if(/\b(?:just answer|answer (?:it )?yourself|no crew|without the crew|don't (?:ask|call) the crew)\b|你自己(?:回答|答)|不用(?:叫|找|问)?(?:团队|成员|大家)|别(?:叫|找)(?:团队|成员)/i.test(t))return [];
   const isInspectQuery=/^(?:what(?:'s|\s+is)?|who|describe|explain|why|how|summarize|tell me about|translate)\b|这是什么|这是谁|解释|说明|翻译|说说/i.test(t);
   if(mode==="ask"&&(!/\b(crew|squad|multi-agent|deep research|deep dive|run all agents)\b|呼叫全员|深度调研/i.test(t)||isInspectQuery))return [];
   if(isInspectQuery&&ctx.length)return [];

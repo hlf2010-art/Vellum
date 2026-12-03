@@ -76,8 +76,8 @@
       "why.a2": "Cards that just happen to sit close", "why.b2": "Relations with names: supports, counters, refines",
       "why.a3": "Rejected ideas, lost in final_v3", "why.b3": "Ideas you passed on, kept with the reason",
       "why.a4": "A decision nobody remembers making", "why.b4": "A decision that speaks up when the facts change",
-      "how.title": "Every card knows where it came from.",
-      "how.lede": "Pick a card to see what it rests on.",
+      "how.t1": "Git tracks how code evolves.", "how.t2": "{brand} tracks how thinking evolves.",
+      "how.lede": "Every card keeps where it came from. Pick one to see what it rests on.",
       "out.title": "Then make it real.", "out.lede": "Whatever you ship remembers why.", "out.label": "Outputs",
       "out.plan": "Plan", "out.tasks": "Tasks", "out.table": "Table", "out.cut": "Cut", "out.site": "Site",
       "doc.h": "Rough cut, moments marked", "doc.why": "Why this", "doc.whyv": "Editors want the busywork done and the moments left to them.",
@@ -99,7 +99,7 @@
       "crew.wright": "Builds the proof", "crew.wrightq": "“The moment-marker prototype for B is ready. Keep it?”",
       "crew.critic": "Checks it against the sources", "crew.criticq": "“Nothing here says editors want one click.”",
       "crew.agency": "Constructive challenges. Faster decisions.",
-      "mode.focus": "Focus", "mode.listen": "Listening", "mode.team": "Teamwork",
+      "mode.focus": "Focus", "mode.listen": "Quiet", "mode.team": "Teamwork",
       "mode.focusd": "Nothing interrupts you. What they notice waits until you're back.",
       "sc.wait": "waiting", "sc.backK": "While you focused", "sc.backT": "3 notes from the crew",
       "sc.srcK": "Quote · Editor interview", "sc.srcB": "“Most of my time goes to finding the good shots the AI cut.”",
@@ -118,6 +118,8 @@
       "get.l1": "Early builds for Mac and Windows are on the way.", "get.l2": "We'll email you the day yours is ready.",
       "get.os": "Preferred system", "get.mac": "macOS", "get.win": "Windows", "get.use": "What will you use it for?", "get.email": "Email",
       "get.useph": "A product launch, a short film…", "get.step": "Request early access", "get.close": "Close", "get.join": "Join",
+      "get.still": "Still needed: {list}.", "get.n.email": "email", "get.n.os": "system", "get.n.use": "use case", "get.and": " and ",
+      "get.privacy": "We only use this to tell you when your build is ready. It isn't shared or sold.",
       "get.needos": "Pick a system first.", "get.needemail": "Where should we write to?", "get.needuse": "A few words on what it's for.",
       "cta.waitlist": "Join the waitlist", "cta.demo": "Try the demo", "get.dlfor": "Download for {os}",
       "get.thanks": "You're on the list.", "get.thanksos": "You're on the list for {os}.",
@@ -141,11 +143,11 @@
       "why.l1": "证据", "why.l2": "方向", "why.l3": "决策",
       "why.h1": "生成式画布", "why.h2": "{brand}",
       "why.a1": "生成四十张图，还是说不清哪张好", "why.b1": "三个方向，依据一目了然",
-      "why.a2": "卡片挨着放，关系全靠猜", "why.b2": "支持、反驳、细化，关系一清二楚",
+      "why.a2": "卡片挨着放，关系全靠猜", "why.b2": "支持、反对、细化，关系一清二楚",
       "why.a3": "否掉的方案，埋在一堆“最终版”里", "why.b3": "没选的方案，理由也留着",
       "why.a4": "当初为什么这么定，没人记得", "why.b4": "情况一变，它提醒你回头看看",
-      "how.title": "每张卡片，​都有出处。",
-      "how.lede": "点开任意一张，来龙去脉都在。",
+      "how.t1": "代码改到哪一版，​Git 记得。", "how.t2": "想法怎么走到这一步，​{brand} 记得。",
+      "how.lede": "每张卡片都有出处。点开任意一张，来龙去脉都在。",
       "out.title": "想透了，再动手。", "out.lede": "每个方案，都说得清来龙去脉。", "out.label": "产出",
       "out.plan": "方案", "out.tasks": "任务", "out.table": "表格", "out.cut": "成片", "out.site": "网站",
       "doc.h": "粗剪 + 高光标记", "doc.why": "为什么选它", "doc.whyv": "剪辑师只想让 AI 干杂活，高光要自己挑。",
@@ -167,7 +169,7 @@
       "crew.wright": "做原型验证", "crew.wrightq": "“B 方案的原型好了，要保留吗？”",
       "crew.critic": "对照来源挑刺", "crew.criticq": "“没有任何证据说明，剪辑师想要一键成片。”",
       "crew.agency": "提出建设性的质疑，让决定更快落地。",
-      "mode.focus": "专注模式", "mode.listen": "旁听模式", "mode.team": "协作模式",
+      "mode.focus": "专注模式", "mode.listen": "安静模式", "mode.team": "协作模式",
       "mode.focusd": "绝不打扰。有发现先记下，等你回来再说。",
       "sc.wait": "条待看", "sc.backK": "专注期间", "sc.backT": "团队记下了 3 条",
       "sc.srcK": "原话 · 剪辑师访谈", "sc.srcB": "“最花时间的，是把 AI 剪掉的好镜头一个个找回来。”",
@@ -186,6 +188,8 @@
       "get.l1": "Mac 和 Windows 内测版即将推出。", "get.l2": "留下邮箱，上线第一时间通知你。",
       "get.os": "常用系统", "get.mac": "macOS", "get.win": "Windows", "get.use": "打算用它做什么？", "get.email": "邮箱",
       "get.useph": "比如：新品立项、短视频脚本……", "get.step": "申请内测资格", "get.close": "关闭", "get.join": "提交",
+      "get.still": "还差{list}。", "get.n.email": "邮箱", "get.n.os": "系统", "get.n.use": "用途", "get.and": "和",
+      "get.privacy": "这些信息只用来通知你内测版何时可用，不会分享或出售。",
       "get.needos": "请先选择系统。", "get.needemail": "请填写邮箱。", "get.needuse": "简单说说你的用途。",
       "cta.waitlist": "加入内测", "cta.demo": "在线体验", "get.dlfor": "下载 {os} 版",
       "get.thanks": "你已加入内测名单。", "get.thanksos": "你已加入 {os} 版内测名单。",
@@ -195,7 +199,7 @@
       "get.fail": "提交失败，请稍后再试。",
       "board.label": "{brand} 白板演示：AI 剪辑助手该怎么工作",
       "lang.label": "语言 Language", "theme.switch": "切换深色或浅色外观", "steps.label": "演示步骤", "cases.label": "使用场景",
-      "title": "{brand} 思波：好想法，何必挤在对话框里"
+      "title": "{brand}：好想法，何必挤在对话框里"
     }
   };
 
@@ -272,7 +276,7 @@
       heldNote: "仍然成立。改进：AI 先预标 5 个高光。",
       sheet: { head: ["评价", "★"], rows: [[212, "帮我省了整整一小时", 5], [213, "就是[[笑点被剪没了]]", 2], [214, "导出挺快，没卡过", 4], [215, "偏偏[[最好的一条没了]]", 2], [216, "我的[[反应镜头被剪掉了]]", 1]] },
       reopenedNote: "已重新讨论，A 和 C 也重新考虑。",
-      supports: "支持", counters: "反驳"
+      supports: "支持", counters: "反对"
     }
   };
 
@@ -418,7 +422,7 @@
     if (right > 0 && right < box.width - 1) el.style.width = Math.ceil(right * el.offsetWidth / box.width + 1) + "px";
   }
 
-  function applyCopy() {
+  function applyCopy(first) {
     document.querySelectorAll("[data-i18n]").forEach(function (el) {
       var k = el.getAttribute("data-i18n"), v = t(k);
       if (!v && !has(k)) return;
@@ -436,7 +440,7 @@
     if (scene) scene.relabel();
     if (anywhere) anywhere.relabel();
     $("hero-title").setAttribute("aria-label", t("hero.title"));
-    headline.type(true);
+    headline.type(!!first);
     zones.render(false);
     reel.relabel();
     renderMode(false);
@@ -486,12 +490,15 @@
       var full = t("hero.kw"), chars = Array.from(full);
       box.classList.remove("typing", "sent");
       if (!animate || still.matches) { txt.textContent = full; box.classList.add("sent"); return; }
-      // Hold the box at its final width so the line never reflows while letters arrive.
-      txt.textContent = full; box.style.width = box.getBoundingClientRect().width + "px";
-      txt.textContent = ""; box.classList.add("typing");
+      // The sentence is never half there: the keyword waits in the box as a faint placeholder and is typed over
+      // in ink, the caret riding between what's typed and what's left. Same width throughout, so nothing reflows.
+      var paint = function (n) {
+        txt.innerHTML = '<span class="cb-typed">' + esc(chars.slice(0, n).join("")) + '</span><span class="cb-caret"></span><span class="cb-ghost">' + esc(chars.slice(n).join("")) + "</span>";
+      };
+      paint(0); box.classList.add("typing");
       var step = lang === "zh" ? 150 : 72, at = 520;
-      chars.forEach(function (c, i) { timers.push(setTimeout(function () { txt.textContent = chars.slice(0, i + 1).join(""); }, at + i * step)); });
-      timers.push(setTimeout(function () { box.classList.remove("typing"); box.classList.add("sent"); box.style.width = ""; }, at + chars.length * step + 650));
+      chars.forEach(function (c, i) { timers.push(setTimeout(function () { paint(i + 1); }, at + i * step)); });
+      timers.push(setTimeout(function () { box.classList.remove("typing"); box.classList.add("sent"); txt.textContent = full; }, at + chars.length * step + 650));
     }
     window.addEventListener("resize", function () { box.style.width = ""; });
     return { type: type };
@@ -701,7 +708,7 @@
       if (pinned) {
         stepPx = Math.round(Math.max(260, window.innerHeight * 0.48));
         track.style.setProperty("--pin-top", pinTop + "px");
-        track.style.height = (el.parentNode.offsetHeight + stepPx * 4 + Math.round(window.innerHeight * 0.25)) + "px";
+        track.style.height = (el.parentNode.offsetHeight + stepPx * 4 + Math.round(window.innerHeight * 0.08)) + "px";
       } else track.style.height = "";
       svg.setAttribute("viewBox", "0 0 " + lay.w + " " + lay.h);
       svg.setAttribute("width", lay.w); svg.setAttribute("height", lay.h);
@@ -1240,7 +1247,7 @@
         var list = zb.querySelectorAll(".zc");
         list.forEach(function (c) { c.classList.add("swap"); });
         requestAnimationFrame(function () { requestAnimationFrame(function () {
-          list.forEach(function (c, i) { c.style.transitionDelay = (i * 35) + "ms"; c.classList.remove("swap"); });
+          list.forEach(function (c, i) { c.style.transitionDelay = (i * 18) + "ms"; c.classList.remove("swap"); });
           setTimeout(function () { list.forEach(function (c) { c.style.transitionDelay = ""; }); }, 700);
         }); });
       }
@@ -1486,6 +1493,14 @@
     }
     // The finished cut plays its last seconds once each time it comes to the front, and rests on the landing.
     var vid = track.querySelector(".cut-vid");
+    // Its poster sits far below the fold on every screen, so fetch it one screen ahead instead of during first load.
+    if (vid && vid.getAttribute("data-poster")) {
+      var showPoster = function () { vid.poster = vid.getAttribute("data-poster"); vid.removeAttribute("data-poster"); };
+      if (window.IntersectionObserver) {
+        var pio = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { pio.disconnect(); showPoster(); } }, { rootMargin: "0px 0px 100% 0px" });
+        pio.observe(vid);
+      } else showPoster();
+    }
     function play() {
       if (!vid) return;
       var on = items[at].contains(vid) && seen && !reduced;
@@ -1833,7 +1848,17 @@
   });
   // Join stays off until all three are there: a real-looking email, a system, and what it's for.
   function okEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v); }
-  function ready() { joinBtn.disabled = busy || !(okEmail(email.value.trim()) && pick.os && useText.value.trim()); }
+  // While Join is off, the line beside it says what's still missing, so a grey button is never a riddle.
+  function ready() {
+    var miss = [];
+    if (!okEmail(email.value.trim())) miss.push(t("get.n.email"));
+    if (!pick.os) miss.push(t("get.n.os"));
+    if (!useText.value.trim()) miss.push(t("get.n.use"));
+    joinBtn.disabled = busy || miss.length > 0;
+    var sep = lang === "zh" ? "、" : ", ";
+    var list = miss.length > 1 ? miss.slice(0, -1).join(sep) + t("get.and") + miss[miss.length - 1] : miss.join("");
+    $("joinNeed").textContent = miss.length && !busy ? t("get.still").replace("{list}", list) : "";
+  }
   var busy = false;
   email.addEventListener("input", function () { if ((need === "get.bademail" && okEmail(email.value.trim())) || need === "get.needemail") setNeed(""); ready(); });
   // A typo is pointed out when you leave the field, not while you're still typing.
@@ -1958,5 +1983,5 @@
     return { relabel: relabel };
   })();
 
-  applyCopy();
+  applyCopy(true);
 })();

@@ -57,7 +57,7 @@ function serve() {
     await c.route('http://127.0.0.1:59631/**', r => r.abort()); await c.route(/wikipedia|wikimedia|openrouter|gdcvault/, r => r.abort());
     const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
     await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2500);
-    /* a fresh sample board with its one decision, the cloud slot pointed at the scripted model, Listening */
+    /* a fresh sample board with its one decision, the cloud slot pointed at the scripted model, Quiet */
     const fresh = async () => p.evaluate(url => {
       abortRecheck(); board = sampleShowcase(); sel = []; renderAll();
       apiCfg = { enabled: true, baseUrl: url + '/v1', model: 'scripted', key: 'k' }; aiPref = 'api'; setApiHealth('ok', {}); cloudBudget = { day: '', by: {} };
@@ -238,7 +238,7 @@ function serve() {
     const after = await p.evaluate(id => ({ running: !!rcRunning, gone: !board.watch.rc[id] }), running);
     await settle(10000);
     pins = await pinsOn(r.dir);
-    check('a crew move pre-empts a running re-check, which runs again later', !!running && !after.running && after.gone && pins.length === 1 && /repeats what “Project Brief/.test(pins[0].note), JSON.stringify({ running, after, pins: pins.map(x => x.note) }));
+    check('a crew move pre-empts a running re-check, which runs again later', !!running && !after.running && after.gone && pins.length === 1 && /repeats what “Project brief/i.test(pins[0].note), JSON.stringify({ running, after, pins: pins.map(x => x.note) }));
 
     /* 7. Chinese: an English answer is sent back once for Chinese */
     await p.evaluate(() => store.set('.lang', 'zh'));

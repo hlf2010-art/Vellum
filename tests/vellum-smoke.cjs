@@ -120,8 +120,8 @@ const dirs = tag => ({ directions: ['A', 'B', 'C'].map(l => ({ title: `${tag} ${
 
 async function page(browser, base, { model = true, theme = 'dark' } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
-  // the local model may be running on this machine; the suite must not depend on it (section 9 routes its own)
-  await ctx.route('http://127.0.0.1:59631/**', r => r.abort());
+  // the local model and the image service may be running on this machine; the suite must not depend on them (section 9 routes its own)
+  await ctx.route('http://127.0.0.1:59631/**', r => r.abort()); await ctx.route('http://127.0.0.1:59639/**', r => r.abort());
   await ctx.route(/wikipedia\.org/, r => r.abort()); // the suite never reaches the real Wikipedia
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
@@ -129,7 +129,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
   await p.evaluate(() => { SCOUT_GROUNDING = false; ALIGN_BEFORE = false; }); // sections that test Scout's look-up or asking first turn them on
   if (model) await p.evaluate(url => { apiCfg = { enabled: true, baseUrl: url + '/v1', model: 'smoke', key: 'smoke' }; }, base);
   p.type = async (t, enter = true) => { await p.click('#lineInput'); await p.keyboard.press('ControlOrMeta+a'); await p.keyboard.press('Backspace'); await p.keyboard.type(t); if (enter) await p.keyboard.press('Enter'); };
-  p.idle = async () => { await p.waitForTimeout(400); for (let i = 0; i < 100 && await p.evaluate(() => crewBusy()); i++) await p.waitForTimeout(250); await p.waitForTimeout(500); };
+  p.idle = async () => { await p.waitForTimeout(400); for (let i = 0; i < 100 && await p.evaluate(() => crewBusy() || (typeof advReplying !== 'undefined' && advReplying > 0)); i++) await p.waitForTimeout(250); await p.waitForTimeout(500); };
   p.toast = () => p.evaluate(() => [...document.querySelectorAll('#toasts > *')].map(t => t.innerText.replace(/\s+/g, ' ')).join(' / '));
   p.newBoard = async () => { await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(800); };
   return p;
@@ -330,6 +330,13 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       queue.push({ id: 'pin-r1', match: 'Initial pin you left', text: withActions }, { id: 'pin-r2', match: 'Initial pin you left', text: 'Plain answer with no buttons.' }, { id: 'pin-r3', match: 'Initial pin you left', text: withActions });
       const reply = async t => { await p.evaluate(([id, t]) => replyToAdvPin(id, 'pin-r', t), [id, t]); await p.idle(); };
       const ui = () => p.evaluate(() => ({ txt: [...document.querySelectorAll('#advPop .adv-rep-tx')].map(e => e.textContent).at(-1), picks: [...document.querySelectorAll('#advPop .adv-picks .adv-lift')].map(b => b.textContent.trim()), lift: document.querySelectorAll('#advPop [data-adv-lift]').length }));
+      // a comment reply is a quiet chat message: no crew run, no reading glow; the bubble's own dots are the only sign
+      queue.unshift({ id: 'pin-q', match: 'Initial pin you left', delay: 1500, text: 'Quiet answer.' });
+      await p.evaluate(id => { replyToAdvPin(id, 'pin-r', 'Quick one'); }, id); await p.waitForTimeout(600);
+      const quiet = await p.evaluate(() => ({ crew: crewBusy(), glow: !!document.querySelector('.card.reading'), cursor: [...document.querySelectorAll('.cursor.on')].length, dots: !!document.querySelector('#advPop .adv-rep-tx.waiting') }));
+      check('replying to a comment shows only the breathing dots in the reply bubble (no crew run, glow or cursor)', !quiet.crew && !quiet.glow && !quiet.cursor && quiet.dots, JSON.stringify(quiet));
+      await p.idle();
+      check('the dots give way to the reply', await p.evaluate(() => !document.querySelector('#advPop .adv-rep-tx.waiting') && [...document.querySelectorAll('#advPop .adv-rep-tx')].at(-1).textContent === 'Quiet answer.'));
       await reply('Era setting, 2026');
       const a = await ui(), req = requests.find(r => r.matched === 'pin-r1');
       check('a reply shows its sentences without the ACTIONS line', /street-level/.test(a.txt) && !/ACTIONS/.test(a.txt), a.txt);
@@ -761,9 +768,10 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       // the designer records the result; the crew never does
       await p.evaluate(() => document.querySelectorAll('#toasts > *').forEach(t => t.remove()));
       await p.evaluate(id => setOutcome(byId(id), 'failed', '1 of 5 kept using it'), ids.B);
-      let r = await p.evaluate(id => { const d = byId(id), el = document.querySelector(`.card[data-id="${id}"]`); return { out: d.outcome, rec: (board.declined || []).find(x => x.kind === 'failed' && x.ref === id), change: (board.changes || []).find(c => c.op === 'outcome' && c.id === id), cls: el.className, res: el.querySelector('.test .res')?.innerText.replace(/\s+/g, ' ') }; }, ids.B);
+      let r = await p.evaluate(id => { const d = byId(id), el = document.querySelector(`.card[data-id="${id}"]`); return { out: d.outcome, rec: (board.declined || []).find(x => x.kind === 'failed' && x.ref === id), change: (board.changes || []).find(c => c.op === 'outcome' && c.id === id), cls: el.className, res: el.querySelector('.test .res')?.textContent.replace(/\s+/g, ' ').trim(), chip: el.querySelector('.res-st')?.textContent.trim() }; }, ids.B);
       check('a failed result is kept on the direction with what happened', r.out && r.out.result === 'failed' && r.out.note === '1 of 5 kept using it', JSON.stringify(r.out));
-      check('the card stays on the board and says it failed and why', /res-failed/.test(r.cls) && /Failed · 1 of 5 kept using it/.test(r.res || ''), r.cls + ' | ' + r.res);
+      /* at rest the card says Failed; the why is one click away, in its details */
+      check('the card stays on the board and says it failed and why', /res-failed/.test(r.cls) && /Failed/.test(r.chip || '') && /Failed\s*·\s*1 of 5 kept using it/.test(r.res || ''), r.cls + ' | ' + r.chip + ' | ' + r.res);
       check('a failed test joins decision memory with its reason, and is logged as a decision that outlasts the cap', !!r.rec && r.rec.reason === '1 of 5 kept using it' && !!r.change && await p.evaluate(c => isKeyChange(c), r.change));
       check('failing the adopted direction offers to go back to the claim', /failed its test/.test(await p.toast()) && /Go back/.test(await p.toast()), await p.toast());
       r = await p.evaluate(() => stageBrief());
@@ -807,7 +815,12 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
         await q.waitForTimeout(800);
         const badL = await q.evaluate(LEGIBILITY, '#margin .m-paths');
         check('the Paths list is legible in light mode', badL.length === 0, badL.join(' | '));
-        const badC = await q.evaluate(LEGIBILITY, '.card.direction .test .res');
+        /* a result sits in a direction's details: open each card in turn (one at a time) and read it there */
+        const badC = [];
+        for (const id of await q.evaluate(() => [...document.querySelectorAll('.card.direction .test .res')].map(r => r.closest('.card').dataset.id))) {
+          await q.evaluate(id => { select([id]); setXp(id); }, id); await q.waitForTimeout(450);
+          badC.push(...await q.evaluate(LEGIBILITY, `.card[data-id="${id}"] .test .res`));
+        }
         check('a result on a card is legible in light mode', badC.length === 0, badC.join(' | '));
         await q.context().close();
       }
@@ -904,7 +917,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.evaluate(() => { setCrew({ speak: 'matters', act: 'drafts' }); board.pins = {}; advHeld = 0; renderCrew(); });
       check('the crew, the model and settings are one entry in the top bar (no separate seats, chip or gear)', await p.evaluate(() => $('crew').children.length === 1 && !!$('crew').querySelector('#crewSetBtn') && $('settingsBtn').hidden && !document.querySelector('#crew .seat') && !!document.querySelector('#crewPop #crewModeBtn') && document.querySelectorAll('#crewPop .seat[data-agent]').length === 4 && !!document.querySelector('#crewPop [data-crew-settings]')));
       check('connection health shows once: with a working model the entry has no words, the model row inside names it', await p.evaluate(() => !document.querySelector('#crewSetBtn .conn-dot') && !document.querySelector('#crewSetBtn .hub-l') && document.querySelector('#crewModeBtn small').textContent.trim() === apiModelName()), await p.evaluate(() => document.getElementById('crewModeBtn').outerHTML.slice(0, 200)));
-      check('its label names what the crew may do, not the participation level (that is the top-bar switch)', !/Listening|Joins in/.test(await p.evaluate(() => document.getElementById('crewSetBtn').getAttribute('aria-label'))) && /Only drafts/.test(await p.evaluate(() => document.getElementById('crewSetBtn').getAttribute('aria-label'))));
+      check('its label names what the crew may do, not the participation level (that is the top-bar switch)', !/Quiet|Joins in/.test(await p.evaluate(() => document.getElementById('crewSetBtn').getAttribute('aria-label'))) && /Only drafts/.test(await p.evaluate(() => document.getElementById('crewSetBtn').getAttribute('aria-label'))));
       const pinCard = await p.evaluate(() => { const id = board.nodes.find(n => n.type === 'note').id; board.pins = { [id]: [{ id: 'pin-show', agent: 'critic', note: 'Read me', t: NOW(), seen: false }] }; renderAll(); renderCrew(); return id; });
       check('the entry shows the crew is waiting for you', await p.evaluate(() => { const g = $('crewSetBtn'); return g.classList.contains('quiet-pacing') && /read the last thought/.test(g.getAttribute('aria-label')); }));
       await p.click('#crewSetBtn'); await p.waitForTimeout(300);
@@ -939,6 +952,19 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('a rejected key: said once on its row (red, Fix key next), the fallback said once under the switch, dot is red', bad.h === 'Authentication failed' && /err/.test(bad.cls) && bad.headTxt === 'Connection' && bad.sub === 'Using built-in rules for now' && /primary/.test(bad.fix) && /Fix key/.test(bad.fix) && /\berr\b/.test(bad.dot), JSON.stringify(bad));
       check('routing agrees with the header: a rejected key is skipped, no API request is made', await p.evaluate(async () => { const before = performance.getEntriesByType('resource').filter(e => /chat\/completions/.test(e.name)).length; const r = await viaClaude(() => null, () => 'rules', { studio: () => null, prompt: 'x' }); const after = performance.getEntriesByType('resource').filter(e => /chat\/completions/.test(e.name)).length; return !apiRoutable() && aiSource().kind !== 'api' && r.engine === 'local' && after === before; }));
       check('Test all connections never loads the local model', await p.evaluate(async () => { const urls = []; const f = window.fetch; window.fetch = (u, o) => { urls.push(String(u)); return f(u, o); }; connManualCheck = true; try { await refreshStudioFromPop({ wake: false }); } finally { connManualCheck = false; window.fetch = f; } return !urls.some(u => /studio\/start/.test(u)) && urls.some(u => /chat\/completions/.test(u)); }));
+      check('a Test all press while a background check is still out waits for it, then tests the key again', await p.evaluate(async () => {
+        while (studioChecking) await new Promise(r => setTimeout(r, 50));
+        const realImg = refreshImageService, f = window.fetch; let release, calls = 0;
+        refreshImageService = () => new Promise(r => { release = r; }); // the image service is slow to answer
+        window.fetch = (u, o) => { if (/chat\/completions/.test(String(u))) calls++; return f(u, o); };
+        try {
+          const bg = refreshStudioFromPop({ wake: false }); // a background check: no key test
+          connManualCheck = true; const press = refreshStudioFromPop({ wake: false });
+          await new Promise(r => setTimeout(r, 80)); const held = studioChecking && calls === 0;
+          refreshImageService = realImg; release(); await bg; await press;
+          return held && calls === 1 && !studioChecking;
+        } finally { refreshImageService = realImg; window.fetch = f; connManualCheck = false; }
+      }));
       probe.status = 200;
       queue.push({ id: 'heal', match: 'heal-me', text: 'fine' });
       await p.evaluate(() => apiChat({ prompt: 'heal-me' }));
@@ -1182,11 +1208,11 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.newBoard();
       const last = () => p.evaluate(() => { const m = board.copilot.at(-1); return { text: m.text, cutOff: !!m.cutOff, streaming: !!m.streaming }; });
       {
-        const ids = await p.evaluate(() => { const idea = node('idea', { text: 'An RPG set in Shanghai', by: 'you', status: 'ink' }, { x: 900, y: 300 }); const mk = (l, t, x) => { const n = node('direction', { idea: idea.id, letter: l, title: t, text: x, test: 'Test ' + l, mode: 'story', by: 'muse', status: 'sketch' }, { x: 1300, y: 100 }); edge(idea.id, n.id, 'derive', 'live'); return n.id; }; const a = mk('A', 'Lane House Chronicle', 'One lilong across 1925, 1937 and 1949.'); const b = mk('B', 'Concession Ledger Sim', 'Run a trading house.'); byId(a).vote = 'up'; renderAll(); return { a, b }; });
+        const ids = await p.evaluate(() => { const idea = node('idea', { text: 'An RPG set in Shanghai', by: 'you', status: 'ink' }, { x: 900, y: 300 }); const mk = (l, t, x) => { const n = node('direction', { idea: idea.id, letter: l, title: t, text: x, test: 'Test ' + l, mode: 'story', by: 'muse', status: 'sketch' }, { x: 1300, y: 100 }); edge(idea.id, n.id, 'derive', 'live'); return n.id; }; const a = mk('A', 'Lane House Chronicle', 'One lilong across 1925, 1937 and 1949.'); const b = mk('B', 'Concession Ledger Sim', 'Run a trading house.'); renderAll(); return { a, b }; });
         queue = [{ id: 'rel', match: 'related-check', text: 'Fine.' }];
         await p.evaluate(b => sendCopilotMessage('related-check: how do these compare?', [b]), ids.b);
         const sys = requests.filter(x => x.matched === 'rel').at(-1)?.full || '';
-        check("Copilot sees the selected card's sibling drafts in full", /Cards connected to the selection/.test(sys) && /Lane House Chronicle.*One lilong across 1925, 1937 and 1949/s.test(sys) && /draft, not kept yet; the designer liked it/.test(sys), sys.slice(sys.indexOf('Cards connected'), sys.indexOf('Cards connected') + 400));
+        check("Copilot sees the selected card's sibling drafts in full", /Cards connected to the selection/.test(sys) && /Lane House Chronicle.*One lilong across 1925, 1937 and 1949/s.test(sys) && /draft, not kept yet/.test(sys), sys.slice(sys.indexOf('Cards connected'), sys.indexOf('Cards connected') + 400));
         await p.newBoard();
       }
       await p.evaluate(() => { AI_TIMEOUT_MS = 1500; LOCAL_AI_MS = 1500; }); // the smoke endpoint is on 127.0.0.1, so it gets the local limit
@@ -1604,7 +1630,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
       await p.goto(base + '/Vellum-Lumen.html?welcome=1'); await p.waitForTimeout(2600);
       const w = await p.evaluate(() => ({ open: dlg.open, txt: dlg.innerText, s: cam.s, far: world.classList.contains('far'), tray: [...document.querySelectorAll('.pbar')].filter(e => e.style.visibility !== 'hidden').length }));
-      check('first run: a welcome says what Vellum is and offers Start a board or Explore the sample', w.open && /Start a board/.test(w.txt) && /Explore the sample/.test(w.txt) && /think an idea through/.test(w.txt) && !/Double-click/.test(w.txt), w.txt.slice(0, 160));
+      check('first run: a welcome says what Vellum is and offers Start a board or Explore the sample', w.open && /Start a board/.test(w.txt) && /Explore the sample/.test(w.txt) && /Think an idea through/.test(w.txt) && !/Double-click/.test(w.txt), w.txt.slice(0, 160));
       check('first run: the sample opens on its first lane at a readable zoom (not label-only), with no draft tray waiting', w.s >= 0.6 && !w.far && w.tray === 0, JSON.stringify(w));
       await p.click('[data-welcome="sample"]'); await p.waitForTimeout(300);
       const tw = await p.evaluate(() => new Promise(r => setTimeout(() => r({ at: tourAt, t: document.querySelector('.tour-t')?.textContent || '' }), 600)));
@@ -1617,7 +1643,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('no key: the entry and its model row say "No AI connected", not "Offline"', (await pill()).t === 'No AI connected' && (await pill()).entry === 'No AI connected', JSON.stringify(await pill()));
       await p.evaluate(() => { studioPopOpen = true; renderStudioPop(); }); await p.waitForTimeout(200);
       const ms = await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')].find(e => /Media Studio/.test(e.innerText)); return { txt: r.innerText, tip: r.querySelector('.sp-svc-sub')?.title || '' }; });
-      check('Media Studio says what it is and what it needs, and never sends a Mac user to "your Windows PC"', !/Windows/.test(ms.txt + ms.tip) && /images and video/.test(ms.txt) && /NVIDIA GPU/.test(ms.tip), JSON.stringify(ms));
+      check('Media Studio says what it is and what it needs, and never sends a Mac user to "your Windows PC"', !/Windows/.test(ms.txt + ms.tip) && /GPU PC/.test(ms.txt) && /NVIDIA GPU/.test(ms.tip), JSON.stringify(ms));
       await p.evaluate(() => { studioPopOpen = false; renderStudioPop(); openApiDialog(); }); await p.waitForTimeout(200);
       await p.click('dialog[open] [data-ap="openrouter"]'); await p.fill('#apiKeyIn', 'sk-or-zero'); await p.click('dialog[open] [data-api-test]'); await p.waitForTimeout(800);
       const t = await p.evaluate(() => ({ txt: $('apiTestOut').innerText, href: $('apiTestOut').querySelector('a')?.href || '' }));

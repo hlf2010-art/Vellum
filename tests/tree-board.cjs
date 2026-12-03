@@ -62,7 +62,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     /* the read-only page: one HTML file built from the memo */
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-dv-page]')]);
     const page = fs.readFileSync(await dl.path(), 'utf8');
-    check('Save as a read-only page sits between the memo and Close and downloads one HTML file', await p.evaluate(() => { const bs = [...document.querySelectorAll('.dv-head .dv-x')].map(x => x.hasAttribute('data-dv-memo') ? 'memo' : x.hasAttribute('data-dv-page') ? 'page' : x.hasAttribute('data-dv-close') ? 'close' : '?'); return bs.join() === 'memo,page,close'; }) && /\.html$/.test(dl.suggestedFilename()) && /Tree/.test(dl.suggestedFilename()), dl.suggestedFilename());
+    check('Save as a read-only page sits after decision records, before Close and downloads one HTML file', await p.evaluate(() => { const bs = [...document.querySelectorAll('.dv-head .dv-x')].map(x => x.hasAttribute('data-dv-memo') ? 'memo' : x.hasAttribute('data-dv-adr') ? 'adr' : x.hasAttribute('data-dv-page') ? 'page' : x.hasAttribute('data-dv-time') ? 'time' : x.hasAttribute('data-dv-close') ? 'close' : '?'); return bs.join() === 'time,memo,adr,page,close'; }) && /\.html$/.test(dl.suggestedFilename()) && /Tree/.test(dl.suggestedFilename()), dl.suggestedFilename());
     check('the page carries the memo: the choice, why, sources and counters, with no script', /<h2>B · Partner with mid-tier audit firms<\/h2>/.test(page) && /<b>Why<\/b>: Audit firms/.test(page) && /Procurement \(Reported\)/.test(page) && !/<script/i.test(page) && /prefers-color-scheme:dark/.test(page), page.slice(0, 400));
     check('saving the page says so', await p.evaluate(() => /read-only page/.test(document.body.innerText)));
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
@@ -91,7 +91,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       store.set('.lang', 'zh'); const zh = { label: weightLabel('estimated'), v: groundOf(c).txt }; store.set('.lang', 'en');
       return { k: g.k, txt: g.txt, flag: g.flag, pill, order, txt2: g2.txt, zh }; });
     check('Estimate sits between Reported and Proposal in the label menu', est.order === 'observed,reported,estimated,proposed,illustrative', est.order);
-    check('a claim resting on an estimate reads "Estimates only", not "Proposals only", and is not flagged as an assumption', est.k === 'grounded' && est.txt === 'Estimates only' && !est.flag && /Estimate/.test(est.pill), JSON.stringify(est));
+    check('a claim resting on an estimate reads "Estimates only", not "Rests on proposals", and is not flagged as an assumption', est.k === 'grounded' && est.txt === 'Estimates only' && !est.flag && /Estimate/.test(est.pill), JSON.stringify(est));
     check('estimates with proposals read "Mostly estimates"; Chinese says 估算', est.txt2 === 'Mostly estimates' && est.zh.label === '估算' && est.zh.v === '多为估算', JSON.stringify(est));
     /* the Business decision template */
     const tp = await p.evaluate(() => { createBoardFromTemplate('decision', { brief: 'Mid-market finance teams will pay for a close agent', constraints: '18 months of runway' });

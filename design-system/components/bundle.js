@@ -497,7 +497,7 @@
       h('path', { d: d }), p.rel ? null : h('circle', { cx: b[0], cy: b[1], r: 3 }));
   }
   /* RelationPicker: what a relation means, picked on the line or on the seam of two snapped cards. */
-  var REL = [['related', 'Related', '有关'], ['supports', 'Supports', '支持'], ['counters', 'Counters', '反驳'], ['refines', 'Refines', '细化']];
+  var REL = [['related', 'Related', '有关'], ['supports', 'Supports', '支持'], ['counters', 'Counters', '反对'], ['refines', 'Refines', '细化']];
   function RelationPicker(p){
     var zh = p.lang === 'zh', vs = React.useState(p.value || 'related'), v = vs[0], setV = vs[1];
     return h('div', { className: 'vl-relpick', role: 'radiogroup', 'aria-label': zh ? '关系类型' : 'What this relation means' },
@@ -830,7 +830,7 @@
         h(Button, { variant: 'ghost', icon: 'x', 'aria-label': T('Close · Esc', '关闭 · Esc') })),
       h('article', { className: 'vl-dv-dec' },
         h('button', { type: 'button', className: 'vl-dv-q' }, T('Players read faction shifts in under 1.2s when the change shows on the world, not in a screen corner.', '当变化出现在场景里而不是屏幕角落时，玩家能在 1.2 秒内读懂阵营变化。')),
-        h('div', { className: 'vl-dv-chose' }, h(LineageChip, { lineage: 'B' }), h('span', { className: 'vl-dv-ct' }, T('Wrist pager and rim glow', '腕部寻呼与轮廓光')), ctr ? h('span', { className: 'vl-dv-st' }, T('Countered', '被反驳')) : null),
+        h('div', { className: 'vl-dv-chose' }, h(LineageChip, { lineage: 'B' }), h('span', { className: 'vl-dv-ct' }, T('Wrist pager and rim glow', '腕部寻呼与轮廓光')), ctr ? h('span', { className: 'vl-dv-st' }, T('Countered', '有反对证据')) : null),
         h('p', { className: 'vl-dv-meta' }, T('Decided Nov 27 by you', '11 月 27 日由你决定')),
         sec(T('Why this one', '为什么选它'), h('p', { className: 'vl-dv-why' }, T('It keeps eyes on the rooftop route.', '视线可以一直留在屋顶路线上。'))),
         sec(T('Rests on', '依据'), h('span', { className: 'vl-dv-ev' }, h(EvGlyph, { k: 'observed' }), h('span', null, T('Mostly observed', '以实测为主')), h('span', { className: 'vl-dv-cnt' }, T('· 6 sources', '· 6 个来源')))),
@@ -839,7 +839,7 @@
           h('span', { className: 'vl-dv-k' }, T('New since you decided', '决定之后新增')),
           h('div', { className: 'vl-dv-row is-ctr' }, h(EvGlyph, { k: 'observed' }), h('span', null, T('Rain playtest: 5 of 12 missed the glow', '雨天试玩：12 人里 5 人没看到轮廓光')), h('time', null, T('2h ago', '2 小时前'))),
           h('div', { className: 'vl-dv-rc' }, h('span', { className: 'vl-dv-k' }, T('The crew', '成员')),
-            h('p', null, h('b', null, T('Weaker.', '被削弱。')), ' ', T('The rain test counters the claim on rooftops; the street result still holds.', '雨天测试反驳了屋顶场景的判断，街道上的结果仍然成立。')),
+            h('p', null, h('b', null, T('Weaker.', '被削弱。')), ' ', T('The rain test counters the claim on rooftops; the street result still holds.', '雨天测试与屋顶场景的判断相悖，街道上的结果仍然成立。')),
             h('p', { className: 'vl-dv-c' }, T('Critic suggests: pair the glow with a short haptic pulse and rerun the rain test.', 'Critic 建议：给轮廓光配一次短震动，再跑一次雨天测试。'))),
           h('div', { className: 'vl-dv-acts' }, h(Button, { size: 'sm' }, T('Reopen the choice', '重新选择')), h(Button, { size: 'sm', variant: 'primary' }, T('Still holds', '仍然成立')))) : null,
         sec(T('Set aside', '已搁置'), h('div', { className: 'vl-dv-aside' }, h(LineageChip, { lineage: 'A' }), h('span', null, T('Corner toast and audio chime', '角落提示与提示音')), h('small', null, T('Corner toasts were missed by 9 of 12.', '12 人里有 9 人没注意到角落提示。'))))));

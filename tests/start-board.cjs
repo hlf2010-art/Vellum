@@ -76,7 +76,7 @@ const state = p => p.evaluate(() => {
         const b = await p.evaluate(() => ({ t: board.template?.id, c: board.constraints, open: dlg.open }));
         check('Create board makes the board with the brief and constraints', !b.open && b.t === 'product' && b.c === 'Under 2 kg', JSON.stringify(b));
         await p.evaluate(() => newBoardDialog({ apply: true })); await p.waitForTimeout(300); s = await state(p);
-        check('/template keeps its one warning line, no brief, constraints open', /Cards stay/.test(s.sub) && !s.brief && s.cons && !s.more, JSON.stringify(s));
+        check('/template keeps its one warning line, no brief, constraints open', /cards stay as they are/i.test(s.sub) && !s.brief && s.cons && !s.more, JSON.stringify(s));
         await shot(p, `${theme}-${lang}-3-template`);
         await p.keyboard.press('Escape'); await p.waitForTimeout(200);
         check('Esc closes it', !(await p.evaluate(() => dlg.open)));

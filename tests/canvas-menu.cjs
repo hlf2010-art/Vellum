@@ -57,7 +57,7 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
     await p.click('#findBtn'); await p.waitForTimeout(500);
     let s = await p.evaluate(() => ({ palOpen, findOpen, active: document.activeElement?.id, vis: getComputedStyle($('line')).opacity, panel: !$('findPanel').hidden && $('findPanel').textContent.trim() }));
     check('Search cards opens the palette in search mode', s.palOpen && s.findOpen && s.active === 'findIn', JSON.stringify(s));
-    check('empty board says there is nothing to search yet', /Nothing to search yet/.test(s.panel || ''), JSON.stringify(s));
+    check('empty board says there are no cards yet', /No cards yet/.test(s.panel || ''), JSON.stringify(s));
     await shot(p, 'light-en-search-empty');
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);
     check('Esc closes the search palette', await p.evaluate(() => !palOpen && !findOpen));
@@ -164,7 +164,7 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
       await shot(p, `${theme}-${lang}-canvas-menu-empty`, around(q));
       await p.keyboard.press('Escape');
       await p.click('#findBtn'); await p.waitForTimeout(400);
-      if (lang === 'zh') check(`${theme} zh: empty search says so in Chinese`, /还没有可搜索的卡片/.test(await p.evaluate(() => $('findPanel').textContent)));
+      if (lang === 'zh') check(`${theme} zh: empty search says so in Chinese`, /还没有卡片/.test(await p.evaluate(() => $('findPanel').textContent)));
       await shot(p, `${theme}-${lang}-search-empty`);
       check(`no page errors (${theme}, ${lang})`, !p.errors.length, p.errors.join(' | '));
       await p.context().close();
@@ -176,7 +176,7 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
       const rows = await p.evaluate(() => [...document.querySelectorAll('.find-item')].map(e => ({ t: e.querySelector('.find-item-t').textContent, marks: e.querySelectorAll('mark').length, th: !!e.querySelector('.find-th') })));
       check('every search row highlights the matched words', rows.length > 1 && rows.every(r => r.marks > 0), JSON.stringify(rows));
       check('every search row has a thumbnail or kind icon', rows.every(r => r.th), JSON.stringify(rows));
-      check('a synthesis card matched by its points shows that point', rows.some(r => /Evidence Audit/.test(r.t) && r.marks > 0), JSON.stringify(rows));
+      check('a synthesis card matched by its points shows that point', rows.some(r => /What the evidence says/.test(r.t) && r.marks > 0), JSON.stringify(rows));
       await p.keyboard.press('Escape');
       // the welcome's primary takes focus without a ring; the ring appears once the keyboard is used
       await p.goto(base + '/Vellum-Lumen.html?welcome=1'); await p.waitForTimeout(1500); await p.evaluate(() => showWelcome()); await p.waitForTimeout(300);
@@ -205,12 +205,14 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
       const pt = await p.evaluate(() => tourSpotPt); const before = await p.evaluate(() => board.nodes.length);
       await p.mouse.dblclick(pt.x, pt.y); await p.waitForTimeout(700); s = await step();
       check('double-clicking for real makes a sticky and moves on to step 3', s.at === 2 && await p.evaluate(n => board.nodes.length > n, before), JSON.stringify(s));
+      check('step 3 teaches the one relation gesture: snap, and nearness counts for nothing', s.at === 2 && /Snap/.test(s.t), JSON.stringify(s));
       await p.keyboard.press('Escape'); await p.mouse.click(8, 450); await p.waitForTimeout(300);
-      await p.keyboard.press('ControlOrMeta+k'); await p.waitForTimeout(500);
-      const away = await p.evaluate(() => ({ at: tourAt, away: $('tour').classList.contains('tour-away') }));
-      check('opening ⌘K counts as step 3 and the walkthrough steps aside while the palette is open', away.at === 3 && away.away, JSON.stringify(away));
-      await p.keyboard.press('Escape'); await p.waitForTimeout(500); s = await step();
-      check('after the palette closes, the last step points at the crew and ends with Done', s.at === 3 && /crew/i.test(s.t) && s.btns === 'next' && !s.skip, JSON.stringify(s));
+      await p.click('[data-tour="next"]'); await p.waitForTimeout(500); s = await step();
+      check('step 4 points at the decisions', s.at === 3 && /decision/i.test(s.t), JSON.stringify(s));
+      await p.keyboard.press('d'); await p.waitForTimeout(600);
+      s = await step();
+      check('opening the decisions (D) counts as step 4; the last step points at the crew and ends with Done', s.at === 4 && /crew/i.test(s.t) && s.btns === 'next' && !s.skip, JSON.stringify(s));
+      await p.keyboard.press('d'); await p.waitForTimeout(300);
       await p.click('[data-tour="next"]'); await p.waitForTimeout(400);
       check('Done ends it for good', await p.evaluate(() => tourAt === -1 && $('tour').hidden && store.get('.tourDone')));
       await p.evaluate(() => helpDialog()); await p.waitForTimeout(200); await p.click('[data-tour-again]'); await p.waitForTimeout(600);

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* Touch and Apple Pencil on a tablet: the Pencil draws, the finger moves. One finger pans or moves a card, two
  * fingers pinch to zoom (a pinch that starts on a card leaves it where it was, lifting one finger keeps panning),
- * press-and-hold opens the card menu, a double tap does what a double-click does, a two-finger tap undoes and a
+ * press-and-hold opens the ring (tests/touch-ring.cjs covers it), a double tap does what a double-click does, a two-finger tap undoes and a
  * three-finger tap redoes. A Pencil stroke inks even when it starts on a card, and a Pencil tap selects. Palm
  * rejection: touches while the Pencil is down are ignored, and a palm that landed first is dropped and put back.
  * Once a Pencil has been used, a finger in the Pen tool pans instead of drawing. Touch-sized targets, no page
@@ -98,24 +98,24 @@ const emptyNear = (p, x, y) => p.evaluate(([x, y]) => { for (let r = 0; r < 400;
     await p.evaluate(() => { const a = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); const r = wall.getBoundingClientRect(); cam.s = .9; cam.x = r.width * .45 - (a.x + nodeW(a) / 2) * cam.s; cam.y = r.height / 2 - (a.y + nodeH(a) / 2) * cam.s; paintCam(); select([]); });
     await wait(200);
 
-    /* 4. press and hold opens the card menu, once, without moving anything */
+    /* 4. press and hold opens the ring, once, without moving anything */
     const A2 = await cardRect(p, "n=>n.type==='direction'&&n.letter==='A'");
     c0 = await camOf(p);
     await touch(p, 'touchStart', [[A2.x + A2.w / 2, A2.y + 40, 0]]); await wait(300);
     await touch(p, 'touchMove', [[A2.x + A2.w / 2 + 3, A2.y + 42, 0]]); await wait(350);
-    const menuOpen = await p.evaluate(() => !document.getElementById('cardMenu').hidden);
+    const menuOpen = await p.evaluate(() => !document.getElementById('ring').hidden);
     await touch(p, 'touchEnd', []); await wait(250);
-    const after = await p.evaluate(id => ({ open: !document.getElementById('cardMenu').hidden, sel: [...sel], n: { x: byId(id).x, y: byId(id).y } }), A2.id);
+    const after = await p.evaluate(id => ({ open: !document.getElementById('ring').hidden, sel: [...sel], n: { x: byId(id).x, y: byId(id).y } }), A2.id);
     c1 = await camOf(p);
-    check('press and hold on a card opens its menu', menuOpen && after.open, JSON.stringify(after));
+    check('press and hold on a card opens its ring', menuOpen && after.open, JSON.stringify(after));
     check('the hold selects the card and moves nothing', after.sel.join() === A2.id && after.n.x === A2.nx && after.n.y === A2.ny && c1.x === c0.x && c1.y === c0.y, JSON.stringify([after, c0, c1]));
     await p.shot('touch-hold-menu-light-en');
-    await p.evaluate(() => closeCardMenu()); await wait(200);
+    await p.evaluate(() => ringClose(true)); await wait(200);
     // a hold that drifts is a drag, not a menu
     await touch(p, 'touchStart', [[A2.x + A2.w / 2, A2.y + 40, 0]]);
     for (let i = 1; i <= 4; i++) { await wait(60); await touch(p, 'touchMove', [[A2.x + A2.w / 2 + i * 8, A2.y + 40, 0]]); }
     await wait(500); await touch(p, 'touchEnd', []); await wait(150);
-    check('a finger that moves before the hold is a drag, not a menu', await p.evaluate(() => document.getElementById('cardMenu').hidden));
+    check('a finger that moves before the hold is a drag, not a menu', await p.evaluate(() => document.getElementById('ring').hidden && document.getElementById('cardMenu').hidden));
     await p.evaluate(() => undo()); await wait(100);
 
     /* 5. a double tap on the board makes a sticky, like a double-click; exactly one */

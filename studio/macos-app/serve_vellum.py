@@ -141,7 +141,7 @@ class VellumHandler(SimpleHTTPRequestHandler):
         origin = self.headers.get("Origin", "")
         host = self.headers.get("Host", "").split(":")[0]
         return host in ("127.0.0.1", "localhost") and (
-            origin in ("", "null")
+            origin == ""  # never "null": any website's sandboxed iframe sends it
             or (urlsplit(origin).scheme in ("http", "https") and urlsplit(origin).hostname in ("localhost", "127.0.0.1"))
         )
 
@@ -268,7 +268,7 @@ class VellumHandler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         if self.path == "/cutout" and self.cutout_allowed():
-            self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin", "null"))
+            self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin") or "http://127.0.0.1")
             self.send_header("Access-Control-Allow-Methods", "POST, OPTIONS")
             self.send_header("Access-Control-Allow-Headers", "Content-Type, X-Studio-Client")
         self.send_header("Cache-Control", "no-store")
@@ -505,7 +505,7 @@ def fetch_link_summary(raw_url: str) -> dict:
         if u.scheme.lower() not in ("http", "https") or not u.hostname or not _is_public_host(u.hostname):
             return {"ok": False, "error": "invalid_or_private_url"}
         req = Request(raw_url, headers={"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Safari/537.36", "Accept": "text/html,application/xhtml+xml"})
-        with urlopen(req, timeout=6) as resp:
+        with build_opener(_PublicRedirects()).open(req, timeout=6) as resp:  # every hop must stay public
             ctype = (resp.headers.get("Content-Type") or "").lower()
             if "html" not in ctype and "text" not in ctype:
                 return {"ok": False, "error": "non_html"}

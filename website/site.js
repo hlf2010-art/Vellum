@@ -11,7 +11,7 @@
       mac: "",   // e.g. "https://github.com/hlf2010-art/Vellum/releases/latest/download/Vellum-mac.dmg"
       win: ""    // e.g. "https://github.com/hlf2010-art/Vellum/releases/latest/download/Vellum-Setup.exe"
     },
-    demo: "https://sympo-demo.pages.dev/",            // The in-browser demo, built from the repo. Until it's set, the Try the demo button stays hidden.
+    demo: "/demo/",                                   // The in-browser demo, built from the repo and published inside the site. Until it's set, the Try the demo button stays hidden.
     waitlistEndpoint: "/api/waitlist" // One POST {email, os, use, lang} as JSON; os is "mac" or "win". 404/405/501/503 = not open yet.
   };
 

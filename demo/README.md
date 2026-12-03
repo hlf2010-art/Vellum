@@ -48,9 +48,11 @@ It records English and Chinese, keeps the answers exactly as the model gave them
 
 ## Deploying on Cloudflare Pages
 
-`.github/workflows/deploy-demo.yml` builds the release and publishes it to the Pages project `sympo-demo` (https://sympo-demo.pages.dev) on every merge to `main` that touches the app or the demo, with the same `CLOUDFLARE_API_TOKEN` secret the website uses. The release build fails on purpose if `recording.json` isn't a real run, so nothing half-done goes out.
+The demo is served from the website's own domain at https://sympoai.com/demo/. `.github/workflows/deploy-website.yml` builds the release and `tools/demo/place-in-site.cjs` copies `dist/demo` into the site's publish folder at `demo/`, moving the demo's headers (its CSP included) into the site's `_headers` under `/demo/*`, so they never apply to the rest of the site. It runs on every merge to `main` that touches the site, the app or the demo. The release build fails on purpose if `recording.json` isn't a real run, so nothing half-done goes out.
 
-The website's Try the demo button points there (`CONFIG.demo` in `website/site.js`), and "Join the waitlist" in the demo goes back to the website (`site` in `config.json`). Pages serves from Cloudflare's network, which is generally reachable from mainland China but not guaranteed; if it is slow there, the same `dist/demo` folder can be served from the VPS behind any static server (copy the `_headers` rules into its config).
+`.github/workflows/deploy-demo.yml` still checks the release build on app and demo changes, and publishes the old Pages project `sympo-demo` as a redirect only: `sympo-demo.pages.dev/*` → `sympoai.com/demo/*` (301), so links already shared keep working.
+
+The website's Try the demo button points at `/demo/` (`CONFIG.demo` in `website/site.js`), and "Join the waitlist" in the demo goes back to the website (`site` in `config.json`). Pages serves from Cloudflare's network, which is generally reachable from mainland China but not guaranteed; if it is slow there, the same `dist/demo` folder can be served from the VPS behind any static server (copy the `_headers` rules into its config).
 
 ## What the build strips, and what it can't
 

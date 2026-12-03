@@ -322,10 +322,10 @@
       }));
   }
 
-  /* CrewBar: the crew hub in the top bar. Four 26px plates, a thin ring only on a member that is doing something,
+  /* CrewBar: the crew hub in the top bar. Four 26px plates, a ring only on a member that is doing something (2px, 2px clear of the plate),
      the engine's label, and a chevron to Crew settings. Budget lives on the engine label, never on members. */
   function HubRing(p){
-    var r = 16.5, c = 2 * Math.PI * r, f = p.state === 'ready' ? 1 : Math.max(.08, Math.min(1, p.progress == null ? .5 : p.progress));
+    var r = 16, c = 2 * Math.PI * r, f = p.state === 'ready' ? 1 : Math.max(.08, Math.min(1, p.progress == null ? .5 : p.progress));
     return h('svg', { className: cx('vl-hub-ring', p.state === 'ready' && 'is-ready'), viewBox: '0 0 36 36', 'aria-hidden': 'true' },
       h('circle', { className: 'tr', cx: 18, cy: 18, r: r }), h('circle', { className: 'ar', cx: 18, cy: 18, r: r, style: { strokeDasharray: c, strokeDashoffset: c * (1 - f) } }));
   }

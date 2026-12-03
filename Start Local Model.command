@@ -413,8 +413,6 @@ ZH_HANS_PROMPT = "以下是普通话的句子。"
 
 
 def transcribe(audio):
-    if IS_WINDOWS:
-        raise RuntimeError("Audio transcription isn't available on Windows yet.")
     with speech_lock:
         cli = shutil.which("whisper-cli")
         if not cli:

@@ -25313,6 +25313,10 @@ function pctx(b=board){
 }
 const pcItems=(b=board)=>pctx(b).items.filter(i=>i.status!=="dropped").sort((a,c)=>(a.prio??99)-(c.prio??99));
 const pcPending=(b=board)=>pctx(b).changes.filter(c=>c.kind==="open"&&c.status==="open");
+/* what the crew's own cards say is a suggestion, never a fact: it waits for the person (Human Agency, nothing from nowhere) */
+const pcProposed=(b=board)=>pctx(b).changes.filter(c=>c.kind==="propose"&&c.status==="open");
+const pcAsksYou=c=>(c.kind==="open"||c.kind==="propose")&&c.status==="open";
+function pcCrewMade(n){const k=n?.prov?.author||n?.by;return !!(k&&k!=="you"&&(AGENTS[k]||CREATORS[k]))}
 function pcHash(s){let h=5381;for(const ch of String(s||""))h=(h*33^ch.charCodeAt(0))>>>0;return h.toString(36)}
 /* title and body as separate lines, so a title never runs into the first sentence */
 const pcTextOf=n=>{const t=pcN(n?.title),b=String(fullTextOf(n)||"").trim();return (b.startsWith(t)?b:[t,b].filter(Boolean).join("\n"))};
@@ -25422,9 +25426,9 @@ Never guess launch or demo from a vague wish to see something: use open. quote m
 /* What a card says is applied at once when it says it plainly ("the launch moves to week 8"): the old value is kept,
    the change can be undone or corrected, and a decision that rested on the old value is flagged, never changed.
    A vague line ("we'd like to see it in week 8") changes nothing: its words are kept, the confirmed date stands. */
-function pcIngest(n,facts,by){
+function pcIngest(n,facts,by,{crew=pcCrewMade(n)}={}){
   const P=pctx(),out=[];
-  for(const c of P.changes)if(c.kind==="open"&&c.status==="open"&&c.src?.id===n.id)c.status="superseded";   // the card was rewritten
+  for(const c of P.changes)if(pcAsksYou(c)&&c.src?.id===n.id)c.status="superseded";   // the card was rewritten
   for(const f of facts){
     const src={id:n.id,title:clip(titleOf(n),80),quote:f.quote,rev:n.rev||1,t:NOW()};
     if(f.type==="open"){
@@ -25433,6 +25437,8 @@ function pcIngest(n,facts,by){
     }
     const slot=pcSlot(f),it=P.items.find(i=>i.status!=="dropped"&&pcSlot(i)===slot);
     if(it&&pcSame(it,f))continue;
+    /* a crew card never changes the context on its own: the change is shown, and applies only when the person says so */
+    if(crew){const c={id:"pcc-"+uid(),kind:"propose",to:pcVal(f),itemId:it?.id||null,src,by,t:NOW(),status:"open"};P.changes.push(c);out.push(c);continue}
     out.push(pcApply({kind:it?"update":"add",itemId:it?.id||null,to:pcVal(f),src,by}));
   }
   if(P.changes.length>200)P.changes=[...P.changes.filter(c=>c.status==="open"),...P.changes.filter(c=>c.status!=="open").slice(-150)];
@@ -25569,6 +25575,15 @@ function pcResolve(cid,as){
   const c=pcApply({kind:cur?"update":"add",itemId:cur?.id||null,to,src:{...o.src},by:"you",from_open:o.id});
   renderAll();persist();pcAnnounce([c]);return c;
 }
+/* a crew card's suggestion, applied by the person (Undo puts it back as a suggestion) or set aside */
+function pcConfirm(cid){
+  const P=pctx(),o=P.changes.find(x=>x.id===cid);if(!o||o.kind!=="propose"||o.status!=="open")return null;
+  o.status="resolved";o.done=NOW();
+  const cur=P.items.find(i=>i.status!=="dropped"&&pcSlot(i)===pcSlot(o.to));
+  const c=pcApply({kind:cur?"update":"add",itemId:cur?.id||null,to:{...o.to},src:{...o.src},by:"you",from_open:o.id});
+  renderAll();persist();pcAnnounce([c]);return c;
+}
+function pcDismiss(cid){const o=pctx().changes.find(x=>x.id===cid);if(!o||!pcAsksYou(o))return;o.status="dismissed";o.done=NOW();renderPctx(true);persist()}
 /* a reading that was wrong: take it back, and apply what the words really said (a misread "launch" corrected to "demo"
    puts the launch back where it was and adds the demo) */
 function pcCorrect(cid,val){
@@ -25627,7 +25642,7 @@ function pcAsk(q){
 
 /* ── what a request is given ── */
 function pcForRequest(query="",ctx=[]){
-  const items=pcItems(),pend=pcPending(),dec=decisionList().decided;
+  const items=pcItems(),pend=pcPending(),prop=pcProposed(),dec=decisionList().decided;
   const revs=dec.filter(x=>x.dir.review&&!x.dir.review.done);
   if(!items.length&&!pend.length)return null;
   const ev=new Map(),addEv=n=>{if(n&&isMaterial(n)&&!ev.has(n.id)&&ev.size<6)ev.set(n.id,n)};
@@ -25640,6 +25655,7 @@ function pcForRequest(query="",ctx=[]){
   items.forEach((it,i)=>{const h=it.hist?.at(-1);lines.push(`${i+1}. ${pcTitle(it)}${it.note?` (${it.note})`:""}${it.src?.title?` — from "${it.src.title}": "${clip(it.src.quote,160)}"`:""}${h?` (was: ${h.title}, changed ${new Date(it.t).toISOString().slice(0,10)})`:""}`)});
   if(clashes.length)lines.push(`Clashes between confirmed items: ${clashes.map(c=>c.why).join(" ")}`);
   if(pend.length)lines.push(`Unclear lines, kept as said (they change nothing above; do not read them as a new date. If the answer depends on one, say so and ask which it is): ${pend.map(c=>`"${pcN(c.to.quote)}" (from "${c.src.title}"; week ${c.to.week}: demo or launch is not stated)`).join("; ")}`);
+  if(prop.length)lines.push(`Suggested by the crew, not applied (the designer has not accepted these; never treat them as constraints): ${prop.map(c=>`"${pcTitle(c.to)}" (from "${c.src.title}")`).join("; ")}`);
   if(dec.length)lines.push(`Decisions: ${dec.map(x=>{const r=x.dir.review&&!x.dir.review.done?x.dir.review:null;return `${x.dir.letter||""} "${x.dir.title}"${x.dir.whyYes?`, chosen because: ${clip(x.dir.whyYes,200)}`:""}${r?`. NEEDS REVIEW: it was decided when "${r.change.from}", now "${r.change.to}"`:""}`}).join("; ")}`);
   if(evList.length)lines.push(`Evidence for this question:\n${evList.map((n,i)=>`[E${i+1}] ${clip(titleOf(n),70)}${n.weight&&WEIGHTS[n.weight]?` (${n.weight})`:""}: "${clip(fullTextOf(n),240)}"`).join("\n")}`);
   const text=lines.join("\n");
@@ -25706,6 +25722,16 @@ function pcDecHTML(){
 function pcChangeHTML(c){
   const to=c.to,undone=c.status==="undone";
   if(pcEdit&&pcEdit.kind==="change"&&pcEdit.id===c.id)return `<article class="pc-ch editing" data-pc-ch="${esc(c.id)}"><div class="pc-ch-h"><span class="pc-kind">${esc(L("Correct this reading","纠正这处读取"))}</span></div>${pcFormHTML("change",c.id,pcEdit.draft)}</article>`;
+  if(c.kind==="propose"){
+    const cur=pctx().items.find(i=>i.status!=="dropped"&&pcSlot(i)===pcSlot(to)),who=AGENTS[byId(c.src?.id)?.by]?.name||L("The crew","团队成员");
+    return `<article class="pc-ch open propose" data-pc-ch="${esc(c.id)}">
+      <div class="pc-ch-h"><span class="pc-kind">${esc(L(`Suggested by ${who}`,`${who} 的建议`))}</span><span class="pc-type">${esc(pcTypeName(to.type))}</span><span class="pc-by" title="${esc(pcBy(c))}">${esc(decWhen(c.t))}</span></div>
+      <p class="pc-ft">${cur?`<s class="pc-from">${esc(pcTitle(cur))}</s><span class="pc-arr" aria-label="${esc(L("would become","将变为"))}">→</span>`:""}<b>${esc(pcTitle(to))}</b></p>
+      <p class="pc-keep">${esc(L("Not applied. A crew card says this, so nothing changes until you apply it.","未应用。这是团队成员的卡片说的，你确认之前什么都不会变。"))}</p>
+      ${pcSrcHTML("c:"+c.id,c.src,{label:L(`From ${c.src.title}`,`来自 ${c.src.title}`)})}
+      <div class="dv-acts"><button type="button" class="dv-act" data-pc-dismiss="${esc(c.id)}">${esc(L("Dismiss","忽略"))}</button><button type="button" class="dv-act primary" data-pc-apply="${esc(c.id)}">${esc(L("Apply","应用"))}</button></div>
+    </article>`;
+  }
   if(c.kind==="open"){
     const cur=pcItems().find(i=>i.type==="launch");
     return `<article class="pc-ch open" data-pc-ch="${esc(c.id)}">
@@ -25737,9 +25763,9 @@ function renderPctx(force=false){
   if(DEMO){pane.hidden=true;return}
   if(pcBoardId!==board.id){pcBoardId=board.id;pcEdit=null;pcSrcOpen=null;pctxBaseline();force=true}else pcSyncLegacy();
   const act=document.activeElement;if(!force&&act&&pane.contains(act)&&act.matches("input,textarea,select"))return;
-  const P=pctx(),items=pcItems(),open=P.changes.filter(c=>c.kind==="open"&&c.status==="open"),clashes=pcClashes(items);
-  const recent=P.changes.filter(c=>c.kind!=="open"&&(c.status==="applied"||c.status==="undone")).slice(-6).reverse();
-  const unseen=P.changes.filter(c=>c.kind!=="open"&&c.status==="applied"&&(c.done||0)>(P.seenAt||0)).length;
+  const P=pctx(),items=pcItems(),open=P.changes.filter(pcAsksYou),clashes=pcClashes(items);
+  const recent=P.changes.filter(c=>c.kind!=="open"&&c.kind!=="propose"&&(c.status==="applied"||c.status==="undone")).slice(-6).reverse();
+  const unseen=P.changes.filter(c=>c.kind!=="open"&&c.kind!=="propose"&&c.status==="applied"&&(c.done||0)>(P.seenAt||0)).length;
   pane.hidden=false;pane.classList.toggle("open",pcOpen);
   const reading=[...pcReading].some(id=>byId(id));
   const sig=JSON.stringify([pcOpen,uiLang(),items.map(i=>[i.id,pcTitle(i),i.prio,i.note,i.src?.id,i.src?.quote,(i.hist||[]).length]),P.changes.map(c=>[c.id,c.status]),clashes.map(c=>c.id),reading,unseen,pcEdit,pcSrcOpen,decisionList().decided.map(x=>[x.dir.id,x.st,x.dir.title,!!(x.dir.review&&!x.dir.review.done),x.rests.sup.length])]);
@@ -25747,7 +25773,7 @@ function renderPctx(force=false){
   if(!pcOpen){
     const ln=pcLineText(items,clashes),fresh=ln&&pcFresh.has(ln.top.id)&&NOW()-pcFresh.get(ln.top.id)<4000;
     const wasT=fresh&&ln.top.hist?.length?ln.top.hist.at(-1).title:"";
-    const right=reading?`<span class="pc-badge read"><i aria-hidden="true"></i>${esc(L("Reading","读取中"))}</span>`:unseen?`<span class="pc-badge">${esc(L("Updated","已更新"))}</span>`:open.length?`<span class="pc-badge quiet">${esc(L(`${open.length} unclear`,`${open.length} 句待定`))}</span>`:"";
+    const right=reading?`<span class="pc-badge read"><i aria-hidden="true"></i>${esc(L("Reading","读取中"))}</span>`:unseen?`<span class="pc-badge">${esc(L("Updated","已更新"))}</span>`:open.length?`<span class="pc-badge quiet">${esc(open.some(c=>c.kind==="propose")?L(`${open.length} to check`,`${open.length} 处待确认`):L(`${open.length} unclear`,`${open.length} 句待定`))}</span>`:"";
     const lnH=ln?`<span class="pc-ln${clashes.some(x=>x.id===ln.top.id)?" clash":""}${fresh?" fresh":""}"><span class="pc-lt" data-pc-line="${esc(pcTitle(ln.top))}">${esc(pcTitle(ln.top))}</span>${ln.second?`<span class="pc-l2">${esc(pcTitle(ln.second))}</span>`:""}${wasT?`<s class="pc-lwas">${esc(wasT)}</s>`:""}</span>`:`<span class="pc-ln none">${esc(L("Project context","项目上下文"))}</span>`;
     pane.innerHTML=`<button type="button" class="pc-mini" data-pc-toggle aria-expanded="false" title="${esc(L("Project context: what the AI is told about this project. Click to check or correct it.","项目上下文：AI 了解到的项目情况。点开核对或纠正。"))}" aria-label="${esc(L("Project context","项目上下文"))}">${PC_ICON}${lnH}${right}${ic("chev","ico pc-chev")}</button>`;
     if(fresh&&!calm()){const el=qs(".pc-ln",pane);el?.classList.add("swap");setTimeout(()=>el?.classList.remove("swap"),1600)}
@@ -25778,13 +25804,15 @@ function pcDraftFrom(root){
 }
 function pcDecGo(id){openDecisions(true);requestAnimationFrame(()=>{const el=qs(`[data-dv-dec="${id}"]`,$("decPanel"));if(el){el.scrollIntoView({block:"nearest",behavior:calm()?"auto":"smooth"});el.classList.add("pc-ping");setTimeout(()=>el.classList.remove("pc-ping"),900)}})}
 function pcClick(e){
-  const t=e.target.closest("[data-pc-toggle],[data-pc-src],[data-pc-hist],[data-pc-as],[data-pc-undo],[data-pc-fix],[data-pc-up],[data-pc-dn],[data-pc-edit],[data-pc-cancel],[data-pc-save],[data-pc-drop],[data-pc-dec],[data-pc-scan],[data-dv-go]");if(!t)return;
+  const t=e.target.closest("[data-pc-toggle],[data-pc-src],[data-pc-hist],[data-pc-as],[data-pc-undo],[data-pc-fix],[data-pc-up],[data-pc-dn],[data-pc-edit],[data-pc-cancel],[data-pc-save],[data-pc-drop],[data-pc-dec],[data-pc-scan],[data-pc-apply],[data-pc-dismiss],[data-dv-go]");if(!t)return;
   const ds=t.dataset;
   if(t.hasAttribute("data-pc-toggle"))return pcSetOpen(!pcOpen);
   if(ds.dvGo){const n=byId(ds.dvGo);if(n){select([n.id],{menus:false});focusNodes([n],.9)}return}
   if(ds.pcSrc){pcSrcOpen=pcSrcOpen===ds.pcSrc?null:ds.pcSrc;return renderPctx(true)}
   if(ds.pcHist){pcSrcOpen=pcSrcOpen==="h:"+ds.pcHist?null:"h:"+ds.pcHist;return renderPctx(true)}
   if(ds.pcAs){const [cid,as]=ds.pcAs.split(":");pcResolve(cid,as);return}
+  if(ds.pcApply)return pcConfirm(ds.pcApply);
+  if(ds.pcDismiss)return pcDismiss(ds.pcDismiss);
   if(ds.pcUndo)return pcUndo(ds.pcUndo);
   if(ds.pcFix){const c=pctx().changes.find(x=>x.id===ds.pcFix);if(!c)return;pcEdit={kind:"change",id:c.id,draft:{...c.to,src:c.src?{...c.src}:null}};renderPctx(true);requestAnimationFrame(()=>qs(`[data-pc-ch="${c.id}"] [data-pc-f="type"]`,$("pcPanel"))?.focus());return}
   if(ds.pcEdit){const it=pctx().items.find(i=>i.id===ds.pcEdit);if(!it)return;pcEdit={kind:"item",id:it.id,draft:{...pcVal(it),src:it.src?{...it.src}:null}};renderPctx(true);requestAnimationFrame(()=>qs(`[data-pc-it="${it.id}"] [data-pc-f="type"]`,$("pcPanel"))?.focus());return}

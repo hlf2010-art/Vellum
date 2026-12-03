@@ -146,6 +146,26 @@ async function run(b, base, { lang, theme }) {
   /* editing and priority */
   const ed = await p.evaluate(() => { const it = pcItems()[1]; pcMove(it.id, -1); const first = pcItems()[0].id === it.id; pcMove(it.id, 1); return first && pcItems()[1].id === it.id; });
   check(`[${tag}] priority moves up and down`, ed);
+  /* a crew card never changes the context by itself: it becomes a suggestion the person applies or dismisses */
+  await p.evaluate(t => { const n = node('note', { by: 'critic', title: t.title, text: t.text }, { x: 60, y: 1400 }); n.prov = { ...(n.prov || {}), author: 'critic' }; renderAll(); persist(); },
+    { title: T('Crew note', '团队成员便签'), text: T('The launch moves to week 9.', '正式上线改到第 9 周。') });
+  await wait(2200);
+  const cr = await p.evaluate(() => { const B = board.nodes.find(n => n.type === 'direction' && n.letter === 'B'); return { launch: pcItems().find(i => i.type === 'launch')?.week, prop: pcProposed().map(c => [c.to.type, c.to.week]), review: !!(B?.review && !B.review.done) }; });
+  check(`[${tag}] a crew note saying "launch moves to week 9" changes nothing: it waits as a suggestion`, cr.launch === 16 && cr.prop.length === 1 && cr.prop[0][0] === 'launch' && cr.prop[0][1] === 9 && !cr.review, JSON.stringify(cr));
+  const req = await p.evaluate(() => pcForRequest('can B make it?', [])?.text || '');
+  check(`[${tag}] the model is told it is a suggestion, not a constraint`, /Suggested by the crew, not applied/.test(req) && !/^\d+\. Launch in week 9/m.test(req), req.slice(0, 300));
+  await p.evaluate(() => pcSetOpen(true)); await wait(300);
+  const btns = await p.evaluate(() => { const a = document.querySelector('#pcPanel .pc-ch.propose .dv-acts'); return a ? [...a.querySelectorAll('button')].map(b => b.dataset.pcApply ? 'apply' : b.dataset.pcDismiss ? 'dismiss' : '?') : []; });
+  check(`[${tag}] the suggestion shows Dismiss, then Apply on the right`, btns.join() === 'dismiss,apply', JSON.stringify(btns));
+  await shot('7-crew-suggestion');
+  await p.click('#pcPanel [data-pc-apply]'); await wait(400);
+  const ap = await p.evaluate(() => ({ launch: pcItems().find(i => i.type === 'launch')?.week, by: pctx().changes.filter(c => c.status === 'applied').at(-1)?.by, prop: pcProposed().length }));
+  check(`[${tag}] Apply makes it a change by the person`, ap.launch === 9 && ap.by === 'you' && ap.prop === 0, JSON.stringify(ap));
+  const ud = await p.evaluate(() => { const c = pctx().changes.filter(c => c.status === 'applied').at(-1); pcUndo(c.id, { quiet: true }); return { launch: pcItems().find(i => i.type === 'launch')?.week, prop: pcProposed().length }; });
+  check(`[${tag}] Undo puts it back as a suggestion`, ud.launch === 16 && ud.prop === 1, JSON.stringify(ud));
+  await p.evaluate(() => renderPctx(true)); await p.click('#pcPanel [data-pc-dismiss]'); await wait(300);
+  check(`[${tag}] Dismiss sets it aside`, await p.evaluate(() => pcProposed().length === 0 && pcItems().find(i => i.type === 'launch')?.week === 16));
+  await p.evaluate(() => pcSetOpen(false));
   check(`[${tag}] no page errors`, errs.length === 0, errs.join(' | '));
   await c.close();
 }

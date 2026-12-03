@@ -54,9 +54,11 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       check('an adopted direction counts as kept by you', JSON.stringify(sB.group) === '["muse","you"]', JSON.stringify(sB));
       check('a direction you set aside shows only its maker, not yet confirmed', sA.seal === 'muse' && !sA.group && /not yet confirmed/.test(sA.tip), JSON.stringify(sA));
 
-      // where it sits: in the foot, right before the time
-      const place = await p.evaluate(() => [...document.querySelectorAll('#nodes .by-seal, #nodes .by-group')].map(s => { const by = s.closest('.foot-by'); return { type: s.closest('.card').classList[1], foot: !!s.closest('.foot-r'), ok: by?.lastElementChild?.tagName === 'TIME' && by.firstElementChild === s }; }));
-      check('the mark sits in the bottom row, right before the time', place.length >= 20 && place.every(x => x.foot && x.ok), JSON.stringify(place.filter(x => !(x.foot && x.ok))));
+      // where it sits: in the foot; one maker sits right before the time, a group of contributors carries no time
+      // (one time beside several faces reads as "all of them, then"; each person's time is in the hover card)
+      const place = await p.evaluate(() => [...document.querySelectorAll('#nodes .by-seal, #nodes .by-group')].map(s => { const by = s.closest('.foot-by'), grp = s.classList.contains('by-group'); return { type: s.closest('.card').classList[1], grp, foot: !!s.closest('.foot-r'), ok: by?.firstElementChild === s && (grp ? !by.querySelector('time') : by.lastElementChild?.tagName === 'TIME') }; }));
+      check('one maker sits in the bottom row, right before the time', place.filter(x => !x.grp).length >= 18 && place.filter(x => !x.grp).every(x => x.foot && x.ok), JSON.stringify(place.filter(x => !x.grp && !(x.foot && x.ok))));
+      check('a group of contributors sits in the bottom row with no time', place.filter(x => x.grp).length >= 2 && place.filter(x => x.grp).every(x => x.foot && x.ok), JSON.stringify(place.filter(x => x.grp && !(x.foot && x.ok))));
 
       // the crew avatars are the marks on the top-bar entry
       const same = await p.evaluate(() => ['scout', 'muse', 'wright', 'critic'].every(k => {

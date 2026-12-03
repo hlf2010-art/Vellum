@@ -3497,7 +3497,7 @@ dialog.sheet.del-sheet{width:min(420px,calc(100% - 24px))}
 
 /* ── relations: clasps on seams, snap preview, the type picker ─────────── */
 .rel-related{--rc:color-mix(in srgb,var(--label) 46%,var(--card))}
-.rel-supports{--rc:var(--ok)}
+.rel-supports{--rc:var(--ok-fill);--rc-ink:var(--ok)}
 .rel-conflicts{--rc:var(--danger)}
 .rel-extends{--rc:var(--B)}
 #relLayer{position:absolute;left:0;top:0;z-index:21;pointer-events:none}
@@ -3631,7 +3631,7 @@ body.snap-skip #wall{cursor:copy}
   .clasp i,.clasp.fresh i,.clasp.fresh::after,.snap-guide i,.snap-guide b,.rel-pick.in,.card.bond-pulse,.star-mark{animation:none!important;transition:none!important}
   .clasp.fresh::after{display:none}
 }
-.src-pill.rel-pill{color:var(--rc);background:color-mix(in srgb,var(--rc) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rc) 38%,transparent)}
+.src-pill.rel-pill{color:var(--rc-ink,var(--rc));background:color-mix(in srgb,var(--rc) 10%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--rc) 38%,transparent)}
 /* ── decision view: what you decided, why, what it rests on, what you set aside, what has changed since ── */
 .dec-btn{display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 12px 0 10px;margin-left:2px;border:0;border-radius:var(--radius-pill);background:none;color:var(--label-2);font:580 13px/1 var(--ui);cursor:pointer;position:relative;transition:background var(--d-quick),color var(--d-quick),transform var(--d-press)}
 .dec-btn:hover,.dec-btn[aria-expanded="true"]{background:var(--hover);color:var(--label)}
@@ -3700,7 +3700,7 @@ body.snap-skip #wall{cursor:copy}
 .dv-row .dv-rt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dv-row time{flex:none;font:500 11.5px/1 var(--ui);color:var(--label-3);font-variant-numeric:tabular-nums}
 .dv-row.ctr .dv-rt{color:var(--danger)}
-.dv-rel{flex:none;font:600 11px/1 var(--ui);color:var(--rc);padding:3px 6px;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--rc) 11%,transparent)}
+.dv-rel{flex:none;font:600 11px/1 var(--ui);color:var(--rc-ink,var(--rc));padding:3px 6px;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--rc) 11%,transparent)}
 .dv-sub{margin:8px 0 2px;font:600 11px/14px var(--ui);color:var(--danger)}
 .dv-aside{display:grid;gap:6px}
 .dv-al{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:start}
@@ -6232,7 +6232,7 @@ function checkPin(o){
   if(o.kind==="revisit"){
     const e=byId(o.about);if(!e||!isEvidenceCard(e))return null;
     const w=weightLabel(e.weight).toLowerCase(),how=o.how==="relation"?"":o.how==="topic"&&o.terms.length?L(` Both mention ${o.terms.slice(0,2).join(" and ")}.`,` 两者都提到${o.terms.slice(0,2).join("和")}。`):"";
-    const note=o.rel==="conflicts"?L(`New ${w} evidence ${qTitle(e)} **counters** your decision ${qTitle(d)}. Worth a second look; the decision stays as you made it.`,`新的${w}证据 ${qTitle(e)} **反驳**了你的决定 ${qTitle(d)}。值得再看一眼；决定仍按你定的来。`)
+    const note=o.rel==="conflicts"?L(`New ${w} evidence ${qTitle(e)} **counters** your decision ${qTitle(d)}. Worth a second look; the decision stays as you made it.`,`新的${w}证据 ${qTitle(e)} **反对**你的决定 ${qTitle(d)}。值得再看一眼；决定仍按你定的来。`)
       :o.rel==="supports"?L(`New ${w} evidence ${qTitle(e)} **supports** your decision ${qTitle(d)}.`,`新的${w}证据 ${qTitle(e)} **支持**你的决定 ${qTitle(d)}。`)
       :L(`New ${w} evidence ${qTitle(e)} bears on your decision ${qTitle(d)}.${how} Worth a second look? Nothing changes unless you change it.`,`新的${w}证据 ${qTitle(e)} 和你的决定 ${qTitle(d)} 有关。${how}要再看一眼吗？除非你改，什么都不会变。`);
     const sg=o.sign&&reopenSigns(d).find(s=>s.id===o.sign),sh=sg&&(sg.hits||[]).find(h=>h.e===e.id&&!h.no);
@@ -6589,7 +6589,7 @@ function recheckPin(job,obsList){
   parts.push(`${s.next?L(`Cheapest check: ${s.next} `,`最省事的验证：${s.next} `):""}${L("The decision stays as you made it.","决定仍按你定的来。")}`);
   /* each card it cites says what it is to the decision, so "Based on" reads as reasons, not a bare list */
   const relOf=e=>obsList.find(o=>o.about===e.id)?.rel;
-  const roleOf=n=>{if(es.some(e=>e.id===n.id)){const r=relOf(n);return r==="conflicts"?L("new evidence, counters the decision","新证据，反驳这个决定"):r==="supports"?L("new evidence, backs the decision","新证据，支持这个决定"):L("new evidence","新证据")}
+  const roleOf=n=>{if(es.some(e=>e.id===n.id)){const r=relOf(n);return r==="conflicts"?L("new evidence, counters the decision","新证据，反对这个决定"):r==="supports"?L("new evidence, backs the decision","新证据，支持这个决定"):L("new evidence","新证据")}
     return L("what the decision rests on","这个决定原本的依据")+(weightLabel(n.weight)?L(` · ${weightLabel(n.weight).toLowerCase()}`,` · ${weightLabel(n.weight)}`):"")};
   const basis=job.cites.map(byId).filter(Boolean).slice(0,5).map(n=>({id:n.id,rev:n.rev||1,relation:"related",why:roleOf(n),role:roleOf(n)}));
   return {id:"pin-"+uid(),agent:"muse",t:NOW(),note:parts.join("\n"),check:"revisit",sig:job.id,sigs:job.sigs,engine:"model",recheck:{verdict:s.verdict,critic:job.critic||"none",model:job.engine},basis};
@@ -8100,7 +8100,7 @@ function sampleDemo(){
     {t:T-280*min,who:"scout",html:L("Pulled <b>Reviews</b> from the store export","从导出里整理了<b>用户评论</b>"),node:e2.id},
     {t:T-240*min,who:"you",html:L("Wrote the claim","写下论点"),node:j1.id},
     {t:T-200*min,who:"muse",html:L("Suggested directions <b>A</b>, <b>B</b> and <b>C</b>","提出了方向 <b>A</b>、<b>B</b>、<b>C</b>"),node:dB.id},
-    {t:T-190*min,who:"critic",html:L("Countered <b>One-click final cut</b>","反驳了<b>一键成片</b>"),node:st.id},
+    {t:T-190*min,who:"critic",html:L("Countered <b>One-click final cut</b>","反对了<b>一键成片</b>"),node:st.id},
     {t:T-120*min,who:"you",html:L("Adopted <b>B Rough cut, moments marked</b>","采纳了 <b>B 初剪 + 标出关键瞬间</b>"),node:dB.id},
     {t:T-90*min,who:"wright",html:L("Built the <b>Moment-marker prototype</b>","做出了<b>关键瞬间标记原型</b>"),node:proof.id},
     {t:T-40*min,who:"you",html:L("Froze <b>Snapshot No. 1</b>","冻结了<b>快照 1</b>"),node:print1.id},
@@ -8590,7 +8590,7 @@ function setAsideHTML(n){const w=setAsideFor(n);if(!w)return "";const zh=uiLang(
   return `<div class="aside"><div class="aside-h"><span>${zh?"已搁置，选了":"Set aside for"}</span><span class="chip${lin(w)?" pg-"+lin(w):""}">${esc(w.letter||"")}</span><span class="aside-w">${esc(clip(w.title||"",48))}</span></div><p class="aside-why" data-edit="whyNot" data-ph="${zh?"为什么不选它？":"Why not this one?"}" title="${zh?"双击修改":"Double-click to edit"}">${esc(why)}</p>${why?"":`<button type="button" class="aside-add" data-a="why-not">${zh?"为什么不选它？":"Why not this one?"}</button>`}</div>`}
 function proofResults(n){const items=(n?.spec?.items||[]).filter(it=>/^(passed|failed|waiting)$/i.test(String(it.tag||"").trim()));if(!items.length)return null;const t=k=>items.filter(it=>String(it.tag).trim().toLowerCase()===k);return {passed:t("passed").length,failed:t("failed").length,waiting:t("waiting").length,failedTitles:t("failed").map(it=>it.title)}}
 function cardBody(n){
-  const sk=n.status==="sketch",L=lin(n),tm0=timeTag(n),seal=contribGroupHTML(n),tm=seal&&tm0?`<span class="foot-by">${seal}${tm0}</span>`:tm0;
+  const sk=n.status==="sketch",L=lin(n),tm0=timeTag(n),seal=contribGroupHTML(n),tm=seal&&tm0?`<span class="foot-by">${seal}${contributorsOf(n).length>1?"":tm0}</span>`:tm0;   /* a group of contributors carries no time: one time beside several faces reads as "all of them, then"; each person's time is in the hover card */
   const head=(k,r="")=>sk?sketchHead(n):`<div class="card-k">${k}<span class="sp"></span>${r}</div>`;
   const group=(cls,...xs)=>{const a=xs.filter(Boolean);return a.length?`<span class="${cls}">${a.join('<span class="foot-sep" aria-hidden="true">·</span>')}</span>`:""};
   const fL=(...xs)=>group("foot-l",...xs);
@@ -9407,7 +9407,7 @@ function readSurvey(tbl,{cis=[],target="",channel="",sample="self"}={}){
   /* the cards' real heights are known once drawn: keep the column evenly spaced so none sits on another */
   for(let i=1;i<made.length;i++){const a=made[i-1],b=made[i],h=nodeEl(a.id)?.offsetHeight||nodeH(a),gap=b.y-(a.y+h);if(Math.abs(b.x-a.x)<4&&gap<20)b.y=Math.round(a.y+h+28)}
   renderAll();persist();made.forEach(n=>nodeEl(n.id)?.classList.add("born"));follow(made);sfx("pop");
-  toast(tgt?L(`Added ${made.length} evidence card${made.length>1?"s":""} from ${total} responses and linked ${made.length>1?"them":"it"} to the card ${made.length>1?"they test":"it tests"}. Mark each link as supports or counters.`,`已从 ${total} 份回答添加 ${made.length} 张证据卡，并连到要验证的卡片。请把每条连线标为支持或反驳。`)
+  toast(tgt?L(`Added ${made.length} evidence card${made.length>1?"s":""} from ${total} responses and linked ${made.length>1?"them":"it"} to the card ${made.length>1?"they test":"it tests"}. Mark each link as supports or counters.`,`已从 ${total} 份回答添加 ${made.length} 张证据卡，并连到要验证的卡片。请把每条连线标为支持或反对。`)
     :L(`Added ${made.length} evidence card${made.length>1?"s":""} from ${total} responses. Connect each to the card it tests.`,`已从 ${total} 份回答添加 ${made.length} 张证据卡。请把它们连到要验证的卡片上。`),{undo:true});
   return made;
 }
@@ -9832,12 +9832,12 @@ function weakLegs(n){
 function weakMark(n){const w=weakLegs(n),k=w.length;if(!k)return"";
   return `<span class="ev-weak" title="${esc(L("Leans on claims with nothing observed or reported behind them: ","依赖的论点还没有实测或转述的依据：")+w.slice(0,3).map(titleOf).join(" · "))}">${esc(L(`${k} claim${k>1?"s":""} unbacked`,`${k} 个论点没依据`))}</span>`}
 function counterMark(ctr){const k=ctr.length;if(!k)return"";
-  return `<span class="ev-ctr" title="${esc(L("Countered by: ","反驳它的：")+ctr.slice(0,3).map(titleOf).join(" · "))}">${esc(L(`${k} counter${k>1?"s":""}`,`${k} 条反驳`))}</span>`}
+  return `<span class="ev-ctr" title="${esc(L("Countered by: ","反对它的：")+ctr.slice(0,3).map(titleOf).join(" · "))}">${esc(L(`${k} counter${k>1?"s":""}`,`${k} 条反对`))}</span>`}
 function evidencePopHTML(n){
   const ro=backingOf(n),ns=ro.sup,ctr=ro.ctr,t=ns.length?tally(ns):(n.weights||{}),total=ns.length||(n.of||[]).length,v=evidenceVerdict(t);
   const rows=[...WEIGHT_ORDER,"none"].filter(k=>t[k]).map((k,i)=>{const w=WEIGHTS[k];
     return `<li style="--i:${i}" class="ev-row ev-k-${k}"><span class="ev-k-g">${evIconHTML(k,"ev-ico")}</span><span class="by-pop-txt"><b>${esc(k==="none"?L("Not rated","未评估"):weightLabel(k))}</b><small>${esc(k==="none"?L("Nobody has judged these yet.","还没有人判断过它们有多可信。"):weightDesc(k))}</small></span><span class="ev-n">${t[k]}</span></li>`}).join("");
-  const ctrRow=ctr.length?`<li style="--i:6" class="ev-row ev-k-ctr"><span class="ev-k-g"><i class="ev-ctr-dot" aria-hidden="true"></i></span><span class="by-pop-txt"><b>${esc(L("Counters it","反驳它"))}</b><small>${esc(ctr.slice(0,3).map(x=>clip(titleOf(x),46)).join(" · "))}</small></span><span class="ev-n">${ctr.length}</span></li>`:"";
+  const ctrRow=ctr.length?`<li style="--i:6" class="ev-row ev-k-ctr"><span class="ev-k-g"><i class="ev-ctr-dot" aria-hidden="true"></i></span><span class="by-pop-txt"><b>${esc(L("Counters it","反对它"))}</b><small>${esc(ctr.slice(0,3).map(x=>clip(titleOf(x),46)).join(" · "))}</small></span><span class="ev-n">${ctr.length}</span></li>`:"";
   const wl=weakLegs(n),weakRow=wl.length?`<li style="--i:7" class="ev-row ev-k-weak"><span class="ev-k-g"><i class="ev-weak-dot" aria-hidden="true"></i></span><span class="by-pop-txt"><b>${esc(L("Leans on unbacked claims","依赖没依据的论点"))}</b><small>${esc(wl.slice(0,3).map(x=>clip(titleOf(x),46)).join(" · "))}</small></span><span class="ev-n">${wl.length}</span></li>`:"";
   const u=t.none||0,acts=[];   // secondary first, primary last: the primary action sits bottom-right, where the eye lands
   if(ns.length||ctr.length)acts.push(`<button type="button" class="ev-act" data-ev-act="show">${esc(L("View","查看"))}</button>`);
@@ -10212,8 +10212,8 @@ function deleteEdgeById(id){
    stays, drawn as a line; unbinding means deleting it. The crew reads relations and never changes one you made.
    relations-contract.md says the same for people. */
 const REL_TYPES=["related","supports","conflicts","extends"];
-const REL_LABEL={related:["Related","有关"],supports:["Supports","支持"],conflicts:["Counters","反驳"],extends:["Refines","细化"]};
-const REL_VERB={supports:["supports","支持"],conflicts:["counters","反驳"],extends:["refines","细化"]};
+const REL_LABEL={related:["Related","有关"],supports:["Supports","支持"],conflicts:["Counters","反对"],extends:["Refines","细化"]};
+const REL_VERB={supports:["supports","支持"],conflicts:["counters","反对"],extends:["refines","细化"]};
 const relName=r=>L(...(REL_LABEL[r]||REL_LABEL.related));
 const BOND_GAP=12;            // world px between two snapped cards: the seam the clasp sits in
 const SNAP_IN=18,SNAP_OUT=34; // screen px: how close a card must come to catch, and how far it must be pulled to let go
@@ -22763,7 +22763,7 @@ function sinceLastVisit(){
 function greetReturn(){
   const r=sinceLastVisit();if(!r)return null;
   const c=r.cards,d=r.decisions;
-  toast(L(`Since you were last here: ${c} new card${c>1?"s":""} ${r.ctr?(c>1?"push back on":"pushes back on"):(c>1?"bear on":"bears on")} ${d} decision${d>1?"s":""}.`,`上次之后：${c} 张新卡片${r.ctr?"反驳了":"关系到"} ${d} 个决定。`),{onAct:()=>openDecisions(true),actLabel:L("Look","去看看"),ms:9000});
+  toast(L(`Since you were last here: ${c} new card${c>1?"s":""} ${r.ctr?(c>1?"push back on":"pushes back on"):(c>1?"bear on":"bears on")} ${d} decision${d>1?"s":""}.`,`上次之后：${c} 张新卡片${r.ctr?"反对了":"关系到"} ${d} 个决定。`),{onAct:()=>openDecisions(true),actLabel:L("Look","去看看"),ms:9000});
   return r;
 }
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")markBoardSeen()});
@@ -22962,7 +22962,7 @@ function helpDialog(opts={}){
   ${K("⌘F · ⌘A · ⌘D · ⌘C/V","Find &amp; filter cards · select all · duplicate · copy &amp; paste selected cards","查找和筛选卡片 · 全选 · 复制一份 · 复制和粘贴选中的卡片")}
   ${K(L("Right-click","右键"),"On empty canvas: upload files to where you clicked, select all, fit the board · double-click for a sticky","在空白处：把文件上传到点击的位置、全选、适应屏幕 · 双击新建便签")}
   ${K("⌘Z · ⌘⇧Z","Undo · Redo","撤销 · 重做")}
-  ${K("M · ⌥+drag","Smart snap on or off · drag without snapping. Cards that touch become related; drag from a card's dot to relate cards far apart. Either way it is one relation you can type: related, supports, counters, refines","开关智能吸附 · 拖动时不吸附。贴在一起的卡片就有了关系；离得远的卡片，从卡片的圆点拖线即可。两种方式都是同一种关系，可以标类型：相关、支持、反驳、细化")}</dl>`;
+  ${K("M · ⌥+drag","Smart snap on or off · drag without snapping. Cards that touch become related; drag from a card's dot to relate cards far apart. Either way it is one relation you can type: related, supports, counters, refines","开关智能吸附 · 拖动时不吸附。贴在一起的卡片就有了关系；离得远的卡片，从卡片的圆点拖线即可。两种方式都是同一种关系，可以标类型：相关、支持、反对、细化")}</dl>`;
   if(!onBack){openDialog(L("How Vellum works","Vellum 怎么用"),body);return}
   dlg.className="sheet mem-sheet in-settings";
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="sys-ico" aria-hidden="true">${ic("question")}</span>`}
@@ -24712,7 +24712,7 @@ function decisionList(){
 }
 function decWhen(t){if(!t)return"";const d=new Date(t),same=new Date().toDateString()===d.toDateString();
   return same?d.toLocaleTimeString(uiLang()==="zh"?"zh-CN":undefined,{hour:"numeric",minute:"2-digit"}):d.toLocaleDateString(uiLang()==="zh"?"zh-CN":undefined,{month:"short",day:"numeric"})}
-const DEC_ST={trip:["Hit a reopen sign","碰到重开条件"],maybe:["May touch a reopen sign","可能碰到重开条件"],new:["New evidence","有新证据"],ctr:["Countered","被反驳"],failed:["Test failed","测试未通过"],passed:["Test passed","测试通过"]};
+const DEC_ST={trip:["Hit a reopen sign","碰到重开条件"],maybe:["May touch a reopen sign","可能碰到重开条件"],new:["New evidence","有新证据"],ctr:["Countered","有反对证据"],failed:["Test failed","测试未通过"],passed:["Test passed","测试通过"]};
 function decRowHTML(e,{rel=null,t=0,old=false,ctr=false,chg=false}={}){
   const k=WEIGHTS[e.weight]?e.weight:"none";
   return `<li><button type="button" class="dv-row ev-k-${k}${ctr?" ctr":""}${old?" old":""}" data-dv-go="${esc(e.id)}" title="${esc(titleOf(e))}">${evIconHTML(k,"ev-ico")}<span class="dv-rt">${esc(clip(titleOf(e),80))}</span>${chg?`<span class="dv-chg" title="${esc(L("Edited or re-weighed since you decided","决定之后改过"))}">${esc(L("Changed","改过了"))}</span>`:""}${rel?`<span class="dv-rel rel-${esc(rel)}">${esc(relName(rel))}</span>`:""}${t?`<time>${esc(decWhen(t))}</time>`:""}</button></li>`}
@@ -24732,14 +24732,14 @@ function decCardHTML(x,i){
   const g=groundOf(dir),thin=g.k==="none"||g.k==="assumed";   // the same reading as the card's flag and the board check
   const evSum=rests.sup.length?`${evIconHTML(g.ico,"ev-ico")}<span>${esc(g.txt)}</span><span class="dv-cnt">· ${esc(L(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`))}</span>`
     :`${evIconHTML("none","ev-ico")}<span>${esc(L("Nothing behind it yet","还没有依据"))}</span>`;
-  const ctrN=rests.ctr.length?`<span class="dv-cnt" style="color:var(--danger)">· ${esc(L(`${rests.ctr.length} counter${rests.ctr.length>1?"s":""}`,`${rests.ctr.length} 条反驳`))}</span>`:"";
+  const ctrN=rests.ctr.length?`<span class="dv-cnt" style="color:var(--danger)">· ${esc(L(`${rests.ctr.length} counter${rests.ctr.length>1?"s":""}`,`${rests.ctr.length} 条反对`))}</span>`:"";
   const wl=weakLegs(dir),wkN=wl.length?`<span class="dv-cnt">· ${esc(L(`${wl.length} claim${wl.length>1?"s":""} unbacked`,`${wl.length} 个论点没依据`))}</span>`:"";
   const evOpen=decEvOpen.has(dir.id),dr=decDrift(claim,dir);
   const chgN=dr.changed.size+dr.gone.length?`<span class="dv-cnt dv-chg-n">· ${esc(L(`${dr.changed.size+dr.gone.length} changed since`,`${dr.changed.size+dr.gone.length} 条决定后改过`))}</span>`:"";
   const goneH=dr.gone.length?`<p class="dv-sub calm">${L("Was behind it when you decided","决定时的依据，现在不在了")}</p><ul class="dv-list">${dr.gone.map(g=>`<li>${g.deleted?`<span class="dv-row ev-k-none old" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Deleted","已删除"))}</span></span>`:`<button type="button" class="dv-row ev-k-none old" data-dv-go="${esc(g.id)}" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Unlinked","已断开"))}</span></button>`}</li>`).join("")}</ul>`:"";
   const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${wkN}${chgN}${ic("chev","ico dv-tw")}</summary>
     ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e,{chg:dr.changed.has(e.id)})).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag evidence beside it or its claim.","把证据拖到它或它的论点旁边。"))}</p>`}
-    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反驳它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}${goneH}</details></div>`;
+    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反对它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}${goneH}</details></div>`;
   const why=`<div class="dv-sec"><span class="dv-k">${L("Why this one","为什么选它")}</span><textarea class="dv-why" rows="1" data-dv-why="${esc(dir.id)}" placeholder="${esc(L("One line is enough.","一句话就够。"))}" aria-label="${esc(L("Why this one","为什么选它"))}">${esc(dir.whyYes||"")}</textarea></div>`;
   const signsH=decSignsHTML(dir);
   const aside=x.aside.length?`<div class="dv-sec"><span class="dv-k">${L("Set aside","搁置的")}</span><div class="dv-aside">${x.aside.map(a=>`<div class="dv-al"><span class="chip">${esc(a.letter||"")}</span><button type="button" class="dv-at" data-dv-go="${esc(a.id)}" title="${esc(a.title||"")}">${esc(clip(a.title||titleOf(a),60))}</button><textarea class="dv-why" rows="1" data-dv-whynot="${esc(a.id)}" placeholder="${esc(L("Why not this one?","为什么不选它？"))}" aria-label="${esc(L(`Why not ${a.letter||"this one"}`,`为什么不选 ${a.letter||"它"}`))}">${esc(a.whyNot||"")}</textarea></div>`).join("")}</div></div>`:"";
@@ -24820,7 +24820,7 @@ function decisionMemo(){
   const fromOf=e=>e.prov?.from?` · ${e.prov.from}`:"";
   const out=[`# ${line(board.title)||T("Decisions","决定")}`,"",T(`${decided.length} decided · ${open.length} open · ${day(NOW())}`,`已定 ${decided.length} 个 · 未定 ${open.length} 个 · ${day(NOW())}`)];
   for(const x of decided){
-    const {claim,dir,rests}=x,g=groundOf(dir),st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后被反驳"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")}[x.st];
+    const {claim,dir,rests}=x,g=groundOf(dir),st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")}[x.st];
     out.push("",`## ${lt(dir)}${full(dir)}`,"",`> ${line(claim.text||claim.title||titleOf(claim))}`,"");
     out.push(`- ${K("Decided","决定")}${day(x.at)}${st?` · ${st}`:""}`);
     out.push(`- ${K("Why","理由")}${line(dir.whyYes)||T("(no reason written)","（未写理由）")}`);
@@ -24828,9 +24828,9 @@ function decisionMemo(){
     out.push(`- ${K("Rests on","依据")}${rests.sup.length?`${g.txt} · ${T(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`)}`:T("nothing yet","还没有依据")}`);
     for(const e of rests.sup)out.push(`  - ${full(e)}${wt(e)}${fromOf(e)}`);
     {const wl=weakLegs(dir);if(wl.length){out.push(`- ${K("Leans on, unbacked","依赖但没依据的论点")}`.trimEnd());for(const c of wl)out.push(`  - ${full(c)}`)}}
-    if(rests.ctr.length){out.push(`- ${K("Counters","反驳")}`.trimEnd());for(const e of rests.ctr)out.push(`  - ${full(e)}${wt(e)}${fromOf(e)}`)}
+    if(rests.ctr.length){out.push(`- ${K("Counters","反对")}`.trimEnd());for(const e of rests.ctr)out.push(`  - ${full(e)}${wt(e)}${fromOf(e)}`)}
     if(x.aside.length){out.push(`- ${K("Set aside","搁置")}`.trimEnd());for(const a of x.aside)out.push(`  - ${lt(a)}${full(a)}${a.whyNot?` — ${line(a.whyNot)}`:""}`)}
-    if(x.fresh.length){out.push(`- ${K("Since you decided","决定之后")}`.trimEnd());for(const f of x.fresh){const e=f.e;if(e)out.push(`  - ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反驳）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
+    if(x.fresh.length){out.push(`- ${K("Since you decided","决定之后")}`.trimEnd());for(const f of x.fresh){const e=f.e;if(e)out.push(`  - ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反对）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
     if(dir.held?.why)out.push(`- ${K("Still holds","仍然成立")}${line(dir.held.why)}`);
     {const dr=decDrift(claim,dir);if(dr.changed.size||dr.gone.length){out.push(`- ${K("Changed since you decided","决定之后变了的依据")}`.trimEnd());for(const id of dr.changed){const e=byId(id);if(e)out.push(`  - ${full(e)}`)}for(const g of dr.gone)out.push(`  - ${line(g.title)} ${g.deleted?T("(deleted)","（已删除）"):T("(unlinked)","（已断开）")}`)}}
     {const rec=decRecOf(claim),ci=rec.indexOf(decCurrentEntry(claim,dir));if(rec.some(e=>e.act==="reopen")){const past=rec.filter((e,i)=>ci<0||i<ci);if(past.length){out.push(`- ${K("Earlier choices","之前的选择")}`.trimEnd());for(const e of past){const w=e.act==="adopt"?decWhyThen(rec,e):e.act==="hold"?e.held:e.note;out.push(`  - ${day(e.t)} · ${e.act==="adopt"?T("chose","选了"):e.act==="hold"?T("kept","保留了"):e.act==="reopen"?T("reopened, leaving","重新选择，离开"):e.result==="failed"?T("test failed","测试未通过"):T("test passed","测试通过")} ${e.letter||""}${e.act==="adopt"&&e.title?` ${line(e.title)}`:""}${w?` — ${line(w)}`:""}`)}}}}
@@ -24901,7 +24901,7 @@ function decisionRecords(){
   const wt=e=>e.weight&&WEIGHTS[e.weight]?T(` (${weightLabel(e.weight)})`,`（${weightLabel(e.weight)}）`):"",fromOf=e=>e.prov?.from?` · ${line(e.prov.from)}`:"";
   const iso=t=>{const d=new Date(t||NOW());return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
   const link=madrBoardLink(),today=iso(NOW()),boardName=line(board.title)||T("Untitled board","未命名看板");
-  const st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后被反驳"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")};
+  const st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")};
   const list=[...decided].sort((a,b)=>(a.at||0)-(b.at||0));
   return list.map((x,i)=>{
     const {claim,dir,rests}=x,g=groundOf(dir),opts=[dir,...x.aside];
@@ -24921,7 +24921,7 @@ function decisionRecords(){
     o.push(`* ${T("Rests on","依据")}${T(": ",'：')}${rests.sup.length?`${g.txt} · ${T(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`)}`:T("nothing yet","还没有依据")}`);
     for(const e of rests.sup)o.push(`  * ${full(e)}${wt(e)}${fromOf(e)}`);
     {const wl=weakLegs(dir);if(wl.length){o.push(`* ${T("Leans on, unbacked","依赖但没依据的论点")}`);for(const c of wl)o.push(`  * ${full(c)}`)}}
-    if(x.fresh.length){o.push(`* ${T("Since you decided","决定之后")}`);for(const f of x.fresh){const e=f.e;if(e)o.push(`  * ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反驳）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
+    if(x.fresh.length){o.push(`* ${T("Since you decided","决定之后")}`);for(const f of x.fresh){const e=f.e;if(e)o.push(`  * ${full(e)}${f.rel==="conflicts"?T(" (counters)","（反对）"):f.rel==="supports"?T(" (supports)","（支持）"):""}`)}}
     if(dir.held?.why)o.push(`* ${T("Still holds","仍然成立")}${T(": ","：")}${line(dir.held.why)}`);
     const signs=typeof reopenSigns==="function"?reopenSigns(dir):[];
     if(signs.length){o.push(`* ${T("Reopen if","出现这些就重开")}`);for(const s of signs)o.push(`  * ${line(s.text)}`)}
@@ -25405,7 +25405,7 @@ const TOUR_STEPS=[
   {k:"sticky",t:["Double-click for a sticky","双击，新建便签"],b:["Try it on any empty spot. Write whatever is on your mind.","在任意空白处试一下，想到什么写什么。"],
    rect:()=>{const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true}:null}},
   /* the board's grammar, in the words the cards use: evidence, claim, direction, decision; snaps and lines are the only relations */
-  {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That says it supports, counters or refines it. Cards that only sit close count for nothing.","表示支持、反驳或细化它。只是放得近，不算数。"],
+  {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That says it supports, counters or refines it. Cards that only sit close count for nothing.","表示支持、反对或细化它。只是放得近，不算数。"],
    rect:()=>{const e=board?.edges?.find(e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b));if(!e)return null;
      const rs=[nodeEl(e.a),nodeEl(e.b)].map(x=>x.getBoundingClientRect());const r={l:Math.min(...rs.map(r=>r.left)),t:Math.min(...rs.map(r=>r.top)),r:Math.max(...rs.map(r=>r.right)),b:Math.max(...rs.map(r=>r.bottom))};
      /* the whole pair on screen; part of it only once the glide below has had its go */

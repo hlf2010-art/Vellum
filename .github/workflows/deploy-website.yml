@@ -84,4 +84,9 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.keys.outputs.account }}
-        run: npx --yes wrangler@4 pages deploy . --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"
+        # Only what visitors should see goes out: lab/ (parked drafts) and the README stay in the repo.
+        # Wrangler still builds Functions from ./functions in this directory.
+        run: |
+          OUT="$RUNNER_TEMP/site"; mkdir -p "$OUT"
+          tar --exclude=./lab --exclude=./functions --exclude=./README.md -cf - . | tar -xf - -C "$OUT"
+          npx --yes wrangler@4 pages deploy "$OUT" --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"

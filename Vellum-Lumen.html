@@ -3249,6 +3249,8 @@ dialog.sheet.sys-sheet[open],dialog.sheet.in-settings[open]{display:flex;flex-di
 .sys-row-ico .ico{width:14px;height:14px}
 .sys-row-txt{flex:1;min-width:0}
 .sys-row-txt b{display:block;font:560 14px/1.25 var(--ui);color:var(--label);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sys-model small i{display:inline-block;width:6px;height:6px;margin:0 6px 1px 0;border-radius:50%;background:var(--label-4);vertical-align:middle}
+.sys-model.live small i{background:var(--ok-fill)}.sys-model.claude small i{background:var(--B-fill)}.sys-model.err small i{background:var(--D-fill)}.sys-model.paused small i{background:transparent;box-shadow:inset 0 0 0 1.5px var(--C)}
 .sys-row-txt small{display:block;margin-top:2px;font:400 12px/1.3 var(--ui);color:var(--label-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sys-row .chev{width:14px;height:14px;color:var(--label-3);opacity:.65;flex:none}
 .sys-note{margin:8px 2px 0;font:400 12px/1.45 var(--ui);color:var(--label-3)}
@@ -6290,12 +6292,11 @@ function paintHub(mode){
   mode=mode||aiSource();
   box.innerHTML=`<div class="hub-seats" role="group" aria-label="${L("Crew","成员")}">${Object.values(AGENTS).map(a=>{const st=crewState[a.key];const waiting=board.nodes.some(n=>n.status==="sketch"&&n.by===a.key);
       const stt=st?.busy?(phaseVerb(st.status).toLowerCase()||L("working","工作中")):waiting?L("waiting for you","等你确认"):L("idle","空闲");
-      return `<button type="button" class="seat hub-seat${st?.busy?" busy":""}" data-agent="${a.key}" aria-label="${a.name}: ${esc(stt)}"><span class="mk">${a.mk}</span><span class="hub-seat-t"><b>${a.name}</b><small>${esc(clip(stt,24))}</small></span></button>`}).join("")}</div>
-    <button type="button" id="crewModeBtn" class="hub-row crew-mode ${mode.cls||""}" aria-haspopup="dialog" aria-expanded="${studioPopOpen}" title="${esc(mode.title)}"><b></b><span class="hub-row-t"><span>${L("Model","模型")}</span><small>${esc(mode.label)}</small></span>${ic("chev","ico hub-go")}</button>`;
+      return `<button type="button" class="seat hub-seat${st?.busy?" busy":""}" data-agent="${a.key}" aria-label="${a.name}: ${esc(stt)}"><span class="mk">${a.mk}</span><span class="hub-seat-t"><b>${a.name}</b><small>${esc(clip(stt,24))}</small></span></button>`}).join("")}</div>`;
 }
 function renderCrewPop(){
   const pop=$("crewPop");if(!pop)return;
-  pop.hidden=!crewPopOpen;if(!renderCrew._in)renderCrew?.();   // built while closed too, so the model row is always current
+  pop.hidden=!crewPopOpen;if(!renderCrew._in)renderCrew?.();   // built while closed too, so the seats are always current
   const btn=$("crewSetBtn");
   if(btn){const r=btn.getBoundingClientRect();pop.style.top=Math.round(r.bottom+8)+"px";pop.style.right=Math.max(14,Math.round(innerWidth-r.right))+"px"}
   const unread=unreadPins(),held=advHeld;
@@ -13134,7 +13135,8 @@ function cpQuotaHTML(){const q=cloudQuota();if(!q)return `<span id="cpQuota" hid
   const c=2*Math.PI*6.5,low=q.left/q.lim<.2,t=cloudBudgetLine();
   return `<span id="cpQuota" class="cp-q${low?" low":""}${q.left<=0?" out":""}" role="img" aria-label="${esc(t)}" title="${esc(t)}"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6.5"/><circle class="ar" cx="8" cy="8" r="6.5" stroke-dasharray="${(c*(q.lim-q.left)/q.lim).toFixed(2)} ${c.toFixed(2)}"/></svg>${low?`<b>${q.left}</b>`:""}</span>`}
 function paintCpQuota(){const el=document.getElementById("cpQuota");if(el)el.outerHTML=cpQuotaHTML()}
-/* Copilot's model picker, beside the composer: Auto, the local model only, or the Cloud API only. It applies from
+/* Copilot's model picker, beside the composer (Mars, 2026-12-03: the model is the engine, not a crew member, so it left the
+   crew panel): Auto, the local model only, or the Cloud API only. It applies from
    the next message; an answer that is being written keeps the model it started with. */
 function cpModelPickHTML(){
   const short=s=>String(s||"").split("/").pop();
@@ -13142,6 +13144,11 @@ function cpModelPickHTML(){
   const localOn=studioState.status==="ready"||studioState.status==="loading",cloudOn=hasApi();
   const row=(val,name,sub,ok,why)=>`<button type="button" role="menuitemradio" aria-checked="${aiPref===val}" data-cp-model="${val}" title="${esc(ok?sub:why)}"${ok?"":" disabled"}><span class="cp-mm-t">${esc(name)}</span>${aiPref===val?ic("check"):""}</button>`;
   const budget=cloudBudgetLine();
+  /* Shown only when there is a choice to make or something to know: two engines to pick between, AI turned off, a
+     preferred engine that isn't there, or a cloud quota running low. One engine and nothing wrong: nothing to read here;
+     the connection itself lives in Settings. */
+  const q=cloudQuota(),low=q&&q.left/q.lim<.2,prefGone=(aiPref==="studio"&&!localOn)||(aiPref==="api"&&!cloudOn);
+  if(!(localOn&&cloudOn)&&aiPref!=="local"&&!prefGone&&!low)return "";
   return `<span class="cp-model-wrap"><button type="button" class="cp-model-btn" id="cpModelBtn" aria-haspopup="menu" aria-expanded="false" title="${esc(L("Which model answers","由哪个模型作答"))}">${cpQuotaHTML()}<span>${esc(lbl)}</span><svg class="cp-mm-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3.5 4.8 6 2.6l2.5 2.2M3.5 7.2 6 9.4l2.5-2.2"/></svg></button>
     <div class="cp-model-pop" role="menu" hidden>
       ${row("auto",L("Auto","自动"),L("Local first; heavy work goes to the cloud","本地模型优先，重任务交给云端"),localOn||cloudOn,L("Connect a model first","请先连接一个模型"))}
@@ -22783,6 +22790,7 @@ function systemSettingsDialog(){
     </section>
     <section class="sh-sec"><h3>${L("AI & Workspace","AI 与工作区")}</h3>
       <div class="sys-group">
+        ${NOAI?"":(()=>{const m=aiSource();return `<button type="button" id="crewModeBtn" class="sys-row sys-model ${m.cls||""}" data-act2="model" aria-haspopup="dialog" title="${esc(m.title||"")}"><span class="sys-row-txt"><b>${L("Model","模型")}</b><small><i aria-hidden="true"></i>${esc(m.label)}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>`})()}
         <button type="button" class="sys-row" data-act2="memory"><span class="sys-row-txt"><b>${L("Memory","记忆")}</b></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
         <button type="button" class="sys-row" data-act2="mcp"><span class="sys-row-txt"><b>${L("Connected sources","外部来源")}</b><small>${esc(mcpSub)}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
         <button type="button" class="sys-row" data-act2="ledger"><span class="sys-row-txt"><b>${L("Activity","动态")}</b></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
@@ -22807,6 +22815,7 @@ function systemSettingsDialog(){
   {const nm=qs("#sysMyName",d);if(nm){const save=()=>{const v=nm.value.trim().slice(0,40);if(v)store.set(".me",v);else store.del(".me");renderNodes()};nm.oninput=save;nm.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();nm.blur()}}}}
   d.querySelectorAll("[data-act2]").forEach(b=>b.onclick=()=>{
     const a=b.dataset.act2;
+    if(a==="model"){d.close();toggleStudioPopover(true);return}
     if(a==="memory")memoryDialog({onBack:systemSettingsDialog});
     else if(a==="mcp")mcpDialog("",{onBack:systemSettingsDialog});
     else if(a==="ledger")activitySettingsDialog({onBack:systemSettingsDialog});

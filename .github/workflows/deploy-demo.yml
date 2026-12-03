@@ -1,5 +1,6 @@
-# Builds the in-browser demo (tools/demo/build.mjs --release → dist/demo) and publishes it to Cloudflare Pages
-# on every merge to main that touches the app or the demo, and on demand from the Actions tab.
+# The demo now lives on the site at https://sympoai.com/demo/ (deploy-website.yml builds and places it). This workflow
+# still checks that the release build works on every change to the app or the demo, and keeps the old address,
+# sympo-demo.pages.dev, as a permanent redirect to the new one so links already shared keep working.
 # Same secret as the website: CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit). Without it the run skips
 # with a warning. The release build fails on purpose if demo/recording.json is not a real recorded run.
 name: Deploy demo
@@ -67,4 +68,8 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ steps.keys.outputs.account }}
-        run: npx --yes wrangler@4 pages deploy dist/demo --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"
+        run: |
+          OUT="$RUNNER_TEMP/redirect"; mkdir -p "$OUT"
+          printf '/* https://sympoai.com/demo/:splat 301\n' > "$OUT/_redirects"
+          printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=https://sympoai.com/demo/"><a href="https://sympoai.com/demo/">sympoai.com/demo</a>\n' > "$OUT/index.html"
+          npx --yes wrangler@4 pages deploy "$OUT" --project-name "$PROJECT" --branch main --commit-hash "$GITHUB_SHA" --commit-message "${GITHUB_SHA::7}"

@@ -45,6 +45,8 @@ WIN_RUNTIME = {
     "size": 37490081,
 }
 ACTIVE_FILE = MODEL_DIR / "active_model.txt"
+MLX_VENV = Path.home() / "Library/Caches/InfiniteCanvas/mlx-vlm-venv"
+MLX_PYTHON = MLX_VENV / "bin/python"
 def default_model_id():
     """Qwen3-VL 8B where there is room for it (16 GB of memory or more), else 4B. In Vellum's model eval the 8B
     model was clearly better (about 71% of Claude Sonnet against about 60% for 4B) and fast enough on an Apple
@@ -120,7 +122,23 @@ MODELS = {
             {"name": "mmproj-Qwen3VL-8B-Thinking-Q8_0.gguf", "sha256": "c6aebeb17ab596dda1976629ea4ed1bdb94d506fd198630eb8567ae11cfb4684", "size": 752289728},
         ],
     },
+
 }
+# Qwen3.5 9B (multimodal, MLX 4-bit) runs on mlx-vlm instead of llama-server. It is listed only on a Mac that already
+# has mlx-vlm installed in MLX_VENV, since there is no one-click install for that runtime yet.
+if MLX_PYTHON.is_file():
+    MODELS["qwen3.5-9b-mlx-4bit"] = {
+        "id": "qwen3.5-9b-mlx-4bit",
+        "label": "Qwen3.5 9B MLX 4bit",
+        "model": "Qwen3.5-9B",
+        "tier": "MLX",
+        "vision": True,
+        "runtime": "mlx-vlm",
+        "hf_id": "mlx-community/Qwen3.5-9B-4bit",
+        "local_dir": "Qwen3.5-9B-4bit",
+        "bytes": 5977073303,
+        "files": [],
+    }
 # The page a double-click opens (and / serves): Vellum. The older Infinite Canvas Studio page is used only
 # when this copy of the launcher has no Vellum beside it (or one folder up, as in the app bundle).
 SITE_NAMES = ("Vellum-Lumen.html", "Infinite Canvas - Studio.html")
@@ -215,7 +233,17 @@ def active_spec():
     return MODELS.get(ACTIVE_ID, MODELS[DEFAULT_MODEL_ID])
 
 
+def mlx_weights_dir(spec):
+    name = spec.get("local_dir") or ""
+    if not name or Path(name).name != name:
+        raise ValueError("Invalid MLX model directory")
+    return MODEL_DIR / name
+
+
 def is_cached(spec):
+    if spec.get("runtime") == "mlx-vlm":
+        dest = mlx_weights_dir(spec)
+        return dest.is_dir() and (dest / "config.json").is_file() and any(dest.glob("*.safetensors"))
     return all((MODEL_DIR / f["name"]).exists() for f in spec["files"])
 
 
@@ -238,7 +266,7 @@ def live_progress():
 def model_inventory():
     items = []
     for mid, spec in MODELS.items():
-        total_bytes = sum(f["size"] for f in spec["files"])
+        total_bytes = spec.get("bytes") or sum(f.get("size", 0) for f in spec.get("files") or [])
         cached = is_cached(spec)
         items.append({
             "id": mid,
@@ -262,8 +290,39 @@ def stop_download():
     DL_PROC = None
 
 
+def ensure_mlx_weights(spec, gen):
+    global DL_PROC, PROGRESS_TEXT
+    dest = mlx_weights_dir(spec)
+    if is_cached(spec):
+        return gen == SWITCH_GEN
+    if not MLX_PYTHON.is_file():
+        raise RuntimeError("Install mlx-vlm in ~/Library/Caches/InfiniteCanvas/mlx-vlm-venv, then reopen Start Local Model.command.")
+    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    dest.mkdir(parents=True, exist_ok=True)
+    PROGRESS_TEXT = f"Downloading {spec['label']}…"
+    print("Downloading", spec["hf_id"], "->", dest, flush=True)
+    DL_PROC = subprocess.Popen(
+        [str(MLX_PYTHON), "-c",
+         "from huggingface_hub import snapshot_download\nimport sys\nsnapshot_download(repo_id=sys.argv[1], local_dir=sys.argv[2])",
+         spec["hf_id"], str(dest)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    rc = DL_PROC.wait()
+    err_tail = (DL_PROC.stderr.read() if DL_PROC.stderr else "").strip()
+    DL_PROC = None
+    if gen != SWITCH_GEN:
+        return False
+    if rc != 0 or not is_cached(spec):
+        raise RuntimeError(err_tail or f"Could not download {spec['hf_id']}")
+    return True
+
+
 def ensure_weights(spec, gen):
     global DL_PROC, PROGRESS_TEXT
+    if spec.get("runtime") == "mlx-vlm":
+        return ensure_mlx_weights(spec, gen)
     MODEL_DIR.mkdir(parents=True, exist_ok=True)
     for f in spec["files"]:
         if gen != SWITCH_GEN:
@@ -309,9 +368,9 @@ def model_server(spec, gen):
             return
         PROGRESS_TEXT = f"Checking runtime for {spec['label']}…"
         tool = find_llama_server()
-        if not tool and IS_WINDOWS:
+        if not tool and IS_WINDOWS and spec.get("runtime") != "mlx-vlm":
             tool = install_windows_runtime()
-        if not tool:
+        if not tool and spec.get("runtime") != "mlx-vlm":
             brew = shutil.which("brew")
             if not brew:
                 raise RuntimeError("Install llama.cpp, then reopen Start Local Model.command.")
@@ -323,6 +382,49 @@ def model_server(spec, gen):
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             MODEL_PORT = sock.getsockname()[1]
+        if spec.get("runtime") == "mlx-vlm":
+            if not MLX_PYTHON.is_file():
+                raise RuntimeError("Install mlx-vlm in ~/Library/Caches/InfiniteCanvas/mlx-vlm-venv, then reopen Start Local Model.command.")
+            opts = [str(MLX_PYTHON), "-m", "mlx_vlm.server",
+                    "--model", str(mlx_weights_dir(spec)),
+                    "--host", "127.0.0.1", "--port", str(MODEL_PORT),
+                    "--api-key", MODEL_KEY]
+            log_path = MODEL_DIR.parent / "mlx-vlm-server.log"
+            log_f = log_path.open("ab")
+            env = {**os.environ, "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "PYTHONUNBUFFERED": "1"}
+            proc = subprocess.Popen(opts, stdout=log_f, stderr=log_f, start_new_session=True, env=env)
+            with MODEL_LOCK:
+                if gen != SWITCH_GEN:
+                    stop_engine(proc)
+                    return
+                ENGINE = proc
+            for _ in range(300):
+                if gen != SWITCH_GEN:
+                    return
+                if ENGINE.poll() is not None:
+                    raise RuntimeError("The local model stopped during startup. Reopen the launcher.")
+                try:
+                    req = Request(f"http://127.0.0.1:{MODEL_PORT}/health",
+                                  headers={"Authorization": "Bearer " + MODEL_KEY})
+                    with local_urlopen(req, timeout=2) as res:
+                        if res.status == 200:
+                            body = json.load(res)
+                            progress = body.get("model_load_progress") or {}
+                            if body.get("preload_failures") or (isinstance(progress, dict) and progress.get("stage") == "failed"):
+                                raise RuntimeError(str(body.get("preload_failures") or progress))
+                            if body.get("model_ready") and body.get("loaded_model") and not body.get("preload_in_progress") and gen == SWITCH_GEN:
+                                PROGRESS_TEXT = ""
+                                READY.set()
+                                print("Local model ready ·", spec["model"], flush=True)
+                                return
+                            pct = body.get("model_load_progress")
+                            if pct not in (None, ""):
+                                PROGRESS_TEXT = f"Loading {spec['label']} into memory… {pct}"
+                except (OSError, URLError, ValueError, TypeError, json.JSONDecodeError, HTTPError):
+                    time.sleep(1)
+                    continue
+                time.sleep(1)
+            raise RuntimeError("The local model did not finish loading. Reopen the launcher.")
         model, vision = [str(MODEL_DIR / f["name"]) for f in spec["files"]]
         opts = [tool, "-m", model, "--mmproj", vision, "--host", "127.0.0.1", "--port", str(MODEL_PORT),
                 "--alias", spec["model"], "--ctx-size", "16384", "--parallel", "1", "--cache-ram", "0",
@@ -377,9 +479,12 @@ def setup_needed():
     spec = active_spec()
     need = {}
     if not is_cached(spec):
-        need["bytes"] = sum(f["size"] for f in spec["files"] if not (MODEL_DIR / f["name"]).exists())
+        if spec.get("runtime") == "mlx-vlm":
+            need["bytes"] = spec.get("bytes") or 0
+        else:
+            need["bytes"] = sum(f["size"] for f in spec["files"] if not (MODEL_DIR / f["name"]).exists())
         need["model"] = spec["label"]
-    if not find_llama_server():
+    if spec.get("runtime") != "mlx-vlm" and not find_llama_server():
         need["runtime"] = "llama.cpp"
         if IS_WINDOWS:  # a direct download, not Homebrew; the page says so and adds its size
             need["runtimeVia"] = "download"
@@ -1277,9 +1382,14 @@ class Handler(BaseHTTPRequestHandler):
                     return self.reply(400, {"error": "Unknown local model"})
                 if mid == ACTIVE_ID:
                     return self.reply(409, {"error": "Switch away from this model before removing its files"})
-                for f in MODELS[mid]["files"]:
-                    (MODEL_DIR / f["name"]).unlink(missing_ok=True)
-                    (MODEL_DIR / (f["name"] + ".part")).unlink(missing_ok=True)
+                if MODELS[mid].get("runtime") == "mlx-vlm":
+                    dest = mlx_weights_dir(MODELS[mid])
+                    if dest.is_dir() and dest.resolve().parent == MODEL_DIR.resolve():
+                        shutil.rmtree(dest)
+                else:
+                    for f in MODELS[mid]["files"]:
+                        (MODEL_DIR / f["name"]).unlink(missing_ok=True)
+                        (MODEL_DIR / (f["name"] + ".part")).unlink(missing_ok=True)
                 return self.reply(200, {"active": ACTIVE_ID, "models": model_inventory()})
             except (ValueError, TypeError, KeyError, json.JSONDecodeError):
                 return self.reply(400, {"error": "Invalid delete request"})
@@ -1318,6 +1428,14 @@ class Handler(BaseHTTPRequestHandler):
                 # No repetition penalties for structured answers: JSON repeats its keys by design, and penalising
                 # common words made Qwen3-VL 8B pick spaceless pieces ("in1947", "smugglingcigarettes").
                 args.update({"presence_penalty": 0, "frequency_penalty": 0, "repeat_penalty": 1.0, "dry_multiplier": 0})
+            if active_spec().get("runtime") == "mlx-vlm":
+                # llama.cpp-only keys; mlx-vlm rejects unknown sampling fields on some versions.
+                for key in ("repeat_penalty", "repeat_last_n", "dry_multiplier", "dry_allowed_length", "dry_penalty_last_n"):
+                    args.pop(key, None)
+                if not args.get("response_format"):
+                    args.pop("response_format", None)
+                # Must be the preloaded local path (or HF id), not the short display name.
+                args["model"] = str(mlx_weights_dir(active_spec()))
             if not isinstance(args["messages"], list) or not 1 <= len(args["messages"]) <= 8:
                 raise ValueError("Invalid request")
             request = Request(f"http://127.0.0.1:{MODEL_PORT}/v1/chat/completions", data=json.dumps(args).encode(),
@@ -1379,12 +1497,36 @@ def main():
         server.server_close()
 
 
+def stop_engine(proc, wait=8):
+    if not proc or proc.poll() is not None:
+        return
+    try:
+        own_group = False
+        with contextlib.suppress(OSError):
+            own_group = os.getpgid(proc.pid) == proc.pid and proc.pid != os.getpgrp()
+        if own_group:
+            os.killpg(proc.pid, signal.SIGTERM)
+        else:
+            proc.terminate()
+        try:
+            proc.wait(timeout=wait)
+        except subprocess.TimeoutExpired:
+            if own_group:
+                with contextlib.suppress(OSError):
+                    os.killpg(proc.pid, signal.SIGKILL)
+            else:
+                proc.kill()
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                proc.wait(timeout=3)
+    except (OSError, ProcessLookupError):
+        with contextlib.suppress(OSError, subprocess.TimeoutExpired):
+            proc.kill()
+            proc.wait(timeout=2)
+
+
 def stop_model():
     global ENGINE
-    if ENGINE and ENGINE.poll() is None:
-        ENGINE.terminate()
-        with contextlib.suppress(subprocess.TimeoutExpired):
-            ENGINE.wait(timeout=4)
+    stop_engine(ENGINE)
     ENGINE = None
 
 

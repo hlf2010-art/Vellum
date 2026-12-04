@@ -48,10 +48,11 @@ async function run(b, base, { lang, theme }) {
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html?sample=launch'); await p.waitForTimeout(2200);
   const tag = `${theme}-${lang}`, shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${tag}-${n}.png`) }); };
-  const line = () => p.evaluate(() => document.querySelector('#pcPanel .pc-lt')?.textContent || '');
+  const btn = () => p.evaluate(() => { const b = $('pcBtn'), d = $('decBtn'), r = b.getBoundingClientRect(), rd = d.getBoundingClientRect(); return { shown: !b.hidden, dot: !!b.querySelector('.pc-bd:not([hidden])'), label: b.getAttribute('aria-label') || '', tip: b.title, w: Math.round(r.width), left: r.left, afterDec: r.left >= rd.right - 1 && Math.abs(r.top - rd.top) < 4, open: !$('pcPanel').hidden }; });
   const wait = ms => p.waitForTimeout(ms);
 
-  check(`[${tag}] the canvas keeps one line: the most important current fact`, await line() === T('Launch in week 16', '第 16 周正式上线') && await p.evaluate(() => !$('pcPanel').classList.contains('open')), await line());
+  let b0 = await btn();
+  check(`[${tag}] the entry is one icon beside Decisions on the left, named by its tooltip, closed, no dot`, b0.shown && b0.w <= 34 && b0.afterDec && b0.left < 600 && b0.tip === T('Project context', '项目上下文') && !b0.dot && !b0.open, JSON.stringify(b0));
   await shot('0-line');
 
   /* ── scenario 1 ── */
@@ -59,15 +60,17 @@ async function run(b, base, { lang, theme }) {
   await p.evaluate(t => { const n = node('source', { kind: t.k, weight: 'reported', title: t.title, text: t.text }, { x: 60, y: 1000 }); renderAll(); persist(); },
     { k: T('Email', '邮件'), title: T('Client email (Monday)', '客户邮件（周一）'), text: T('We would like to see the flow in week 8, mock data is fine.', '第 8 周想看看操作流程，用模拟数据就行。') });
   await wait(2200);
-  const s1 = await p.evaluate(() => { const P = pctx(); return { open: P.changes.filter(c => c.kind === 'open' && c.status === 'open').map(c => ({ w: c.to.week, q: c.to.quote, lean: c.to.lean })), launch: pcItems().find(i => i.type === 'launch')?.week, badge: document.querySelector('#pcPanel .pc-badge')?.textContent || '' }; });
+  const s1 = await p.evaluate(() => { const P = pctx(); return { open: P.changes.filter(c => c.kind === 'open' && c.status === 'open').map(c => ({ w: c.to.week, q: c.to.quote, lean: c.to.lean })), launch: pcItems().find(i => i.type === 'launch')?.week }; });
   check(`[${tag}] a vague "see it in week 8" changes nothing: its words are kept, the launch stays week 16 (the model's "launch" is overruled)`, s1.open.length === 1 && s1.open[0].w === 8 && s1.launch === 16 && s1.open[0].lean === 'demo', JSON.stringify(s1));
-  check(`[${tag}] the line stays put and quietly says one line is unclear`, await line() === T('Launch in week 16', '第 16 周正式上线') && /1/.test(s1.badge), s1.badge);
-  await p.click('#pcPanel [data-pc-toggle]'); await wait(450);
-  const pan = await p.evaluate(() => ({ secs: [...document.querySelectorAll('#pcPanel .pc-sec>.dv-k')].map(x => x.textContent), said: document.querySelector('#pcPanel .pc-ch.open .pc-said')?.textContent, keep: document.querySelector('#pcPanel .pc-ch.open .pc-keep')?.textContent, items: [...document.querySelectorAll('#pcPanel .pc-it .pc-tt')].map(x => x.textContent), dec: document.querySelector('#pcPanel .pc-drow small')?.textContent || '' }));
-  check(`[${tag}] open: constraints, decisions and what they rest on, changes`, pan.secs.length === 3 && pan.items.length === 3 && pan.items[0] === T('Launch in week 16', '第 16 周正式上线'), JSON.stringify(pan));
+  b0 = await btn();
+  check(`[${tag}] the icon quietly gets a dot; its label says one line is unclear`, b0.dot && /1/.test(b0.label) && !b0.open, JSON.stringify(b0));
+  await p.click('#pcBtn'); await wait(450);
+  const pan = await p.evaluate(() => ({ secs: [...document.querySelectorAll('#pcPanel .pc-sec>.dv-k')].map(x => x.textContent), said: document.querySelector('#pcPanel .pc-ch.open .pc-said')?.textContent, keep: document.querySelector('#pcPanel .pc-ch.open .pc-keep')?.textContent, items: [...document.querySelectorAll('#pcPanel .pc-it .pc-tt')].map(x => x.textContent), head: document.querySelector('#pcPanel .pc-head').innerText.trim(), nums: document.querySelectorAll('#pcPanel .pc-n').length, decs: document.querySelectorAll('#pcPanel .pc-drow').length, dot: !!$('pcBtn').querySelector('.pc-bd:not([hidden])'), at: Math.round($('pcPanel').getBoundingClientRect().left) }));
+  check(`[${tag}] open under the icon on the left: constraints, then changes; no subtitle, no numbers, no copy of the decisions`, pan.secs.length === 2 && pan.items.length === 3 && pan.items[0] === T('Launch in week 16', '第 16 周正式上线') && pan.head === T('Project context', '项目上下文') && !pan.nums && !pan.decs && pan.at < 40, JSON.stringify(pan));
+  check(`[${tag}] the line kept as said still waits for you, so the dot stays while it is open`, pan.dot, JSON.stringify(pan));
   check(`[${tag}] the unclear line shows as said, and that the launch stays week 16`, pan.said === T('We would like to see the flow in week 8, mock data is fine.', '第 8 周想看看操作流程，用模拟数据就行。') && /16/.test(pan.keep || ''), JSON.stringify(pan));
-  check(`[${tag}] B's row names the constraints it rests on`, /12/.test(pan.dec) && /2/.test(pan.dec), pan.dec);
-  await p.click('#pcPanel .pc-ch.open [data-pc-src]'); await wait(300);
+  check(`[${tag}] the unclear line's source goes to its card instead of repeating its words`, await p.evaluate(() => { const ch = document.querySelector('#pcPanel .pc-ch.open'); return !ch.querySelector('[data-pc-src]') && !!ch.querySelector('[data-dv-go]'); }));
+  await p.click('#pcPanel .pc-it [data-pc-src]'); await wait(300);
   check(`[${tag}] the source's own words open in place, the quoted part marked`, await p.evaluate(() => !!document.querySelector('#pcPanel .pc-quote mark')));
   await shot('1-panel-unclear');
 
@@ -103,6 +106,7 @@ async function run(b, base, { lang, theme }) {
   await shot('4-answer-1-used');
 
   /* ── scenario 2 ── */
+  await p.evaluate(() => { openCopilot(false); pcSetOpen(false); }); await wait(400);
   await p.evaluate(t => { node('source', { kind: t.k, weight: 'reported', title: t.title, text: t.text }, { x: 60, y: 1300 }); renderAll(); persist(); },
     { k: T('Email', '邮件'), title: T('Client email (Thursday)', '客户邮件（周四）'), text: T('The launch moves to week 8 too, and on the day it must sync live stock automatically.', '正式上线也提前到第 8 周，当天必须自动同步真实库存。') });
   await wait(2200);
@@ -111,17 +115,20 @@ async function run(b, base, { lang, theme }) {
   check(`[${tag}] the clash with the API date is named: week 12 plus 2 weeks, week 14 at the earliest`, s2.clash.length >= 1 && /14/.test(s2.clash[0]), JSON.stringify(s2.clash));
   check(`[${tag}] B is flagged on its card with what changed, nothing about B changed on its own`, /16/.test(s2.flag) && /8/.test(s2.flag) && await p.evaluate(() => board.adopted[board.nodes.find(n => n.type === 'idea').id] === board.nodes.find(n => n.letter === 'B').id), s2.flag);
   check(`[${tag}] B's review keeps the reason and the context it was decided in`, s2.review && /14/.test(s2.review.why) && s2.review.ctx.some(x => x.title === T('Launch in week 16', '第 16 周正式上线')) && s2.review.rests.length >= 2, JSON.stringify(s2.review || {}).slice(0, 300));
-  await p.evaluate(() => openCopilot(false)); await wait(300);
-  await p.evaluate(() => pcSetOpen(false)); await wait(200);
-  check(`[${tag}] the line updates in place to the new launch week`, await line() === T('Launch in week 8', '第 8 周正式上线'), await line());
+  b0 = await btn();
+  check(`[${tag}] the icon gets a dot and says 2 updates; the panel stays closed`, b0.dot && /2/.test(b0.label) && !b0.open, JSON.stringify(b0));
   await shot('5-line-updated-flag');
-  await p.evaluate(() => pcSetOpen(true)); await wait(400);
+  await p.click('#pcBtn'); await wait(450);
+  const top = await p.evaluate(() => { const two = [...document.querySelectorAll('#pcPanel .pc-ch')].slice(0, 2); return { ft: two.find(c => c.querySelector('.pc-from'))?.querySelector('.pc-ft').innerText || '', aff: two.every(c => c.querySelector('.pc-dec')), kinds: two.filter(c => c.querySelector('.pc-kind')).length, clashLines: document.querySelectorAll('#pcPanel .pc-clash').length, dot: !!$('pcBtn').querySelector('.pc-bd:not([hidden])') }; });
+  check(`[${tag}] opened: the changes say old → new once, name B, carry no label the body already says; one clash line; the dot clears`, /16/.test(top.ft) && /8/.test(top.ft) && top.aff && top.kinds === 0 && top.clashLines === 1 && !top.dot, JSON.stringify(top));
   await shot('6-panel-after');
-  await p.evaluate(() => { const B = board.nodes.find(n => n.letter === 'B'); pcDecGo(B.id) }); await wait(600);
+  await p.click('#pcPanel .pc-ch .pc-dec'); await wait(600);
+  check(`[${tag}] B on a change opens Decisions in the same place; the context panel steps away`, await p.evaluate(() => decOpen && !pcOpen && $('pcPanel').hidden));
   const dv = await p.evaluate(() => ({ st: document.querySelector('.dv-dec .dv-st')?.textContent, rv: document.querySelector('.dv-dec .pc-rv')?.textContent || '', btn: $('decBtn').title }));
   check(`[${tag}] Decisions: B reads Review needed, with what changed, why it was chosen, the context and grounds then`, dv.st === T('Review needed', '待复核') && /16/.test(dv.rv) && /14/.test(dv.rv) && dv.rv.includes(T('Why you chose it then', '当初为什么选它')), JSON.stringify(dv));
   await shot('7-decision-review');
-  await p.evaluate(() => openDecisions(false)); await wait(300);
+  await p.click('#pcBtn'); await wait(400);
+  check(`[${tag}] and the other way round: the context icon closes Decisions; Esc closes the panel`, await p.evaluate(() => pcOpen && !decOpen) && (await p.keyboard.press('Escape'), await wait(350), await p.evaluate(() => !pcOpen && $('pcPanel').hidden && !$('app').classList.contains('dv-on'))));
 
   await p.evaluate(() => openCopilot(true)); await wait(300);
   await p.evaluate(q => sendCopilotMessage(q), Q); await wait(2500);
@@ -137,8 +144,8 @@ async function run(b, base, { lang, theme }) {
   await p.reload(); await wait(2200);
   check(`[${tag}] after a reload the context is restored: launch week 8 with its history, B still flagged`, await p.evaluate(() => pcItems().find(i => i.type === 'launch').week === 8 && pcItems().find(i => i.type === 'launch').hist.length >= 1 && !!board.nodes.find(n => n.letter === 'B').review && board.copilot.filter(m => m.ctxRef).length === 2));
   const sw = await p.evaluate(async () => { const id = board.id; const nb = blank('Other'); store.set('.board.' + nb.id, nb); const l = store.get('.list', []); l.unshift({ id: nb.id, title: 'Other', updated: NOW() }); store.set('.list', l); await switchBoard(nb.id); await new Promise(r => setTimeout(r, 400));
-    const other = { items: pcItems().length, line: document.querySelector('#pcPanel .pc-ln')?.textContent || '' }; await switchBoard(id); await new Promise(r => setTimeout(r, 400)); return { other, back: pcItems().find(i => i.type === 'launch')?.week }; });
-  check(`[${tag}] another board has its own (empty) context; switching back restores this one`, sw.other.items === 0 && sw.back === 8, JSON.stringify(sw));
+    const other = { items: pcItems().length, hidden: $('pcBtn').hidden }; await switchBoard(id); await new Promise(r => setTimeout(r, 400)); return { other, back: pcItems().find(i => i.type === 'launch')?.week }; });
+  check(`[${tag}] another board has its own (empty) context, and with nothing to read no icon; switching back restores this one`, sw.other.items === 0 && sw.other.hidden && sw.back === 8, JSON.stringify(sw));
 
   /* undo puts it all back */
   const un = await p.evaluate(() => { const P = pctx(); for (const c of P.changes.filter(x => x.status === 'applied' && x.src?.title && /周四|Thursday/.test(x.src.title)).reverse()) pcUndo(c.id, { quiet: true }); renderAll(); const B = board.nodes.find(n => n.letter === 'B'); return { launch: pcItems().find(i => i.type === 'launch').week, req: pcItems().some(i => i.type === 'requirement'), review: !!B.review }; });

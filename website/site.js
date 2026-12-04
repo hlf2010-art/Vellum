@@ -291,10 +291,10 @@
       creative: {
         title: "Café · first video post",
         hint: "Tap the picture to leave a note.",
-        say: { v2: "Wright made v2 from your note. v1 is untouched.", v1: "Back to v1. v2 stays, in case." },
+        say: { v2: "Wright made a new version from your note. The original is untouched.", v1: "Back to the original. The new one stays, in case." },
         cards: {
-          v1: { k: "v1" },
-          v2: { k: "v2" },
+          v1: { k: "Original" },
+          v2: { k: "New" },
           note: { b: "Open on the finished latte." }
         },
         use: "In the cut"
@@ -327,10 +327,10 @@
       creative: {
         title: "咖啡馆 · 第一条视频",
         hint: "点一下画面，留条意见。",
-        say: { v2: "Wright 按你的意见做了 v2，v1 原封不动。", v1: "换回 v1，v2 也留着。" },
+        say: { v2: "Wright 按你的意见做了新版，原版原封不动。", v1: "换回原版，新版也留着。" },
         cards: {
-          v1: { k: "v1" },
-          v2: { k: "v2" },
+          v1: { k: "原版" },
+          v2: { k: "新版" },
           note: { b: "开场直接给拉花成品。" }
         },
         use: "成片用"
@@ -1188,7 +1188,7 @@
         var img = id === "v1" ? "storyboard-3-start" : "storyboard-1-result";
         return '<div class="vc cx-c pic' + (id === "v1" ? " tap" : "") + '" data-id="' + id + '"' + (id === "v1" ? ' role="button" tabindex="0"' : "") + '>' +
           '<div class="media"><img src="assets/' + img + '.jpg" alt="" loading="lazy" decoding="async">' + (id === "v1" ? '<span class="pin" aria-hidden="true">1</span>' : "") + "</div>" +
-          '<div class="pf"><b>' + esc(d.k) + "</b>" + crew("Wright") + "</div></div>";
+          '<div class="pf"><span><b>' + esc(d.k) + "</b>" + (id === "v2" ? '<span class="pin" aria-hidden="true">1</span>' : "") + "</span>" + crew("Wright") + "</div></div>";
       }
       if (id === "j") return '<div class="vc cx-c ink" data-id="j">' + kind("judge", d.k) + '<div class="t jt"></div><div class="was"></div></div>';
       return '<div class="vc cx-c" data-id="' + id + '">' + kind(id === "d1" ? "globe" : "eye", d.k, id === "d1" ? crew("Scout") : "") + '<div class="b">' + esc(d.b) + "</div></div>";
@@ -1197,7 +1197,7 @@
     function controlHTML() {
       var u = U();
       if (current === "creative") return '<div class="cx-use" hidden><span class="lbl">' + esc(u.use) + '</span><div class="seg mini" role="radiogroup" aria-label="' + esc(u.use) + '">' +
-        ["v1", "v2"].map(function (v) { return '<button type="button" role="radio" data-v="' + v + '" aria-checked="false">' + v + "</button>"; }).join("") + "</div></div>";
+        ["v1", "v2"].map(function (v) { return '<button type="button" role="radio" data-v="' + v + '" aria-checked="false">' + esc(u.cards[v].k) + "</button>"; }).join("") + "</div></div>";
       if (current === "research") return '<div class="cx-time"><div class="tl" role="slider" tabindex="0" aria-label="' + esc(u.time) + '" aria-valuemin="0" aria-valuemax="1">' +
         '<i class="rail"></i>' + u.days.map(function (dd, i) { return '<button type="button" class="stop" data-t="' + i + '"><i></i><span>' + esc(dd) + "</span></button>"; }).join("") + '<b class="knob"></b></div></div>';
       return "";

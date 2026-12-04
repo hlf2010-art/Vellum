@@ -89,6 +89,7 @@
       "tb.r2": "Kept the rough cut", "tb.r3": "Long clips felt slow", "tb.r4": "Agent missed a moment",
       "cut.line": "Your moments. Its busywork.", "site.h": "Your moments. Its busywork.", "site.p": "A rough cut in minutes. You pick what stays.", "site.cta": "Try it free",
       "cases.t1": "Product strategy", "cases.t2": "Creative direction", "cases.t3": "Research & analysis",
+      "cases.s1": "Strategy", "cases.s2": "Creative", "cases.s3": "Research",
       "crew.title": "A crew that thinks with you, and sometimes against you.",
       "crew.scout": "Weighs the evidence", "crew.scoutq": "“These two bad reviews came from the same person.”",
       "crew.strat": "Forks it into directions", "crew.stratq": "“If B is right, editors keep 9 in 10 rough cuts.”",
@@ -155,6 +156,7 @@
       "tb.r2": "保留了粗剪", "tb.r3": "长素材偏慢", "tb.r4": "漏掉了高光",
       "cut.line": "高光你来挑，杂活它来干。", "site.h": "高光你来挑，杂活它来干。", "site.p": "几分钟出粗剪，留什么你说了算。", "site.cta": "免费试用",
       "cases.t1": "产品策略", "cases.t2": "创意方向", "cases.t3": "研究分析",
+      "cases.s1": "产品策略", "cases.s2": "创意方向", "cases.s3": "研究分析",
       "crew.title": "肯唱反调，​才算好搭档。",
       "crew.scout": "核查证据", "crew.scoutq": "“这两条差评，其实是同一个人发的。”",
       "crew.strat": "拆出几个方向", "crew.stratq": "“如果 B 成立，10 个粗剪能留下 9 个。”",
@@ -1141,7 +1143,7 @@
   var cases = (function () {
     var box = $("cx"), boardEl = $("cxBoard"), stage = $("cxStage"), svg = $("cxLines"), titleEl = $("cxTitle"), sayEl = $("cxSay"), ctl = $("cxCtl");
     var tabsEl = $("caseTabs"), tabs = Array.prototype.slice.call(tabsEl.querySelectorAll("[role=tab]"));
-    var current = "strategy", st = {}, cards = {}, mode = null, scale = 1, played = {}, inView = false, timers = [];
+    var current = "strategy", st = {}, cards = {}, mode = null, scale = 1, played = {}, inView = false, timers = [], auto = false;
 
     // Card positions in board units: [x, y, width]. Wide reads left to right; narrow reads top to bottom.
     var LAY = {
@@ -1204,7 +1206,7 @@
     }
 
     function render(animate) {
-      stopAll();
+      stopAll(); auto = false;
       st = current === "strategy" ? { sel: null } : current === "creative" ? { v2: false, use: "v1" } : { t: 1 };
       stage.querySelectorAll(".cx-c, .rel-tag").forEach(function (n) { n.remove(); });
       cards = {};
@@ -1232,32 +1234,39 @@
     function wire() {
       if (current === "strategy") ["A", "B"].forEach(function (id) {
         var c = cards[id];
-        var go = function () { played.strategy = true; stopAll(); pick(st.sel === id ? null : id); };
+        var go = function () { mine(); pick(st.sel === id ? null : id); };
         c.addEventListener("click", go);
         c.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
       });
       if (current === "creative") {
-        var v1 = cards.v1, go = function () { played.creative = true; stopAll(); comment(); };
+        var v1 = cards.v1, go = function () { mine(); v1.classList.remove("tapping"); comment(); };
         v1.addEventListener("click", go);
         v1.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
-        ctl.querySelectorAll("[data-v]").forEach(function (b) { b.addEventListener("click", function () { played.creative = true; st.use = b.dataset.v; apply(true); }); });
+        ctl.querySelectorAll("[data-v]").forEach(function (b) { b.addEventListener("click", function () { mine(); st.use = b.dataset.v; apply(true); }); });
       }
       if (current === "research") {
         var tl = ctl.querySelector(".tl");
-        ctl.querySelectorAll(".stop").forEach(function (b) { b.addEventListener("click", function () { played.research = true; stopAll(); setT(+b.dataset.t); }); });
+        ctl.querySelectorAll(".stop").forEach(function (b) { b.addEventListener("click", function () { mine(); setT(+b.dataset.t); }); });
         tl.addEventListener("keydown", function (e) {
-          if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); played.research = true; setT(0); }
-          if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); played.research = true; setT(1); }
+          if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); mine(); setT(0); }
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); mine(); setT(1); }
         });
         // Dragging the knob: it follows the pointer and settles on the nearer day.
-        var dragging = false;
-        var at = function (e) { var r = tl.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
-        tl.addEventListener("pointerdown", function (e) { if (e.target.closest(".stop")) return; dragging = true; tl.setPointerCapture(e.pointerId); played.research = true; stopAll(); });
-        tl.addEventListener("pointermove", function (e) { if (dragging) { var k = Math.max(0, Math.min(1, at(e))); tl.querySelector(".knob").style.left = (k * 100) + "%"; tl.classList.add("drag"); } });
-        tl.addEventListener("pointerup", function (e) { if (!dragging) return; dragging = false; tl.classList.remove("drag"); setT(at(e) < .5 ? 0 : 1); });
+        var dragging = false, x0 = 0, moved = false;
+        var at = function (e) { var r = tl.getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); };
+        tl.addEventListener("pointerdown", function (e) { if (e.button > 0) return; dragging = true; moved = false; x0 = e.clientX; tl.setPointerCapture(e.pointerId); mine(); });
+        tl.addEventListener("pointermove", function (e) {
+          if (!dragging) return;
+          if (Math.abs(e.clientX - x0) > 3) moved = true;
+          if (moved) { tl.querySelector(".knob").style.left = (at(e) * 100) + "%"; tl.classList.add("drag"); }
+        });
+        var drop = function (e) { if (!dragging) return; dragging = false; tl.classList.remove("drag"); setT(at(e) < .5 ? 0 : 1); };
+        tl.addEventListener("pointerup", drop);
+        tl.addEventListener("pointercancel", function () { if (!dragging) return; dragging = false; tl.classList.remove("drag"); apply(false); });
       }
     }
 
+    function mine() { played[current] = true; stopAll(); auto = false; }
     function pick(id) { st.sel = id; apply(true); }
     function comment() { if (st.v2) { if (st.use !== "v2") { st.use = "v2"; apply(true); } return; } st.v2 = true; st.use = "v2"; apply(true); }
     function setT(t) { st.t = t; apply(true); }
@@ -1302,7 +1311,7 @@
           tl.querySelector(".knob").style.left = (t * 100) + "%";
           tl.querySelectorAll(".stop").forEach(function (b) { b.classList.toggle("on", +b.dataset.t === t); });
         }
-        if (played.research) { touched = true; say = u.say[t]; }
+        if (played.research || auto) { touched = true; say = u.say[t]; }
         if (animate && !reduced) { j.classList.remove("morph"); void j.offsetWidth; j.classList.add("morph"); }
       }
       boardEl.classList.toggle("touched", touched);
@@ -1368,16 +1377,26 @@
     }
 
     // Seen for the first time, each case makes its one move by itself, slowly enough to follow; then it is yours.
+    // It plays only while the board is on screen and the page is visible; looking away undoes an unfinished move,
+    // so it plays again, from the start, when you come back.
     function autoplay() {
-      if (played[current] || reduced) return;
-      var c = current;
-      if (c === "strategy") later(function () { if (!played.strategy) { pick("A"); played.strategy = true; } }, 1400);
-      if (c === "creative") later(function () { if (!played.creative) { cards.v1.classList.add("tapping"); later(function () { cards.v1.classList.remove("tapping"); comment(); played.creative = true; }, 520); } }, 1400);
-      if (c === "research") later(function () { if (!played.research) { played.research = true; setT(0); later(function () { setT(1); }, 2600); } }, 1400);
+      if (played[current] || reduced || auto || !inView || document.hidden) return;
+      var c = current; auto = true;
+      var done = function () { played[c] = true; auto = false; };
+      if (c === "strategy") later(function () { pick("A"); done(); }, 1400);
+      if (c === "creative") later(function () { cards.v1.classList.add("tapping"); later(function () { cards.v1.classList.remove("tapping"); comment(); done(); }, 520); }, 1400);
+      if (c === "research") later(function () { setT(0); later(function () { setT(1); done(); }, 2600); }, 1400);
+    }
+    function cancelAuto() {
+      if (!auto) return;
+      stopAll(); auto = false;
+      if (cards.v1) cards.v1.classList.remove("tapping");
+      if (current === "research" && st.t !== 1) setT(1);
     }
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver(function (es) { es.forEach(function (en) { inView = en.isIntersecting; if (inView) autoplay(); }); }, { threshold: 0.5 }).observe(boardEl);
+      new IntersectionObserver(function (es) { es.forEach(function (en) { inView = en.isIntersecting; if (inView) autoplay(); else cancelAuto(); }); }, { threshold: 0.5 }).observe(boardEl);
     } else inView = true;
+    document.addEventListener("visibilitychange", function () { if (document.hidden) cancelAuto(); else autoplay(); });
 
     function select(tab, focus) {
       tabs.forEach(function (b) { var on = b === tab; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });

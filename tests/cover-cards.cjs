@@ -139,7 +139,7 @@ const state = (p, ids) => p.evaluate(ids => {
       const p = await open(browser, base, { lang: 'zh', reduced: true });
       const ids = await setup(p, true);
       await p.evaluate(i => select([i.p1, i.p3]), ids); await p.waitForTimeout(300); const menu = await p.evaluate(() => document.querySelector('[data-s="hide"]')?.getAttribute('data-tip'));
-      check('the selection bar says 盖起来 · ⇧H', menu === '盖起来 · ⇧H', String(menu));
+      check('the selection bar says 盖起来 · ⇧H (Shift+H off a Mac)', menu === '盖起来 · ⇧H' || menu === '盖起来 · Shift+H', String(menu));
       await p.evaluate(i => hideFromCanvasNodes([i.p1, i.p3]), ids); await p.waitForTimeout(60);
       const s = await state(p, ids);
       check('with reduced motion it settles at once, no drape', s.p1.hidden && s.cloths.length === 1 && !(await p.evaluate(() => !!document.querySelector('.cloth-drape'))), JSON.stringify(s));

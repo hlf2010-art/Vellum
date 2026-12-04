@@ -43,7 +43,7 @@
   --chrome-shadow:0 0 0 .5px rgba(11,12,14,.03),0 1px 2px rgba(11,12,14,.015),0 6px 20px -14px rgba(11,12,14,.1);
   --spectrum:#FF6B6B,#FFB547,#FFE066,#5BE38F,#4FC3FF,#7C8CFF,#C77DFF;
   --ui:"Inter Var","Vellum Sans SC",-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei","Segoe UI",Roboto,system-ui,sans-serif;
-  --mono:"Lumen Mono",ui-monospace,"SF Mono",Menlo,"Vellum Sans SC","PingFang SC","Noto Sans SC",monospace;
+  --mono:"Lumen Mono",ui-monospace,"SF Mono",Menlo,"Cascadia Mono",Consolas,"Vellum Sans SC","PingFang SC","Noto Sans SC",monospace;
   --bouncy:linear(0.0,0.029,0.105,0.2129,0.3393,0.4729,0.6045,0.7274,0.8367,0.9295,1.0047,1.062,1.1025,1.1279,1.1403,1.142,1.1354,1.1229,1.1064,1.0879,1.0689,1.0504,1.0335,1.0187,1.0063,0.9964,0.989,0.984,0.981,0.9798,0.98,0.9812,0.9832,0.9857,0.9884,0.9911,0.9936,0.996,0.998,0.9996,1.0009,1.0018,1.0024,1.0028,1.0029,1.0028,1.0026,1.0023,1); --t-bouncy:0.5s;
   --snappy:linear(0.0,0.0127,0.0467,0.0962,0.1566,0.2239,0.2949,0.3671,0.4384,0.5073,0.5727,0.6337,0.6898,0.7408,0.7866,0.8273,0.863,0.894,0.9205,0.943,0.9618,0.9773,0.9898,0.9998,1.0075,1.0132,1.0174,1.0202,1.0219,1.0226,1.0226,1.0221,1.0212,1.0199,1.0185,1.0169,1.0153,1.0136,1.012,1.0105,1.0091,1.0077,1.0065,1.0054,1.0044,1.0035,1.0028,1.0021,1); --t-snappy:0.41s;
   --smooth:linear(0.0,0.0135,0.0482,0.0971,0.1547,0.2172,0.2814,0.3452,0.4072,0.4662,0.5217,0.5732,0.6206,0.6638,0.7031,0.7385,0.7702,0.7986,0.8238,0.8462,0.866,0.8834,0.8988,0.9122,0.924,0.9343,0.9432,0.9511,0.9578,0.9637,0.9688,0.9732,0.977,0.9803,0.9831,0.9856,0.9877,0.9895,0.991,0.9923,0.9935,0.9944,0.9953,0.996,0.9966,0.9971,0.9975,0.9979,1); --t-smooth:0.59s;
@@ -2495,6 +2495,7 @@ textarea,input{caret-color:var(--label)}
 }
 .card.note:not(.sketch) .foot{position:relative;z-index:1;margin-top:auto;padding-top:12px}
 .card.note.is-editing .foot-r::before{content:"⌘↵ done · ";color:var(--label-3);opacity:.82}
+html.keys-pc .card.note.is-editing .foot-r::before{content:"Ctrl+Enter done · "}
 /* a sticky being written can still be moved: from anywhere while it is empty, from its edge or grip once it has words */
 .card.note.is-editing:not(.sketch) .in{cursor:grab}
 .card.note.is-editing.is-empty:not(.sketch) h4[contenteditable="true"]{cursor:grab}
@@ -5184,6 +5185,30 @@ window.VELLUM_FONT_CSS="@font-face{font-family:\"Inter\";font-style:normal;font-
 addEventListener("keydown",e=>{if(e.isComposing||e.keyCode===229)e.stopImmediatePropagation()},true);
 
 const $=id=>document.getElementById(id);
+/* Shortcut labels are written with Mac glyphs (⌘ ⇧ ⌥ ↵ ⌫). On Windows and Linux they read Ctrl+Shift+Z instead; the
+   handlers already take Ctrl or ⌘, so only the words change. Ctrl-click adds to a selection there (on a Mac it's a right click). */
+const IS_MAC=/Mac|iP(hone|ad)/.test(navigator.userAgentData?.platform||navigator.platform||navigator.userAgent||"");
+const addKey=e=>IS_MAC?!!e.metaKey:!!(e.ctrlKey||e.metaKey);
+const KEY_WORD={"⌘":"Ctrl","⌃":"Ctrl","⇧":"Shift","⌥":"Alt","↵":"Enter","⌫":"Backspace"},KEY_GLYPH=/[⌘⌃⌥⇧]/;
+function keyText(s){
+  if(IS_MAC||typeof s!=="string"||!KEY_GLYPH.test(s))return s;
+  return s.replace(/([⌘⌃⌥⇧]+)(↵|⌫|[A-Za-z0-9.,/\\=\[\]`'-])?/g,(m,mods,key)=>[...mods].map(c=>KEY_WORD[c]).concat(key?[KEY_WORD[key]||key.toUpperCase()]:[]).join("+"));
+}
+if(!IS_MAC){
+  document.documentElement.classList.add("keys-pc");
+  const ATTRS=["title","aria-label","data-tip","placeholder"],SEL=ATTRS.flatMap(a=>["⌘","⌥","⇧"].map(g=>`[${a}*="${g}"]`)).join(",");
+  const typed=n=>n.parentElement?.closest?.('[contenteditable="true"],textarea,input,pre,code');
+  const fixEl=el=>{for(const a of ATTRS){const v=el.getAttribute?.(a);if(v&&KEY_GLYPH.test(v)){const t=keyText(v);if(t!==v)el.setAttribute(a,t)}}};
+  const fixTree=root=>{
+    if(root.nodeType===3){const v=root.nodeValue;if(KEY_GLYPH.test(v)&&!typed(root)){const t=keyText(v);if(t!==v)root.nodeValue=t}return}
+    if(root.nodeType!==1)return;
+    fixEl(root);root.querySelectorAll(SEL).forEach(fixEl);
+    if(KEY_GLYPH.test(root.textContent||"")){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);for(let n;(n=w.nextNode());)fixTree(n)}
+  };
+  fixTree(document.body);
+  new MutationObserver(recs=>{for(const r of recs){if(r.type==="attributes")fixEl(r.target);else if(r.type==="characterData")fixTree(r.target);else r.addedNodes.forEach(fixTree)}})
+    .observe(document.documentElement,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:ATTRS});
+}
 const qs=(s,r=document)=>r.querySelector(s), qsa=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const uid=()=>(crypto.randomUUID?crypto.randomUUID().slice(0,8):Math.random().toString(36).slice(2,10));
@@ -11063,7 +11088,7 @@ function connSummary(){
 }
 /* A language picked in Settings is saved and wins; until then the app follows the system language. */
 function uiLang(){return store.get(".lang",systemLang.v||(systemLang.v=systemLang()))==="zh"?"zh":"en"}
-function L(en,zh){return uiLang()==="zh"?zh:en}
+function L(en,zh){return keyText(uiLang()==="zh"?zh:en)}
 /* the same, for code where a local L (a card's lineage letter) hides it */
 function Lang(en,zh){return L(en,zh)}
 function aiSource(){
@@ -12832,7 +12857,7 @@ async function checkStudioHealth({wake=false,quiet=true}={}){
 let modelDlAsked=false;
 function askModelDownload(need){
   if(modelDlAsked)return;modelDlAsked=true;
-  const size=need.bytes?(need.bytes>=1e9?(need.bytes/1e9).toFixed(1)+" GB":fmtFileSize(need.bytes)):"",what=[need.bytes?L(`the model (${size})`,`模型（${size}）`):"",need.runtime?L("its runtime (llama.cpp, via Homebrew)","运行环境（llama.cpp，通过 Homebrew）"):""].filter(Boolean).join(L(" and "," 和 "));
+  const size=need.bytes?(need.bytes>=1e9?(need.bytes/1e9).toFixed(1)+" GB":fmtFileSize(need.bytes)):"",what=[need.bytes?L(`the model (${size})`,`模型（${size}）`):"",need.runtime?(need.runtimeVia==="download"?L(`its runtime (llama.cpp, ${fmtFileSize(need.runtimeBytes||0)})`,`运行环境（llama.cpp，${fmtFileSize(need.runtimeBytes||0)}）`):L("its runtime (llama.cpp, via Homebrew)","运行环境（llama.cpp，通过 Homebrew）")):""].filter(Boolean).join(L(" and "," 和 "));
   toast(L(`The local model needs to download ${what} first.`,`本地模型需要先下载${what}。`),{ms:12000,actLabel:L("Download","下载"),onAct:()=>{store.set(".modelDlOk",true);modelDlAsked=false;checkStudioHealth({wake:true,quiet:false})}});
 }
 async function switchStudioModel(id){
@@ -16004,7 +16029,7 @@ let canvasMenuAt=null;
 function openCanvasMenu(x,y){
   const cm=$("cardMenu");if(!cm)return;
   const r=wall.getBoundingClientRect();canvasMenuAt=toWorld(x-r.left,y-r.top);
-  const mac=/Mac|iP(hone|ad)/.test(navigator.platform||navigator.userAgent||""),mod=mac?"⌘":"Ctrl ";
+  const mod=IS_MAC?"⌘":"Ctrl+";
   const empty=!visibleNodes().length;
   const acts=[
     {k:"files",label:L("Upload files","上传文件"),ic:"upload",key:"U"},
@@ -23887,7 +23912,7 @@ const penEase=k=>1-Math.pow(1-Math.min(1,Math.max(0,k)),2);
 function penLocal(e){const r=wall.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 function penStart(e){
   const p=penLocal(e);
-  gesture={type:"pen",pointerType:e.pointerType||"mouse",sx:e.clientX,sy:e.clientY,raw:[],len:0,add:e.shiftKey||e.metaKey,base:(e.shiftKey||e.metaKey)?[...sel]:[],
+  gesture={type:"pen",pointerType:e.pointerType||"mouse",sx:e.clientX,sy:e.clientY,raw:[],len:0,add:e.shiftKey||addKey(e),base:(e.shiftKey||addKey(e))?[...sel]:[],
     card:e.target.closest?.(".card")?.dataset.id||null,edge:e.target.closest?.(".w-hit[data-edge]")?.dataset.edge||null,path:null,state:null};
   penPush(gesture,{x:p.x,y:p.y,t:e.timeStamp,pressure:e.pressure,pointerType:e.pointerType});
   const svg=$("lasso");gesture.path=document.createElementNS("http://www.w3.org/2000/svg","path");gesture.path.setAttribute("class","ink-live");svg.appendChild(gesture.path);
@@ -24176,7 +24201,7 @@ wall.addEventListener("pointerdown",e=>{
   if(digTextDown(e,card))return;
   if(card&&tool!=="hand"&&!spaceHeld&&e.button===0){
     const id=card.dataset.id,clicked=byId(id);let ids=sel.includes(id)?[...sel]:[id];
-    if(e.shiftKey||e.metaKey){ids=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id]}
+    if(e.shiftKey||addKey(e)){ids=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id]}
     else if(clicked?.type==="group"&&!e.altKey){
       const gx0=clicked.x,gy0=clicked.y,gx1=clicked.x+nodeW(clicked),gy1=clicked.y+nodeH(clicked);
       const inside=visibleNodes().filter(m=>m.id!==clicked.id&&m.type!=="group").filter(m=>{const cx=m.x+nodeW(m)/2,cy=m.y+nodeH(m)/2;return cx>=gx0&&cx<=gx1&&cy>=gy0&&cy<=gy1}).map(m=>m.id);
@@ -24184,7 +24209,7 @@ wall.addEventListener("pointerdown",e=>{
     }
     if(clicked?.type!=="group"&&!e.altKey)ids=dragSet(ids);
     const tDown=performance.now(),dbl=lastCardDown.id===id&&tDown-lastCardDown.t<380;lastCardDown={id,t:tDown};
-    finishZoneGlide();gesture={type:"drag",id,ids,sx:e.clientX,sy:e.clientY,orig:ids.map(i=>{const n=byId(i);return {n,x:n.x,y:n.y}}),moved:false,shift:e.shiftKey||e.metaKey,target:e.target,dbl,wasSel:sel.length===1&&sel[0]===id,editHit:!!e.target.closest("[data-edit='text']"),cx:e.clientX,cy:e.clientY,snapPool:snapPoolFor(ids),atRisk:bondsAtRisk(ids),torn:new Set(),noSnap:clicked?.type==="group",penInk:e.pointerType==="pen"&&!e.shiftKey&&!e.metaKey&&!e.altKey};
+    finishZoneGlide();gesture={type:"drag",id,ids,sx:e.clientX,sy:e.clientY,orig:ids.map(i=>{const n=byId(i);return {n,x:n.x,y:n.y}}),moved:false,shift:e.shiftKey||addKey(e),target:e.target,dbl,wasSel:sel.length===1&&sel[0]===id,editHit:!!e.target.closest("[data-edit='text']"),cx:e.clientX,cy:e.clientY,snapPool:snapPoolFor(ids),atRisk:bondsAtRisk(ids),torn:new Set(),noSnap:clicked?.type==="group",penInk:e.pointerType==="pen"&&!e.shiftKey&&!e.metaKey&&!e.altKey};
     wall.setPointerCapture(e.pointerId);return;
   }
   gesture={type:"pan",sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,moved:false};wall.classList.add("panning");wall.setPointerCapture(e.pointerId);
@@ -26597,6 +26622,8 @@ const ZH_ATTR={
   "Open Copilot (⌘.)":"打开 Copilot (⌘.)","Copilot (⌘.)":"Copilot (⌘.)","What ↵ will do · click to ask in the side panel":"按 ↵ 会做什么 · 点击在侧边面板提问",
   "Type / for commands, or search your cards":"输入 / 使用命令，或搜索卡片"
 };
+// On Windows the shortcut glyphs in these tips are already words (keyText), so look them up by those words too.
+if(!IS_MAC)for(const [en,zh] of Object.entries(ZH_ATTR)){const k=keyText(en);if(k!==en)ZH_ATTR[k]=keyText(zh)}
 const attrOrig=new WeakMap();
 function syncAttrLang(){
   const zh=uiLang()==="zh",ATTRS=["title","aria-label","data-tip","placeholder"];

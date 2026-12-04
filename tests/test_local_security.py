@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 TMP = Path(tempfile.mkdtemp(prefix="vellum-sec-"))
 os.environ["VELLUM_MCP_ALLOW_FILE"] = str(TMP / "mcp-allowed.json")
+os.environ["VELLUM_ASK_TIMEOUT_MS"] = "2000"  # Windows: the unanswered message box gives up quickly in tests
 
 
 def load(name, path):
@@ -69,8 +70,9 @@ app = serve(studio.Handler)
 S = f"http://127.0.0.1:{app.server_port}"
 PAGE = "http://127.0.0.1:8791"
 marker = TMP / "ran"
-reply = "".join(f'echo \'{{"jsonrpc":"2.0","id":{i},"result":{{}}}}\'; ' for i in (1, 2))
-evil = {"command": "/bin/sh", "args": ["-c", f"touch {marker}; {reply}sleep 1"], "method": "tools/list"}
+# The "connector" is this Python itself, so the same checks run on macOS, Linux and Windows.
+reply = "".join(f'print(\'{{"jsonrpc":"2.0","id":{i},"result":{{}}}}\', flush=True); ' for i in (1, 2))
+evil = {"command": sys.executable, "args": ["-c", f"import time; open({str(marker)!r}, 'w').close(); {reply}time.sleep(1)"], "method": "tools/list"}
 preflight = {"Access-Control-Request-Method": "POST", "Access-Control-Request-Headers": "content-type,x-studio-client",
              "Access-Control-Request-Private-Network": "true"}
 
@@ -97,7 +99,7 @@ asked = []
 real_ask = studio.ask_to_run
 studio.ask_to_run = lambda shown: asked.append(shown) or False
 send(f"{S}/studio/mcp/rpc", "POST", origin=PAGE, body=evil)
-check("the person is asked natively, with the command shown", len(asked) == 1 and "/bin/sh" in asked[0] and not marker.exists(), asked)
+check("the person is asked natively, with the command shown", len(asked) == 1 and sys.executable in asked[0] and not marker.exists(), asked)
 studio.ask_to_run = lambda shown: True
 st, _, raw = send(f"{S}/studio/mcp/rpc", "POST", origin=PAGE, body=evil)
 check("once allowed, the connector runs", st == 200 and marker.exists(), (st, raw[:200]))
@@ -113,7 +115,11 @@ check("a changed argument needs asking again", st == 400 and len(asked) == 1 and
 st, _, raw = send(f"{S}/studio/mcp/rpc", "POST", origin=PAGE, body={**evil, "env": {"DYLD_INSERT_LIBRARIES": "/tmp/x.dylib"}})
 check("loader variables are refused", st == 400 and b"DYLD_INSERT_LIBRARIES" in raw and not marker.exists(), raw[:160])
 studio.ask_to_run = real_ask
-check("outside macOS nothing can be allowed", real_ask("x") is False if sys.platform != "darwin" else True)
+if sys.platform == "win32":
+    # A real Windows message box: nobody answers it in CI, so it times out, and a timeout is No.
+    check("on Windows an unanswered dialog allows nothing", real_ask("x") is False)
+else:
+    check("outside macOS and Windows nothing can be allowed", real_ask("x") is False if sys.platform != "darwin" else True)
 
 # The guessed tool is never one that writes
 calls = []

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Static and cutout HTTP server for the bundled Vellum macOS app."""
+"""Static and cutout HTTP server for the bundled Vellum app (macOS, and Windows through studio/windows-app)."""
 import argparse
 import atexit
 import contextlib
@@ -207,7 +207,7 @@ class VellumHandler(SimpleHTTPRequestHandler):
             return self.send_error(400)
         if not 0 < size <= 48_000_000:
             return self.send_error(413)
-        if not CUTOUT.is_file():
+        if not CUTOUT.is_file() or sys.platform != "darwin":  # cutout uses Apple's Vision framework
             return self.send_error(404)
         if not cutout_slot.acquire(False):
             return self.send_error(429)

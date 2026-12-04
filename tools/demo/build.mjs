@@ -239,6 +239,14 @@ let framed = false;
   }
 }
 
+/* 7. When the demo is embedded (Mars's portfolio frames it live), tell the parent page once it has loaded, so the parent can
+ *    swap its still poster for the board, or keep the poster and offer a new window when nothing arrives. The message carries
+ *    no data: just that the board is up. */
+{
+  const end = html.lastIndexOf('</body>'); /* the last one: earlier matches sit inside the app's own script strings */
+  if (end > 0) html = html.slice(0, end) + '<script>if(window.parent!==window)addEventListener("load",function(){try{parent.postMessage({type:"sympo-demo",state:"ready"},"*")}catch(e){}});</script>' + html.slice(end);
+}
+
 /* 4. what must not ship */
 const LEAKS = [/127\.0\.0\.1:596/, /chat\/completions/, /https:\/\/api\.openai\.com\/v1/, /openrouter\.ai\/api/, /You are (Vellum|the|a )/, /Bearer "\s*\+\s*(apiCfg|cfg)\.key/, /sourceMappingURL/];
 const leaks = LEAKS.filter(re => re.test(html)).map(String);

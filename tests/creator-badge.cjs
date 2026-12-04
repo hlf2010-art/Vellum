@@ -89,7 +89,8 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       // overview: hidden, back on hover
       await p.evaluate(() => { cam = { s: .32, x: 80, y: 120 }; paintCam(); renderAll(); }); await p.waitForTimeout(500);
       const op = () => p.evaluate(id => +getComputedStyle(document.querySelector(`[data-id="${id}"] .by-group`)).opacity, syn.id);
-      const far = await op();
+      // the fade runs on a CSS transition; under load (four shards on four cores) 500 ms was not always enough, so wait for it to settle
+      let far = await op(); for (let i = 0; i < 20 && far !== 0; i++) { await p.waitForTimeout(100); far = await op(); }
       await p.mouse.move(...Object.values(await p.center(`[data-id="${syn.id}"]`))); await p.waitForTimeout(500);
       const hov = await op();
       check('zoomed out to the overview the marks are hidden, and come back on hover', far === 0 && hov === 1, JSON.stringify({ far, hov }));

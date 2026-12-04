@@ -4398,11 +4398,13 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .crew-hub .hub-mks+*{margin-left:12px}
 .hub-mk.rg{margin:0 8px}
 .hub-mk.rg:first-child{margin-left:2px}
-/* ring: the member's own hue; a turning arc while it works, a closed ring while its drafts wait for you */
+/* ring: the member's own hue; a turning arc while it works, a closed ring while its drafts wait for you.
+   A halo, not an outline (Mars, 2026-12-03): a 2px ring with a 2px gap, in the same ink as the icon. A gap wider than
+   the stroke made the ring look detached; a ring flush on the plate reads as the plate's own border or a selection. */
 .hub-mk .ring{position:absolute;left:50%;top:50%;width:36px;height:36px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;overflow:visible}
-.hub-mk .ring circle{fill:none;stroke-width:1.5}
-.hub-mk .ring .tr{stroke:oklch(.6 .11 var(--h) / .16)}
-.hub-mk .ring .ar{stroke:oklch(.6 .11 var(--h));stroke-linecap:round}
+.hub-mk .ring circle{fill:none;stroke-width:2}
+.hub-mk .ring .tr{stroke:oklch(.48 .085 var(--h) / .16)}
+.hub-mk .ring .ar{stroke:oklch(.48 .085 var(--h));stroke-linecap:round}
 .hub-mk.busy .ring{animation:ringTurn 1.6s linear infinite}
 .hub-mk.ready .ring .tr{stroke:transparent}
 @keyframes ringTurn{to{transform:translate(-50%,-50%) rotate(270deg)}}
@@ -4416,9 +4418,9 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 [data-mk="critic"],[data-agent="critic"],[data-who="critic"]{--h:262}
 :is(.hub-mk,.hub-seat,.crew-bub .cb-hd) .mk{background:oklch(.955 0 0);color:oklch(.48 .085 var(--h))}
 :root[data-theme="dark"] :is(.hub-mk,.hub-seat,.crew-bub .cb-hd) .mk{background:oklch(.33 0 0);color:oklch(.86 .07 var(--h))}
-:root[data-theme="dark"] .hub-mk .ring .tr{stroke:oklch(.78 .1 var(--h) / .18)}
-:root[data-theme="dark"] .hub-mk .ring .ar{stroke:oklch(.78 .1 var(--h))}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.hub-mk,.hub-seat,.crew-bub .cb-hd) .mk{background:oklch(.33 0 0);color:oklch(.86 .07 var(--h))}:root:not([data-theme="light"]) .hub-mk .ring .tr{stroke:oklch(.78 .1 var(--h) / .18)}:root:not([data-theme="light"]) .hub-mk .ring .ar{stroke:oklch(.78 .1 var(--h))}}
+:root[data-theme="dark"] .hub-mk .ring .tr{stroke:oklch(.86 .07 var(--h) / .18)}
+:root[data-theme="dark"] .hub-mk .ring .ar{stroke:oklch(.86 .07 var(--h))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) :is(.hub-mk,.hub-seat,.crew-bub .cb-hd) .mk{background:oklch(.33 0 0);color:oklch(.86 .07 var(--h))}:root:not([data-theme="light"]) .hub-mk .ring .tr{stroke:oklch(.86 .07 var(--h) / .18)}:root:not([data-theme="light"]) .hub-mk .ring .ar{stroke:oklch(.86 .07 var(--h))}}
 .crew-hub.off .hub-mk .mk{filter:saturate(.35)}
 /* A crew member is its sign on its own plate wherever it appears: card makers, contributor groups and their hover card,
    menus and tips, the same as in the top bar. People keep their initials on a solid colour (Mars, 2026-11-27).
@@ -11174,10 +11176,10 @@ function renderCrew(){
   /* One entry for the crew, the model connection and settings. At rest it shows the crew's marks; it says what is
      wrong only when something is ("No AI connected", "Out of credits"), and nothing about where the model runs. */
   /* A ring only says what a member is doing: a turning arc while it works, a closed ring while its drafts wait. */
-  const C=2*Math.PI*16.25,turn=-(performance.now()%1600);
+  const C=2*Math.PI*16,turn=-(performance.now()%1600);
   const marks=Object.values(AGENTS).map(a=>{const st=crewMarkState(a.key);
-    const ring=st==="busy"?`<svg class="ring" viewBox="0 0 36 36" style="animation-delay:${turn}ms"><circle class="tr" cx="18" cy="18" r="16.25"/><circle class="ar" cx="18" cy="18" r="16.25" stroke-dasharray="${(C*.28).toFixed(2)} ${C.toFixed(2)}"/></svg>`
-      :st==="ready"?`<svg class="ring" viewBox="0 0 36 36"><circle class="tr" cx="18" cy="18" r="16.25"/><circle class="ar" cx="18" cy="18" r="16.25"/></svg>`:"";
+    const ring=st==="busy"?`<svg class="ring" viewBox="0 0 36 36" style="animation-delay:${turn}ms"><circle class="tr" cx="18" cy="18" r="16"/><circle class="ar" cx="18" cy="18" r="16" stroke-dasharray="${(C*.28).toFixed(2)} ${C.toFixed(2)}"/></svg>`
+      :st==="ready"?`<svg class="ring" viewBox="0 0 36 36"><circle class="tr" cx="18" cy="18" r="16"/><circle class="ar" cx="18" cy="18" r="16"/></svg>`:"";
     return `<span class="hub-mk${st?" rg "+st:""}" data-mk="${a.key}" aria-hidden="true"><span class="mk">${a.mk}</span>${ring}</span>`}).join("");
   const anyBusy=Object.values(crewState).some(x=>x?.busy);
   /* Cloud calls are never shown at rest; only a small ring and the count once under 20% are left. */

@@ -67,10 +67,11 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     runBoardChecks(); /* the first look learns what is there */
     return { claim: claim.id, dir: dir.id };
   });
-  p.addEvidence = (dirId, { rel = 'conflicts', weight = 'observed', title = 'Interview: campers mostly charge from the car' } = {}) => p.evaluate(({ dirId, rel, weight, title }) => {
+  /* by: who linked it. The crew (default) is news to the person; a relation the person drew is not (Quiet keeps quiet) */
+  p.addEvidence = (dirId, { rel = 'conflicts', weight = 'observed', title = 'Interview: campers mostly charge from the car', by = 'scout' } = {}) => p.evaluate(({ dirId, rel, weight, title, by }) => {
     const e = node('source', { title, text: 'Five of six campers said they charge everything from the car every evening.', weight }, { x: -460, y: 360 + Math.random() * 300 });
-    if (rel) makeRelation(e.id, dirId, { rel }); renderAll(); persist(); return e.id;
-  }, { dirId, rel, weight, title });
+    if (rel) { makeRelation(e.id, dirId, { rel }); const ed = relBetween(e.id, dirId); if (ed) ed.by = by; } renderAll(); persist(); return e.id;
+  }, { dirId, rel, weight, title, by });
   p.checkPins = () => p.evaluate(() => Object.entries(board.pins || {}).flatMap(([id, ps]) => (ps || []).filter(x => x.check).map(x => ({ on: id, kind: x.check, seen: !!x.seen, note: x.note, engine: x.engine, rel: x.basis?.[0]?.relation }))));
   p.settle = (ms = 1600) => p.waitForTimeout(ms);
   return p;
@@ -151,6 +152,13 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     await p.evaluate(id => { const x = board.pins[id].find(q => q.check); dismissAdvPin(id, x.id); }, D.dir);
     await p.evaluate(() => { runBoardChecks(); lastUserAct = NOW() - 10000; }); await p.settle(1200);
     check('Ignore removes a board check, records no declined idea, and it does not come back', (await p.checkPins()).length === 1 && await p.evaluate(n => (board.declined || []).length === n, decl0));
+    /* a counter the person drew themselves is not news: Quiet adds no note that only restates it; the decision view keeps the fact */
+    await p.evaluate(id => { board.pins[id].forEach(x => x.seen = true); persist(); }, D.dir);
+    const pinsBefore = (await p.checkPins()).length;
+    await p.addEvidence(D.dir, { rel: 'conflicts', title: 'Teardown: the magnet cracks below freezing', by: 'you' });
+    await p.evaluate(() => { lastUserAct = NOW() - 10000; }); await p.settle(1800);
+    check('Quiet: a counter you drew yourself gets no note restating it', (await p.checkPins()).length === pinsBefore && await p.evaluate(() => !board.watch.queue.length), JSON.stringify(await p.checkPins()));
+    check('and the decision still counts it as a counter', await p.evaluate(id => decisionList().decided.find(x => x.dir.id === id)?.st === 'ctr', D.dir), JSON.stringify(await p.evaluate(() => decisionList().decided.map(x => x.st))));
     /* a decision with no evidence under it */
     const D2 = await p.evaluate(() => {
       const claim = node('idea', { text: 'Campers will pay more for a solar lid' }, { x: 0, y: 900 });

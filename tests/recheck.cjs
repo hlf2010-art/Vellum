@@ -67,7 +67,8 @@ function serve() {
     }, base);
     const addEv = (r, list) => p.evaluate(([r, list]) => list.map(([type, title, text, weight, rel], i) => {
       const e = node(type, { title, text, weight }, { x: 120 + i * 40, y: 1500 + i * 320 });
-      if (rel) makeRelation(e.id, r.dir, { via: 'wire' }).e.rel = rel; return e.id;
+      /* linked by the crew: news to the person (a counter they drew themselves gets no restating note in Quiet, checked in 8) */
+      if (rel) { const ed = makeRelation(e.id, r.dir, { via: 'wire' }).e; ed.rel = rel; ed.by = 'scout'; } return e.id;
     }), [r, list]);
     /* run checks as after a pause, and wait until the queue is empty or nothing changes */
     const settle = async (max = 8000) => { const t0 = Date.now(); while (Date.now() - t0 < max) { await p.evaluate(() => { lastUserAct = NOW() - 60000; tickChecks(); }); await p.waitForTimeout(250); if (await p.evaluate(() => !rcRunning && !(board.watch?.queue || []).length)) break; } await p.waitForTimeout(150); };
@@ -266,6 +267,11 @@ function serve() {
     await settle(3000);
     pins = await pinsOn(r.dir);
     check('with AI models off, the board check\'s note comes at once and no request is made', pins.length === 1 && pins[0].engine === 'rules' && requests.length === 0, JSON.stringify({ pins: pins.map(x => x.engine), n: requests.length }));
+    r = await fresh(); requests = []; await p.evaluate(() => { aiPref = 'local'; });
+    await p.evaluate(r => { const e = node('source', { title: 'Rain test, mine', text: 'Missed again.', weight: 'observed' }, { x: 120, y: 1500 }); makeRelation(e.id, r.dir, { via: 'wire' }).e.rel = 'conflicts'; }, r);
+    await settle(3000);
+    pins = await pinsOn(r.dir);
+    check('with AI models off, a counter you drew yourself gets no note restating it', pins.length === 0 && requests.length === 0, JSON.stringify({ pins: pins.map(x => x.note), n: requests.length }));
 
     check('no page errors', !errs.length, errs.join(' | '));
   } finally { await b.close(); srv.close(); }

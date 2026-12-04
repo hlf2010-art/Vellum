@@ -675,22 +675,14 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .cx-c.dir .chip { align-self: flex-start; margin-top: 1px; }
 .cx-c.tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .cx-c.tap:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-@media (hover: hover) { .cx-c.tap:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-up); } .cx-c.tap.adopted:hover { box-shadow: 0 0 0 2px var(--B-fill), var(--shadow-up); } }
+@media (hover: hover) { .cx-c.tap:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-up); } }
 /* Picking a card lights what it rests on; the rest steps back but stays readable. */
 .cx-c.dim { opacity: .38; filter: saturate(.4); }
 /* A version that is not in use stays as it was, just a step back. */
 .cx-c.kept { opacity: .72; }
 .cx-c.lit { box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-up); }
 .cx-c.guess.lit { box-shadow: none; outline-color: oklch(.72 .15 70); background: color-mix(in srgb, oklch(.72 .15 70) 8%, var(--card)); }
-.cx-c.adopted, .cx-c.adopted.lit { box-shadow: 0 0 0 2px var(--B-fill), var(--shadow-card); }
 .cx-c.on-sel { transform: translateY(-2px); }
-/* The evidence line on a direction: a plain verdict, shown when you pick it. */
-.vline { display: flex; align-items: flex-start; gap: 7px; max-height: 0; overflow: hidden; line-height: 18px; margin-top: 0; font-size: 12.5px; font-weight: 560; color: var(--label-2); opacity: 0;
-  transition: max-height .4s var(--settle), margin .4s var(--settle), opacity .3s .1s; }
-.vline i { width: 7px; height: 7px; margin-top: 5.5px; border-radius: 50%; flex: none; }
-.vline.ok i { background: var(--ok-fill); }
-.vline.warn i { background: oklch(.74 .15 70); }
-.cx-c.show-v .vline { max-height: 40px; margin-top: 9px; opacity: 1; }
 /* Pictures: the frame as it is, and the spot a note is pinned to. */
 .cx-c.pic .media { position: relative; margin: -6px -8px 10px; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 10; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--hair); }
 .cx-c.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -698,6 +690,8 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .cx-c.pic .pin { position: absolute; left: 50%; top: 40%; transform: translate(-30%, -100%) scale(0); transform-origin: 0 100%; transition: transform .45s var(--spring); }
 .cx-c.pic.noted .pin { transform: translate(-30%, -100%) scale(1); }
 .cx-c.pic.tapping .media { box-shadow: inset 0 0 0 2px var(--act); }
+.cx-c.pic .pf { display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: var(--label-2); }
+.cx-c.pic .pf b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .cx-c.used { box-shadow: 0 0 0 2px var(--B-fill), var(--shadow-card); }
 .cx-c.cnote { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; }
 .cx-c.cnote .pin { flex: none; width: 20px; height: 20px; font-size: 11px; }
@@ -709,12 +703,6 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .cx-c.morph .jt { animation: rise .5s var(--ease); }
 .cx-board.past { background-color: color-mix(in srgb, var(--canvas-lift) 88%, var(--label) 4%); }
 .cx-board.past .cx-c { filter: sepia(.12); }
-/* Until the first move, the thing to touch breathes once in a while. */
-@media (prefers-reduced-motion: no-preference) {
-  .cx-board.hinting .cx-c.tap[data-id="A"], .cx-board.hinting .cx-c.tap[data-id="v1"] { animation: cx-hint 2.4s var(--ease) 1.2s infinite; }
-}
-@keyframes cx-hint { 0%, 100% { box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-card); } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--focus) 22%, transparent), var(--shadow-card); } }
-
 /* Under the board: what you're looking at on the left, the one control on the right. */
 .cx-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 44px; margin-top: var(--s4); padding: 0 4px; }
 .cx-say { margin: 0; font-size: 15px; line-height: 1.45; color: var(--label-2); text-wrap: pretty; }
@@ -722,8 +710,6 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .cx-ctl { display: flex; align-items: center; flex: none; }
 .cx-ctl .lbl { font-size: 13px; color: var(--label-3); margin-right: 10px; white-space: nowrap; }
 .cx-use, .cx-time { display: flex; align-items: center; }
-.cx-time { align-items: flex-start; }
-.cx-time .lbl { line-height: 28px; }
 .cx-use[hidden] { display: none; }
 .seg.mini button { height: 30px; padding: 0 14px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 /* A timeline with two days on it; the knob drags and settles on the nearer one. */

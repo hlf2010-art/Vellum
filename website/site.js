@@ -310,14 +310,14 @@
         S: { t: "Final cut, 15 seconds" }
       },
       ai: {
-        e1: { k: "Observed", t: "Logs", b: "Users rewrite 6 of 10 drafted replies." },
-        e2: { k: "Quote", t: "Interviews", b: "“It sounds like a robot.”" },
-        j: { t: "Tone is the problem, not the facts." },
-        A: { t: "Tone slider", why: "One more setting nobody touches." },
-        B: { t: "Mirror the sender", b: "Chosen. Writes the way they write." },
-        C: { t: "Reply templates", why: "Fixes tone by removing it." },
-        P: { t: "Eval, 50 real cases", meta: "46 pass" },
-        S: { t: "Ship to 10% of users" }
+        e1: { k: "Observed", t: "Agent log", b: "Users undo 3 in 10 things the phone agent does unasked." },
+        e2: { k: "Quote", t: "Beta user", b: "“Clear the cache, sure. Ask before you delete my photos.”" },
+        j: { t: "What can’t be undone needs your tap. The rest it can just do." },
+        A: { t: "Do it all, report after", why: "Once a message is sent, it’s been read." },
+        B: { t: "Do what can be undone, ask first for the rest", b: "Chosen. Clears the cache itself; asks before deleting or sending." },
+        C: { t: "Ask before every step", why: "Then it’s just a slower you." },
+        P: { t: "120 real tasks on one phone", meta: "107 pass, every miss a chat file" },
+        S: { t: "Ship it, chat files count as can’t-undo" }
       },
       kinds: { judgment: "Judgment", direction: "Direction", prototype: "Prototype", snapshot: "Snapshot", sources: "Reasons attached", aside: "Not chosen: A, C", by: "Wright" }
     },
@@ -343,14 +343,14 @@
         S: { t: "15 秒成片" }
       },
       ai: {
-        e1: { k: "实测", t: "日志", b: "AI 起草的回复，用户改写了六成。" },
-        e2: { k: "原话", t: "用户访谈", b: "“读起来像机器人。”" },
-        j: { t: "问题出在语气，不在内容。" },
-        A: { t: "语气滑块", why: "又多一个没人动的设置。" },
-        B: { t: "模仿发件人的语气", b: "已选定。对方怎么写，它就怎么回。" },
-        C: { t: "回复模板", why: "用消灭语气来解决语气问题。" },
-        P: { t: "评测集：50 条真实案例", meta: "通过 46 条" },
-        S: { t: "先灰度 10% 用户" }
+        e1: { k: "实测", t: "Agent 日志", b: "手机 Agent 没问就做的事，用户撤回了三成。" },
+        e2: { k: "原话", t: "内测用户", b: "“清缓存随便清，删照片先问我。”" },
+        j: { t: "撤不回的事要你点头，其余的它直接做。" },
+        A: { t: "全部自动，做完汇报", why: "消息一发出去，对方就看到了。" },
+        B: { t: "撤得回的直接做，撤不回的先问", b: "已选定。缓存它自己清，删照片、发消息前先问你。" },
+        C: { t: "每一步都先问", why: "那还不如自己动手。" },
+        P: { t: "一台手机，120 个真实任务", meta: "通过 107 次，失败的全是聊天文件" },
+        S: { t: "上线，聊天文件也算撤不回" }
       },
       kinds: { judgment: "判断", direction: "方向", prototype: "原型", snapshot: "定稿", sources: "附理由和证据", aside: "没选 A、C", by: "Wright" }
     }
@@ -1157,14 +1157,14 @@
         '<div class="sb">' + [["1-result", "0s"], ["2-process", "1s"], ["3-start", "3s"]].map(function (f, i) {
           return '<figure' + (i ? "" : ' class="on"') + '><img src="assets/storyboard-' + f[0] + '.jpg" alt="" loading="lazy" decoding="async"><figcaption>' + f[1] + "</figcaption></figure>";
         }).join("") + "</div>",
-      ai: // fifty eval cases, forty-six pass
+      ai: // 120 real tasks on one phone; the 13 misses are chat files it took for cache
         (function () {
-          var s = '<svg class="ill" viewBox="0 0 200 150" aria-hidden="true">', fails = { 7: 1, 19: 1, 33: 1, 44: 1 };
-          for (var i = 0; i < 50; i++) {
-            var x = 23 + (i % 10) * 16, y = 30 + Math.floor(i / 10) * 16;
-            s += '<rect class="' + (fails[i] ? "fail" : "pass") + '" x="' + x + '" y="' + y + '" width="11" height="11" rx="3" opacity="' + (fails[i] ? ".9" : ".85") + '" style="--i:' + i + '"/>';
+          var s = '<svg class="ill" viewBox="0 0 200 150" aria-hidden="true">', fails = { 6: 1, 19: 1, 27: 1, 38: 1, 44: 1, 53: 1, 61: 1, 72: 1, 80: 1, 89: 1, 97: 1, 108: 1, 116: 1 };
+          for (var i = 0; i < 120; i++) {
+            var x = 23 + (i % 15) * 10.7, y = 22 + Math.floor(i / 15) * 10.7;
+            s += '<rect class="' + (fails[i] ? "fail" : "pass") + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="7.5" height="7.5" rx="2.2" opacity="' + (fails[i] ? ".9" : ".85") + '" style="--i:' + Math.floor(i / 3) + '"/>';
           }
-          return s + '<text x="23" y="124">46 / 50</text></svg>';
+          return s + '<text x="23" y="124">107 / 120</text></svg>';
         })()
     };
 
@@ -1200,12 +1200,13 @@
     // Each case brings in evidence in a different form, so between the three you see what a board can hold:
     // a link from the store, a retention chart, a slice of the logs. The claim under it is still the card.
     var FORM = { product: { e1: "link" }, video: { e1: "chart" }, ai: { e1: "code" } };
-    var LOG = [["1041", "rewritten"], ["1042", "sent"], ["1043", "rewritten"], ["1044", "rewritten"], ["1045", "sent"]];
+    // What the agent did unasked, and what the person did about it: the ones they took back are marked.
+    var LOG = [["clear temp", "kept"], ["del photos", "undone"], ["msg Mom", "kept"], ["msg boss", "undone"], ["clear temp", "kept"]];
     function formHTML(form, d) {
       if (form === "link") return '<div class="media lp"><span class="lp-ic"><svg class="ki" aria-hidden="true"><use href="#i-link"/></svg></span>' +
         '<span class="lp-tx"><span class="lp-d">admin.yourstore.com</span><span class="lp-t">' + esc(d.page) + "</span></span></div>";
       if (form === "code") return '<div class="media cb" aria-hidden="true">' + LOG.map(function (l) {
-        return '<div><i>' + l[0] + "</i>draft → " + (l[1] === "rewritten" ? "<mark>rewritten</mark>" : l[1]) + "</div>"; }).join("") + "</div>";
+        return "<div>" + l[0].padEnd(11) + "→ " + (l[1] === "kept" ? l[1] : "<mark>" + l[1] + "</mark>") + "</div>"; }).join("") + "</div>";
       return '<div class="media"><svg class="ill" viewBox="0 0 200 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
         '<path class="rt-grid" d="M12 16h176M12 40h176M12 64h176"/>' +
         '<path class="rt-area" d="M12 16C24 17 32 24 40 44c10 6 30 8 60 10s60 4 88 6V76H12Z"/>' +
@@ -1227,7 +1228,7 @@
       // What ships: the same anatomy as the prototype beside it. A picture of the thing, one word for what it
       // is, its name, and one quiet line of what it carries.
       return '<article class="vc zc wide proto ship" data-id="S" tabindex="0"><div class="media">' + SHIP[c] + "</div>" +
-        kind("snap", k.snapshot) + '<div class="t">' + esc(d.t) + '</div><div class="meta">' + esc(k.sources) + '<span class="sep" aria-hidden="true">·</span>' + esc(k.aside) + "</div></article>";
+        kind("snap", k.snapshot) + '<div class="t">' + esc(d.t) + '</div><div class="meta"><span>' + esc(k.sources) + '<span class="sep" aria-hidden="true">·</span></span><span>' + esc(k.aside) + "</span></div></article>";
     }
 
     function render(animate) {

@@ -21,7 +21,7 @@
 }
 @font-face {
   font-family: "Vellum Sans SC";
-  src: url("fonts/VellumSansSC-subset.woff2?v=9") format("woff2");
+  src: url("fonts/VellumSansSC-subset.woff2?v=10") format("woff2");
   font-weight: 400 700;
   font-display: swap;
   unicode-range: U+2E80-4E2C, U+4E2E-4F52, U+4F54-6586, U+6588-7B7F, U+7B81-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+2018-201D, U+2026, U+00B7;
@@ -712,7 +712,7 @@ html.scrolling .zc:not(.lit):hover { transform: none; }
 .lp-d { font-size: 11.5px; line-height: 14px; color: var(--label-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* The page title is the part that says something, so it may take a second line; only the address gets cut. */
 .lp-t { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--label); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-wrap: balance; }
-.zc .cb { padding: 8px 0 0 10px; font: 500 11px/16px var(--mono); color: var(--label-3); white-space: nowrap;
+.zc .cb { padding: 8px 0 0 10px; font: 500 11px/16px var(--mono); color: var(--label-3); white-space: pre;
   -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent), linear-gradient(#000 62%, transparent); -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, #000 80%, transparent), linear-gradient(#000 62%, transparent); mask-composite: intersect; }
 .zc .cb i { font-style: normal; color: var(--label-4); margin-right: 10px; }
@@ -1231,3 +1231,10 @@ html.scrolling .zc:not(.lit):hover { transform: none; }
 .sc-lines.on { opacity: 1; }
 .sc-lines path { fill: none; stroke: var(--thread); stroke-width: 1.5; stroke-linecap: round; }
 .sc-lines path.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .6s cubic-bezier(.45,.05,.2,1) forwards; }
+/* The snapshot's two facts wrap as whole phrases, never mid-phrase. */
+.zc.ship .meta { flex-wrap: wrap; row-gap: 2px; }
+.zc.ship .meta > span { white-space: nowrap; }
+.zc.ship .meta .sep { margin: 0 0 0 6px; }
+/* Chinese card copy breaks at spaces and punctuation, like a hand-set line, so a word never splits (撤/回);
+   a run too long for the line still wraps. */
+:lang(zh) .zc .t, :lang(zh) .zc .b, :lang(zh) .zc .note, :lang(zh) .zc .meta { word-break: keep-all; overflow-wrap: anywhere; }

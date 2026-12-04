@@ -11,10 +11,12 @@ function headersFor(url) {
     for (const line of fs.readFileSync(path.join(ROOT, '_headers'), 'utf8').split('\n')) {
       if (!line.trim() || line.trim().startsWith('#')) continue;
       if (!/^\s/.test(line)) { cur = { pat: line.trim(), h: {} }; rules.push(cur); }
+      else if (cur && line.trim().startsWith('!')) cur.h[line.trim().slice(1).trim()] = null; /* "! Name" detaches a header, as on Pages */
       else if (cur) { const i = line.indexOf(':'); cur.h[line.slice(0, i).trim()] = line.slice(i + 1).trim(); }
     }
   } catch {}
   for (const r of rules) { const re = new RegExp('^' + r.pat.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$'); if (re.test(url)) Object.assign(out, r.h); }
+  for (const k of Object.keys(out)) if (out[k] === null) delete out[k];
   return out;
 }
 function start(port = 8790) {

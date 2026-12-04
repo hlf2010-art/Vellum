@@ -21,7 +21,7 @@
 }
 @font-face {
   font-family: "Vellum Sans SC";
-  src: url("fonts/VellumSansSC-subset.woff2?v=11") format("woff2");
+  src: url("fonts/VellumSansSC-subset.woff2?v=12") format("woff2");
   font-weight: 400 700;
   font-display: swap;
   unicode-range: U+2E80-4E2C, U+4E2E-4F52, U+4F54-6586, U+6588-7B7F, U+7B81-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+2018-201D, U+2026, U+00B7;
@@ -619,7 +619,7 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
   .contrast td + td svg.mk { left: 0; }
 }
 
-/* ---------- How it works: the zones board ---------- */
+/* ---------- How it works ---------- */
 /* One control for "pick one of three", used by the use-case tabs and the crew modes. */
 /* Light by default: no frame, a faint well, and a flat thumb that only lifts as far as it needs to read. */
 .seg { position: relative; display: inline-flex; padding: 3px; border-radius: 999px; background: var(--hover); max-width: 100%; }
@@ -638,152 +638,111 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
   .tabs button svg.ic { display: none; }
 }
 
-.zb {
-  position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s3); padding: var(--s3);
-  border-radius: var(--r-board); isolation: isolate;
+/* ---------- Use cases: one small board per case ---------- */
+/* Drawn like the app: a dotted canvas, cards with thin outlines, named lines. One move per case, nothing more. */
+.cx-board {
+  position: relative; overflow: hidden; border-radius: var(--r-board); isolation: isolate;
   background-color: var(--canvas-lift); background-image: radial-gradient(var(--dot) 1px, transparent 1.3px); background-size: 22px 22px; background-position: 11px 11px;
-  box-shadow: var(--shadow-board);
+  box-shadow: var(--shadow-board); padding-top: 52px; box-sizing: content-box; transition: height .5s var(--settle);
 }
-.zb::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: radial-gradient(60% 80% at 12% -10%, var(--lamp), transparent 70%); }
-.zb-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
-.zb-lines path { fill: none; stroke: var(--thread); stroke-width: 1.5; stroke-linecap: round; transition: opacity .35s var(--ease), stroke-width .25s, stroke .25s; }
-.zb-lines path.supports { stroke: color-mix(in srgb, var(--ok) 70%, transparent); }
-.zb-lines path.lineB { stroke: color-mix(in srgb, var(--B-fill) 80%, transparent); }
-.zb-lines path.aside { stroke-dasharray: 4 5; }
-.zb-lines path.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .5s cubic-bezier(.45,.05,.2,1) forwards; }
-.lane { position: relative; display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; min-width: 0; padding: 14px 12px 14px; border-radius: 20px;
-  background: color-mix(in srgb, var(--card) 38%, transparent); box-shadow: inset 0 0 0 1px var(--hair); }
-.lane-head { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr; column-gap: 10px; align-items: start; padding: 0 2px 13px; margin-bottom: 14px; border-bottom: 1px solid var(--hair); }
-.lane-head h3 { align-self: end; }
-.lane-ic { grid-row: span 2; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--card); box-shadow: 0 0 0 .5px var(--hair-2), 0 1px 2px rgba(0,0,0,.05); color: var(--label); }
-.lane-ic svg.ic { width: 17px; height: 17px; }
-.lane-head h3 { font-size: 17px; line-height: 1.2; }
-.lane-head p { font-size: 12.5px; line-height: 1.3; color: var(--label-3); }
-.lane-cards { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 10px; }
+.cx-board::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(60% 80% at 12% -10%, var(--lamp), transparent 70%); }
+/* The board's name, where the app keeps it: top left, quiet. */
+.cx-title { position: absolute; left: 18px; top: 16px; z-index: 3; display: inline-flex; align-items: center; height: 26px; padding: 0 11px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 560; color: var(--label-2); background: var(--card); box-shadow: 0 0 0 1px var(--hair-2); white-space: nowrap; max-width: calc(100% - 36px); overflow: hidden; text-overflow: ellipsis; }
+.cx-stage { position: absolute; left: 0; top: 52px; transform-origin: 0 0; }
+.cx-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.cx-lines path { fill: none; stroke: var(--thread); stroke-width: 1.5; stroke-linecap: round; transition: opacity .35s var(--ease), stroke-width .25s; }
+.cx-lines path.supports { stroke: color-mix(in srgb, var(--ok) 72%, transparent); }
+.cx-lines path.counters { stroke: var(--danger); stroke-dasharray: 5 5; }
+.cx-lines path.version { stroke: var(--label-3); stroke-dasharray: 1 5; stroke-width: 2; }
+.cx-lines path.dim { opacity: .18; }
+.cx-lines path.lit { stroke-width: 2.2; }
+.cx-lines path.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .7s cubic-bezier(.45,.05,.2,1) forwards; }
+.cx-lines path.version.draw { stroke-dasharray: 1; }
+.cx-stage .rel-tag { transition-delay: .35s; }
 
-.zc { min-width: 0; cursor: pointer; transition: opacity .35s var(--ease), transform .5s var(--spring), box-shadow .25s var(--ease), filter .35s; outline-offset: 3px; }
-/* The note a card opens: what it rests on, why, and what it led to, in the board's own words. */
-.zpop { position: absolute; z-index: 5; padding: 12px 14px 13px; border-radius: 12px; background: var(--card); color: var(--label);
-  box-shadow: 0 0 0 .5px var(--hair-2), 0 2px 4px rgba(0,0,0,.05), 0 18px 36px -16px rgba(0,0,0,.28); font-size: 13px; line-height: 1.45;
-  opacity: 0; transform: translateX(-4px) scale(.98); transform-origin: 0 16px; pointer-events: none; } /* clicks pass through to the cards under it */
-.zpop[data-side="l"] { transform: translateX(4px) scale(.98); transform-origin: 100% 16px; }
-.zpop[data-side="b"] { transform: translateY(-4px) scale(.98); transform-origin: 50% 0; }
-.zpop.in { opacity: 1; transform: none; transition: opacity .16s var(--e-out), transform .28s var(--e-out); }
-.zpop[hidden] { display: none; }
-.zr + .zr { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair); }
-.zl { display: block; font-size: 11.5px; font-weight: 600; color: var(--label-3); margin-bottom: 5px; }
-.zpop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
-.zpop li { text-wrap: pretty; }
-.zpop .zm { color: var(--label-3); }
-.zpop .chip { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 4.5px; font: 700 10px/1 var(--sans); color: var(--chip-ink); margin-right: 6px; vertical-align: -2px; }
-.zpop .zk { font-style: normal; font-size: 11px; font-weight: 600; line-height: 17px; display: inline-block; padding: 0 6px; margin-right: 6px; border-radius: 5px; color: var(--label-2); background: var(--card-3); vertical-align: 1px; }
-@media (prefers-reduced-motion: reduce) { .zpop.in { transition: none; } }
-.zc:hover, .zc.lit { transform: translateY(-2px); }
-/* No hover lifts while the page is moving under a resting pointer. */
-html.scrolling .zc:not(.lit):hover { transform: none; }
-.zc.dir .t { display: flex; align-items: baseline; }
-.zc.dir .chip { margin-top: 1px; align-self: flex-start; }
-.zc.aside { padding-top: 11px; padding-bottom: 11px; }
-.zc.aside .t { font-size: 14.5px; }
-.zc.aside .note { display: block; margin-top: 7px; padding-top: 7px; font-size: 12.5px; color: var(--label-2); }
-/* Cards off the traced line fade their ink but keep their paper, so lines behind them stay hidden. */
-.zb.tracing .zc:not(.lit) { box-shadow: 0 0 0 1px var(--hair); }
-.zb.tracing .zc:not(.lit) > * { opacity: .34; filter: saturate(.3); transition: opacity .35s var(--ease), filter .35s; }
-.zb.tracing .zc.lit { opacity: 1; filter: none; box-shadow: var(--shadow-up); }
-.zb.tracing .zc.ink.lit { box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-up); }
-.zb.tracing .zc.adopted.lit { box-shadow: 0 0 0 2px var(--B-fill), var(--shadow-up); }
-.zb.tracing .zc.aside.lit { box-shadow: 0 0 0 1px var(--label-4), var(--shadow-up); }
-.zb.tracing .zb-lines path { opacity: .16; }
-.zb.tracing .zb-lines path.lit { opacity: 1; stroke-width: 2.2; }
-.zb-lines .spark { stroke: var(--card); stroke-width: 1.5; }
-.zc.swap { opacity: .4; transform: translateY(4px); transition: none; }
-
-/* prototype card: a picture of the thing, in a well like the app's media */
-.zc .media { position: relative; margin: -7px -9px 11px; border-radius: 11px; overflow: hidden; aspect-ratio: 4 / 3; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--hair); }
-.zc .media svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* Evidence in its own form (a link, a chart, a slice of logs): a short well on top, then what it shows. */
-.zc.has-media .media:not(.lp) { aspect-ratio: auto; height: 84px; }
-.zc.has-media .b { margin-top: 0; color: var(--label); }
-.zc .media.lp { aspect-ratio: auto; height: auto; display: flex; align-items: center; gap: 10px; padding: 10px 11px; }
-.lp-ic { flex: none; width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--card); box-shadow: inset 0 0 0 1px var(--hair-2); color: var(--label-3); }
-.zc .media.lp .lp-ic svg { position: static; width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
-.lp-tx { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-@media (max-width: 360px) { .lp-ic { display: none; } }
-.lp-d { font-size: 11.5px; line-height: 14px; color: var(--label-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-/* The page title is the part that says something, so it may take a second line; only the address gets cut. */
-.lp-t { font-size: 13px; line-height: 16px; font-weight: 600; color: var(--label); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-wrap: balance; }
-.zc .cb { padding: 8px 0 0 10px; font: 500 11px/16px var(--mono); color: var(--label-3); white-space: pre;
-  -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent), linear-gradient(#000 62%, transparent); -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, #000 80%, transparent), linear-gradient(#000 62%, transparent); mask-composite: intersect; }
-.zc .cb i { font-style: normal; color: var(--label-4); margin-right: 10px; }
-.zc .cb mark { background: color-mix(in srgb, var(--label) 14%, transparent); color: var(--label); border-radius: 3px; padding: 0 2px; margin: 0 -2px; }
-.ill .rt-grid { fill: none; stroke: var(--hair-2); stroke-width: 1; }
-.ill .rt-area { fill: var(--label); opacity: .06; }
-.ill .rt-line { fill: none; stroke: var(--label); stroke-width: 1.6; opacity: .8; stroke-linecap: round; }
-.ill .rt-cut { fill: none; stroke: var(--label-3); stroke-width: 1; stroke-dasharray: 2 3; }
-.ill .rt-dot { fill: var(--label); }
-.ill .rt-tx { fill: var(--label-3); font: 600 9px/1 var(--sans); }
-.zc .meta { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 12.5px; color: var(--label-3); font-variant-numeric: tabular-nums; }
-.zc .meta i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok-fill); }
-/* What ships: a picture of the output, drawn with the same three facts as the board (B, its sources, A and C set aside). */
-.zc .meta .sep { margin: 0 2px; color: var(--label-3); }
-.ill .sheet-front { fill: var(--card); stroke: var(--hair-2); stroke-width: 1; }
-.ill .sheet-back { fill: var(--card-3); }
-.ill .bar-ink { fill: var(--label); opacity: .82; }
-.ill .bar-soft { fill: var(--label-4); }
-.ill .pill-ok { fill: color-mix(in srgb, var(--ok-fill) 30%, transparent); }
-.ill .set-aside rect { fill: var(--label-4); opacity: .7; }
-.ill .frame { fill: #16181d; }
-.ill .frame-ink { fill: #0e0f12; opacity: .85; }
-.ill .glow-b { fill: color-mix(in srgb, var(--B-fill) 45%, transparent); filter: blur(10px); }
-.ill .play { fill: rgba(255,255,255,.92); }
-.ill .play-ink { fill: #0b0c0e; }
-.ill .track { fill: var(--label-4); opacity: .6; }
-.ill .track-cut { fill: var(--label-4); }
-.ill .dot3 { fill: var(--label-4); }
-.ill .ring { fill: none; stroke: var(--label-4); stroke-width: 5; }
-.ill .ring-b { fill: none; stroke: var(--B-fill); stroke-width: 5; stroke-linecap: round; }
-
-/* illustrations inside prototype cards */
-.ill .line { fill: none; stroke: var(--label); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.ill .soft { fill: none; stroke: var(--label-3); stroke-width: 1.3; stroke-linecap: round; }
-.ill .fill-card { fill: var(--card); }
-.ill .fill-2 { fill: var(--card-3); }
-.ill .glow { fill: url(#glowB); }
-.ill .pass { fill: var(--ok-fill); }
-.ill .fail { fill: var(--danger); }
-.ill .b-ink { fill: var(--B-fill); }
-.ill .b-stroke { fill: none; stroke: var(--B-fill); stroke-width: 1.6; stroke-linecap: round; }
-.ill text { font: 600 9px var(--sans); fill: var(--label-3); letter-spacing: 0; }
+.cx-c { position: absolute; box-sizing: border-box; transition: opacity .45s var(--ease), transform .55s var(--spring), box-shadow .3s var(--ease), filter .45s; }
+.cx-c .k .by { margin-left: auto; padding-left: 8px; display: flex; }
+.cx-c .k .by b { width: 16px; height: 16px; }
+.cx-c .k .by b svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.cx-c.swap { opacity: 0; transform: translateY(6px); transition: none; }
+.cx-c.gone { opacity: 0; transform: translateY(8px) scale(.97); pointer-events: none; }
+/* An assumption looks like what it is: a dashed outline, nothing under it. */
+.cx-c.guess { background: color-mix(in srgb, var(--card) 70%, transparent); box-shadow: none; outline: 1.5px dashed var(--label-4); outline-offset: -1.5px; }
+.cx-c.crit { box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger) 30%, transparent), var(--shadow-card); }
+.cx-c.crit .k { color: var(--danger-ink); }
+.cx-c.dir .t { display: flex; align-items: baseline; }
+.cx-c.dir .chip { align-self: flex-start; margin-top: 1px; }
+.cx-c.tap { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.cx-c.tap:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+@media (hover: hover) { .cx-c.tap:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-up); } .cx-c.tap.adopted:hover { box-shadow: 0 0 0 2px var(--B-fill), var(--shadow-up); } }
+/* Picking a card lights what it rests on; the rest steps back but stays readable. */
+.cx-c.dim { opacity: .38; filter: saturate(.4); }
+/* A version that is not in use stays as it was, just a step back. */
+.cx-c.kept { opacity: .72; }
+.cx-c.lit { box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-up); }
+.cx-c.guess.lit { box-shadow: none; outline-color: oklch(.72 .15 70); background: color-mix(in srgb, oklch(.72 .15 70) 8%, var(--card)); }
+.cx-c.adopted, .cx-c.adopted.lit { box-shadow: 0 0 0 2px var(--B-fill), var(--shadow-card); }
+.cx-c.on-sel { transform: translateY(-2px); }
+/* The evidence line on a direction: a plain verdict, shown when you pick it. */
+.vline { display: flex; align-items: flex-start; gap: 7px; max-height: 0; overflow: hidden; line-height: 18px; margin-top: 0; font-size: 12.5px; font-weight: 560; color: var(--label-2); opacity: 0;
+  transition: max-height .4s var(--settle), margin .4s var(--settle), opacity .3s .1s; }
+.vline i { width: 7px; height: 7px; margin-top: 5.5px; border-radius: 50%; flex: none; }
+.vline.ok i { background: var(--ok-fill); }
+.vline.warn i { background: oklch(.74 .15 70); }
+.cx-c.show-v .vline { max-height: 40px; margin-top: 9px; opacity: 1; }
+/* Pictures: the frame as it is, and the spot a note is pinned to. */
+.cx-c.pic .media { position: relative; margin: -6px -8px 10px; border-radius: 10px; overflow: hidden; aspect-ratio: 16 / 10; background: var(--card-2); box-shadow: inset 0 0 0 1px var(--hair); }
+.cx-c.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pin { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50% 50% 50% 4px; background: var(--act); color: var(--on-act); font: 700 11.5px/1 var(--sans); box-shadow: 0 2px 8px -2px rgba(0,0,0,.35); }
+.cx-c.pic .pin { position: absolute; left: 50%; top: 40%; transform: translate(-30%, -100%) scale(0); transform-origin: 0 100%; transition: transform .45s var(--spring); }
+.cx-c.pic.noted .pin { transform: translate(-30%, -100%) scale(1); }
+.cx-c.pic.tapping .media { box-shadow: inset 0 0 0 2px var(--act); }
+.cx-c.used { box-shadow: 0 0 0 2px var(--B-fill), var(--shadow-card); }
+.cx-c.cnote { display: flex; align-items: flex-start; gap: 9px; padding: 11px 13px; }
+.cx-c.cnote .pin { flex: none; width: 20px; height: 20px; font-size: 11px; }
+.cx-c.cnote .b { margin: 1px 0 0; flex: 1; color: var(--label); }
+.cx-c.cnote .by { margin: 1px 0 0; }
+/* The judgment as it reads on the day you picked, and, today, what it said before. */
+.cx-c .was { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hair-2); font-size: 12.5px; line-height: 1.4; color: var(--label-3); }
+.cx-c .was[hidden] { display: none; }
+.cx-c.morph .jt { animation: rise .5s var(--ease); }
+.cx-board.past { background-color: color-mix(in srgb, var(--canvas-lift) 88%, var(--label) 4%); }
+.cx-board.past .cx-c { filter: sepia(.12); }
+/* Until the first move, the thing to touch breathes once in a while. */
 @media (prefers-reduced-motion: no-preference) {
-  .ill .drop { transform-box: view-box; }
-  .proto.alive .ill .drop { animation: settle 1.1s var(--spring); }
-  .ill .playhead { transform-box: view-box; }
-  .proto.alive .ill .playhead { animation: scrub 1.8s cubic-bezier(.45,0,.25,1); }
-  .ill .pass, .ill .fail { transform-box: fill-box; transform-origin: center; }
-  .proto.alive .ill .pass, .proto.alive .ill .fail { animation: tick .55s var(--spring) both; animation-delay: calc(var(--i) * 14ms); }
+  .cx-board.hinting .cx-c.tap[data-id="A"], .cx-board.hinting .cx-c.tap[data-id="v1"] { animation: cx-hint 2.4s var(--ease) 1.2s infinite; }
 }
-@keyframes settle { 0% { transform: translateY(-16px); opacity: .4; } 45% { opacity: 1; } }
-@keyframes scrub { 0% { transform: none; } 62% { transform: translateX(140px); opacity: 1; } 70% { transform: translateX(140px); opacity: 0; } 71% { transform: none; opacity: 0; } 100% { transform: none; opacity: 1; } }
-@keyframes tick { 40% { transform: scale(.55); } }
+@keyframes cx-hint { 0%, 100% { box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-card); } 50% { box-shadow: 0 0 0 5px color-mix(in srgb, var(--focus) 22%, transparent), var(--shadow-card); } }
 
-/* Below 900px the lanes stack and read top to bottom. The chosen direction comes first; the set-aside pair sits under it. */
-@media (max-width: 900px) {
-  .zb { grid-template-columns: 1fr; row-gap: 0; padding: var(--s3); }
-  .lane + .lane { margin-top: var(--s4); }
-  .lane-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .lane-cards > .wide { grid-column: 1 / -1; }
-  .lane-cards > [data-id="B"] { order: 1; }
-  .lane-cards > .aside { order: 2; }
-  .zc .media { aspect-ratio: auto; height: clamp(150px, 34vw, 240px); }
-  .zc.has-media .media:not(.lp) { height: 84px; }
-  .zc .media.lp { height: auto; }
-}
-@media (max-width: 620px) {
-  .zb { padding: var(--s2); }
-  .lane { padding: 12px 10px; }
-  .lane + .lane { margin-top: var(--s3); }
-  .lane-cards { gap: 8px; }
+/* Under the board: what you're looking at on the left, the one control on the right. */
+.cx-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 44px; margin-top: var(--s4); padding: 0 4px; }
+.cx-say { margin: 0; font-size: 15px; line-height: 1.45; color: var(--label-2); text-wrap: pretty; }
+.cx-say.swap { animation: rise .45s var(--ease); }
+.cx-ctl { display: flex; align-items: center; flex: none; }
+.cx-ctl .lbl { font-size: 13px; color: var(--label-3); margin-right: 10px; white-space: nowrap; }
+.cx-use, .cx-time { display: flex; align-items: center; }
+.cx-time { align-items: flex-start; }
+.cx-time .lbl { line-height: 28px; }
+.cx-use[hidden] { display: none; }
+.seg.mini button { height: 30px; padding: 0 14px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+/* A timeline with two days on it; the knob drags and settles on the nearer one. */
+.tl { position: relative; width: 150px; height: 40px; margin: 0 14px 0 16px; touch-action: none; cursor: pointer; outline: none; }
+.tl .rail { position: absolute; left: 0; right: 0; top: 13px; height: 2px; border-radius: 1px; background: var(--hair-2); }
+.tl .stop { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--label-3); font-size: 12.5px; font-weight: 560; cursor: pointer; }
+.tl .stop:nth-of-type(1) { left: 0; } .tl .stop:nth-of-type(2) { left: 100%; }
+.tl .stop i { width: 8px; height: 8px; margin-top: 10px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1.5px var(--label-4); }
+.tl .stop.on { color: var(--label); }
+.tl .knob { position: absolute; top: 14px; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--card); box-shadow: 0 0 0 1px var(--hair-2), 0 2px 6px rgba(0,0,0,.18); transition: left .5s var(--settle); pointer-events: none; }
+.tl.drag .knob { transition: none; }
+.tl:focus-visible .knob { box-shadow: 0 0 0 2px var(--focus), 0 2px 6px rgba(0,0,0,.18); }
+:lang(zh) .cx-c .t, :lang(zh) .cx-c .b, :lang(zh) .cx-say { word-break: keep-all; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .cx-board { padding-top: 48px; }
+  .cx-stage { top: 48px; }
+  .cx-foot { flex-direction: column; align-items: flex-start; gap: var(--s3); }
+  .cx-ctl { align-self: flex-end; }
+  .cx-say { font-size: 14.5px; }
 }
 
 /* ---------- What it becomes ---------- */
@@ -1205,19 +1164,6 @@ html.scrolling .zc:not(.lit):hover { transform: none; }
 .board:not([data-layout="wide"]) .bcard .rec dt { line-height: 16px; }
 .board:not([data-layout="wide"]) .bcard .rec dd + dt { margin-top: 5px; }
 .board:not([data-layout="wide"]) .bcard .rec .pill { white-space: normal; height: auto; min-height: 20px; padding: 2px 7px; line-height: 16px; }
-/* Zones board prototypes: a real photo, or the three storyboard frames with the opening framed in B. */
-.zc .media img.ph { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
-.zc .media .sb { position: absolute; inset: 0; display: grid; grid-template-columns: 1.85fr 1fr; grid-template-rows: 1fr 1fr; gap: 6px; padding: 10px; }
-.sb figure { position: relative; margin: 0; min-height: 0; border-radius: 6px; overflow: hidden; box-shadow: inset 0 0 0 1px var(--hair); }
-.sb figure.on { grid-row: 1 / 3; box-shadow: 0 0 0 1.5px var(--card-2), 0 0 0 3px var(--B-fill); }
-.sb img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: cover; }
-.sb figcaption { position: absolute; left: 6px; bottom: 6px; padding: 3px 6px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; font: 600 9.5px/1 var(--sans); font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: no-preference) {
-  .proto.alive .media img.ph { animation: settlep 1.1s var(--spring); }
-  .proto.alive .sb figure img { animation: settlep 1s var(--spring) both; }
-  .proto.alive .sb figure:nth-child(2) img { animation-delay: 70ms; } .proto.alive .sb figure:nth-child(3) img { animation-delay: 140ms; }
-}
-@keyframes settlep { 0% { transform: scale(1.05) translateY(-5px); opacity: .5; } 45% { opacity: 1; } }
 /* Crew scene: the source already on the board, your sticky (typed), and the line between them. */
 .sc-src .b { text-wrap: pretty; margin-top: 0; font-size: 13.5px; line-height: 1.45; color: var(--label); }
 .sc-note { background: var(--note); color: #1d1a10; border-radius: 4px; padding: 12px 14px 10px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 16px 28px -16px rgba(80,60,0,.5); }
@@ -1231,21 +1177,3 @@ html.scrolling .zc:not(.lit):hover { transform: none; }
 .sc-lines.on { opacity: 1; }
 .sc-lines path { fill: none; stroke: var(--thread); stroke-width: 1.5; stroke-linecap: round; }
 .sc-lines path.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .6s cubic-bezier(.45,.05,.2,1) forwards; }
-/* The snapshot's two facts wrap as whole phrases, never mid-phrase. */
-.zc.ship .meta { flex-wrap: wrap; row-gap: 2px; }
-.zc.ship .meta > span { white-space: nowrap; }
-.zc.ship .meta .sep { margin: 0 0 0 6px; }
-/* Chinese card copy breaks at spaces and punctuation, like a hand-set line, so a word never splits (撤/回);
-   a run too long for the line still wraps. */
-:lang(zh) .zc .t, :lang(zh) .zc .b, :lang(zh) .zc .note, :lang(zh) .zc .meta { word-break: keep-all; overflow-wrap: anywhere; }
-/* AI products prototype: the phone stops and asks before it deletes. */
-.ill .scrim { fill: var(--label); opacity: .07; }
-.ill .thumb { fill: var(--label); opacity: .13; }
-@media (prefers-reduced-motion: no-preference) {
-  .ill .ask { transform-box: view-box; }
-  .proto.alive .ill .ask { animation: ask-up .6s var(--spring) both; }
-}
-@keyframes ask-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
-.ill .peak { fill: var(--label); opacity: .28; }
-/* Desk research sits under the two first-hand cards; on the two-column phone layout it takes the full row. */
-@media (max-width: 900px) { .lane-cards > .wide-s { grid-column: 1 / -1; } }

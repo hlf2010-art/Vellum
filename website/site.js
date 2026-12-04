@@ -88,7 +88,7 @@
       "tb.h": "Beta, 20 editors", "tb.table": "Table", "tb.chart": "Chart", "tb.r1": "Faster than by hand",
       "tb.r2": "Kept the rough cut", "tb.r3": "Long clips felt slow", "tb.r4": "Agent missed a moment",
       "cut.line": "Your moments. Its busywork.", "site.h": "Your moments. Its busywork.", "site.p": "A rough cut in minutes. You pick what stays.", "site.cta": "Try it free",
-      "z.1": "Gather", "z.1d": "What people did and said",
+      "z.1": "Gather", "z.1d": "What people did, said and wrote down",
       "z.2": "Explore", "z.2d": "Judgments, then directions",
       "z.3": "Prototype", "z.3d": "Built from one direction",
       "z.4": "Snapshot", "z.4d": "A version to share, reasons attached",
@@ -158,7 +158,7 @@
       "tb.h": "内测：20 位剪辑师", "tb.table": "表格", "tb.chart": "图表", "tb.r1": "比手动剪更快",
       "tb.r2": "保留了粗剪", "tb.r3": "长素材偏慢", "tb.r4": "漏掉了高光",
       "cut.line": "高光你来挑，杂活它来干。", "site.h": "高光你来挑，杂活它来干。", "site.p": "几分钟出粗剪，留什么你说了算。", "site.cta": "免费试用",
-      "z.1": "收集", "z.1d": "用户怎么做、怎么说",
+      "z.1": "收集", "z.1d": "用户怎么做、怎么说，资料怎么写",
       "z.2": "探索", "z.2d": "先下判断，再分方向",
       "z.3": "原型", "z.3d": "挑一个方向，做出来",
       "z.4": "定稿", "z.4d": "附上理由，随时分享",
@@ -292,6 +292,7 @@
       product: {
         e1: { k: "Reported", t: "Returns", b: "“Hurts my nose after an hour.” 38 of them.", page: "Returns, last 90 days" },
         e2: { k: "Observed", t: "Wear time", b: "Worn 2 hours a day after the first week." },
+        e3: { k: "Desk research", t: "Specs of 6 smart glasses", b: "The ones people wear all day all weigh under 50 g." },
         j: { t: "Weight, not features, is why they come off." },
         A: { t: "Bigger battery, same frame", why: "Even heavier." },
         B: { t: "32 g frame, battery in the temple tips", b: "Chosen. Light enough to forget." },
@@ -302,6 +303,7 @@
       video: {
         e1: { k: "Observed", t: "Retention", b: "Half the viewers leave at second 3." },
         e2: { k: "Reported", t: "Comments", b: "“Get to the point.” 60 of them." },
+        e3: { k: "Desk research", t: "Platform creator guides", b: "Every platform says the first 3 seconds decide a view." },
         j: { t: "People need the payoff first." },
         A: { t: "Voice-over hook", why: "Still slow to the payoff." },
         B: { t: "Open on the result", b: "Chosen. The payoff lands in second one." },
@@ -312,6 +314,7 @@
       ai: {
         e1: { k: "Observed", t: "Agent log", b: "Users undo 3 in 10 things the phone agent does unasked." },
         e2: { k: "Quote", t: "Beta user", b: "“Clear the cache, sure. Ask before you delete my photos.”" },
+        e3: { k: "Desk research", t: "Docs of 3 phone agents", b: "All of them stop and ask before anything that can’t be undone." },
         j: { t: "What can’t be undone needs your tap. The rest it can just do." },
         A: { t: "Do it all, report after", why: "Once a message is sent, it’s been read." },
         B: { t: "Do what can be undone, ask first for the rest", b: "Chosen. Clears the cache itself; asks before deleting or sending." },
@@ -325,6 +328,7 @@
       product: {
         e1: { k: "反馈", t: "退货原因", b: "“戴一小时，鼻梁就疼。”共 38 条。", page: "退货记录 · 近 90 天" },
         e2: { k: "实测", t: "佩戴时长", b: "第一周过后，每天只戴 2 小时。" },
+        e3: { k: "桌面研究", t: "6 款智能眼镜的参数表", b: "能全天戴的那几款，都在\u00a050\u00a0克以内。" },
         j: { t: "让人摘下它的是重量，不是功能。" },
         A: { t: "加大电池，镜框不变", why: "只会更重。" },
         B: { t: "32 克镜框，电池移到镜腿末端", b: "已选定。轻到忘了自己戴着。" },
@@ -335,6 +339,7 @@
       video: {
         e1: { k: "实测", t: "完播数据", b: "一半观众在第 3 秒划走。" },
         e2: { k: "反馈", t: "评论区", b: "“说重点！”共 60 条。" },
+        e3: { k: "桌面研究", t: "各平台创作者指南", b: "每个平台都说，前\u00a03\u00a0秒决定看不看。" },
         j: { t: "观众想先看到结果。" },
         A: { t: "口播开场", why: "结果还是来得太慢。" },
         B: { t: "结果前置", b: "已选定。第一秒就亮出结果。" },
@@ -345,6 +350,7 @@
       ai: {
         e1: { k: "实测", t: "Agent 日志", b: "手机 Agent 没问就做的事，用户撤回了三成。" },
         e2: { k: "原话", t: "内测用户", b: "“清缓存随便清，删照片先问我。”" },
+        e3: { k: "桌面研究", t: "3 款手机 Agent 的文档", b: "撤不回的操作，它们全都会先停下来问。" },
         j: { t: "撤不回的事要你点头，其余的它直接做。" },
         A: { t: "全部自动，做完汇报", why: "消息一发出去，对方就看到了。" },
         B: { t: "撤得回的直接做，撤不回的先问", b: "已选定。缓存它自己清，删照片、发消息前先问你。" },
@@ -393,7 +399,7 @@
       '<rect class="cl-time" x="164" y="64" width="30" height="12" rx="6"/><text class="cl-tx" x="179" y="72.6" text-anchor="middle">6:02</text></svg>'
   };
   function unquote(t) { return String(t).replace(/^[“"「『]|[”"」』]$/g, ""); }
-  var KIND_ICON = { Observed: "eye", Reported: "msg", Quote: "quote", "实测": "eye", "反馈": "msg", "原话": "quote" };
+  var KIND_ICON = { Observed: "eye", Reported: "msg", Quote: "quote", "Desk research": "globe", "实测": "eye", "反馈": "msg", "原话": "quote", "桌面研究": "globe" };
 
   var lang = root.lang === "zh-CN" ? "zh" : "en";
   // A language may leave a slot empty on purpose ("" is a value, not a gap), so only a missing key falls back to English.
@@ -1148,7 +1154,7 @@
     var zb = $("zb"), svg = $("zbLines"), lanes = zb.querySelectorAll(".lane-cards");
     var tabsEl = $("caseTabs"), tabs = Array.prototype.slice.call(tabsEl.querySelectorAll("[role=tab]"));
     var current = "product", nodes = {}, pinned = null, demoed = false, interacted = false;
-    var EDGES = [["e1", "j", "supports"], ["e2", "j", "supports"], ["j", "A", "aside"], ["j", "B", ""], ["j", "C", "aside"], ["B", "P", "lineB"], ["P", "S", "lineB"]];
+    var EDGES = [["e1", "j", "supports"], ["e2", "j", "supports"], ["e3", "j", "supports"], ["j", "A", "aside"], ["j", "B", ""], ["j", "C", "aside"], ["B", "P", "lineB"], ["P", "S", "lineB"]];
 
     var ILL = {
       product: // the 32 g prototype, on the scale
@@ -1216,11 +1222,11 @@
 
     function cardHTML(id, d, k, c) {
       var kind = function (icon, label) { return '<div class="k"><svg class="ki" aria-hidden="true"><use href="#i-' + icon + '"/></svg><span>' + esc(label) + "</span></div>"; };
-      if ((id === "e1" || id === "e2") && KIND_ICON[d.k] === "quote")
+      if (/^e\d$/.test(id) && KIND_ICON[d.k] === "quote")
         return '<article class="vc zc quote" data-id="' + id + '" tabindex="0"><div class="k"></div><div class="b">' + esc(unquote(d.b)) + '</div><div class="cite"><div class="t">' + esc(d.t) + "</div>" + WAVE + "</div></article>";
       var form = FORM[c][id];
       if (form) return '<article class="vc zc has-media" data-id="' + id + '" tabindex="0" aria-label="' + esc(d.t) + '">' + formHTML(form, d) + kind(KIND_ICON[d.k] || "eye", d.k) + '<div class="b">' + esc(d.b) + "</div></article>";
-      if (id === "e1" || id === "e2") return '<article class="vc zc" data-id="' + id + '" tabindex="0">' + kind(KIND_ICON[d.k] || "eye", d.k) + '<div class="t">' + esc(d.t) + '</div><div class="b">' + esc(d.b) + "</div></article>";
+      if (/^e\d$/.test(id)) return '<article class="vc zc' + (id === "e3" ? " wide-s" : "") + '" data-id="' + id + '" tabindex="0">' + kind(KIND_ICON[d.k] || "eye", d.k) + '<div class="t">' + esc(d.t) + '</div><div class="b">' + esc(d.b) + "</div></article>";
       if (id === "j") return '<article class="vc zc ink wide" data-id="j" tabindex="0">' + kind("judge", k.judgment) + '<div class="t">' + esc(d.t) + "</div></article>";
       if (id === "A" || id === "C") return '<article class="vc zc ink dir aside" data-id="' + id + '" tabindex="0"><div class="t"><span class="chip ' + id + '">' + id + "</span><span>" + esc(d.t) + '</span></div><div class="veil"></div><div class="note">' + esc(d.why) + "</div></article>";
       if (id === "B") return '<article class="vc zc ink dir adopted wide" data-id="B" tabindex="0">' + kind("fork", k.direction) + '<div class="t"><span class="chip B">B</span><span>' + esc(d.t) + '</span></div><div class="b">' + esc(d.b) + "</div></article>";
@@ -1233,7 +1239,7 @@
 
     function render(animate) {
       var data = CASES[lang][current], k = CASES[lang].kinds;
-      var order = [["e1", "e2"], ["j", "A", "B", "C"], ["P"], ["S"]];
+      var order = [["e1", "e2", "e3"], ["j", "A", "B", "C"], ["P"], ["S"]];
       slide(tabsEl, tabsEl.querySelector('[data-case="' + current + '"]'));
       clearTrace();
       lanes.forEach(function (lane, i) {
@@ -1264,7 +1270,7 @@
       var center = function (el) { return rel(el).y + el.offsetHeight / 2; };
       P.style.marginTop = Math.max(0, center(B) - center(P)) + "px";
       S.style.marginTop = Math.max(0, center(P) - center(S)) + "px";
-      var e1 = nodes.e1, e2 = nodes.e2, stackMid = (rel(e1).y + rel(e2).y + e2.offsetHeight) / 2;
+      var e1 = nodes.e1, e3 = nodes.e3, stackMid = (rel(e1).y + rel(e3).y + e3.offsetHeight) / 2;
       e1.style.marginTop = Math.max(0, center(j) + 40 - stackMid) + "px";
     }
 
@@ -1358,7 +1364,7 @@
     function said(id) {
       var d = CASES[lang][current][id];
       if (id === "A" || id === "B" || id === "C") return '<b class="chip ' + id + '">' + id + "</b>" + esc(d.t);
-      if (id === "e1" || id === "e2") return '<i class="zk">' + esc(d.k) + "</i>" + esc(d.page ? d.b : d.b || d.t);
+      if (/^e\d$/.test(id)) return '<i class="zk">' + esc(d.k) + "</i>" + esc(d.page ? d.b : d.b || d.t);
       return esc(d.t);
     }
     function row(label, items) { return items.length ? '<div class="zr"><span class="zl">' + esc(label) + '</span><ul>' + items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>" : ""; }
@@ -1366,7 +1372,7 @@
       var d = CASES[lang][current][id], P = POPL[lang], up = [], down = [];
       EDGES.forEach(function (e) { if (e[1] === id) up.push(e[0]); if (e[0] === id) down.push(e[1]); });
       var h = "";
-      if (id === "e1" || id === "e2") h += row(P.src, [esc(d.page || d.t)]);
+      if (/^e\d$/.test(id)) h += row(P.src, [esc(d.page || d.t)]);
       if (id === "B") h += row(P.why, [esc(String(d.b).replace(/^(Chosen\.|已选定。)\s*/, ""))]);
       if (id === "A" || id === "C") h += row(P.whyNot, [esc(d.why)]);
       var data = CASES[lang][current];
@@ -1427,7 +1433,7 @@
     function demo() {
       if (demoed || reduced || interacted) return;
       demoed = true;
-      var path = ["S", "P", "B", "j", "e1", "e2"], lit = {}, i = 0;
+      var path = ["S", "P", "B", "j", "e1", "e2", "e3"], lit = {}, i = 0;
       zb.classList.add("tracing");
       (function next() {
         if (interacted) return;

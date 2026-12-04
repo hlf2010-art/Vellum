@@ -661,11 +661,13 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .cx-lines path.version { stroke: var(--label-3); stroke-dasharray: 1 5; stroke-width: 2; }
 .cx-lines path.dim { opacity: .18; }
 .cx-lines path.lit { stroke-width: 2.2; }
-.cx-lines path.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .7s cubic-bezier(.45,.05,.2,1) forwards; }
+.cx-lines path.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw .7s cubic-bezier(.45,.05,.2,1) .25s both; }
 .cx-lines path.version.draw { stroke-dasharray: 1; }
 .cx-stage .rel-tag { transition-delay: .35s; }
 
-.cx-c { position: absolute; box-sizing: border-box; transition: opacity .45s var(--ease), transform .55s var(--spring), box-shadow .3s var(--ease), filter .45s; }
+.cx-c { position: absolute; box-sizing: border-box; transition: opacity .45s var(--ease), transform .55s var(--spring), box-shadow .3s var(--ease), filter .45s, translate .65s var(--settle); }
+/* Before the first move only the cards that start the story are out, centred; they slide aside to make room. */
+.cx-stage.rest .cx-c { translate: var(--rx, 0) var(--ry, 0); }
 .cx-c .k .by { margin-left: auto; padding-left: 8px; display: flex; }
 .cx-c .k .by b { width: 16px; height: 16px; }
 .cx-c .k .by b svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -682,6 +684,7 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 @media (hover: hover) { .cx-c.tap:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-up); } }
 /* Picking a card lights what it rests on; the rest steps back but stays readable. */
 .cx-c.dim { opacity: .38; filter: saturate(.4); }
+.cx-c.gone.dim, .cx-c.gone.lit { opacity: 0; }
 /* A version that is not in use stays as it was, just a step back. */
 .cx-c.kept { opacity: .72; }
 .cx-c.lit { box-shadow: 0 0 0 1px var(--ink-rule), var(--shadow-up); }
@@ -708,16 +711,14 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .cx-c .was { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--hair-2); font-size: 12.5px; line-height: 1.4; color: var(--label-3); }
 .cx-c .was[hidden] { display: none; }
 .cx-c.morph .jt { animation: rise .5s var(--ease); }
-.cx-board.past { background-color: color-mix(in srgb, var(--canvas-lift) 88%, var(--label) 4%); }
-.cx-board.past .cx-c { filter: sepia(.12); }
 /* Under the board: what you're looking at on the left, the one control on the right. */
 .cx-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); min-height: 44px; margin-top: var(--s4); padding: 0 4px; }
-.cx-say { margin: 0; font-size: 15px; line-height: 1.45; color: var(--label-2); text-wrap: pretty; }
+.cx-say { margin: 0; font-size: 15px; line-height: 1.45; min-height: 2.9em; display: flex; align-items: center; color: var(--label-2); text-wrap: pretty; }
 .cx-say.swap { animation: rise .45s var(--ease); }
-.cx-ctl { display: flex; align-items: center; flex: none; }
+.cx-ctl { display: flex; align-items: center; flex: none; min-height: 40px; }
 .cx-ctl .lbl { font-size: 13px; color: var(--label-3); margin-right: 10px; white-space: nowrap; }
 .cx-use, .cx-time { display: flex; align-items: center; }
-.cx-use[hidden] { display: none; }
+.cx-use[hidden] { display: flex; visibility: hidden; }
 .seg.mini button { height: 30px; padding: 0 14px; font-size: 13.5px; font-variant-numeric: tabular-nums; }
 /* A timeline with two days on it; the knob drags and settles on the nearer one. */
 .tl { position: relative; width: 150px; height: 40px; margin: 0 14px 0 16px; touch-action: none; cursor: pointer; outline: none; }

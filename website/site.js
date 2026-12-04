@@ -63,7 +63,7 @@
   var T = {
     en: {
       "skip": "Skip to content",
-      "nav.why": "Why {brand}", "nav.how": "How it works", "nav.crew": "The crew",
+      "nav.why": "Why {brand}", "nav.how": "How it works",
       "cta.get": "Get {brand}",
       "hero.title": "Your best thinking deserves more than a chat box.", "hero.t1": "Your best thinking deserves more than ", "hero.kw": "a chat box", "hero.t2": ".",
       "hero.lede": "Put the whole problem on one board. Let an AI crew argue it out. Every choice keeps its reasons.",
@@ -130,7 +130,7 @@
     },
     zh: {
       "skip": "跳到正文",
-      "nav.why": "为什么选 {brand}", "nav.how": "工作方式", "nav.crew": "AI 团队",
+      "nav.why": "为什么选 {brand}", "nav.how": "工作方式",
       "cta.get": "抢先体验",
       "hero.title": "好想法，何必挤在对话框里。", "hero.t1": "好想法，何必挤在", "hero.kw": "对话框", "hero.t2": "里。",
       "hero.lede": "把问题摊在白板上，让 AI 陪你聊透。怎么定的、为什么，都有据可查。",
@@ -303,7 +303,7 @@
       },
       research: {
         title: "Studio of 8 · a 4-day week?",
-        hint: "Drag back to Monday.",
+        hint: "Drag to Thursday.",
         say: { 0: "Monday: the report alone made it look safe.", 1: "Thursday’s numbers changed the conclusion. Monday’s is still here." },
         cards: {
           d1: { k: "Desk research", b: "UK pilot: 56 of 61 companies kept the 4-day week." },
@@ -339,7 +339,7 @@
       },
       research: {
         title: "8 人工作室 · 要不要四天工作制",
-        hint: "往回拖到周一看看。",
+        hint: "拖到周四看看。",
         say: { 0: "周一：只看报告，结论是可行。", 1: "周四的数据改了结论，周一那版还在。" },
         cards: {
           d1: { k: "桌面研究", b: "英国试点：61\u00a0家公司，56\u00a0家试完，不想回去。" },
@@ -1148,12 +1148,12 @@
     // Card positions in board units: [x, y, width]. Wide reads left to right; narrow reads top to bottom.
     var LAY = {
       strategy: {
-        wide: { w: 1000, h: 350, pos: { as: [150, 30, 250], ev: [150, 250, 250], A: [600, 30, 260], B: [600, 250, 260], cr: [612, 120, 236] } },
+        wide: { w: 1000, h: 350, pos: { as: [150, 30, 250], ev: [150, 250, 250], A: [600, 30, 260], B: [600, 250, 260], cr: [612, 120, 236] }, rest: { A: [-230, 70], B: [-230, -70] } },
         narrow: { w: 360, h: 344, pos: { as: [12, 10, 164], ev: [184, 10, 164], A: [12, 140, 164], B: [184, 140, 164], cr: [12, 240, 336] } }
       },
       creative: {
-        wide: { w: 1000, h: 350, pos: { v1: [170, 30, 300], note: [196, 290, 240], v2: [530, 30, 300] } },
-        narrow: { w: 360, h: 240, pos: { v1: [12, 10, 164], v2: [184, 10, 164], note: [24, 172, 230] } }
+        wide: { w: 1000, h: 350, pos: { v1: [170, 30, 300], note: [196, 290, 240], v2: [530, 30, 300] }, rest: { v1: [180, 0] } },
+        narrow: { w: 360, h: 240, pos: { v1: [12, 10, 164], v2: [184, 10, 164], note: [24, 172, 230] }, rest: { v1: [86, 0] } }
       },
       research: {
         wide: { w: 1000, h: 290, pos: { d1: [100, 30, 280], e2: [100, 176, 280], j: [580, 96, 320] } },
@@ -1207,7 +1207,7 @@
 
     function render(animate) {
       stopAll(); auto = false;
-      st = current === "strategy" ? { sel: null } : current === "creative" ? { v2: false, use: "v1" } : { t: 1 };
+      st = current === "strategy" ? { sel: null } : current === "creative" ? { v2: false, use: "v1" } : { t: 0 };
       stage.querySelectorAll(".cx-c, .rel-tag").forEach(function (n) { n.remove(); });
       cards = {};
       IDS[current].forEach(function (id) {
@@ -1277,6 +1277,9 @@
       Object.keys(cards).forEach(function (id) { cards[id].classList.remove("lit", "dim", "on-sel", "gone", "used", "kept"); });
       if (current === "strategy") {
         var sel = st.sel;
+        // Nothing but the two options until you pick one; then only what that one rests on comes out.
+        cards.as.classList.toggle("gone", sel !== "A");
+        cards.ev.classList.toggle("gone", sel !== "B");
         cards.cr.classList.toggle("gone", sel !== "A");
         ["A", "B"].forEach(function (id) { cards[id].setAttribute("aria-pressed", sel === id ? "true" : "false"); });
         if (sel) {
@@ -1304,7 +1307,6 @@
         j.querySelector(".jt").textContent = t ? jd.t1 : jd.t0;
         var was = j.querySelector(".was");
         was.textContent = jd.was + jd.t0; was.hidden = t === 0;
-        boardEl.classList.toggle("past", t === 0);
         var tl = ctl.querySelector(".tl");
         if (tl) {
           tl.setAttribute("aria-valuenow", t); tl.setAttribute("aria-valuetext", u.days[t]);
@@ -1314,6 +1316,7 @@
         if (played.research || auto) { touched = true; say = u.say[t]; }
         if (animate && !reduced) { j.classList.remove("morph"); void j.offsetWidth; j.classList.add("morph"); }
       }
+      stage.classList.toggle("rest", current === "strategy" ? !st.sel : current === "creative" ? !st.v2 : false);
       boardEl.classList.toggle("touched", touched);
       setSay(say, animate);
       requestAnimationFrame(function () { draw(animate); });
@@ -1330,15 +1333,20 @@
       var bw = boardEl.clientWidth, next = bw >= 700 ? "wide" : "narrow";
       if (next !== mode) { mode = next; boardEl.setAttribute("data-layout", mode); }
       var lay = LAY[current][mode];
+      // Every case gets the same height, so switching tabs never moves the page.
+      var H = Math.max(LAY.strategy[mode].h, LAY.creative[mode].h, LAY.research[mode].h);
       scale = Math.min(mode === "wide" ? 1.12 : 1.1, (bw - (mode === "wide" ? 32 : 0)) / lay.w);
-      var ox = Math.max(0, (bw - lay.w * scale) / 2);
+      var ox = Math.max(0, (bw - lay.w * scale) / 2), oy = (H - lay.h) / 2 * scale;
       stage.style.width = lay.w + "px"; stage.style.height = lay.h + "px";
-      stage.style.transform = "translate(" + ox + "px, 0) scale(" + scale + ")";
-      boardEl.style.height = Math.ceil(lay.h * scale) + "px";
+      stage.style.transform = "translate(" + ox + "px, " + oy + "px) scale(" + scale + ")";
+      boardEl.style.height = Math.ceil(H * scale) + "px";
+      var r = lay.rest || {};
       svg.setAttribute("viewBox", "0 0 " + lay.w + " " + lay.h);
       Object.keys(cards).forEach(function (id) {
         var p = lay.pos[id], c = cards[id];
         c.style.left = p[0] + "px"; c.style.top = p[1] + "px"; c.style.width = p[2] + "px";
+        var o = r[id] || [0, 0];
+        c.style.setProperty("--rx", o[0] + "px"); c.style.setProperty("--ry", o[1] + "px");
       });
     }
 
@@ -1385,13 +1393,12 @@
       var done = function () { played[c] = true; auto = false; };
       if (c === "strategy") later(function () { pick("A"); done(); }, 1400);
       if (c === "creative") later(function () { cards.v1.classList.add("tapping"); later(function () { cards.v1.classList.remove("tapping"); comment(); done(); }, 520); }, 1400);
-      if (c === "research") later(function () { setT(0); later(function () { setT(1); done(); }, 2600); }, 1400);
+      if (c === "research") later(function () { setT(1); done(); }, 1400);
     }
     function cancelAuto() {
       if (!auto) return;
       stopAll(); auto = false;
       if (cards.v1) cards.v1.classList.remove("tapping");
-      if (current === "research" && st.t !== 1) setT(1);
     }
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (es) { es.forEach(function (en) { inView = en.isIntersecting; if (inView) autoplay(); else cancelAuto(); }); }, { threshold: 0.5 }).observe(boardEl);

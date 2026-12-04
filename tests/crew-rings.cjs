@@ -45,7 +45,8 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const withDraft = await p.evaluate(() => Object.keys(AGENTS).find(k => crewDrafts(k).length && !crewState[k].busy));
     if (withDraft) { const r = await ringOf(withDraft); check('C3c a member with drafts waiting has a closed ring', r.ring && /ready/.test(r.cls), r.cls); }
 
-    // C4. a working member's ring never touches its neighbours
+    // C4. a working member's ring never touches its neighbours (the marks are updated in place, so the room opens with a glide)
+    await p.waitForTimeout(600);
     const clear = await p.evaluate(k => { const ms = [...document.querySelectorAll('#crewSetBtn .hub-mk')]; const i = ms.findIndex(m => m.dataset.mk === k); const ring = ms[i].querySelector('.ring').getBoundingClientRect();
       const out = []; if (ms[i - 1]) out.push(ring.left - ms[i - 1].getBoundingClientRect().right); if (ms[i + 1]) out.push(ms[i + 1].getBoundingClientRect().left - ring.right); return out; }, idle);
     check('C4 the ring keeps clear of its neighbours', clear.every(g => g >= 1), JSON.stringify(clear));
@@ -108,6 +109,22 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     });
     const keys = Object.keys(cardPlates), inks = new Set(keys.map(k => cardPlates[k].ink)), bgs = new Set(keys.map(k => cardPlates[k].bg));
     check('C10 crew avatars on cards are icons in their own hue on the same neutral plate', keys.length >= 3 && inks.size === keys.length && bgs.size === 1 && keys.every(k => /oklch/.test(cardPlates[k].ink) && !cardPlates[k].text), JSON.stringify(cardPlates));
+
+    // C11. clicking the crew pill opens its panel without rebuilding it: the marks stay where they are and focus stays (Mars, 2026-12-04)
+    await p.evaluate(() => { cloudUse().used = 0; renderCrew(); });
+    await p.hover('#crewSetBtn .cm-chev'); await p.waitForTimeout(900);
+    const pos = () => p.evaluate(() => [...document.querySelectorAll('#crewSetBtn .hub-mk')].map(e => Math.round(e.getBoundingClientRect().left)).join(','));
+    const before = await pos(), btn0 = await p.evaluateHandle(() => document.getElementById('crewSetBtn'));
+    await p.mouse.down(); await p.mouse.up();
+    const frames = await p.evaluate(async () => { const s = []; for (let i = 0; i < 8; i++) { await new Promise(r => requestAnimationFrame(r)); s.push([...document.querySelectorAll('#crewSetBtn .hub-mk')].map(e => Math.round(e.getBoundingClientRect().left)).join(',')); } return s; });
+    const same = await p.evaluate(b => b === document.getElementById('crewSetBtn') && document.activeElement === b && b.getAttribute('aria-expanded') === 'true', btn0);
+    check('C11a the marks do not jump when the pill is clicked', frames.every(f => f === before), before + ' → ' + frames.join(' | '));
+    check('C11b the same button stays, focused and expanded', same);
+    await p.keyboard.press('Escape'); await p.evaluate(() => document.activeElement?.blur()); await away(); await p.waitForTimeout(700);
+    // C12. insets: the chevron sits as far from the crew as from the pill's end, and the plates are concentric with the pill
+    const ins = await p.evaluate(() => { const h = document.getElementById('crewSetBtn').getBoundingClientRect(), ms = [...document.querySelectorAll('#crewSetBtn .hub-mk')].map(e => e.getBoundingClientRect()), c = document.querySelector('#crewSetBtn .cm-chev').getBoundingClientRect();
+      return { left: ms[0].left - h.left, top: ms[0].top - h.top, toChev: c.left - ms.at(-1).right, end: h.right - c.right }; });
+    check('C12 crew pill insets are even (7 around the plates, 13 either side of the chevron)', Math.abs(ins.left - 7) < .6 && Math.abs(ins.top - 7) < .6 && Math.abs(ins.toChev - 13) < .6 && Math.abs(ins.end - 13) < .6, JSON.stringify(ins));
 
     check('C8 no page errors', !errors.length, errors.join(' | '));
   } finally { await browser.close(); srv.close(); }

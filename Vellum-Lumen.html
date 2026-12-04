@@ -4383,18 +4383,22 @@ header.top .part-b{height:32px;padding:0 9px;transition:background-color .34s va
 /* the chosen level breathes: more room either side of its icon and name (Mars, 2026-11-27) */
 header.top .part-b[aria-checked="true"]{padding:0 15px 0 13px}
 header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
-.crew-hub{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 14px 0 7px;border-radius:var(--radius-pill);color:var(--label);font:540 13px/1 var(--ui);transition:color var(--d-quick),transform var(--duration-press)}
+/* Insets, one rule for both top-bar pills (Mars, 2026-12-04): every glyph sits 13px from its pill's end, and a filled
+   shape (the switch's chosen chip, a crew plate) is concentric with the pill. Here the plates sit 7px in (26 in 40, radius 13 = 20 - 7),
+   which puts their icons 13px from the edge; the chevron is 13px from the crew and 13px from the edge. */
+.crew-hub{display:inline-flex;align-items:center;gap:10px;height:40px;padding:0 13px 0 7px;border-radius:var(--radius-pill);color:var(--label);font:540 13px/1 var(--ui);transition:color var(--d-quick),transform var(--duration-press)}
 .crew-hub:active{transform:scale(.97)}
 .crew-hub:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* The crew: whole circles 1px apart at rest; on hover they spread apart one after another, by transform only, so
-   the pill never changes width. A member at work keeps room for its ring even at rest. */
+   the pill never changes width. A member at work keeps room for its ring even at rest. The last one travels 9px, so
+   it still clears the chevron 13px away. */
 .hub-mks{display:inline-flex;align-items:center;gap:1px}
 .hub-mk{position:relative;width:26px;height:26px;border-radius:50%;corner-shape:round;display:grid;place-items:center;transition:transform .52s cubic-bezier(.34,1.32,.64,1),margin .42s var(--easing-standard)}
 .hub-mk:nth-child(2){transition-delay:20ms}.hub-mk:nth-child(3){transition-delay:40ms}.hub-mk:nth-child(4){transition-delay:60ms}
 .hub-mk .mk{width:26px;height:26px}
-.crew-hub:hover .hub-mk:nth-child(2),.crew-hub:focus-visible .hub-mk:nth-child(2){transform:translateX(4px)}
-.crew-hub:hover .hub-mk:nth-child(3),.crew-hub:focus-visible .hub-mk:nth-child(3){transform:translateX(8px)}
-.crew-hub:hover .hub-mk:nth-child(4),.crew-hub:focus-visible .hub-mk:nth-child(4){transform:translateX(12px)}
+.crew-hub:hover .hub-mk:nth-child(2),.crew-hub:focus-visible .hub-mk:nth-child(2){transform:translateX(3px)}
+.crew-hub:hover .hub-mk:nth-child(3),.crew-hub:focus-visible .hub-mk:nth-child(3){transform:translateX(6px)}
+.crew-hub:hover .hub-mk:nth-child(4),.crew-hub:focus-visible .hub-mk:nth-child(4){transform:translateX(9px)}
 .crew-hub .hub-mks+*{margin-left:12px}
 .hub-mk.rg{margin:0 8px}
 .hub-mk.rg:first-child{margin-left:2px}
@@ -4457,7 +4461,7 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .cp-q.out{color:var(--danger)}.cp-q.out .tr{stroke:var(--danger)}
 .crew-hub .hub-l{white-space:nowrap;color:var(--label-2)}
 .crew-hub .cm-chev{width:12px;height:12px;color:var(--label-3);transition:transform var(--d-quick)}
-.crew-hub .hub-mks+.cm-chev{margin-left:8px}
+.crew-hub .hub-mks+.cm-chev{margin-left:3px}
 .crew-hub[aria-expanded="true"] .cm-chev{transform:rotate(180deg)}
 /* the hover bubble: its tail points at the member (or the model) it speaks for */
 .crew-bub{position:fixed;z-index:var(--z-tooltip);width:288px;padding:14px 14px 12px;border-radius:calc(16px*var(--sq,1));background:var(--pill);box-shadow:0 18px 48px -16px rgba(11,12,14,.18),0 2px 6px rgba(11,12,14,.04);color:var(--label);font:500 13px/1.4 var(--ui);
@@ -11186,7 +11190,24 @@ function renderCrew(){
   const q=cloudQuota(),qLow=q&&q.left/q.lim<.2,qc=2*Math.PI*6.5;
   const qHTML=qLow?`<span class="hub-q${q.left<=0?" out":""}" data-crew-zone="model"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6.5"/><circle class="ar" cx="8" cy="8" r="6.5" stroke-dasharray="${(qc*q.left/q.lim).toFixed(2)} ${qc.toFixed(2)}"/></svg>${q.left}</span>`:"";
   const qTip=qLow?" · "+cloudBudgetLine():"";
-  $("crew").innerHTML=`<button type="button" id="crewSetBtn" class="crew-hub${mode.live?" live":" off"}${quiet?" quiet-"+quiet.k:""}${anyBusy?" busy":""}" aria-haspopup="dialog" aria-expanded="${typeof crewPopOpen!=="undefined"&&crewPopOpen}" aria-label="${esc(setTip+(mode.live?"":" · "+modeLbl)+qTip)}"><span class="hub-mks">${marks}</span>${mode.live?"":`<span class="hub-l" data-crew-zone="model">${esc(modeLbl)}</span>`}${qHTML}${ic("chev","ico cm-chev")}</button>`;
+  const hubCls=`crew-hub${mode.live?" live":" off"}${quiet?" quiet-"+quiet.k:""}${anyBusy?" busy":""}`,hubExp=String(typeof crewPopOpen!=="undefined"&&crewPopOpen),hubLbl=setTip+(mode.live?"":" · "+modeLbl)+qTip;
+  const tail=`${mode.live?"":`<span class="hub-l" data-crew-zone="model">${esc(modeLbl)}</span>`}${qHTML}${ic("chev","ico cm-chev")}`;
+  /* Update the button in place. Rebuilding it on every render (opening the crew panel renders it) dropped keyboard focus
+     and restarted the hover spread from rest, so the icons jumped on each click (Mars, 2026-12-04). A mark is only
+     touched where its ring changes; otherwise only its class moves, and CSS animates that. */
+  const hb=$("crewSetBtn"),mksEl=hb?.querySelector(".hub-mks");
+  if(!hb||!mksEl||hb.parentNode!==$("crew")){
+    $("crew").innerHTML=`<button type="button" id="crewSetBtn" class="${hubCls}" aria-haspopup="dialog" aria-expanded="${hubExp}" aria-label="${esc(hubLbl)}"><span class="hub-mks">${marks}</span>${tail}</button>`;
+    $("crewSetBtn")._tail=tail;
+  }else{
+    if(hb.className!==hubCls)hb.className=hubCls;
+    hb.setAttribute("aria-expanded",hubExp);hb.setAttribute("aria-label",hubLbl);
+    const tmp=document.createElement("span");tmp.innerHTML=marks;const fresh=[...tmp.children],cur=[...mksEl.children];
+    if(fresh.length!==cur.length||fresh.some((f,i)=>f.dataset.mk!==cur[i].dataset.mk))mksEl.replaceChildren(...fresh);
+    else fresh.forEach((f,i)=>{const c=cur[i],fr=f.querySelector(".ring"),cr=c.querySelector(".ring");
+      if(c.className!==f.className||!!fr!==!!cr){cr?.remove();if(fr)c.appendChild(fr);c.className=f.className}});
+    if(hb._tail!==tail){while(mksEl.nextSibling)mksEl.nextSibling.remove();mksEl.insertAdjacentHTML("afterend",tail);hb._tail=tail}
+  }
   if(crewBubFor)showCrewBub(crewBubFor,true);
   if(!$("hubSeats")&&!renderCrew._in&&typeof renderCrewPop==="function"){renderCrew._in=1;try{renderCrewPop()}finally{renderCrew._in=0}}
   paintHub(mode);

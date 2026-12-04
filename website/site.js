@@ -1,4 +1,4 @@
-/* Sympo website (the name lives in BRAND below): copy (EN / 中文), theme, the live board, the zones board, the crew switch and the waitlist. No dependencies. */
+/* Sympo website (the name lives in BRAND below): copy (EN / 中文), theme, the live board, the use cases, the crew switch and the waitlist. No dependencies. */
 (function () {
   "use strict";
 
@@ -77,7 +77,7 @@
       "why.a3": "Rejected ideas, lost in final_v3", "why.b3": "Ideas you passed on, kept with the reason",
       "why.a4": "A decision nobody remembers making", "why.b4": "A decision that speaks up when the facts change",
       "how.t1": "Git tracks how code evolves.", "how.t2": "{brand} tracks how thinking evolves.",
-      "how.lede": "Every card keeps where it came from. Pick one to see what it rests on.",
+      "how.lede": "Three kinds of work, and three things a chat would lose.",
       "out.title": "Then make it real.", "out.lede": "Whatever you ship remembers why.", "out.label": "Outputs",
       "out.plan": "Plan", "out.tasks": "Tasks", "out.table": "Table", "out.cut": "Cut", "out.site": "Site",
       "doc.h": "Rough cut, moments marked", "doc.why": "Why this", "doc.whyv": "Editors want the busywork done and the moments left to them.",
@@ -88,11 +88,7 @@
       "tb.h": "Beta, 20 editors", "tb.table": "Table", "tb.chart": "Chart", "tb.r1": "Faster than by hand",
       "tb.r2": "Kept the rough cut", "tb.r3": "Long clips felt slow", "tb.r4": "Agent missed a moment",
       "cut.line": "Your moments. Its busywork.", "site.h": "Your moments. Its busywork.", "site.p": "A rough cut in minutes. You pick what stays.", "site.cta": "Try it free",
-      "z.1": "Gather", "z.1d": "What people did, said and wrote down",
-      "z.2": "Explore", "z.2d": "Judgments, then directions",
-      "z.3": "Prototype", "z.3d": "Built from one direction",
-      "z.4": "Snapshot", "z.4d": "A version to share, reasons attached",
-      "cases.t1": "Product design", "cases.t2": "Short video", "cases.t3": "AI products",
+      "cases.t1": "Product strategy", "cases.t2": "Creative direction", "cases.t3": "Research & analysis",
       "crew.title": "A crew that thinks with you, and sometimes against you.",
       "crew.scout": "Weighs the evidence", "crew.scoutq": "“These two bad reviews came from the same person.”",
       "crew.strat": "Forks it into directions", "crew.stratq": "“If B is right, editors keep 9 in 10 rough cuts.”",
@@ -147,7 +143,7 @@
       "why.a3": "否掉的方案，埋在一堆“最终版”里", "why.b3": "没选的方案，理由也留着",
       "why.a4": "当初为什么这么定，没人记得", "why.b4": "情况一变，它提醒你回头看看",
       "how.t1": "代码改到哪一版，​Git 记得。", "how.t2": "想法怎么走到这一步，​{brand} 记得。",
-      "how.lede": "每张卡片都有出处。点开任意一张，来龙去脉都在。",
+      "how.lede": "三种工作，三样聊天框留不住的东西。",
       "out.title": "想透了，再动手。", "out.lede": "每个方案，都说得清来龙去脉。", "out.label": "产出",
       "out.plan": "方案", "out.tasks": "任务", "out.table": "表格", "out.cut": "成片", "out.site": "网站",
       "doc.h": "粗剪 + 高光标记", "doc.why": "为什么选它", "doc.whyv": "剪辑师只想让 AI 干杂活，高光要自己挑。",
@@ -158,11 +154,7 @@
       "tb.h": "内测：20 位剪辑师", "tb.table": "表格", "tb.chart": "图表", "tb.r1": "比手动剪更快",
       "tb.r2": "保留了粗剪", "tb.r3": "长素材偏慢", "tb.r4": "漏掉了高光",
       "cut.line": "高光你来挑，杂活它来干。", "site.h": "高光你来挑，杂活它来干。", "site.p": "几分钟出粗剪，留什么你说了算。", "site.cta": "免费试用",
-      "z.1": "收集", "z.1d": "用户怎么做、怎么说，资料怎么写",
-      "z.2": "探索", "z.2d": "先下判断，再分方向",
-      "z.3": "原型", "z.3d": "挑一个方向，做出来",
-      "z.4": "定稿", "z.4d": "附上理由，随时分享",
-      "cases.t1": "产品设计", "cases.t2": "短视频", "cases.t3": "AI 产品",
+      "cases.t1": "产品策略", "cases.t2": "创意方向", "cases.t3": "研究分析",
       "crew.title": "肯唱反调，​才算好搭档。",
       "crew.scout": "核查证据", "crew.scoutq": "“这两条差评，其实是同一个人发的。”",
       "crew.strat": "拆出几个方向", "crew.stratq": "“如果 B 成立，10 个粗剪能留下 9 个。”",
@@ -280,87 +272,89 @@
     }
   };
 
-  // Labels for the note a card opens on the zones board.
-  var POPL = {
-    en: { label: "Why this card", src: "Source", why: "Why this one", whyNot: "Why not", rests: "Rests on", led: "Led to", tested: "Tested", notChosen: "Not chosen" },
-    zh: { label: "这张卡片的来龙去脉", src: "来源", why: "为什么选它", whyNot: "为什么没选", rests: "依据", led: "带出了", tested: "测试结果", notChosen: "没选" }
-  };
-
-  // The zones board: the same four zones, filled in for three kinds of work.
-  var CASES = {
+  // The use cases: three small boards, each showing one thing a chat would lose. Strategy: what a choice rests on.
+  // Creative: a new version never overwrites the old one. Research: the board as it was, and when the conclusion changed.
+  var USE = {
     en: {
-      product: {
-        e1: { k: "Reported", t: "Returns", b: "“Hurts my nose after an hour.” 38 of them.", page: "Returns, last 90 days" },
-        e2: { k: "Observed", t: "Wear time", b: "Worn 2 hours a day after the first week." },
-        e3: { k: "Desk research", t: "Specs of 6 smart glasses", b: "The ones people wear all day all weigh under 50 g." },
-        j: { t: "Weight, not features, is why they come off." },
-        A: { t: "Bigger battery, same frame", why: "Even heavier." },
-        B: { t: "32 g frame, battery in the temple tips", b: "Chosen. Light enough to forget." },
-        C: { t: "Drop the camera", why: "Lighter, but loses the main use." },
-        P: { t: "32 g prototype", meta: "Worn 6 hours straight in testing" },
-        S: { t: "Spec for the tooling review" }
+      strategy: {
+        title: "Phone assistant · free up space",
+        hint: "Tap A or B to see what it rests on.",
+        say: { A: "A sounded right. It rests on an assumption nobody checked.", B: "B rests on what people actually did." },
+        cards: {
+          cl: { k: "Claim", t: "People want the space back, not the chore." },
+          as: { k: "Assumption", b: "Nobody minds losing cache files." },
+          ev: { k: "Observed", b: "Users undo 3 in 10 things the assistant does unasked." },
+          A: { t: "Clean up on its own", b: "Chosen. Fewest taps." },
+          B: { t: "Ask before deleting", b: "One tap per cleanup." },
+          cr: { k: "Critic", b: "Users undo 3 in 10 unasked actions. Try A on 20 phones for a week first." }
+        },
+        verdict: { A: "Rests on an assumption", B: "Backed by what users did" }
       },
-      video: {
-        e1: { k: "Observed", t: "Retention", b: "Half the viewers leave at second 3." },
-        e2: { k: "Reported", t: "Comments", b: "“Get to the point.” 60 of them." },
-        e3: { k: "Desk research", t: "Platform creator guides", b: "Every platform says the first 3 seconds decide a view." },
-        j: { t: "People need the payoff first." },
-        A: { t: "Voice-over hook", why: "Still slow to the payoff." },
-        B: { t: "Open on the result", b: "Chosen. The payoff lands in second one." },
-        C: { t: "Text card intro", why: "Reads as an ad." },
-        P: { t: "Storyboard, three takes", meta: "Take 2 holds 70% past second 3" },
-        S: { t: "Final cut, 15 seconds" }
+      creative: {
+        title: "Café · first video post",
+        hint: "Tap the picture to leave a note.",
+        say: { v2: "Wright made v2 from your note. v1 is untouched.", v1: "Back to v1. v2 stays, in case." },
+        cards: {
+          br: { k: "Brief", t: "First post: make people want this coffee." },
+          v1: { k: "Opening frame", t: "Empty cup, morning light" },
+          v2: { k: "Opening frame", t: "The latte, just poured" },
+          note: { b: "Open on the finished latte." }
+        },
+        use: "In the cut", tag: "v2"
       },
-      ai: {
-        e1: { k: "Observed", t: "Agent log", b: "Users undo 3 in 10 things the phone agent does unasked." },
-        e2: { k: "Quote", t: "Beta user", b: "“Clear the cache, sure. Ask before you delete my photos.”" },
-        e3: { k: "Desk research", t: "Docs of 3 phone agents", b: "All of them stop and ask before anything that can’t be undone." },
-        j: { t: "What can’t be undone needs your tap. The rest it can just do." },
-        A: { t: "Do it all, report after", why: "Once a message is sent, it’s been read." },
-        B: { t: "Do what can be undone, ask first for the rest", b: "Chosen. Clears the cache itself; asks before deleting or sending." },
-        C: { t: "Ask before every step", why: "Then it’s just a slower you." },
-        P: { t: "120 real tasks on one phone", meta: "107 pass, every miss a chat file" },
-        S: { t: "Ship it, chat files count as can’t-undo" }
-      },
-      kinds: { judgment: "Judgment", direction: "Direction", prototype: "Prototype", snapshot: "Snapshot", sources: "Reasons attached", aside: "Not chosen: A, C", by: "Wright" }
+      research: {
+        title: "Studio of 8 · a 4-day week?",
+        hint: "Drag back to Monday.",
+        say: { 0: "Monday: the report alone made it look safe.", 1: "Thursday’s numbers changed the conclusion. Monday’s is still here." },
+        cards: {
+          d1: { k: "Desk research", t: "UK pilot, 61 companies", b: "56 kept the 4-day week after the trial." },
+          e2: { k: "Observed", t: "Our inbox", b: "3 in 10 client requests arrive on a Friday." },
+          j: { k: "Judgment", t0: "A 4-day week looks safe for us.", t1: "Try it, with Fridays covered in turns.", was: "Monday: " }
+        },
+        days: ["Mon", "Thu"], counters: "counters", time: "Board on"
+      }
     },
     zh: {
-      product: {
-        e1: { k: "反馈", t: "退货原因", b: "“戴一小时，鼻梁就疼。”共 38 条。", page: "退货记录 · 近 90 天" },
-        e2: { k: "实测", t: "佩戴时长", b: "第一周过后，每天只戴 2 小时。" },
-        e3: { k: "桌面研究", t: "6 款智能眼镜的参数表", b: "能全天戴的那几款，都在\u00a050\u00a0克以内。" },
-        j: { t: "让人摘下它的是重量，不是功能。" },
-        A: { t: "加大电池，镜框不变", why: "只会更重。" },
-        B: { t: "32 克镜框，电池移到镜腿末端", b: "已选定。轻到忘了自己戴着。" },
-        C: { t: "去掉摄像头", why: "轻是轻了，核心用途也没了。" },
-        P: { t: "32 克样机", meta: "实测连续佩戴 6 小时" },
-        S: { t: "开模评审规格书" }
+      strategy: {
+        title: "手机助手 · 腾出空间",
+        hint: "点 A 或 B，看它靠什么撑着。",
+        say: { A: "A 听着没错，却只靠一个没人验证过的假设。", B: "B 靠的是用户真实的操作。" },
+        cards: {
+          cl: { k: "论点", t: "大家想要空间，不想自己动手清。" },
+          as: { k: "假设", b: "缓存文件删了，没人在乎。" },
+          ev: { k: "实测", b: "助手没问就做的事，用户撤回了三成。" },
+          A: { t: "自动清理", b: "已选定。点得最少。" },
+          B: { t: "删除前先问", b: "每次清理，点一下确认。" },
+          cr: { k: "Critic", b: "没问就做的事，用户撤回三成。先拿 20 台手机试一周。" }
+        },
+        verdict: { A: "只靠假设撑着", B: "有用户行为支持" }
       },
-      video: {
-        e1: { k: "实测", t: "完播数据", b: "一半观众在第 3 秒划走。" },
-        e2: { k: "反馈", t: "评论区", b: "“说重点！”共 60 条。" },
-        e3: { k: "桌面研究", t: "各平台创作者指南", b: "每个平台都说，前\u00a03\u00a0秒决定看不看。" },
-        j: { t: "观众想先看到结果。" },
-        A: { t: "口播开场", why: "结果还是来得太慢。" },
-        B: { t: "结果前置", b: "已选定。第一秒就亮出结果。" },
-        C: { t: "字幕卡开场", why: "一看就像广告。" },
-        P: { t: "分镜脚本，三个版本", meta: "第 2 版过了 3 秒还留住七成观众" },
-        S: { t: "15 秒成片" }
+      creative: {
+        title: "咖啡馆 · 第一条视频",
+        hint: "点一下画面，留条意见。",
+        say: { v2: "Wright 按你的意见做了 v2，v1 原封不动。", v1: "换回 v1，v2 也留着。" },
+        cards: {
+          br: { k: "需求", t: "第一条视频：让人想喝这杯咖啡。" },
+          v1: { k: "开场画面", t: "空杯，晨光" },
+          v2: { k: "开场画面", t: "刚拉好花的拿铁" },
+          note: { b: "开场直接给拉花成品。" }
+        },
+        use: "成片用", tag: "v2"
       },
-      ai: {
-        e1: { k: "实测", t: "Agent 日志", b: "手机 Agent 没问就做的事，用户撤回了三成。" },
-        e2: { k: "原话", t: "内测用户", b: "“清缓存随便清，删照片先问我。”" },
-        e3: { k: "桌面研究", t: "3 款手机 Agent 的文档", b: "撤不回的操作，它们全都会先停下来问。" },
-        j: { t: "撤不回的事要你点头，其余的它直接做。" },
-        A: { t: "全部自动，做完汇报", why: "消息一发出去，对方就看到了。" },
-        B: { t: "撤得回的直接做，撤不回的先问", b: "已选定。缓存它自己清，删照片、发消息前先问你。" },
-        C: { t: "每一步都先问", why: "那还不如自己动手。" },
-        P: { t: "一台手机，120 个真实任务", meta: "通过 107 次，失败的全是聊天文件" },
-        S: { t: "上线，聊天文件也算撤不回" }
-      },
-      kinds: { judgment: "判断", direction: "方向", prototype: "原型", snapshot: "定稿", sources: "附理由和证据", aside: "没选 A、C", by: "Wright" }
+      research: {
+        title: "8 人工作室 · 要不要四天工作制",
+        hint: "往回拖到周一看看。",
+        say: { 0: "周一：只看报告，结论是可行。", 1: "周四的数据改了结论，周一那版还在。" },
+        cards: {
+          d1: { k: "桌面研究", t: "英国试点，61 家公司", b: "试点结束后，56 家继续四天工作制。" },
+          e2: { k: "实测", t: "我们的邮箱", b: "三成客户需求在周五进来。" },
+          j: { k: "判断", t0: "四天工作制，对我们没问题。", t1: "可以试，周五轮流值班。", was: "周一：" }
+        },
+        days: ["周一", "周四"], counters: "反对", time: "看哪天的白板"
+      }
     }
   };
+
   // A quote shows where it came from: who said it, and the recording it was transcribed from.
   var WAVE = (function () {
     var h = [5, 9, 6, 12, 8, 14, 7, 10, 13, 6, 9, 11, 5, 8, 12, 7, 10, 6], o = '<span class="wave" aria-hidden="true"><i class="pl"></i>';
@@ -447,7 +441,7 @@
     if (anywhere) anywhere.relabel();
     $("hero-title").setAttribute("aria-label", t("hero.title"));
     headline.type(!!first);
-    zones.render(false);
+    cases.render(false);
     reel.relabel();
     renderMode(false);
     $("useText").setAttribute("placeholder", t("get.useph"));
@@ -1149,314 +1143,262 @@
     return { relabel: relabel };
   })();
 
-  // ---- The zones board: hover or tap a card to trace it back to its evidence --------------------
-  var zones = (function () {
-    var zb = $("zb"), svg = $("zbLines"), lanes = zb.querySelectorAll(".lane-cards");
+  // ---- The use cases: one small board each, and one real move on it --------------------------
+  var cases = (function () {
+    var box = $("cx"), boardEl = $("cxBoard"), stage = $("cxStage"), svg = $("cxLines"), titleEl = $("cxTitle"), sayEl = $("cxSay"), ctl = $("cxCtl");
     var tabsEl = $("caseTabs"), tabs = Array.prototype.slice.call(tabsEl.querySelectorAll("[role=tab]"));
-    var current = "product", nodes = {}, pinned = null, demoed = false, interacted = false;
-    var EDGES = [["e1", "j", "supports"], ["e2", "j", "supports"], ["e3", "j", "supports"], ["j", "A", "aside"], ["j", "B", ""], ["j", "C", "aside"], ["B", "P", "lineB"], ["P", "S", "lineB"]];
+    var current = "strategy", st = {}, cards = {}, mode = null, scale = 1, played = {}, inView = false, timers = [];
 
-    var ILL = {
-      product: // the 32 g prototype, on the scale
-        '<img class="ph" src="assets/glasses-prototype.jpg" alt="" loading="lazy" decoding="async">',
-      video: // the storyboard: it opens on the result (framed in B), then shows how it was made
-        '<div class="sb">' + [["1-result", "0s"], ["2-process", "1s"], ["3-start", "3s"]].map(function (f, i) {
-          return '<figure' + (i ? "" : ' class="on"') + '><img src="assets/storyboard-' + f[0] + '.jpg" alt="" loading="lazy" decoding="async"><figcaption>' + f[1] + "</figcaption></figure>";
-        }).join("") + "</div>",
-      ai: // B on the phone itself: it is about to delete photos, so it stops and asks. The chats behind are dimmed.
-        '<svg class="ill" viewBox="0 0 200 150" aria-hidden="true">' +
-        '<rect class="sheet-front" x="58" y="12" width="84" height="150" rx="16"/><rect class="bar-soft" x="88" y="19" width="24" height="5" rx="2.5"/>' +
-        [36, 52, 68].map(function (y) { return '<circle class="dot3" cx="72" cy="' + y + '" r="5"/><rect class="bar-soft" x="82" y="' + (y - 4) + '" width="40" height="3.5" rx="1.75"/><rect class="bar-soft" x="82" y="' + (y + 1.5) + '" width="26" height="3" rx="1.5" opacity=".6"/>'; }).join("") +
-        '<rect class="scrim" x="58.5" y="12.5" width="83" height="149" rx="15.5"/>' +
-        '<g class="ask"><rect class="sheet-front" x="63" y="80" width="74" height="76" rx="11"/>' +
-        '<path class="soft" d="M72 91.5h8M73.5 91.5v6.5a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-6.5M74.8 90v-1.2h2.4V90"/><rect class="bar-ink" x="85" y="91" width="38" height="5" rx="2.5"/>' +
-        [71, 91, 111].map(function (x) { return '<rect class="thumb" x="' + x + '" y="104" width="16" height="16" rx="3.5"/><path class="peak" d="M' + (x + 2.5) + ' 117.5l4-5 3 3.5 2-2 2.5 3.5Z"/><circle class="peak" cx="' + (x + 11.5) + '" cy="108.5" r="1.6"/>'; }).join("") +
-        '<rect class="bar-soft" x="71" y="128" width="24" height="11" rx="5.5" opacity=".7"/><rect class="b-ink" x="99" y="128" width="28" height="11" rx="5.5"/></g></svg>'
+    // Card positions in board units: [x, y, width]. Wide reads left to right; narrow reads top to bottom.
+    var LAY = {
+      strategy: {
+        wide: { w: 1000, h: 420, pos: { cl: [30, 164, 230], as: [330, 26, 230], ev: [330, 296, 230], A: [650, 26, 270], B: [650, 296, 270], cr: [662, 158, 246] } },
+        narrow: { w: 360, h: 512, pos: { cl: [12, 10, 336], as: [12, 118, 164], ev: [184, 118, 164], A: [12, 246, 164], B: [184, 246, 164], cr: [12, 410, 336] } }
+      },
+      creative: {
+        wide: { w: 1000, h: 400, pos: { br: [30, 140, 230], v1: [330, 30, 280], note: [356, 300, 230], v2: [680, 30, 280] } },
+        narrow: { w: 360, h: 352, pos: { br: [12, 10, 336], v1: [12, 112, 164], v2: [184, 112, 164], note: [24, 296, 230] } }
+      },
+      research: {
+        wide: { w: 1000, h: 360, pos: { d1: [60, 30, 270], e2: [60, 212, 270], j: [590, 108, 320] } },
+        narrow: { w: 360, h: 290, pos: { d1: [12, 10, 164], e2: [184, 10, 164], j: [12, 196, 336] } }
+      }
     };
-
-    // What ships, drawn as the thing itself: a spec document, the final cut, or a staged rollout.
-    // Each picture carries the same three facts without words: B on top, what it rests on, A and C set aside.
-    var SHIP = {
-      product:
-        '<svg class="ill" viewBox="0 0 200 150" aria-hidden="true">' +
-        '<rect class="sheet-back" x="62" y="20" width="92" height="114" rx="7" transform="rotate(4 108 77)"/>' +
-        '<rect class="sheet-front" x="50" y="16" width="96" height="118" rx="7"/>' +
-        '<rect class="b-ink" x="62" y="29" width="13" height="13" rx="4"/><rect class="bar-ink" x="81" y="31.5" width="50" height="8" rx="4"/>' +
-        '<rect class="bar-soft" x="62" y="52" width="72" height="5" rx="2.5"/><rect class="bar-soft" x="62" y="62" width="58" height="5" rx="2.5"/>' +
-        '<rect class="pill-ok" x="62" y="77" width="26" height="9" rx="4.5"/><rect class="pill-ok" x="92" y="77" width="26" height="9" rx="4.5"/>' +
-        '<g class="set-aside"><rect x="62" y="100" width="58" height="5" rx="2.5"/><rect x="62" y="111" width="44" height="5" rx="2.5"/></g></svg>',
-      video:
-        '<svg class="ill" viewBox="0 0 200 150" aria-hidden="true">' +
-        '<rect class="frame" x="22" y="20" width="156" height="88" rx="9"/>' +
-        '<circle class="glow-b" cx="78" cy="64" r="26"/><path class="frame-ink" d="M22 92c34-18 70-22 156-8v15a9 9 0 0 1-9 9H31a9 9 0 0 1-9-9Z"/>' +
-        '<circle class="play" cx="100" cy="64" r="13"/><path class="play-ink" d="M96 57.5v13l11-6.5Z"/>' +
-        '<rect class="track" x="22" y="120" width="156" height="8" rx="4"/><rect class="b-ink" x="22" y="120" width="52" height="8" rx="4"/>' +
-        '<rect class="track-cut" x="78" y="120" width="44" height="8" rx="4"/><rect class="track-cut" x="126" y="120" width="52" height="8" rx="4"/>' +
-        '<path class="playhead b-stroke" d="M74 115v18"/></svg>',
-      ai:
-        '<svg class="ill" viewBox="0 0 200 150" aria-hidden="true">' +
-        '<rect class="sheet-front" x="20" y="18" width="160" height="114" rx="9"/><path class="soft" d="M20 36h160"/>' +
-        '<circle class="dot3" cx="31" cy="27" r="2.6"/><circle class="dot3" cx="40" cy="27" r="2.6"/><circle class="dot3" cx="49" cy="27" r="2.6"/>' +
-        '<rect class="b-ink" x="34" y="50" width="13" height="13" rx="4"/><rect class="bar-ink" x="53" y="52.5" width="58" height="8" rx="4"/>' +
-        '<rect class="bar-soft" x="34" y="74" width="80" height="5" rx="2.5"/><rect class="bar-soft" x="34" y="84" width="64" height="5" rx="2.5"/>' +
-        '<rect class="pill-ok" x="34" y="102" width="26" height="9" rx="4.5"/><rect class="pill-ok" x="64" y="102" width="26" height="9" rx="4.5"/>' +
-        '<circle class="ring" cx="148" cy="88" r="20"/><circle class="ring-b" cx="148" cy="88" r="20" pathLength="100" stroke-dasharray="10 90" transform="rotate(-90 148 88)"/></svg>'
+    var IDS = { strategy: ["cl", "as", "ev", "A", "B", "cr"], creative: ["br", "v1", "v2", "note"], research: ["d1", "e2", "j"] };
+    // Lines, and when each one is on the board. Only snaps and connectors are relations; nothing here is "near".
+    var RELS = {
+      strategy: [["cl", "as", "related"], ["cl", "ev", "related"], ["as", "A", "supports"], ["ev", "B", "supports"], ["cr", "A", "counters", function () { return st.sel === "A"; }]],
+      creative: [["br", "v1", "related"], ["v1", "v2", "version", function () { return st.v2; }]],
+      research: [["d1", "j", "supports"], ["e2", "j", "counters", function () { return st.t === 1; }]]
     };
+    // What each card leans on, so picking a card can light its grounds.
+    var GROUND = { A: ["as", "cl"], B: ["ev", "cl"] };
 
-    // Each case brings in evidence in a different form, so between the three you see what a board can hold:
-    // a link from the store, a retention chart, a slice of the logs. The claim under it is still the card.
-    var FORM = { product: { e1: "link" }, video: { e1: "chart" }, ai: { e1: "code" } };
-    // What the agent did unasked, and what the person did about it: the ones they took back are marked.
-    var LOG = [["clear temp", "kept"], ["del photos", "undone"], ["msg Mom", "kept"], ["msg boss", "undone"], ["clear temp", "kept"]];
-    function formHTML(form, d) {
-      if (form === "link") return '<div class="media lp"><span class="lp-ic"><svg class="ki" aria-hidden="true"><use href="#i-link"/></svg></span>' +
-        '<span class="lp-tx"><span class="lp-d">admin.yourstore.com</span><span class="lp-t">' + esc(d.page) + "</span></span></div>";
-      if (form === "code") return '<div class="media cb" aria-hidden="true">' + LOG.map(function (l) {
-        return "<div>" + l[0].padEnd(11) + "→ " + (l[1] === "kept" ? l[1] : "<mark>" + l[1] + "</mark>") + "</div>"; }).join("") + "</div>";
-      return '<div class="media"><svg class="ill" viewBox="0 0 200 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' +
-        '<path class="rt-grid" d="M12 16h176M12 40h176M12 64h176"/>' +
-        '<path class="rt-area" d="M12 16C24 17 32 24 40 44c10 6 30 8 60 10s60 4 88 6V76H12Z"/>' +
-        '<path class="rt-line" d="M12 16C24 17 32 24 40 44c10 6 30 8 60 10s60 4 88 6"/>' +
-        '<path class="rt-cut" d="M40 10v66"/><circle class="rt-dot" cx="40" cy="44" r="3"/><text class="rt-tx" x="45" y="74">3s</text></svg></div>';
+    function U() { return USE[lang][current]; }
+    function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
+    function stopAll() { timers.forEach(clearTimeout); timers = []; }
+    function kind(icon, label, extra) { return '<div class="k"><svg class="ki" aria-hidden="true"><use href="#i-' + icon + '"/></svg><span>' + esc(label) + "</span>" + (extra || "") + "</div>"; }
+    function me() { return '<span class="by"><b class="me">' + (lang === "zh" ? "你" : "Y") + "</b></span>"; }
+    function crew(n) { return '<span class="by">' + crewAv(n, "") + "</span>"; }
+
+    function cardHTML(id) {
+      var d = U().cards[id], c = current;
+      if (c === "strategy") {
+        if (id === "cl") return '<div class="vc cx-c ink" data-id="cl">' + kind("judge", d.k, me()) + '<div class="t">' + esc(d.t) + "</div></div>";
+        if (id === "as") return '<div class="vc cx-c guess" data-id="as">' + kind("spark", d.k, crew("Strategist")) + '<div class="b">' + esc(d.b) + "</div></div>";
+        if (id === "ev") return '<div class="vc cx-c" data-id="ev">' + kind("eye", d.k, me()) + '<div class="b">' + esc(d.b) + "</div></div>";
+        if (id === "cr") return '<div class="vc cx-c crit" data-id="cr">' + kind("critic", d.k) + '<div class="b">' + esc(d.b) + "</div></div>";
+        return '<div class="vc cx-c ink dir tap' + (id === "A" ? " adopted" : "") + '" data-id="' + id + '" role="button" tabindex="0" aria-pressed="false">' +
+          '<div class="t"><span class="chip ' + id + '">' + id + "</span><span>" + esc(d.t) + '</span></div><div class="b">' + esc(d.b) + "</div>" +
+          '<div class="vline ' + (id === "A" ? "warn" : "ok") + '"><i></i><span>' + esc(U().verdict[id]) + "</span></div></div>";
+      }
+      if (c === "creative") {
+        if (id === "br") return '<div class="vc cx-c ink" data-id="br">' + kind("sticky", d.k, me()) + '<div class="t">' + esc(d.t) + "</div></div>";
+        if (id === "note") return '<div class="vc cx-c cnote" data-id="note"><span class="pin">1</span><div class="b">' + esc(d.b) + "</div>" + me() + "</div>";
+        var img = id === "v1" ? "storyboard-3-start" : "storyboard-1-result";
+        return '<div class="vc cx-c pic' + (id === "v1" ? " tap" : "") + '" data-id="' + id + '"' + (id === "v1" ? ' role="button" tabindex="0"' : "") + '>' +
+          '<div class="media"><img src="assets/' + img + '.jpg" alt="" loading="lazy" decoding="async">' + (id === "v1" ? '<span class="pin" aria-hidden="true">1</span>' : "") + "</div>" +
+          kind("window", d.k, crew("Wright")) + '<div class="t">' + esc(d.t) + "</div></div>";
+      }
+      if (id === "j") return '<div class="vc cx-c ink" data-id="j">' + kind("judge", d.k, me()) + '<div class="t jt"></div><div class="was"></div></div>';
+      return '<div class="vc cx-c" data-id="' + id + '">' + kind(id === "d1" ? "globe" : "eye", d.k, id === "d1" ? crew("Scout") : me()) + '<div class="t">' + esc(d.t) + '</div><div class="b">' + esc(d.b) + "</div></div>";
     }
 
-    function cardHTML(id, d, k, c) {
-      var kind = function (icon, label) { return '<div class="k"><svg class="ki" aria-hidden="true"><use href="#i-' + icon + '"/></svg><span>' + esc(label) + "</span></div>"; };
-      if (/^e\d$/.test(id) && KIND_ICON[d.k] === "quote")
-        return '<article class="vc zc quote" data-id="' + id + '" tabindex="0"><div class="k"></div><div class="b">' + esc(unquote(d.b)) + '</div><div class="cite"><div class="t">' + esc(d.t) + "</div>" + WAVE + "</div></article>";
-      var form = FORM[c][id];
-      if (form) return '<article class="vc zc has-media" data-id="' + id + '" tabindex="0" aria-label="' + esc(d.t) + '">' + formHTML(form, d) + kind(KIND_ICON[d.k] || "eye", d.k) + '<div class="b">' + esc(d.b) + "</div></article>";
-      if (/^e\d$/.test(id)) return '<article class="vc zc' + (id === "e3" ? " wide-s" : "") + '" data-id="' + id + '" tabindex="0">' + kind(KIND_ICON[d.k] || "eye", d.k) + '<div class="t">' + esc(d.t) + '</div><div class="b">' + esc(d.b) + "</div></article>";
-      if (id === "j") return '<article class="vc zc ink wide" data-id="j" tabindex="0">' + kind("judge", k.judgment) + '<div class="t">' + esc(d.t) + "</div></article>";
-      if (id === "A" || id === "C") return '<article class="vc zc ink dir aside" data-id="' + id + '" tabindex="0"><div class="t"><span class="chip ' + id + '">' + id + "</span><span>" + esc(d.t) + '</span></div><div class="veil"></div><div class="note">' + esc(d.why) + "</div></article>";
-      if (id === "B") return '<article class="vc zc ink dir adopted wide" data-id="B" tabindex="0">' + kind("fork", k.direction) + '<div class="t"><span class="chip B">B</span><span>' + esc(d.t) + '</span></div><div class="b">' + esc(d.b) + "</div></article>";
-      if (id === "P") return '<article class="vc zc wide proto" data-id="P" tabindex="0"><div class="media">' + ILL[c] + "</div>" + kind("window", k.prototype) + '<div class="t">' + esc(d.t) + '</div><div class="meta"><i></i><span>' + esc(d.meta) + "</span></div></article>";
-      // What ships: the same anatomy as the prototype beside it. A picture of the thing, one word for what it
-      // is, its name, and one quiet line of what it carries.
-      return '<article class="vc zc wide proto ship" data-id="S" tabindex="0"><div class="media">' + SHIP[c] + "</div>" +
-        kind("snap", k.snapshot) + '<div class="t">' + esc(d.t) + '</div><div class="meta"><span>' + esc(k.sources) + '<span class="sep" aria-hidden="true">·</span></span><span>' + esc(k.aside) + "</span></div></article>";
+    function controlHTML() {
+      var u = U();
+      if (current === "creative") return '<div class="cx-use" hidden><span class="lbl">' + esc(u.use) + '</span><div class="seg mini" role="radiogroup" aria-label="' + esc(u.use) + '">' +
+        ["v1", "v2"].map(function (v) { return '<button type="button" role="radio" data-v="' + v + '" aria-checked="false">' + v + "</button>"; }).join("") + "</div></div>";
+      if (current === "research") return '<div class="cx-time"><span class="lbl">' + esc(u.time) + '</span><div class="tl" role="slider" tabindex="0" aria-label="' + esc(u.time) + '" aria-valuemin="0" aria-valuemax="1">' +
+        '<i class="rail"></i>' + u.days.map(function (dd, i) { return '<button type="button" class="stop" data-t="' + i + '"><i></i><span>' + esc(dd) + "</span></button>"; }).join("") + '<b class="knob"></b></div></div>';
+      return "";
     }
 
     function render(animate) {
-      var data = CASES[lang][current], k = CASES[lang].kinds;
-      var order = [["e1", "e2", "e3"], ["j", "A", "B", "C"], ["P"], ["S"]];
-      slide(tabsEl, tabsEl.querySelector('[data-case="' + current + '"]'));
-      clearTrace();
-      lanes.forEach(function (lane, i) {
-        lane.innerHTML = order[i].map(function (id) { return cardHTML(id, data[id], k, current); }).join("");
+      stopAll();
+      st = current === "strategy" ? { sel: null } : current === "creative" ? { v2: false, use: "v1" } : { t: 1 };
+      stage.querySelectorAll(".cx-c, .rel-tag").forEach(function (n) { n.remove(); });
+      cards = {};
+      IDS[current].forEach(function (id) {
+        var w = document.createElement("div"); w.innerHTML = cardHTML(id);
+        var c = w.firstChild; stage.appendChild(c); cards[id] = c;
       });
-      nodes = {};
-      zb.querySelectorAll(".zc").forEach(function (c) { nodes[c.dataset.id] = c; wire(c); });
-      zb.setAttribute("aria-labelledby", "tab-" + current);
-      align();
-      draw(animate);
+      titleEl.textContent = U().title;
+      slide(tabsEl, tabsEl.querySelector('[data-case="' + current + '"]'));
+      ctl.innerHTML = controlHTML();
+      wire();
+      mode = null; layout();
+      apply(false);
       if (animate && !reduced) {
-        var list = zb.querySelectorAll(".zc");
+        var list = IDS[current].map(function (id) { return cards[id]; });
         list.forEach(function (c) { c.classList.add("swap"); });
         requestAnimationFrame(function () { requestAnimationFrame(function () {
-          list.forEach(function (c, i) { c.style.transitionDelay = (i * 18) + "ms"; c.classList.remove("swap"); });
-          setTimeout(function () { list.forEach(function (c) { c.style.transitionDelay = ""; }); }, 700);
+          list.forEach(function (c, i) { c.style.transitionDelay = (i * 26) + "ms"; c.classList.remove("swap"); });
+          later(function () { list.forEach(function (c) { c.style.transitionDelay = ""; }); }, 700);
         }); });
+      }
+      if (inView) autoplay();
+    }
+
+    function wire() {
+      if (current === "strategy") ["A", "B"].forEach(function (id) {
+        var c = cards[id];
+        var go = function () { played.strategy = true; stopAll(); pick(st.sel === id ? null : id); };
+        c.addEventListener("click", go);
+        c.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+      });
+      if (current === "creative") {
+        var v1 = cards.v1, go = function () { played.creative = true; stopAll(); comment(); };
+        v1.addEventListener("click", go);
+        v1.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+        ctl.querySelectorAll("[data-v]").forEach(function (b) { b.addEventListener("click", function () { played.creative = true; st.use = b.dataset.v; apply(true); }); });
+      }
+      if (current === "research") {
+        var tl = ctl.querySelector(".tl");
+        ctl.querySelectorAll(".stop").forEach(function (b) { b.addEventListener("click", function () { played.research = true; stopAll(); setT(+b.dataset.t); }); });
+        tl.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowLeft" || e.key === "ArrowDown") { e.preventDefault(); played.research = true; setT(0); }
+          if (e.key === "ArrowRight" || e.key === "ArrowUp") { e.preventDefault(); played.research = true; setT(1); }
+        });
+        // Dragging the knob: it follows the pointer and settles on the nearer day.
+        var dragging = false;
+        var at = function (e) { var r = tl.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
+        tl.addEventListener("pointerdown", function (e) { if (e.target.closest(".stop")) return; dragging = true; tl.setPointerCapture(e.pointerId); played.research = true; stopAll(); });
+        tl.addEventListener("pointermove", function (e) { if (dragging) { var k = Math.max(0, Math.min(1, at(e))); tl.querySelector(".knob").style.left = (k * 100) + "%"; tl.classList.add("drag"); } });
+        tl.addEventListener("pointerup", function (e) { if (!dragging) return; dragging = false; tl.classList.remove("drag"); setT(at(e) < .5 ? 0 : 1); });
       }
     }
 
-    function wide() { return getComputedStyle(zb).gridTemplateColumns.split(" ").length === 4; }
+    function pick(id) { st.sel = id; apply(true); }
+    function comment() { if (st.v2) { if (st.use !== "v2") { st.use = "v2"; apply(true); } return; } st.v2 = true; st.use = "v2"; apply(true); }
+    function setT(t) { st.t = t; apply(true); }
 
-    // On the wide board, line cards up so the reasoning reads as one straight path from B to the snapshot.
-    function align() {
-      zb.querySelectorAll(".zc").forEach(function (c) { c.style.marginTop = ""; });
-      if (!wide()) return;
-      var B = nodes.B, P = nodes.P, S = nodes.S, j = nodes.j;
-      var center = function (el) { return rel(el).y + el.offsetHeight / 2; };
-      P.style.marginTop = Math.max(0, center(B) - center(P)) + "px";
-      S.style.marginTop = Math.max(0, center(P) - center(S)) + "px";
-      var e1 = nodes.e1, e3 = nodes.e3, stackMid = (rel(e1).y + rel(e3).y + e3.offsetHeight) / 2;
-      e1.style.marginTop = Math.max(0, center(j) + 40 - stackMid) + "px";
-    }
-
-    function rel(el) {
-      var x = 0, y = 0, n = el;
-      while (n && n !== zb) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
-      return { x: x, y: y };
-    }
-    function box(id) { var el = nodes[id], p = rel(el); return { x: p.x, y: p.y, w: el.offsetWidth, h: el.offsetHeight }; }
-
-    function draw(animate) {
-      var NS = "http://www.w3.org/2000/svg", W = zb.clientWidth, H = zb.clientHeight, isWide = wide();
-      svg.innerHTML = "";
-      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-      // Lines pass behind the lane titles rather than through them.
-      var mask = '<mask id="zbMask" maskUnits="userSpaceOnUse" x="0" y="0" width="' + W + '" height="' + H + '"><rect width="' + W + '" height="' + H + '" fill="#fff"/>';
-      zb.querySelectorAll(".lane-head").forEach(function (h) {
-        var p = rel(h);
-        mask += '<rect x="' + (p.x - 6) + '" y="' + (p.y - 6) + '" width="' + (h.offsetWidth + 12) + '" height="' + (h.offsetHeight + 12) + '" rx="8" fill="#000"/>';
-      });
-      svg.innerHTML = "<defs>" + mask + "</mask></defs>";
-      var g = document.createElementNS(NS, "g");
-      g.setAttribute("mask", "url(#zbMask)");
-      svg.appendChild(g);
-      EDGES.forEach(function (e, i) {
-        // Stacked, the set-aside pair sits under the chosen direction; a line to them would read as coming from B.
-        if (!isWide && e[2] === "aside") return;
-        var p = document.createElementNS(NS, "path");
-        p.setAttribute("d", curve(box(e[0]), box(e[1])).d);
-        p.setAttribute("class", e[2]);
-        p.dataset.a = e[0]; p.dataset.b = e[1];
-        if (animate && !reduced) {
-          p.setAttribute("pathLength", "1"); p.classList.add("draw"); p.style.animationDelay = (120 + i * 40) + "ms";
-          setTimeout(function () { p.removeAttribute("pathLength"); p.classList.remove("draw"); p.style.animationDelay = ""; }, 900);
+    // Everything the board shows follows from st: which cards are lit, which lines are on, what the line under it says.
+    function apply(animate) {
+      var u = U(), say = u.hint, touched = false;
+      Object.keys(cards).forEach(function (id) { cards[id].classList.remove("lit", "dim", "on-sel", "gone", "used", "kept"); });
+      if (current === "strategy") {
+        var sel = st.sel;
+        cards.cr.classList.toggle("gone", sel !== "A");
+        ["A", "B"].forEach(function (id) { cards[id].setAttribute("aria-pressed", sel === id ? "true" : "false"); cards[id].classList.toggle("show-v", sel === id); });
+        if (sel) {
+          touched = true; say = u.say[sel];
+          var lit = {}; lit[sel] = 1; GROUND[sel].forEach(function (g) { lit[g] = 1; }); if (sel === "A") lit.cr = 1;
+          Object.keys(cards).forEach(function (id) { cards[id].classList.add(lit[id] ? "lit" : "dim"); });
+          cards[sel].classList.add("on-sel");
         }
-        g.appendChild(p);
+        boardEl.classList.toggle("hinting", !sel && !played.strategy);
+      }
+      if (current === "creative") {
+        cards.v2.classList.toggle("gone", !st.v2);
+        cards.note.classList.toggle("gone", !st.v2);
+        cards.v1.classList.toggle("noted", st.v2);
+        var use = ctl.querySelector(".cx-use");
+        if (use) {
+          use.hidden = !st.v2;
+          use.querySelectorAll("[data-v]").forEach(function (b) { b.setAttribute("aria-checked", b.dataset.v === st.use ? "true" : "false"); });
+          if (st.v2) slide(use.querySelector(".seg"), use.querySelector('[aria-checked="true"]'));
+        }
+        if (st.v2) { touched = true; say = u.say[st.use]; cards[st.use].classList.add("used"); cards[st.use === "v1" ? "v2" : "v1"].classList.add("kept"); }
+        boardEl.classList.toggle("hinting", !st.v2 && !played.creative);
+      }
+      if (current === "research") {
+        var t = st.t, j = cards.j, jd = u.cards.j;
+        cards.e2.classList.toggle("gone", t === 0);
+        j.querySelector(".jt").textContent = t ? jd.t1 : jd.t0;
+        var was = j.querySelector(".was");
+        was.textContent = jd.was + jd.t0; was.hidden = t === 0;
+        boardEl.classList.toggle("past", t === 0);
+        var tl = ctl.querySelector(".tl");
+        if (tl) {
+          tl.setAttribute("aria-valuenow", t); tl.setAttribute("aria-valuetext", u.days[t]);
+          tl.querySelector(".knob").style.left = (t * 100) + "%";
+          tl.querySelectorAll(".stop").forEach(function (b) { b.classList.toggle("on", +b.dataset.t === t); });
+        }
+        if (played.research) { touched = true; say = u.say[t]; }
+        boardEl.classList.toggle("hinting", !played.research);
+        if (animate && !reduced) { j.classList.remove("morph"); void j.offsetWidth; j.classList.add("morph"); }
+      }
+      boardEl.classList.toggle("touched", touched);
+      setSay(say, animate);
+      requestAnimationFrame(function () { draw(animate); });
+    }
+
+    function setSay(text, animate) {
+      if (sayEl.textContent === text) return;
+      sayEl.textContent = text;
+      if (animate && !reduced) { sayEl.classList.remove("swap"); void sayEl.offsetWidth; sayEl.classList.add("swap"); }
+    }
+
+    // The board is drawn at its design size and scaled to fit, like the board in the hero.
+    function layout() {
+      var bw = boardEl.clientWidth, next = bw >= 700 ? "wide" : "narrow";
+      if (next !== mode) { mode = next; boardEl.setAttribute("data-layout", mode); }
+      var lay = LAY[current][mode];
+      scale = Math.min(mode === "wide" ? 1.12 : 1.1, (bw - (mode === "wide" ? 32 : 0)) / lay.w);
+      var ox = Math.max(0, (bw - lay.w * scale) / 2);
+      stage.style.width = lay.w + "px"; stage.style.height = lay.h + "px";
+      stage.style.transform = "translate(" + ox + "px, 0) scale(" + scale + ")";
+      boardEl.style.height = Math.ceil(lay.h * scale) + "px";
+      svg.setAttribute("viewBox", "0 0 " + lay.w + " " + lay.h);
+      Object.keys(cards).forEach(function (id) {
+        var p = lay.pos[id], c = cards[id];
+        c.style.left = p[0] + "px"; c.style.top = p[1] + "px"; c.style.width = p[2] + "px";
       });
     }
 
-    function lineage(id) {
-      var set = {}; set[id] = 1;
-      (function up(n) { EDGES.forEach(function (e) { if (e[1] === n && !set[e[0]]) { set[e[0]] = 1; up(e[0]); } }); })(id);
-      (function down(n) { EDGES.forEach(function (e) { if (e[0] === n && !set[e[1]]) { set[e[1]] = 1; down(e[1]); } }); })(id);
-      return set;
+    function boxOf(id) { var c = cards[id]; return { x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }; }
+    function curve(a, b) {
+      var ax, ay, bx, by, d;
+      if (b.x >= a.x + a.w - 4) { ax = a.x + a.w; ay = a.y + a.h / 2; bx = b.x; by = b.y + b.h / 2; var mx = (ax + bx) / 2; d = "M" + ax + " " + ay + "C" + mx + " " + ay + " " + mx + " " + by + " " + bx + " " + by; }
+      else if (b.x + b.w <= a.x + 4) { ax = a.x; ay = a.y + a.h / 2; bx = b.x + b.w; by = b.y + b.h / 2; var nx = (ax + bx) / 2; d = "M" + ax + " " + ay + "C" + nx + " " + ay + " " + nx + " " + by + " " + bx + " " + by; }
+      else if (b.y >= a.y + a.h) { ax = a.x + a.w / 2; ay = a.y + a.h; bx = b.x + b.w / 2; by = b.y; var my = (ay + by) / 2; d = "M" + ax + " " + ay + "C" + ax + " " + my + " " + bx + " " + my + " " + bx + " " + by; }
+      else { ax = a.x + a.w / 2; ay = a.y; bx = b.x + b.w / 2; by = b.y + b.h; var ny = (ay + by) / 2; d = "M" + ax + " " + ay + "C" + ax + " " + ny + " " + bx + " " + ny + " " + bx + " " + by; }
+      return { d: d, mx: (ax + bx) / 2, my: (ay + by) / 2 };
     }
-    function trace(id) {
-      var set = lineage(id);
-      zb.classList.add("tracing");
-      Object.keys(nodes).forEach(function (n) { nodes[n].classList.toggle("lit", !!set[n]); });
-      svg.querySelectorAll("path").forEach(function (p) { p.classList.toggle("lit", !!(set[p.dataset.a] && set[p.dataset.b])); });
-      flow(set);
-    }
-    // A spark runs down each lit line, evidence first, so you can watch the reasoning arrive at the card.
-    var flowRun = 0, SPARK = { supports: "var(--ok)", lineB: "var(--B-fill)" };
-    function flow(set) {
-      var run = ++flowRun;
-      svg.querySelectorAll(".spark").forEach(function (d) { d.remove(); });
-      if (reduced) return;
-      var depth = {};
-      var dep = function (n) {
-        if (depth[n] != null) return depth[n];
-        var d = 0;
-        EDGES.forEach(function (e) { if (e[1] === n && set[e[0]]) d = Math.max(d, dep(e[0]) + 1); });
-        return (depth[n] = d);
-      };
-      svg.querySelectorAll("path.lit").forEach(function (p) {
-        var dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        dot.setAttribute("r", "3.2"); dot.setAttribute("class", "spark");
-        dot.style.fill = SPARK[p.getAttribute("class").split(" ")[0]] || "var(--label-2)";
-        dot.style.opacity = "0";
-        p.parentNode.appendChild(dot);
-        var len = p.getTotalLength(), t0 = performance.now() + dep(p.dataset.a) * 200, dur = 560;
-        (function f(now) {
-          if (run !== flowRun || !dot.isConnected) { dot.remove(); return; }
-          var k = (now - t0) / dur;
-          if (k >= 0) {
-            var kk = Math.min(1, k), e = kk < .5 ? 2 * kk * kk : 1 - Math.pow(-2 * kk + 2, 2) / 2, pt = p.getPointAtLength(e * len);
-            dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
-            dot.style.opacity = kk < .12 ? kk / .12 : kk > .8 ? (1 - kk) / .2 : 1;
-            if (kk >= 1) { dot.remove(); return; }
-          }
-          requestAnimationFrame(f);
-        })(performance.now());
+    var drawn = {};
+    function draw(animate) {
+      var NS = "http://www.w3.org/2000/svg";
+      svg.innerHTML = "";
+      stage.querySelectorAll(".rel-tag").forEach(function (n) { n.remove(); });
+      var lit = st.sel ? (function () { var o = {}; o[st.sel] = 1; GROUND[st.sel].forEach(function (g) { o[g] = 1; }); if (st.sel === "A") o.cr = 1; return o; })() : null;
+      RELS[current].forEach(function (r) {
+        if (r[3] && !r[3]()) { delete drawn[current + r[0] + r[1]]; return; }
+        if (cards[r[0]].classList.contains("gone") || cards[r[1]].classList.contains("gone")) return;
+        var cv = curve(boxOf(r[0]), boxOf(r[1])), p = document.createElementNS(NS, "path"), key = current + r[0] + r[1];
+        p.setAttribute("d", cv.d); p.setAttribute("class", r[2]);
+        if (lit) p.classList.add(lit[r[0]] && lit[r[1]] ? "lit" : "dim");
+        if (animate && !reduced && !drawn[key]) { p.setAttribute("pathLength", "1"); p.classList.add("draw"); p.addEventListener("animationend", function () { p.classList.remove("draw"); p.removeAttribute("pathLength"); }); }
+        drawn[key] = 1;
+        svg.appendChild(p);
+        var label = r[2] === "counters" ? (U().counters || "") : r[2] === "version" ? U().tag : "";
+        if (label) {
+          var tg = document.createElement("span");
+          tg.className = "rel-tag on " + r[2]; tg.textContent = label;
+          tg.style.left = cv.mx + "px"; tg.style.top = cv.my + "px";
+          stage.appendChild(tg);
+        }
       });
     }
-    // Opening a card: a small note beside it that says, in the board's own words, what it rests on, why it was
-    // or wasn't chosen, and what it led to. Hover only traces; a click (or tap, or Enter) opens the note.
-    var pop = document.createElement("div");
-    pop.className = "zpop"; pop.setAttribute("role", "dialog"); pop.hidden = true;
-    zb.appendChild(pop);
-    function said(id) {
-      var d = CASES[lang][current][id];
-      if (id === "A" || id === "B" || id === "C") return '<b class="chip ' + id + '">' + id + "</b>" + esc(d.t);
-      if (/^e\d$/.test(id)) return '<i class="zk">' + esc(d.k) + "</i>" + esc(d.page ? d.b : d.b || d.t);
-      return esc(d.t);
-    }
-    function row(label, items) { return items.length ? '<div class="zr"><span class="zl">' + esc(label) + '</span><ul>' + items.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul></div>" : ""; }
-    function showPop(id) {
-      var d = CASES[lang][current][id], P = POPL[lang], up = [], down = [];
-      EDGES.forEach(function (e) { if (e[1] === id) up.push(e[0]); if (e[0] === id) down.push(e[1]); });
-      var h = "";
-      if (/^e\d$/.test(id)) h += row(P.src, [esc(d.page || d.t)]);
-      if (id === "B") h += row(P.why, [esc(String(d.b).replace(/^(Chosen\.|已选定。)\s*/, ""))]);
-      if (id === "A" || id === "C") h += row(P.whyNot, [esc(d.why)]);
-      var data = CASES[lang][current];
-      if (id === "S") up = ["B"].map(said).concat([esc(data.P.t) + '<span class="zm"> · ' + esc(data.P.meta) + "</span>"]);
-      else up = up.map(said);
-      h += row(P.rests, up);
-      if (id === "P") h += row(P.tested, [esc(d.meta)]);
-      if (id === "S") h += row(P.notChosen, ["A", "C"].map(function (k) { return said(k) + '<span class="zm">' + (lang === "zh" ? "：" : ": ") + esc(data[k].why) + "</span>"; }));
-      if (id !== "A" && id !== "C") h += row(P.led, down.map(said));
-      pop.innerHTML = h;
-      pop.setAttribute("aria-label", P.label);
-      pop.hidden = false;
-      place(id);
-      pop.classList.remove("in"); void pop.offsetWidth; pop.classList.add("in");
-    }
-    // Beside the card where there is room (right, else left); stacked boards put it under the card.
-    function place(id) {
-      var b = box(id), W = zb.clientWidth, pw = Math.min(280, W - 24), gap = 12, x, y;
-      pop.style.width = pw + "px";
-      var ph = pop.offsetHeight;
-      if (b.x + b.w + gap + pw <= W - 8) { x = b.x + b.w + gap; y = b.y; pop.dataset.side = "r"; }
-      else if (b.x - gap - pw >= 8) { x = b.x - gap - pw; y = b.y; pop.dataset.side = "l"; }
-      else { x = Math.max(8, Math.min(W - pw - 8, b.x + (b.w - pw) / 2)); y = b.y + b.h + gap; pop.dataset.side = "b"; }
-      y = Math.max(8, Math.min(y, zb.clientHeight - ph - 8));
-      pop.style.left = Math.round(x) + "px"; pop.style.top = Math.round(y) + "px";
-    }
-    function clearTrace() {
-      pop.hidden = true; pop.classList.remove("in");
-      flowRun++; svg.querySelectorAll(".spark").forEach(function (d) { d.remove(); });
-      zb.classList.remove("tracing");
-      zb.querySelectorAll(".lit").forEach(function (n) { n.classList.remove("lit"); });
-    }
 
-    // The prototype plays once when you reach it: the glasses settle on the scale, the playhead runs, the evals tick.
-    var aliveT = 0;
-    function wake() {
-      var c = nodes.P;
-      if (!c || reduced || c.classList.contains("alive")) return;
-      c.classList.add("alive");
-      clearTimeout(aliveT); aliveT = setTimeout(function () { if (nodes.P) nodes.P.classList.remove("alive"); }, 2000);
-    }
-
-    function wire(c) {
-      var id = c.dataset.id;
-      if (id === "P") c.addEventListener("pointerenter", function () { if (!scrollingNow()) wake(); });
-      c.addEventListener("pointerenter", function (e) { if (e.pointerType === "mouse" && !pinned && !scrollingNow()) { interacted = true; trace(id); } });
-      c.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" && !pinned && !c.classList.contains("lit") && !scrollingNow()) { interacted = true; trace(id); } });
-      c.addEventListener("pointerleave", function (e) { if (e.pointerType === "mouse" && !pinned) clearTrace(); });
-      c.addEventListener("click", function () { interacted = true; if (pinned === id) { pinned = null; clearTrace(); } else { pinned = id; trace(id); showPop(id); if (id === "P") wake(); } });
-      c.addEventListener("focus", function () { if (!pinned) trace(id); });
-      c.addEventListener("blur", function () { if (!pinned) clearTrace(); });
-      c.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); c.click(); } if (e.key === "Escape") { pinned = null; clearTrace(); } });
-    }
-    document.addEventListener("click", function (e) { if (pinned && !e.target.closest(".zc") && !e.target.closest(".zpop")) { pinned = null; clearTrace(); } });
-    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && pinned) { var n = nodes[pinned]; pinned = null; clearTrace(); if (n) n.focus({ preventScroll: true }); } });
-
-    // The first time the board is seen, trace the snapshot back to its evidence once, then let go.
-    function demo() {
-      if (demoed || reduced || interacted) return;
-      demoed = true;
-      var path = ["S", "P", "B", "j", "e1", "e2", "e3"], lit = {}, i = 0;
-      zb.classList.add("tracing");
-      (function next() {
-        if (interacted) return;
-        if (i < path.length) {
-          lit[path[i]] = 1;
-          if (path[i] === "P") wake();
-          Object.keys(nodes).forEach(function (n) { nodes[n].classList.toggle("lit", !!lit[n]); });
-          svg.querySelectorAll("path").forEach(function (p) { p.classList.toggle("lit", !!(lit[p.dataset.a] && lit[p.dataset.b])); });
-          i++; setTimeout(next, 260);
-        } else { flow(lit); setTimeout(function () { if (!interacted && !pinned) clearTrace(); }, 1700); }
-      })();
+    // Seen for the first time, each case makes its one move by itself, slowly enough to follow; then it is yours.
+    function autoplay() {
+      if (played[current] || reduced) return;
+      var c = current;
+      if (c === "strategy") later(function () { if (!played.strategy) { pick("A"); played.strategy = true; } }, 1400);
+      if (c === "creative") later(function () { if (!played.creative) { cards.v1.classList.add("tapping"); later(function () { cards.v1.classList.remove("tapping"); comment(); played.creative = true; }, 520); } }, 1400);
+      if (c === "research") later(function () { if (!played.research) { played.research = true; setT(0); later(function () { setT(1); }, 2600); } }, 1400);
     }
     if ("IntersectionObserver" in window) {
-      var io = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { setTimeout(demo, 350); io.disconnect(); } }); }, { threshold: 0.55 });
-      io.observe(zb);
-    }
+      new IntersectionObserver(function (es) { es.forEach(function (en) { inView = en.isIntersecting; if (inView) autoplay(); }); }, { threshold: 0.5 }).observe(boardEl);
+    } else inView = true;
 
     function select(tab, focus) {
       tabs.forEach(function (b) { var on = b === tab; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
       slide(tabsEl, tab);
       if (focus) tab.focus();
       if (current === tab.dataset.case) return;
-      current = tab.dataset.case; pinned = null; interacted = true;
+      current = tab.dataset.case;
+      box.setAttribute("aria-labelledby", tab.id);
       render(true);
     }
     tabs.forEach(function (b, i) {
@@ -1466,12 +1408,17 @@
         if (e.key === "ArrowLeft") { e.preventDefault(); select(tabs[(i + tabs.length - 1) % tabs.length], true); }
       });
     });
-
     var rz = 0;
-    window.addEventListener("resize", function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(function () { slide(tabsEl, tabsEl.querySelector('[aria-selected="true"]')); align(); draw(false); }); });
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { align(); draw(false); });
+    window.addEventListener("resize", function () { cancelAnimationFrame(rz); rz = requestAnimationFrame(function () { slide(tabsEl, tabsEl.querySelector('[aria-selected="true"]')); layout(); draw(false); }); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { slide(tabsEl, tabsEl.querySelector('[aria-selected="true"]')); layout(); draw(false); });
+    if (window.ResizeObserver) new ResizeObserver(function () { draw(false); }).observe(stage);
 
-    return { render: function (animate) { render(animate); } };
+    return { render: function (animate) {
+      // A language switch keeps where you are on the board.
+      var keep = st, cur = current;
+      render(animate);
+      if (keep && cur === current) { st = keep; apply(false); }
+    } };
   })();
 
   // ---- What it becomes --------------------------------------------------------------------

@@ -1157,15 +1157,15 @@
         '<div class="sb">' + [["1-result", "0s"], ["2-process", "1s"], ["3-start", "3s"]].map(function (f, i) {
           return '<figure' + (i ? "" : ' class="on"') + '><img src="assets/storyboard-' + f[0] + '.jpg" alt="" loading="lazy" decoding="async"><figcaption>' + f[1] + "</figcaption></figure>";
         }).join("") + "</div>",
-      ai: // 120 real tasks on one phone; the 13 misses are chat files it took for cache
-        (function () {
-          var s = '<svg class="ill" viewBox="0 0 200 150" aria-hidden="true">', fails = { 6: 1, 19: 1, 27: 1, 38: 1, 44: 1, 53: 1, 61: 1, 72: 1, 80: 1, 89: 1, 97: 1, 108: 1, 116: 1 };
-          for (var i = 0; i < 120; i++) {
-            var x = 23 + (i % 15) * 10.7, y = 22 + Math.floor(i / 15) * 10.7;
-            s += '<rect class="' + (fails[i] ? "fail" : "pass") + '" x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="7.5" height="7.5" rx="2.2" opacity="' + (fails[i] ? ".9" : ".85") + '" style="--i:' + Math.floor(i / 3) + '"/>';
-          }
-          return s + '<text x="23" y="124">107 / 120</text></svg>';
-        })()
+      ai: // B on the phone itself: it is about to delete photos, so it stops and asks. The chats behind are dimmed.
+        '<svg class="ill" viewBox="0 0 200 150" aria-hidden="true">' +
+        '<rect class="sheet-front" x="58" y="12" width="84" height="150" rx="16"/><rect class="bar-soft" x="88" y="19" width="24" height="5" rx="2.5"/>' +
+        [36, 52, 68].map(function (y) { return '<circle class="dot3" cx="72" cy="' + y + '" r="5"/><rect class="bar-soft" x="82" y="' + (y - 4) + '" width="40" height="3.5" rx="1.75"/><rect class="bar-soft" x="82" y="' + (y + 1.5) + '" width="26" height="3" rx="1.5" opacity=".6"/>'; }).join("") +
+        '<rect class="scrim" x="58.5" y="12.5" width="83" height="149" rx="15.5"/>' +
+        '<g class="ask"><rect class="sheet-front" x="63" y="80" width="74" height="76" rx="11"/>' +
+        '<path class="soft" d="M72 91.5h8M73.5 91.5v6.5a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-6.5M74.8 90v-1.2h2.4V90"/><rect class="bar-ink" x="85" y="91" width="38" height="5" rx="2.5"/>' +
+        [71, 91, 111].map(function (x) { return '<rect class="thumb" x="' + x + '" y="104" width="16" height="16" rx="3.5"/><path class="peak" d="M' + (x + 2.5) + ' 117.5l4-5 3 3.5 2-2 2.5 3.5Z"/><circle class="peak" cx="' + (x + 11.5) + '" cy="108.5" r="1.6"/>'; }).join("") +
+        '<rect class="bar-soft" x="71" y="128" width="24" height="11" rx="5.5" opacity=".7"/><rect class="b-ink" x="99" y="128" width="28" height="11" rx="5.5"/></g></svg>'
     };
 
     // What ships, drawn as the thing itself: a spec document, the final cut, or a staged rollout.

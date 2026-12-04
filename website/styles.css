@@ -21,7 +21,7 @@
 }
 @font-face {
   font-family: "Vellum Sans SC";
-  src: url("fonts/VellumSansSC-subset.woff2?v=10") format("woff2");
+  src: url("fonts/VellumSansSC-subset.woff2?v=11") format("woff2");
   font-weight: 400 700;
   font-display: swap;
   unicode-range: U+2E80-4E2C, U+4E2E-4F52, U+4F54-6586, U+6588-7B7F, U+7B81-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+2018-201D, U+2026, U+00B7;
@@ -1238,3 +1238,14 @@ html.scrolling .zc:not(.lit):hover { transform: none; }
 /* Chinese card copy breaks at spaces and punctuation, like a hand-set line, so a word never splits (撤/回);
    a run too long for the line still wraps. */
 :lang(zh) .zc .t, :lang(zh) .zc .b, :lang(zh) .zc .note, :lang(zh) .zc .meta { word-break: keep-all; overflow-wrap: anywhere; }
+/* AI products prototype: the phone stops and asks before it deletes. */
+.ill .scrim { fill: var(--label); opacity: .07; }
+.ill .thumb { fill: var(--label); opacity: .13; }
+@media (prefers-reduced-motion: no-preference) {
+  .ill .ask { transform-box: view-box; }
+  .proto.alive .ill .ask { animation: ask-up .6s var(--spring) both; }
+}
+@keyframes ask-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ill .peak { fill: var(--label); opacity: .28; }
+/* Desk research sits under the two first-hand cards; on the two-column phone layout it takes the full row. */
+@media (max-width: 900px) { .lane-cards > .wide-s { grid-column: 1 / -1; } }

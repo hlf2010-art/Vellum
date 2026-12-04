@@ -281,34 +281,31 @@
         hint: "Tap A or B to see what it rests on.",
         say: { A: "A sounded right. It rests on an assumption nobody checked.", B: "B rests on what people actually did." },
         cards: {
-          cl: { k: "Claim", t: "People want the space back, not the chore." },
           as: { k: "Assumption", b: "Nobody minds losing cache files." },
           ev: { k: "Observed", b: "Users undo 3 in 10 things the assistant does unasked." },
-          A: { t: "Clean up on its own", b: "Chosen. Fewest taps." },
-          B: { t: "Ask before deleting", b: "One tap per cleanup." },
-          cr: { k: "Critic", b: "Users undo 3 in 10 unasked actions. Try A on 20 phones for a week first." }
-        },
-        verdict: { A: "Rests on an assumption", B: "Backed by what users did" }
+          A: { t: "Clean up on its own", b: "Chosen" },
+          B: { t: "Ask before deleting" },
+          cr: { k: "Critic", b: "Users undo 3 in 10 unasked actions. Test A on 20 phones first." }
+        }
       },
       creative: {
         title: "Café · first video post",
         hint: "Tap the picture to leave a note.",
         say: { v2: "Wright made v2 from your note. v1 is untouched.", v1: "Back to v1. v2 stays, in case." },
         cards: {
-          br: { k: "Brief", t: "First post: make people want this coffee." },
-          v1: { k: "Opening frame", t: "Empty cup, morning light" },
-          v2: { k: "Opening frame", t: "The latte, just poured" },
+          v1: { k: "v1" },
+          v2: { k: "v2" },
           note: { b: "Open on the finished latte." }
         },
-        use: "In the cut", tag: "v2"
+        use: "In the cut"
       },
       research: {
         title: "Studio of 8 · a 4-day week?",
         hint: "Drag back to Monday.",
         say: { 0: "Monday: the report alone made it look safe.", 1: "Thursday’s numbers changed the conclusion. Monday’s is still here." },
         cards: {
-          d1: { k: "Desk research", t: "UK pilot, 61 companies", b: "56 kept the 4-day week after the trial." },
-          e2: { k: "Observed", t: "Our inbox", b: "3 in 10 client requests arrive on a Friday." },
+          d1: { k: "Desk research", b: "UK pilot: 56 of 61 companies kept the 4-day week." },
+          e2: { k: "Observed", b: "Our inbox: 3 in 10 client requests come in on a Friday." },
           j: { k: "Judgment", t0: "A 4-day week looks safe for us.", t1: "Try it, with Fridays covered in turns.", was: "Monday: " }
         },
         days: ["Mon", "Thu"], counters: "counters", time: "Board on"
@@ -320,34 +317,31 @@
         hint: "点 A 或 B，看它靠什么撑着。",
         say: { A: "A 听着没错，却只靠一个没人验证过的假设。", B: "B 靠的是用户真实的操作。" },
         cards: {
-          cl: { k: "论点", t: "大家想要空间，不想自己动手清。" },
           as: { k: "假设", b: "缓存文件删了，没人在乎。" },
           ev: { k: "实测", b: "助手没问就做的事，用户撤回了三成。" },
-          A: { t: "自动清理", b: "已选定。点得最少。" },
-          B: { t: "删除前先问", b: "每次清理，点一下确认。" },
-          cr: { k: "Critic", b: "没问就做的事，用户撤回三成。先拿 20 台手机试一周。" }
-        },
-        verdict: { A: "只靠假设撑着", B: "有用户行为支持" }
+          A: { t: "自动清理", b: "已选定" },
+          B: { t: "删除前先问" },
+          cr: { k: "Critic", b: "没问就做的事，用户撤回三成。先拿 20 台手机试 A。" }
+        }
       },
       creative: {
         title: "咖啡馆 · 第一条视频",
         hint: "点一下画面，留条意见。",
         say: { v2: "Wright 按你的意见做了 v2，v1 原封不动。", v1: "换回 v1，v2 也留着。" },
         cards: {
-          br: { k: "需求", t: "第一条视频：让人想喝这杯咖啡。" },
-          v1: { k: "开场画面", t: "空杯，晨光" },
-          v2: { k: "开场画面", t: "刚拉好花的拿铁" },
+          v1: { k: "v1" },
+          v2: { k: "v2" },
           note: { b: "开场直接给拉花成品。" }
         },
-        use: "成片用", tag: "v2"
+        use: "成片用"
       },
       research: {
         title: "8 人工作室 · 要不要四天工作制",
         hint: "往回拖到周一看看。",
         say: { 0: "周一：只看报告，结论是可行。", 1: "周四的数据改了结论，周一那版还在。" },
         cards: {
-          d1: { k: "桌面研究", t: "英国试点，61 家公司", b: "试点结束后，56 家继续四天工作制。" },
-          e2: { k: "实测", t: "我们的邮箱", b: "三成客户需求在周五进来。" },
+          d1: { k: "桌面研究", b: "英国试点：61\u00a0家公司，56\u00a0家试完，不想回去。" },
+          e2: { k: "实测", b: "我们的邮箱：三成客户需求在周五进来。" },
           j: { k: "判断", t0: "四天工作制，对我们没问题。", t1: "可以试，周五轮流值班。", was: "周一：" }
         },
         days: ["周一", "周四"], counters: "反对", time: "看哪天的白板"
@@ -1152,63 +1146,59 @@
     // Card positions in board units: [x, y, width]. Wide reads left to right; narrow reads top to bottom.
     var LAY = {
       strategy: {
-        wide: { w: 1000, h: 420, pos: { cl: [30, 164, 230], as: [330, 26, 230], ev: [330, 296, 230], A: [650, 26, 270], B: [650, 296, 270], cr: [662, 158, 246] } },
-        narrow: { w: 360, h: 512, pos: { cl: [12, 10, 336], as: [12, 118, 164], ev: [184, 118, 164], A: [12, 246, 164], B: [184, 246, 164], cr: [12, 410, 336] } }
+        wide: { w: 1000, h: 350, pos: { as: [150, 30, 250], ev: [150, 250, 250], A: [600, 30, 260], B: [600, 250, 260], cr: [612, 120, 236] } },
+        narrow: { w: 360, h: 344, pos: { as: [12, 10, 164], ev: [184, 10, 164], A: [12, 140, 164], B: [184, 140, 164], cr: [12, 240, 336] } }
       },
       creative: {
-        wide: { w: 1000, h: 400, pos: { br: [30, 140, 230], v1: [330, 30, 280], note: [356, 300, 230], v2: [680, 30, 280] } },
-        narrow: { w: 360, h: 384, pos: { br: [12, 10, 336], v1: [12, 112, 164], v2: [184, 112, 164], note: [24, 316, 230] } }
+        wide: { w: 1000, h: 350, pos: { v1: [170, 30, 300], note: [196, 290, 240], v2: [530, 30, 300] } },
+        narrow: { w: 360, h: 240, pos: { v1: [12, 10, 164], v2: [184, 10, 164], note: [24, 172, 230] } }
       },
       research: {
-        wide: { w: 1000, h: 360, pos: { d1: [60, 30, 270], e2: [60, 212, 270], j: [590, 108, 320] } },
-        narrow: { w: 360, h: 290, pos: { d1: [12, 10, 164], e2: [184, 10, 164], j: [12, 196, 336] } }
+        wide: { w: 1000, h: 290, pos: { d1: [100, 30, 280], e2: [100, 176, 280], j: [580, 96, 320] } },
+        narrow: { w: 360, h: 290, pos: { d1: [12, 10, 164], e2: [184, 10, 164], j: [12, 166, 336] } }
       }
     };
-    var IDS = { strategy: ["cl", "as", "ev", "A", "B", "cr"], creative: ["br", "v1", "v2", "note"], research: ["d1", "e2", "j"] };
+    var IDS = { strategy: ["as", "ev", "A", "B", "cr"], creative: ["v1", "v2", "note"], research: ["d1", "e2", "j"] };
     // Lines, and when each one is on the board. Only snaps and connectors are relations; nothing here is "near".
     var RELS = {
-      strategy: [["cl", "as", "related"], ["cl", "ev", "related"], ["as", "A", "supports"], ["ev", "B", "supports"], ["cr", "A", "counters", function () { return st.sel === "A"; }]],
-      creative: [["br", "v1", "related"], ["v1", "v2", "version", function () { return st.v2; }]],
+      strategy: [["as", "A", "supports"], ["ev", "B", "supports"], ["cr", "A", "counters", function () { return st.sel === "A"; }]],
+      creative: [["v1", "v2", "version", function () { return st.v2; }]],
       research: [["d1", "j", "supports"], ["e2", "j", "counters", function () { return st.t === 1; }]]
     };
     // What each card leans on, so picking a card can light its grounds.
-    var GROUND = { A: ["as", "cl"], B: ["ev", "cl"] };
+    var GROUND = { A: ["as"], B: ["ev"] };
 
     function U() { return USE[lang][current]; }
     function later(fn, ms) { timers.push(setTimeout(fn, ms)); }
     function stopAll() { timers.forEach(clearTimeout); timers = []; }
     function kind(icon, label, extra) { return '<div class="k"><svg class="ki" aria-hidden="true"><use href="#i-' + icon + '"/></svg><span>' + esc(label) + "</span>" + (extra || "") + "</div>"; }
-    function me() { return '<span class="by"><b class="me">' + (lang === "zh" ? "你" : "Y") + "</b></span>"; }
     function crew(n) { return '<span class="by">' + crewAv(n, "") + "</span>"; }
 
     function cardHTML(id) {
       var d = U().cards[id], c = current;
       if (c === "strategy") {
-        if (id === "cl") return '<div class="vc cx-c ink" data-id="cl">' + kind("judge", d.k, me()) + '<div class="t">' + esc(d.t) + "</div></div>";
         if (id === "as") return '<div class="vc cx-c guess" data-id="as">' + kind("spark", d.k, crew("Strategist")) + '<div class="b">' + esc(d.b) + "</div></div>";
-        if (id === "ev") return '<div class="vc cx-c" data-id="ev">' + kind("eye", d.k, me()) + '<div class="b">' + esc(d.b) + "</div></div>";
+        if (id === "ev") return '<div class="vc cx-c" data-id="ev">' + kind("eye", d.k) + '<div class="b">' + esc(d.b) + "</div></div>";
         if (id === "cr") return '<div class="vc cx-c crit" data-id="cr">' + kind("critic", d.k) + '<div class="b">' + esc(d.b) + "</div></div>";
-        return '<div class="vc cx-c ink dir tap' + (id === "A" ? " adopted" : "") + '" data-id="' + id + '" role="button" tabindex="0" aria-pressed="false">' +
-          '<div class="t"><span class="chip ' + id + '">' + id + "</span><span>" + esc(d.t) + '</span></div><div class="b">' + esc(d.b) + "</div>" +
-          '<div class="vline ' + (id === "A" ? "warn" : "ok") + '"><i></i><span>' + esc(U().verdict[id]) + "</span></div></div>";
+        return '<div class="vc cx-c ink dir tap" data-id="' + id + '" role="button" tabindex="0" aria-pressed="false">' +
+          '<div class="t"><span class="chip ' + id + '">' + id + "</span><span>" + esc(d.t) + "</span></div>" + (d.b ? '<div class="b">' + esc(d.b) + "</div>" : "") + "</div>";
       }
       if (c === "creative") {
-        if (id === "br") return '<div class="vc cx-c ink" data-id="br">' + kind("sticky", d.k, me()) + '<div class="t">' + esc(d.t) + "</div></div>";
-        if (id === "note") return '<div class="vc cx-c cnote" data-id="note"><span class="pin">1</span><div class="b">' + esc(d.b) + "</div>" + me() + "</div>";
+        if (id === "note") return '<div class="vc cx-c cnote" data-id="note"><span class="pin">1</span><div class="b">' + esc(d.b) + "</div></div>";
         var img = id === "v1" ? "storyboard-3-start" : "storyboard-1-result";
         return '<div class="vc cx-c pic' + (id === "v1" ? " tap" : "") + '" data-id="' + id + '"' + (id === "v1" ? ' role="button" tabindex="0"' : "") + '>' +
           '<div class="media"><img src="assets/' + img + '.jpg" alt="" loading="lazy" decoding="async">' + (id === "v1" ? '<span class="pin" aria-hidden="true">1</span>' : "") + "</div>" +
-          kind("window", d.k, crew("Wright")) + '<div class="t">' + esc(d.t) + "</div></div>";
+          '<div class="pf"><b>' + esc(d.k) + "</b>" + crew("Wright") + "</div></div>";
       }
-      if (id === "j") return '<div class="vc cx-c ink" data-id="j">' + kind("judge", d.k, me()) + '<div class="t jt"></div><div class="was"></div></div>';
-      return '<div class="vc cx-c" data-id="' + id + '">' + kind(id === "d1" ? "globe" : "eye", d.k, id === "d1" ? crew("Scout") : me()) + '<div class="t">' + esc(d.t) + '</div><div class="b">' + esc(d.b) + "</div></div>";
+      if (id === "j") return '<div class="vc cx-c ink" data-id="j">' + kind("judge", d.k) + '<div class="t jt"></div><div class="was"></div></div>';
+      return '<div class="vc cx-c" data-id="' + id + '">' + kind(id === "d1" ? "globe" : "eye", d.k, id === "d1" ? crew("Scout") : "") + '<div class="b">' + esc(d.b) + "</div></div>";
     }
 
     function controlHTML() {
       var u = U();
       if (current === "creative") return '<div class="cx-use" hidden><span class="lbl">' + esc(u.use) + '</span><div class="seg mini" role="radiogroup" aria-label="' + esc(u.use) + '">' +
         ["v1", "v2"].map(function (v) { return '<button type="button" role="radio" data-v="' + v + '" aria-checked="false">' + v + "</button>"; }).join("") + "</div></div>";
-      if (current === "research") return '<div class="cx-time"><span class="lbl">' + esc(u.time) + '</span><div class="tl" role="slider" tabindex="0" aria-label="' + esc(u.time) + '" aria-valuemin="0" aria-valuemax="1">' +
+      if (current === "research") return '<div class="cx-time"><div class="tl" role="slider" tabindex="0" aria-label="' + esc(u.time) + '" aria-valuemin="0" aria-valuemax="1">' +
         '<i class="rail"></i>' + u.days.map(function (dd, i) { return '<button type="button" class="stop" data-t="' + i + '"><i></i><span>' + esc(dd) + "</span></button>"; }).join("") + '<b class="knob"></b></div></div>';
       return "";
     }
@@ -1279,14 +1269,13 @@
       if (current === "strategy") {
         var sel = st.sel;
         cards.cr.classList.toggle("gone", sel !== "A");
-        ["A", "B"].forEach(function (id) { cards[id].setAttribute("aria-pressed", sel === id ? "true" : "false"); cards[id].classList.toggle("show-v", sel === id); });
+        ["A", "B"].forEach(function (id) { cards[id].setAttribute("aria-pressed", sel === id ? "true" : "false"); });
         if (sel) {
           touched = true; say = u.say[sel];
           var lit = {}; lit[sel] = 1; GROUND[sel].forEach(function (g) { lit[g] = 1; }); if (sel === "A") lit.cr = 1;
           Object.keys(cards).forEach(function (id) { cards[id].classList.add(lit[id] ? "lit" : "dim"); });
           cards[sel].classList.add("on-sel");
         }
-        boardEl.classList.toggle("hinting", !sel && !played.strategy);
       }
       if (current === "creative") {
         cards.v2.classList.toggle("gone", !st.v2);
@@ -1299,7 +1288,6 @@
           if (st.v2) slide(use.querySelector(".seg"), use.querySelector('[aria-checked="true"]'));
         }
         if (st.v2) { touched = true; say = u.say[st.use]; cards[st.use].classList.add("used"); cards[st.use === "v1" ? "v2" : "v1"].classList.add("kept"); }
-        boardEl.classList.toggle("hinting", !st.v2 && !played.creative);
       }
       if (current === "research") {
         var t = st.t, j = cards.j, jd = u.cards.j;
@@ -1315,7 +1303,6 @@
           tl.querySelectorAll(".stop").forEach(function (b) { b.classList.toggle("on", +b.dataset.t === t); });
         }
         if (played.research) { touched = true; say = u.say[t]; }
-        boardEl.classList.toggle("hinting", !played.research);
         if (animate && !reduced) { j.classList.remove("morph"); void j.offsetWidth; j.classList.add("morph"); }
       }
       boardEl.classList.toggle("touched", touched);
@@ -1370,7 +1357,7 @@
         if (animate && !reduced && !drawn[key]) { p.setAttribute("pathLength", "1"); p.classList.add("draw"); p.addEventListener("animationend", function () { p.classList.remove("draw"); p.removeAttribute("pathLength"); }); }
         drawn[key] = 1;
         svg.appendChild(p);
-        var label = r[2] === "counters" ? (U().counters || "") : r[2] === "version" ? U().tag : "";
+        var label = r[2] === "counters" ? (U().counters || "") : "";
         if (label) {
           var tg = document.createElement("span");
           tg.className = "rel-tag on " + r[2]; tg.textContent = label;

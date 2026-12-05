@@ -1017,6 +1017,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .bp-act{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border-radius:var(--radius-sm);text-align:left;font:540 13px/1.2 var(--ui);color:var(--label-2);transition:background var(--d-quick),color var(--d-quick)}
 .bp-act:hover{background:var(--hover);color:var(--label)}
 .bp-act .ico{width:14px;height:14px;flex:none}
+.bp-act kbd{margin-left:auto;font:500 11px/1 var(--mono);color:var(--label-3)}
 .bp-act.danger{color:#E0245E}
 .bp-act.danger:hover{background:color-mix(in srgb,#E0245E 12%,transparent)}
 .bp-act.danger.sure{font-weight:620;background:color-mix(in srgb,#E0245E 14%,transparent)}
@@ -4546,8 +4547,6 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .crew-pop .crew-lock .ico{width:11px;height:11px}
 .crew-pop .crew-lock[aria-pressed="true"]{color:var(--on-act);background:var(--act);box-shadow:none}
 .crew-pop .crew-lock:focus-visible{outline:2px solid var(--focus,#5b8cff);outline-offset:1px}
-.crew-pop .crew-foot{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
-.crew-pop .crew-foot .cbtn{height:var(--size-md);font-size:12px}
 .au-row .au-seg{width:auto;min-width:228px}
 :root{--seal-bg:var(--card);--seal-ink:var(--label-2);--seal-solid:var(--label)}  /* resolved at the root: a sticky's own ink colours must not reach the seal */
 /* who made it: a small seal on the card's top edge, only on crew work. Avatar alone at rest; its name slides out on hover
@@ -6296,8 +6295,9 @@ function renderCrewPop(){
     ${firstUnread?`<div class="crew-wait"><span><b>${esc(unreadTxt)}</b>${held?`<small>${esc(L(`${held} card${held>1?"s":""} held back until you read`,`${held} 张卡片暂缓，读完后出现`))}</small>`:""}</span><button type="button" class="cbtn" data-crew-show="${esc(firstUnread)}">${L("Show","查看")}</button></div>`:""}
     ${(board.held||[]).length?(()=>{const hs=board.held,last=hs[hs.length-1];return `<div class="crew-wait crew-held"><span><b>${esc(L(`Held back ${hs.length} idea${hs.length>1?"s":""} you turned down`,`略过了 ${hs.length} 个你否决过的想法`))}</b><small>${esc(clip(last.text,70))}</small></span><button type="button" class="cbtn" data-crew-held>${L("Show","查看")}</button></div>`})():""}
     <div id="hubSeats" class="hub-box"></div>
-    <div class="crew-axis"><div class="crew-axis-h"><b id="crew-act-l">${L("Acts on the board","画板权限")}</b><button type="button" class="crew-link" data-crew-custom>${L("Customize","自定义")}</button></div>${seg("act",ACT_LEVELS,ACT_LABEL,autonomyCustom?"":crewAct)}${autonomyCustom?`<p>${esc(autonomyPlain())}</p>`:""}</div>
-    <div class="crew-foot"><button type="button" class="cbtn" data-crew-memory>${ic("book")}${L("Memory","记忆")}</button><button type="button" class="cbtn" data-crew-settings>${ic("settings")}${L("Settings","设置")}</button></div>`;
+    <div class="crew-axis"><div class="crew-axis-h"><b id="crew-act-l">${L("Acts on the board","画板权限")}</b><button type="button" class="crew-link" data-crew-custom>${L("Customize","自定义")}</button></div>${seg("act",ACT_LEVELS,ACT_LABEL,autonomyCustom?"":crewAct)}${autonomyCustom?`<p>${esc(autonomyPlain())}</p>`:""}</div>`;
+  /* the panel is only about the crew: who is working and what it may do. App settings live in the board menu (⌘,);
+     memory sits in Settings and in Copilot's menu, where you go when you are thinking about what it knows */
   paintHub();
 }
 function toggleCrewPop(force){
@@ -16327,8 +16327,6 @@ $("crewPop")?.addEventListener("click",e=>{
   const lk=e.target.closest("[data-crew-lock]");if(lk){toggleBayLock(+lk.dataset.crewLock);renderCrewPop();return}
   const sh=e.target.closest("[data-crew-show]");if(sh){const n=byId(sh.dataset.crewShow);toggleCrewPop(false);if(n){focusNodes([n],Math.max(cam.s,.85),0);select([n.id],{menus:false});if(openAdvNodeId!==n.id)toggleAdvPop(n.id)}return}
   if(e.target.closest("[data-crew-custom]")){toggleCrewPop(false);openAutonomyDialog();return}
-  if(e.target.closest("[data-crew-memory]")){toggleCrewPop(false);memoryDialog();return}
-  if(e.target.closest("[data-crew-settings]")){toggleCrewPop(false);systemSettingsDialog();return}
   if(e.target.closest("#crewModeBtn")){toggleCrewPop(false);toggleStudioPopover(true);return}
   {const a=e.target.closest("[data-agent]");if(a){toggleCrewPop(false);toggleAgentPop(a.dataset.agent);return}}
   if(e.target.closest("[data-crew-held]")){toggleCrewPop(false);heldDialog();return}
@@ -22843,6 +22841,8 @@ function renderBoardsPop(){
     <button type="button" class="bp-act" data-import><svg class="ico" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span>${L("Open a board file…","打开画板文件…")}</span></button>
     <button type="button" class="bp-act" data-rename><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>${L("Rename board","重命名画板")}</span></button>${resetAct}
     <div class="bp-sep"></div>
+    <button type="button" class="bp-act" data-settings>${ic("settings")}<span>${L("Settings","设置")}</span><kbd>${IS_MAC?"⌘,":"Ctrl+,"}</kbd></button>
+    <div class="bp-sep"></div>
     <button type="button" class="bp-act danger" data-del>${ic("trash")}<span>${L("Delete board","删除当前画板")}</span></button>`;
   qs("[data-rename]",pop)?.addEventListener("click",e=>{
     e.stopPropagation();
@@ -22856,6 +22856,7 @@ function renderBoardsPop(){
   qsa("[data-open]",pop).forEach(b=>b.onclick=()=>{switchBoard(b.dataset.open);toggleBoardsPop(false)});
   qs("[data-new]",pop).onclick=()=>{toggleBoardsPop(false);newBoardDialog()};
   qs("[data-import]",pop).onclick=()=>{toggleBoardsPop(false);$("boardImportIn").click()};
+  qs("[data-settings]",pop).onclick=()=>{toggleBoardsPop(false);systemSettingsDialog()};
   qs("[data-seed]",pop)?.addEventListener("click",()=>{leaveBoard();const ex=store.get(".board.modwork",null);if(ex&&ex.nodes)board=ex;else board=seed();sel=[];undoStack=[];redoStack=[];clearLineAttachments();syncHistoryBtns();renderAll();openingShot(false);persist();toggleBoardsPop(false)});
   /* resetting a sample you have worked on, or deleting a board, can be taken back from the toast */
   /* the stored copy (a reset sample) counts as seen, so bringing the snapshot back never merges with it */
@@ -24857,6 +24858,7 @@ addEventListener("keydown",e=>{
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&e.key.toLowerCase()==="y"&&!typing){e.preventDefault();redo();return}
   if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key.toLowerCase()==="a"&&!typing&&!focusId){e.preventDefault();selectAllCards();return}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="d"&&!typing&&sel.length){e.preventDefault();duplicateSelection();return}
+  if((e.metaKey||e.ctrlKey)&&!e.shiftKey&&!e.altKey&&e.key===","){e.preventDefault();if(boardsPopOpen)toggleBoardsPop(false);if(crewPopOpen)toggleCrewPop(false);systemSettingsDialog();return}
   if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="k"){e.preventDefault();if(findOpen)setOmniMode("cmd",{focus:true});else lineIn.focus();return}
   if((e.metaKey||e.ctrlKey)&&e.shiftKey&&(e.code==="Period"||e.key==="."||e.key===">")){e.preventDefault();toggleFocus("key");return}
   if((e.metaKey||e.ctrlKey)&&e.key==="."){e.preventDefault();openCopilot();return}

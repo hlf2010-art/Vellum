@@ -280,6 +280,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         let appMenu = NSMenu(title: "Vellum")
         appMenu.addItem(withTitle: "About Vellum", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(NSMenuItem.separator())
+        // where every Mac app keeps its settings; the page opens the same sheet as its board menu
+        let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        settingsItem.target = self
+        appMenu.addItem(settingsItem)
+        appMenu.addItem(NSMenuItem.separator())
         appMenu.addItem(withTitle: "Hide Vellum", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let hideOthers = NSMenuItem(title: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
         hideOthers.keyEquivalentModifierMask = [.command, .option]
@@ -456,6 +461,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
                 splash.removeFromSuperview()
             })
         }
+    }
+
+    @objc private func openSettings() {
+        webView?.evaluateJavaScript("typeof systemSettingsDialog==='function'&&!dlg.open&&systemSettingsDialog()", completionHandler: nil)
     }
 
     @objc private func reloadPage() {

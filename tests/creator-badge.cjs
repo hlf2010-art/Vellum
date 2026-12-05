@@ -144,7 +144,7 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       await p.keyboard.press('Escape'); await p.mouse.click(1300, 850); await p.waitForTimeout(300);
 
       // set a name in Settings
-      await p.click('#crewSetBtn'); await p.waitForTimeout(250); await p.click('#crewPop [data-crew-settings]'); await p.waitForTimeout(300);
+      await p.click('#projectBtn'); await p.waitForTimeout(250); await p.click('#boardsPop [data-settings]'); await p.waitForTimeout(300);
       await p.fill('#sysMyName', 'Mars'); await p.waitForTimeout(200);
       await p.keyboard.press('Escape'); await p.waitForTimeout(300);
       const named = (await p.marks()).find(c => c.id === mine.id);

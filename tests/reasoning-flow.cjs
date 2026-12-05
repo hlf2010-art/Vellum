@@ -98,14 +98,17 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const t = await p.evaluate(() => ({ kids: [...document.querySelector('.top-right').children].filter(x => !x.hidden && getComputedStyle(x).display !== 'none').map(x => x.id || x.className), marks: document.querySelectorAll('#crewSetBtn .hub-mk').length, label: document.querySelector('#crewSetBtn .hub-l')?.textContent }));
     check('the top bar keeps drafts, the participation switch, one crew entry and Copilot (no separate seats, connection chip or gear)', JSON.stringify(t.kids) === JSON.stringify(['reviewBtn', 'partSw', 'crew', 'copilotBtn']) && t.marks === 4 && t.label === 'No AI connected', JSON.stringify(t));
     await p.click('#crewSetBtn'); await p.waitForTimeout(300);
-    const h = await p.evaluate(() => ({ seats: [...document.querySelectorAll('#crewPop .seat')].map(s => s.querySelector('b').textContent).join(','), model: !!document.querySelector('#crewPop #crewModeBtn'), set: !!document.querySelector('#crewPop [data-crew-settings]'), r: $('crewPop').getBoundingClientRect().right }));
-    check('the entry opens the crew and Settings; the model row is not in the crew panel', h.seats === 'Scout,Strategist,Wright,Critic' && !h.model && h.set && h.r <= 1440, JSON.stringify(h));
+    const h = await p.evaluate(() => ({ seats: [...document.querySelectorAll('#crewPop .seat')].map(s => s.querySelector('b').textContent).join(','), model: !!document.querySelector('#crewPop #crewModeBtn'), set: !!document.querySelector('#crewPop [data-crew-settings],#crewPop [data-crew-memory]'), r: $('crewPop').getBoundingClientRect().right }));
+    check('the entry opens the crew only: no model row, no app Settings or Memory in the crew panel', h.seats === 'Scout,Strategist,Wright,Critic' && !h.model && !h.set && h.r <= 1440, JSON.stringify(h));
     await p.click('#crewPop .seat[data-agent="critic"]'); await p.waitForTimeout(300);
     check('a crew member opens what they did', await p.evaluate(() => agentPopKey === 'critic' && !$('agentPop').hidden && !crewPopOpen));
-    await p.click('#crewSetBtn'); await p.waitForTimeout(200);
-    if (!(await p.evaluate(() => crewPopOpen))) await p.click('#crewSetBtn');
-    await p.click('#crewPop [data-crew-settings]'); await p.waitForTimeout(300);
-    check('Settings opens from the entry', await p.evaluate(() => dlg.open && /Settings/i.test(dlg.innerText)));
+    await p.click('#projectBtn'); await p.waitForTimeout(250);
+    const kc = await p.evaluate(() => document.querySelector('#boardsPop [data-settings] kbd')?.textContent);
+    await p.click('#boardsPop [data-settings]'); await p.waitForTimeout(300);
+    check('Settings opens from the board menu, with its shortcut shown', await p.evaluate(() => dlg.open && /Settings/i.test(dlg.innerText) && $('boardsPop').hidden) && /,/.test(kc || ''), kc);
+    await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+    await p.keyboard.press('Control+Comma'); await p.waitForTimeout(300);
+    check('Ctrl/⌘ + comma opens Settings, as in any desktop app', await p.evaluate(() => dlg.open && /Settings/i.test(dlg.innerText)));
     check('no page errors', !errs.length, errs.join(' | '));
     await c.close();
   } catch (e) { check('test run', false, String(e).split('\n')[0]); }

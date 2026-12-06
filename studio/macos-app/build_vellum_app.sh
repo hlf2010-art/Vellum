@@ -4,7 +4,10 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 BUILD_DIR="$ROOT_DIR/build"
-APP_DIR="$BUILD_DIR/Vellum.app"
+# The name people see (Finder, Dock, menu bar, window). A working name: change it here and APP_NAME in
+# Vellum-Lumen.html together. The bundle id (ai.vellum.lumen) and data paths stay, so boards and settings carry over.
+APP_NAME="${APP_NAME:-Sympo}"
+APP_DIR="$BUILD_DIR/$APP_NAME.app"
 CONTENTS="$APP_DIR/Contents"
 MACOS_DIR="$CONTENTS/MacOS"
 RES_DIR="$CONTENTS/Resources"
@@ -12,7 +15,7 @@ APP_RES="$RES_DIR/app"
 ICONSET_DIR="$BUILD_DIR/AppIcon.iconset"
 
 MOD_CACHE="$BUILD_DIR/module-cache"
-rm -rf "$APP_DIR" "$ICONSET_DIR" "$MOD_CACHE"
+rm -rf "$APP_DIR" "$BUILD_DIR/Vellum.app" "$ICONSET_DIR" "$MOD_CACHE"
 mkdir -p "$MACOS_DIR" "$APP_RES/studio/macos-app" "$ICONSET_DIR" "$MOD_CACHE"
 export CLANG_MODULE_CACHE_PATH="$MOD_CACHE"
 
@@ -49,10 +52,10 @@ out_path.write_bytes(b"icns" + struct.pack(">I", 8 + len(body)) + body)
 PY
 
 echo "2/4 Compiling native macOS app binary..."
-swiftc -O -module-cache-path "$MOD_CACHE" -framework Cocoa -framework WebKit "$SCRIPT_DIR/VellumApp.swift" -o "$MACOS_DIR/Vellum"
+swiftc -O -module-cache-path "$MOD_CACHE" -framework Cocoa -framework WebKit "$SCRIPT_DIR/VellumApp.swift" -o "$MACOS_DIR/$APP_NAME"
 
-echo "3/4 Staging Vellum web UI and Python services..."
-cp "$SCRIPT_DIR/Info.plist" "$CONTENTS/Info.plist"
+echo "3/4 Staging the web UI and Python services..."
+sed "s/__APP_NAME__/$APP_NAME/g" "$SCRIPT_DIR/Info.plist" > "$CONTENTS/Info.plist"
 cp "$SCRIPT_DIR/brand/mark.png" "$RES_DIR/mark.png"
 cp "$ROOT_DIR/Vellum-Lumen.html" "$APP_RES/Vellum-Lumen.html"
 cp "$ROOT_DIR/Start Local Model.command" "$APP_RES/Start Local Model.command"
@@ -69,9 +72,9 @@ rsync -a \
   --exclude "macos-app" \
   "$ROOT_DIR/studio/" "$APP_RES/studio/"
 
-chmod +x "$MACOS_DIR/Vellum" "$APP_RES/Start Local Model.command" "$APP_RES/Start MOD WORK Image Service.command" "$APP_RES/studio/macos-app/serve_vellum.py"
+chmod +x "$MACOS_DIR/$APP_NAME" "$APP_RES/Start Local Model.command" "$APP_RES/Start MOD WORK Image Service.command" "$APP_RES/studio/macos-app/serve_vellum.py"
 
-echo "4/4 Ad-hoc signing Vellum.app..."
+echo "4/4 Ad-hoc signing $APP_NAME.app..."
 codesign --force --deep --sign - "$APP_DIR"
 
 rm -rf "$ICONSET_DIR" "$MOD_CACHE"

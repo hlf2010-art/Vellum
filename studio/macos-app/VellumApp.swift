@@ -3,6 +3,15 @@ import WebKit
 import QuartzCore
 import Darwin
 
+/// The app's name as people see it (menu bar, window, splash). It comes from the bundle's CFBundleName, which
+/// build_vellum_app.sh fills in from its APP_NAME, so a rename is one line there. The bundle id and data paths keep the Vellum name.
+enum Brand {
+    static let name: String = {
+        let n = Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? ""
+        return n.isEmpty || n.hasPrefix("__") ? "Sympo" : n
+    }()
+}
+
 final class SplashView: NSView {
     private let glowLayer = CAGradientLayer()
     private let beamLayer = CAGradientLayer()
@@ -49,17 +58,11 @@ final class SplashView: NSView {
         let mark = VellumMarkView()
         mark.translatesAutoresizingMaskIntoConstraints = false
 
-        let title = NSTextField(labelWithString: "Vellum")
+        let title = NSTextField(labelWithString: Brand.name)
         title.font = NSFont.systemFont(ofSize: 26, weight: .semibold)
         title.textColor = NSColor(srgbRed: 0.96, green: 0.97, blue: 0.99, alpha: 1.0)
         title.alignment = .center
         title.translatesAutoresizingMaskIntoConstraints = false
-
-        let sub = NSTextField(labelWithString: "Lumen Creative Workspace")
-        sub.font = NSFont.systemFont(ofSize: 12.5, weight: .regular)
-        sub.textColor = NSColor(srgbRed: 0.68, green: 0.72, blue: 0.80, alpha: 0.72)
-        sub.alignment = .center
-        sub.translatesAutoresizingMaskIntoConstraints = false
 
         let track = NSView()
         track.wantsLayer = true
@@ -93,7 +96,6 @@ final class SplashView: NSView {
 
         card.addSubview(mark)
         card.addSubview(title)
-        card.addSubview(sub)
         card.addSubview(track)
         card.addSubview(statusLabel)
 
@@ -110,10 +112,7 @@ final class SplashView: NSView {
             title.topAnchor.constraint(equalTo: mark.bottomAnchor, constant: 14),
             title.centerXAnchor.constraint(equalTo: card.centerXAnchor),
 
-            sub.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 4),
-            sub.centerXAnchor.constraint(equalTo: card.centerXAnchor),
-
-            track.topAnchor.constraint(equalTo: sub.bottomAnchor, constant: 22),
+            track.topAnchor.constraint(equalTo: title.bottomAnchor, constant: 24),
             track.centerXAnchor.constraint(equalTo: card.centerXAnchor),
             track.widthAnchor.constraint(equalToConstant: 164),
             track.heightAnchor.constraint(equalToConstant: 2.5),
@@ -223,7 +222,7 @@ final class ServiceManager {
             ownedProcesses.append(proc)
             lock.unlock()
         } catch {
-            NSLog("Vellum failed to launch \(scriptPath): \(error)")
+            NSLog("\(Brand.name) failed to launch \(scriptPath): \(error)")
         }
     }
 
@@ -277,21 +276,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         // App Menu
         let appItem = NSMenuItem()
         mainMenu.addItem(appItem)
-        let appMenu = NSMenu(title: "Vellum")
-        appMenu.addItem(withTitle: "About Vellum", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        let appMenu = NSMenu(title: Brand.name)
+        appMenu.addItem(withTitle: "About \(Brand.name)", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(NSMenuItem.separator())
         // where every Mac app keeps its settings; the page opens the same sheet as its board menu
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
         appMenu.addItem(settingsItem)
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(withTitle: "Hide Vellum", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Hide \(Brand.name)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         let hideOthers = NSMenuItem(title: "Hide Others", action: #selector(NSApplication.hideOtherApplications(_:)), keyEquivalent: "h")
         hideOthers.keyEquivalentModifierMask = [.command, .option]
         appMenu.addItem(hideOthers)
         appMenu.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         appMenu.addItem(NSMenuItem.separator())
-        appMenu.addItem(withTitle: "Quit Vellum", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit \(Brand.name)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
 
         // Edit Menu
@@ -371,7 +370,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
             backing: .buffered,
             defer: false
         )
-        window.title = "Vellum"
+        window.title = Brand.name
         window.titleVisibility = .visible
         window.titlebarAppearsTransparent = true
         window.backgroundColor = bg
@@ -601,7 +600,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         completionHandler: @escaping (URL?) -> Void
     ) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = suggestedFilename.isEmpty ? "vellum-export" : suggestedFilename
+        panel.nameFieldStringValue = suggestedFilename.isEmpty ? "\(Brand.name.lowercased())-export" : suggestedFilename
         panel.canCreateDirectories = true
         panel.beginSheetModal(for: window) { resp in
             completionHandler(resp == .OK ? panel.url : nil)

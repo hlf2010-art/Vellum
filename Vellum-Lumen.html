@@ -1310,9 +1310,9 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .rec>.vx-glyph{display:none}.rec>.vx-bars{display:flex}
 .rec.vx-quiet>.vx-bars{animation:vxBreath 2.4s var(--ease-in-out) infinite}
 @keyframes vxBreath{50%{opacity:.42}}
-.vx-mic{position:relative;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--label-3);cursor:pointer;
+.vx-mic{position:relative;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--label-3);cursor:pointer;
   transition:color .15s var(--ease-out),background-color .15s var(--ease-out),opacity .15s var(--ease-out)}
-.vx-mic .ico{width:16px;height:16px}
+.vx-mic .ico{width:18px;height:18px}
 .vx-mic:hover{color:var(--label);background:var(--hover)}
 .vx-mic.rec{color:var(--label);background:var(--hover)}
 .vx-mic[hidden]{display:none}
@@ -1325,6 +1325,8 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .bw .vx-mic{position:absolute;right:8px;bottom:8px;color:rgba(33,29,21,.5)}
 .bw .vx-mic:hover,.bw .vx-mic.rec{color:#211D15;background:rgba(33,29,21,.07)}
 .vx-fab{position:fixed;z-index:60;opacity:.62}
+.card.vx-room.is-editing .foot{padding-right:36px}
+.card.note.vx-room.is-editing:not(.long) .foot-r::before{content:none}  /* a narrow sticky has no room for the key hint beside the mic */
 .vx-fab:hover,.vx-fab.rec{opacity:1;background:color-mix(in srgb,currentColor 8%,transparent)}
 @media (prefers-reduced-motion:reduce){.vx-bars i{transition:none;transform:scaleY(.5)}.rec.vx-quiet>.vx-bars{animation:none}.vx-mic{transition:none}}
 .lbtn.on{color:var(--ok);background:color-mix(in srgb,var(--ok-fill) 14%,transparent)}
@@ -4078,6 +4080,10 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
   box-shadow:0 0 0 .5px rgba(122,94,18,.28),0 1px 2px rgba(20,16,8,.20),0 4px 10px -4px rgba(20,16,8,.18),inset 0 1px 0 rgba(255,255,255,.82);
   outline:none;transition:box-shadow .18s var(--ease-out),transform .18s var(--ease-out)}
 #blankWrite::placeholder{color:rgba(33,29,21,.45)}
+#blankWrite.long{width:360px;min-width:360px;min-height:0;padding:14px 22px 17px;font-size:15px;line-height:1.68;letter-spacing:-.004em}
+#blankWrite.note-morph{transition:width .38s var(--ease-out),min-width .38s var(--ease-out),padding .38s var(--ease-out),font-size .38s var(--ease-out),line-height .38s var(--ease-out),box-shadow .18s var(--ease-out)}
+.bw .vx-mic{z-index:1}
+.bw:has(.vx-mic:not([hidden])) #blankWrite{padding-bottom:38px}  /* room for the mic under the last line */
 :root[data-theme="dark"] #blankWrite{background:linear-gradient(176deg,#F3E7A2 0%,#ECE08C 44%,#E4D473 90%,#EFE498 100%);box-shadow:0 0 0 .5px rgba(24,18,6,.42),0 1px 2px rgba(0,0,0,.46),0 4px 10px -4px rgba(0,0,0,.44)}
 #blankWrite:focus{box-shadow:0 0 0 .5px rgba(122,94,18,.34),0 1px 2px rgba(20,16,8,.20),0 10px 22px -8px rgba(20,16,8,.26),inset 0 1px 0 rgba(255,255,255,.82)}
 #tour[hidden]{display:none}
@@ -8643,7 +8649,14 @@ function blankWriteZoom(){
   w.style.transform=`scale(${z})`;w.style.transformOrigin="50% 0";w.style.marginBottom=`${((cam.s-1)*w.offsetHeight).toFixed(0)}px`;
 }
 function wireBlankWrite(ta){
-  const grow=()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,320)+"px"};
+  /* the first card turns into a long note the same way a sticky does, and never hides words: past its height it scrolls */
+  const grow=()=>{
+    const st={_long:ta.classList.contains("long")},lg=noteAutoLong(st,ta.value);
+    if(lg!==st._long){if(!calm()){ta.classList.add("note-morph");clearTimeout(ta._lmT);ta._lmT=setTimeout(()=>{ta.classList.remove("note-morph");grow();delete ta.dataset.z;blankWriteZoom()},400)}ta.classList.toggle("long",lg)}
+    ta.style.height="auto";const max=Math.max(320,Math.round(innerHeight*.62/Math.max(.2,cam.s)));
+    ta.style.height=Math.min(ta.scrollHeight,max)+"px";ta.style.overflowY=ta.scrollHeight>max?"auto":"hidden";
+    if(ta.scrollHeight>max&&document.activeElement!==ta)ta.scrollTop=ta.scrollHeight;
+  };
   ta.addEventListener("input",()=>{grow();delete ta.dataset.z;blankWriteZoom()});
   ta.addEventListener("keydown",e=>{
     e.stopPropagation();
@@ -21049,7 +21062,7 @@ function initCopilot(){
    faded, as it is heard. The mic turns into four bars that follow the voice ("Listening"). */
 let dict=null,recog=null,listening=false,voiceTarget=null,vcap=null;
 const vxAll=new Set();
-const voiceLocal={available:false,state:"",stage:"",progress:0,error:""};
+const voiceLocal={available:false,state:"",stage:"",progress:0,error:"",refine:""};
 const VX_MIC=`<svg class="ico vx-glyph" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="vx-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
 const VX_TERMS=["Vellum","Sympo","Copilot","Critic","Scout","Strategist","Wright","DeepSeek","Qwen","Claude","ChatGPT","OpenAI","GitHub","Notion","Figma","iPad","iPhone","MacBook","Mac","PRD","MVP","AI"];
 function encodeWav16k(samples,inRate){
@@ -21151,9 +21164,10 @@ async function vxPoll(){
   clearTimeout(vxPrepT);
   try{const r=await fetch("/voice/status",{signal:timeoutSignal(2000)});if(r.ok)Object.assign(voiceLocal,await r.json())}catch{}
   if(voiceLocal.state==="preparing"&&(voiceLocal.stage==="packages"||voiceLocal.stage==="model")&&!vxSetupToast){vxSetupToast=true;
-    toast(L("Setting up speech on this Mac, once (about 250 MB). Keep talking, the words will catch up.","正在这台 Mac 上准备语音识别，只需一次（约 250 MB）。可以继续说，文字稍后补上。"))}
+    toast(L("Setting up speech on this Mac, once (about 250 MB, then about 2 GB for sharper names in the background). Keep talking, the words will catch up.","正在这台 Mac 上准备语音识别，只需一次（约 250 MB，之后在后台再下载约 2 GB 用来认准英文名）。可以继续说，文字稍后补上。"))}
   paintMic();
   if(voiceLocal.state==="preparing")vxPrepT=setTimeout(vxPoll,1000);
+  else if(vcap&&voiceLocal.state==="ready"&&/^(missing|preparing|installed)$/.test(voiceLocal.refine))vxPrepT=setTimeout(vxPoll,8000);  /* Whisper arrives while you talk */
 }
 async function vxPrepare(){
   try{const r=await fetch("/voice/prepare",{method:"POST",headers:{"X-Studio-Client":"canvas"},signal:timeoutSignal(4000)});if(r.ok)Object.assign(voiceLocal,await r.json())}catch{}
@@ -21170,7 +21184,7 @@ async function vxRecognize(c,wav){
   const t0=Date.now();
   while(c.engine==="local"){
     let res;try{res=await vxPost(wav)}catch{res={status:0,d:{}}}
-    if(res.status===200)return res.d.text||"";
+    if(res.status===200){c.lang=res.d.lang||"";return res.d.text||""}
     if(res.status===422||res.status===400)return "";
     if(res.status===503&&res.d.state&&res.d.state!=="error"&&Date.now()-t0<20*60000){Object.assign(voiceLocal,res.d);if(voiceLocal.state==="preparing"&&!vxPrepT)vxPoll();paintMic();await vxSleep(800);continue}
     if(res.d.state==="error")Object.assign(voiceLocal,res.d);
@@ -21185,13 +21199,27 @@ async function vxRecognize(c,wav){
   return "";
 }
 function vxMerge(chunks){const n=chunks.reduce((a,x)=>a+x.length,0),out=new Float32Array(n);let o=0;for(const x of chunks){out.set(x,o);o+=x.length}return out}
-function vxCut(c){
+/* a piece cut at a short pause, or forced at 25 s, likely ends mid-sentence: its closing "。" becomes "，" */
+function vxSoftEnd(t,soft){return soft&&/[\u3400-\u9fff]。$/.test(t)?t.slice(0,-1)+"，":t}
+function vxCut(c,soft=false){
   if(!c.seg.length)return;
   const wav=encodeWav16k(vxMerge(c.seg),c.rate),voiced=c.segVoiced;
   c.seg=[];c.segLen=0;c.segVoiced=false;c.gen++;
   if(!voiced)return;
   c.pending++;
-  c.chain=c.chain.then(()=>vxRecognize(c,wav)).then(t=>vxShow(c,t?voiceFix(t):"",true)).catch(()=>{}).finally(()=>{c.pending--});
+  c.chain=c.chain.then(()=>vxRecognize(c,wav)).then(async t=>{
+    if(t&&c.engine==="local"&&voiceLocal.refine==="ready"){vxShow(c,voiceFix(t),false);t=await vxRefine(c,wav,t)}
+    vxShow(c,t?voiceFix(vxSoftEnd(t,soft)):"",true)}).catch(()=>{}).finally(()=>{c.pending--});
+}
+/* after a pause, Whisper re-hears the finished piece with the board's own words as its prompt, so "copi" becomes
+   Copilot; the piece stays faded for that second. The server keeps SenseVoice's text when Whisper's looks wrong. */
+async function vxRefine(c,wav,base){
+  try{
+    const enc=encodeURIComponent;
+    const r=await fetch("/voice/refine",{method:"POST",headers:{"Content-Type":"audio/wav","X-Studio-Client":"canvas","X-Voice-Base":enc(base),"X-Voice-Lang":enc(c.lang||""),"X-Voice-Terms":enc(voiceTerms().slice(0,40).join(","))},body:wav,signal:timeoutSignal(15000)});
+    if(r.status===409){voiceLocal.refine="installed";return base}
+    const d=await r.json();return r.ok&&d.text?d.text:base;
+  }catch{return base}
 }
 function vxFeed(c,buf){
   if(c.stopped)return;
@@ -21202,7 +21230,10 @@ function vxFeed(c,buf){
   c.seg.push(buf);c.segLen+=buf.length;
   if(voiced){c.lastVoice=now;c.anyVoice=now;c.segVoiced=true;c.heardAt=performance.now()}
   else if(!c.segVoiced&&c.segLen>c.rate*1.2){while(c.segLen>c.rate*.4&&c.seg.length>1){c.segLen-=c.seg.shift().length}}  /* keep a short lead-in, drop the silence before it */
-  if(c.segVoiced&&((now-c.lastVoice>650&&c.segLen>c.rate)||c.segLen>c.rate*25))vxCut(c);
+  /* a breath inside a sentence is not its end: short pieces wait for a longer pause, so the recogniser hears whole
+     sentences and doesn't end each breath with "。" (Mars's Mac, 2026-12-06: "我们。可以考虑") */
+  const gap=now-c.lastVoice;
+  if(c.segVoiced&&((gap>650&&c.segLen>c.rate*6)||(gap>1100&&c.segLen>c.rate)||c.segLen>c.rate*25))vxCut(c,gap<1100||c.segLen>c.rate*25);
   if(now-c.anyVoice>60000)vxStop(c);  /* a minute of silence: the person has moved on */
 }
 async function vxPartial(c){
@@ -21229,6 +21260,7 @@ async function vxStart(el){
     lastVoice:0,anyVoice:0,clock:0,heardAt:0,floor:.004,lv:[0,0,0,0],engine:voiceLocal.available?"local":"studio",stopped:false};
   vcap=c;vxAll.add(c);voiceTarget=el;
   if(c.engine==="local"&&voiceLocal.state!=="ready")vxPrepare();  /* loads while the person starts talking */
+  else if(c.engine==="local"&&voiceLocal.refine!=="ready")setTimeout(vxPoll,50);
   try{c.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
   catch{vcap=null;vxAll.delete(c);toast(L("Microphone permission was not granted.","没有获得麦克风权限。"));return}
   if(vcap!==c){c.stream.getTracks().forEach(t=>t.stop());return}
@@ -21264,11 +21296,15 @@ const VX_EDIT='.card:is(.note,.notepad) [contenteditable="true"][data-edit="text
 let vxFabFor=null,vxFabRaf=0;
 function vxFabPlace(){
   const b=$("vxFab"),el=vxFabFor;cancelAnimationFrame(vxFabRaf);
-  if(!b||!el||!el.isConnected||!(el.isContentEditable||vxAll.size&&[...vxAll].some(c=>c.el===el&&!c.stopped))){if(b)b.hidden=true;vxFabFor=null;return}
-  /* top-right, on the card's label row: that corner is empty (the foot holds the time and "done") */
-  const card=el.closest(".card"),r=(card||el).getBoundingClientRect(),row=card?.querySelector(".card-k")?.getBoundingClientRect();
+  if(!b||!el||!el.isConnected||!(el.isContentEditable||vxAll.size&&[...vxAll].some(c=>c.el===el&&!c.stopped))){if(b){b.hidden=true;b._for=null}el?.closest?.(".card")?.classList.remove("vx-room");vxFabFor=null;return}
+  /* bottom-right, on the foot row, the same place and size as on the blank board's first card (Mars, 2026-12-06):
+     it grows and shrinks with the board like the card, and the foot's words move left to make room */
+  const card=el.closest(".card"),r=(card||el).getBoundingClientRect(),row=card?.querySelector(":scope > .in > .foot, :scope .foot")?.getBoundingClientRect();
   if(b.hidden||b._for!==el){b._for=el;b.style.color=getComputedStyle(el).color}
-  b.hidden=false;b.style.transform=`scale(${clamp(cam.s,.7,1).toFixed(3)})`;b.style.transformOrigin="100% 50%";b.style.left=`${Math.round(r.right-b.offsetWidth-10*clamp(cam.s,.7,1))}px`;b.style.top=`${Math.round(row&&row.height?row.top+row.height/2-b.offsetHeight/2:r.top+8)}px`;
+  if(card&&!card.classList.contains("vx-room"))card.classList.add("vx-room");  /* a render may have reset the card's classes */
+  const z=clamp(cam.s,.4,3),size=30*z,inset=8*z;
+  b.hidden=false;b.style.transform=`scale(${z.toFixed(3)})`;b.style.transformOrigin="0 0";
+  b.style.left=`${Math.round(r.right-size-inset)}px`;b.style.top=`${Math.round(row&&row.height?row.top+row.height/2-size/2+1*z:r.bottom-size-inset)}px`;
   vxFabRaf=requestAnimationFrame(vxFabPlace);
 }
 document.addEventListener("focusin",e=>{

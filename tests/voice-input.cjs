@@ -46,11 +46,17 @@ async function startServer(tmp) {
     fs.writeFileSync(fake, [
       'import json,sys,os,time',
       "print(json.dumps({'ok':True,'ready':True}),flush=True)",
+      "if len(sys.argv)>2: print(json.dumps({'warm':True}),flush=True)",
       'for line in sys.stdin:',
-      "    s=os.path.getsize(json.loads(line)['wav'])/32000",
-      "    t='copilot and deep seek say hello' if s>1.3 else 'copilot and'",
+      "    req=json.loads(line); s=os.path.getsize(req['wav'])/32000",
+      /* SenseVoice mishears the name; Whisper, given the board's words, gets it (only when installed: argv[2]) */
+      "    if 'refine' in req: time.sleep(0.15); print(json.dumps({'ok':True,'text':'Copilot and deep seek say hello' if 'Copilot' in req['refine']['prompt'] and len(sys.argv)>2 else 'copi and deep seek say hello','ms':150}),flush=True); continue",
+      "    t='copi and deep seek say hello' if s>1.3 else 'copi and'",
       "    time.sleep(0.03); print(json.dumps({'ok':True,'text':t,'lang':'en','ms':30}),flush=True)",
     ].join('\n'));
+    const wt = path.join(tmp, 'voice', 'whisper-turbo'); fs.mkdirSync(wt);
+    fs.writeFileSync(path.join(wt, 'config.json'), 'x'.repeat(268)); fs.closeSync(fs.openSync(path.join(wt, 'weights.safetensors'), 'w')); fs.truncateSync(path.join(wt, 'weights.safetensors'), 1613977612);
+    fs.writeFileSync(path.join(wt, '.vellum-ok'), 'x'); env.VELLUM_VOICE_REFINE = '1';
     env.VELLUM_VOICE_WORKER = fake; env.VELLUM_VOICE_PYTHON = process.env.PYTHON || 'python3';
   }
   const srv = spawn(process.env.PYTHON || 'python3', [path.join(ROOT, 'studio/macos-app/serve_vellum.py'), '--port', String(port)], { env, stdio: 'ignore' });
@@ -113,7 +119,7 @@ function cer(ref, hyp) {
         check('real speech lands as text', heard.length > 10, val);
       } else {
         check(`[${tag}] each pause turns a piece into text, and the piece being heard shows first`, finals.length >= 2 && partials.length >= 1 && cuts.length >= 2, JSON.stringify(log.slice(0, 12)));
-        check(`[${tag}] pieces join after what was typed, names written as the board writes them`, val.startsWith(lang === 'zh' ? '先写一句' : 'First line') && /Copilot and DeepSeek say hello/.test(val) && !/copilot|deep seek/.test(val), val);
+        check(`[${tag}] pieces join after what was typed; after a pause Whisper fixes the name SenseVoice misheard, and names are written as the board writes them`, val.startsWith(lang === 'zh' ? '先写一句' : 'First line') && /Copilot and DeepSeek say hello/.test(val) && !/copi |deep seek/.test(val), val);
         check(`[${tag}] between words the bars rest and breathe`, quiet);
       }
       await p.click('#blankMic'); await p.waitForTimeout(500);
@@ -127,8 +133,15 @@ function cer(ref, hyp) {
       /* writing in a sticky: the mic floats in its corner */
       const id = await p.evaluate(() => board.nodes[0].id), k0 = (await p.evaluate(() => board.nodes[0].text)).split('DeepSeek').length;
       await p.evaluate(id => { startEdit(id, 'text', { collapseEnd: true }); }, id); await p.waitForTimeout(400);
-      const fab = await p.evaluate(id => { const b = $('vxFab'), r = b?.getBoundingClientRect(), c = nodeEl(id).getBoundingClientRect(); return { vis: !!b && !b.hidden, inside: !!r && r.right <= c.right && r.bottom <= c.bottom && r.left > c.left && r.top > c.top }; }, id);
-      check(`[${tag}] writing in a sticky shows a mic in its corner`, fab.vis && fab.inside, JSON.stringify(fab));
+      await p.waitForTimeout(150);
+      const fab = await p.evaluate(id => { const b = $('vxFab'), r = b?.getBoundingClientRect(), c = nodeEl(id).getBoundingClientRect(), f = [...nodeEl(id).querySelectorAll('.foot .foot-r')].map(e => e.getBoundingClientRect()).pop();
+        return { vis: !!b && !b.hidden, inside: !!r && r.right <= c.right && r.bottom <= c.bottom && r.left > c.left + c.width / 2 && r.top > c.top + c.height / 2,
+          size: r && Math.round(r.width), want: Math.round(30 * cam.s), clear: !f || f.right <= r.left + 1 }; }, id);
+      check(`[${tag}] writing in a sticky shows the mic bottom-right, the size it has on the first card, clear of the foot's words`, fab.vis && fab.inside && Math.abs(fab.size - fab.want) <= 1 && fab.clear, JSON.stringify(fab));
+      await p.evaluate(() => { cam.s = 1.6; paintCam(true); }); await p.waitForTimeout(200);
+      const big = await p.evaluate(() => Math.round($('vxFab').getBoundingClientRect().width));
+      await p.evaluate(() => { cam.s = .8; paintCam(true); }); await p.waitForTimeout(200);
+      check(`[${tag}] zoomed in, the mic grows with the card`, big >= 46, String(big));
       await p.evaluate(() => { const ctx = new AudioContext(); window.__ctx = ctx; });
       /* the fake microphone has finished its file; feed this edit its own stand-in speech */
       await p.evaluate(() => { const o = vxStart; vxStart = async el => { await o(el); const c = vcap; if (!c) return; const r = c.rate, mk = (s, on) => { const a = new Float32Array(Math.round(s * r)); if (on) for (let i = 0; i < a.length; i++) a[i] = .25 * Math.sin(2 * Math.PI * 220 * i / r); return a; };
@@ -149,7 +162,7 @@ function cer(ref, hyp) {
       await p.mouse.click(1150, 120); await p.waitForTimeout(1200);
       const after = await p.evaluate(id => ({ text: byId(id).text, editing: nodeEl(id).classList.contains('is-editing'), fab: !$('vxFab') || $('vxFab').hidden, rec: !!vcap }), id);
       check(`[${tag}] ending the edit mid-sentence: the mic stops and hides, faded words aren't saved, the finished piece joins the card`,
-        !after.editing && after.fab && !after.rec && after.text.split('DeepSeek').length === k0 + 2 && !/copilot and$/.test(after.text), JSON.stringify({ mid, ...after }));
+        !after.editing && after.fab && !after.rec && after.text.split('DeepSeek').length === k0 + 2 && !/copi and$/.test(after.text), JSON.stringify({ mid, ...after }));
       check(`[${tag}] no page errors`, !p.errors.length, p.errors.join(' | '));
       await p.context().close();
     }

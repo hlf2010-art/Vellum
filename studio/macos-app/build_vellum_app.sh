@@ -58,6 +58,7 @@ cp "$ROOT_DIR/Vellum-Lumen.html" "$APP_RES/Vellum-Lumen.html"
 cp "$ROOT_DIR/Start Local Model.command" "$APP_RES/Start Local Model.command"
 cp "$ROOT_DIR/Start MOD WORK Image Service.command" "$APP_RES/Start MOD WORK Image Service.command"
 cp "$SCRIPT_DIR/serve_vellum.py" "$APP_RES/studio/macos-app/serve_vellum.py"
+cp "$SCRIPT_DIR/voice_worker.py" "$APP_RES/studio/macos-app/voice_worker.py"
 
 rsync -a \
   --exclude "__pycache__" \

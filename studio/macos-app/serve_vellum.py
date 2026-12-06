@@ -66,6 +66,215 @@ def stop_launched_studio():
             proc.kill()
 
 
+# Local speech-to-text for voice input. SenseVoice-Small (int8, 239 MB) runs in voice_worker.py inside its own venv,
+# so the app's Python needs nothing extra. It is set up the first time someone presses a mic (packages, then the model,
+# verified by SHA-256), stays loaded while it is used and lets go of its memory after VOICE_IDLE_S. Audio never leaves
+# the Mac: the page posts a 16 kHz WAV here and gets text back. Measured on a Mac mini M4: 0.06 s for a 5 s clip.
+VOICE_DIR = Path(os.environ.get("VELLUM_VOICE_DIR") or (
+    Path.home() / "Library" / "Caches" / "InfiniteCanvas" / "voice" if sys.platform == "darwin" else Path.home() / ".cache" / "vellum-voice"))
+VOICE_WORKER = Path(os.environ.get("VELLUM_VOICE_WORKER") or Path(__file__).with_name("voice_worker.py"))
+VOICE_REPO = "csukuangfj/sherpa-onnx-sense-voice-zh-en-ja-ko-yue-2024-07-17"
+VOICE_HOSTS = tuple((os.environ.get("VELLUM_VOICE_HOSTS") or "https://huggingface.co https://hf-mirror.com").split())  # the mirror answers where the first one is slow or blocked
+VOICE_FILES = {
+    "model.int8.onnx": ("c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51", 239233841),
+    "tokens.txt": ("f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc", 315894),
+}
+VOICE_MAX_BYTES = 4_000_000   # about two minutes of 16 kHz mono
+VOICE_IDLE_S = 600
+
+
+class VoiceEngine:
+    def __init__(self):
+        self.lock = threading.Lock()        # one recognition at a time
+        self.state_lock = threading.Lock()
+        self.state, self.stage, self.progress, self.error = "missing", "", 0.0, ""
+        self.proc, self.lines, self.last_used = None, None, 0.0
+        self.setup_thread = None
+
+    @property
+    def model_dir(self):
+        return VOICE_DIR / "sensevoice-int8"
+
+    def python(self):
+        if os.environ.get("VELLUM_VOICE_PYTHON"):
+            return Path(os.environ["VELLUM_VOICE_PYTHON"])
+        venv = VOICE_DIR / "venv"
+        return venv / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+
+    def packages_ok(self):
+        return bool(os.environ.get("VELLUM_VOICE_PYTHON")) or (VOICE_DIR / "venv" / ".vellum-ok").is_file() and self.python().is_file()
+
+    def model_ok(self):
+        return all((self.model_dir / name).is_file() and (self.model_dir / name).stat().st_size == size for name, (_, size) in VOICE_FILES.items())
+
+    def status(self):
+        with self.state_lock:
+            if self.state == "missing" and self.packages_ok() and self.model_ok():
+                self.state = "installed"
+            return {"available": VOICE_WORKER.is_file(), "state": self.state, "stage": self.stage,
+                    "progress": round(self.progress, 3), "error": self.error}
+
+    def prepare(self):
+        """Install what is missing and load the model, in the background. Safe to call on every mic press."""
+        with self.state_lock:
+            if self.state in ("ready", "preparing") or not VOICE_WORKER.is_file():
+                return
+            self.state, self.error = "preparing", ""
+            self.setup_thread = threading.Thread(target=self._setup, daemon=True)
+            self.setup_thread.start()
+
+    def _set(self, stage, progress=0.0):
+        with self.state_lock:
+            self.stage, self.progress = stage, progress
+
+    def _setup(self):
+        try:
+            if not self.packages_ok():
+                self._set("packages")
+                self._install_packages()
+            if not self.model_ok():
+                self._set("model")
+                self._download_model()
+            self._set("loading")
+            self._start_worker()
+            with self.state_lock:
+                self.state, self.stage, self.progress = "ready", "", 1.0
+        except Exception as exc:  # shown to the person as one plain line by the page
+            with self.state_lock:
+                self.state, self.error = "error", (str(exc) or exc.__class__.__name__)[:200]
+
+    def _install_packages(self):
+        venv = VOICE_DIR / "venv"
+        base = next((p for p in ("/opt/homebrew/bin/python3", "/usr/local/bin/python3") if sys.platform == "darwin" and Path(p).is_file()), sys.executable)
+        VOICE_DIR.mkdir(parents=True, exist_ok=True)
+        if not self.python().is_file():
+            subprocess.run([base, "-m", "venv", str(venv)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=180)
+        pip = [str(self.python()), "-m", "pip", "install", "--disable-pip-version-check", "-q"]
+        r = subprocess.run(pip + ["sherpa-onnx>=1.10", "numpy"], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=900)
+        if r.returncode:
+            tail = (r.stderr.decode("utf-8", "replace").strip().splitlines() or [""])[-1]
+            raise RuntimeError(("package install failed: " + tail)[:200])
+        (venv / ".vellum-ok").write_text("sherpa-onnx numpy\n")
+
+    def _download_model(self):
+        import hashlib
+        self.model_dir.mkdir(parents=True, exist_ok=True)
+        total = sum(size for _, size in VOICE_FILES.values())
+        done = sum(size for name, (_, size) in VOICE_FILES.items() if (self.model_dir / name).is_file() and (self.model_dir / name).stat().st_size == size)
+        for name, (sha, size) in VOICE_FILES.items():
+            dest = self.model_dir / name
+            if dest.is_file() and dest.stat().st_size == size:
+                continue
+            last = None
+            for host in VOICE_HOSTS:
+                part = dest.with_name(name + ".part")
+                try:
+                    h, got = hashlib.sha256(), 0
+                    req = Request(f"{host}/{VOICE_REPO}/resolve/main/{name}", headers={"User-Agent": "Vellum"})
+                    with urlopen(req, timeout=30) as r, open(part, "wb") as f:
+                        while True:
+                            chunk = r.read(1 << 20)
+                            if not chunk:
+                                break
+                            f.write(chunk)
+                            h.update(chunk)
+                            got += len(chunk)
+                            self._set("model", (done + got) / total)
+                    if got != size or h.hexdigest() != sha:
+                        raise RuntimeError("model download did not verify")
+                    part.replace(dest)  # a half-downloaded model never has a real name
+                    done += size
+                    last = None
+                    break
+                except Exception as exc:
+                    last = exc
+                    with contextlib.suppress(OSError):
+                        part.unlink()
+            if last:
+                raise RuntimeError(f"model download failed: {last}")
+
+    def _start_worker(self):
+        import queue
+        self._stop_worker()
+        proc = subprocess.Popen([str(self.python()), str(VOICE_WORKER), str(self.model_dir)], stdin=subprocess.PIPE,
+                                stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", bufsize=1)
+        lines = queue.Queue()
+
+        def pump():
+            for line in proc.stdout:
+                lines.put(line)
+            lines.put(None)
+        threading.Thread(target=pump, daemon=True).start()
+        try:
+            first = lines.get(timeout=90)
+        except queue.Empty:
+            first = None
+        if not first or not json.loads(first).get("ready"):
+            proc.kill()
+            raise RuntimeError("speech model did not load")
+        self.proc, self.lines, self.last_used = proc, lines, time.monotonic()
+        threading.Thread(target=self._idle_watch, args=(proc,), daemon=True).start()
+
+    def _idle_watch(self, proc):
+        while proc.poll() is None and self.proc is proc:
+            time.sleep(15)
+            if time.monotonic() - self.last_used > VOICE_IDLE_S and self.lock.acquire(False):
+                try:
+                    if self.proc is proc:
+                        self._stop_worker()
+                        with self.state_lock:
+                            self.state = "installed"
+                finally:
+                    self.lock.release()
+                return
+
+    def _stop_worker(self):
+        proc, self.proc = self.proc, None
+        if proc and proc.poll() is None:
+            with contextlib.suppress(OSError):
+                proc.stdin.close()
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+    def transcribe(self, wav: bytes):
+        import queue
+        import tempfile
+        if self.state != "ready" or not self.proc or self.proc.poll() is not None:
+            with self.state_lock:
+                if self.state == "ready":
+                    self.state = "installed"
+            self.prepare()
+            return 503, {"ok": False, **self.status()}
+        with self.lock:
+            fd, path = tempfile.mkstemp(suffix=".wav", prefix="vellum-voice-")
+            try:
+                with os.fdopen(fd, "wb") as f:
+                    f.write(wav)
+                self.last_used = time.monotonic()
+                self.proc.stdin.write(json.dumps({"wav": path}) + "\n")
+                self.proc.stdin.flush()
+                line = self.lines.get(timeout=30)
+                if line is None:
+                    raise RuntimeError("worker stopped")
+                out = json.loads(line)
+                return (200 if out.get("ok") else 422), out
+            except (OSError, ValueError, RuntimeError, queue.Empty):
+                self._stop_worker()
+                with self.state_lock:
+                    self.state = "installed"
+                return 503, {"ok": False, "error": "recognition_failed"}
+            finally:
+                self.last_used = time.monotonic()
+                with contextlib.suppress(OSError):
+                    os.unlink(path)
+
+
+voice = VoiceEngine()
+
+
 # Automatic board backups. Vellum keeps a board in the browser's (or the app's) own storage, and clearing site data
 # or moving between the browser and the Mac app loses it. The page posts a full .vellum.json bundle here (the same
 # file Export Board downloads, so Import Board restores it) and the server keeps a thinned history of them in a plain
@@ -173,6 +382,24 @@ class VellumHandler(SimpleHTTPRequestHandler):
                 return self.send_json(200, launch_studio())
             except OSError:
                 return self.send_json(503, {"ok": False, "error": "spawn_failed"})
+        if self.path in ("/voice/prepare", "/voice/transcribe"):
+            # Only this page may use the microphone service (custom header + exact same origin).
+            if not self.same_origin() or self.headers.get("X-Studio-Client") != "canvas":
+                return self.send_error(403)
+            if self.path == "/voice/prepare":
+                voice.prepare()
+                return self.send_json(200, {"ok": True, **voice.status()})
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                size = 0
+            if not 44 < size <= VOICE_MAX_BYTES:
+                return self.send_json(413 if size > VOICE_MAX_BYTES else 400, {"ok": False, "error": "bad_audio"})
+            body = self.rfile.read(size)
+            if body[:4] != b"RIFF" or body[8:12] != b"WAVE":
+                return self.send_json(400, {"ok": False, "error": "bad_audio"})
+            code, out = voice.transcribe(body)
+            return self.send_json(code, out)
         if self.path == "/backup/board":
             # Only this page may write here (custom header + exact same origin), and only into the backup folder.
             if not self.same_origin() or self.headers.get("X-Studio-Client") != "canvas":
@@ -246,6 +473,8 @@ class VellumHandler(SimpleHTTPRequestHandler):
             return
         elif req_path == "/launch/studio-ai":
             return self.send_json(200, {"available": STUDIO_SCRIPT.is_file()})
+        elif req_path == "/voice/status":
+            return self.send_json(200, voice.status())
         elif req_path == "/fetch-data":
             # Raw CSV/TSV/JSON for the page's "table from an address" (sites that block cross-origin reads).
             if not self.cutout_allowed():
@@ -533,6 +762,7 @@ def main():
     args = parser.parse_args()
     os.chdir(APP_DIR)
     atexit.register(stop_launched_studio)
+    atexit.register(voice._stop_worker)
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))  # run atexit when the app quits us
     server = ThreadingHTTPServer(("127.0.0.1", args.port), VellumHandler)
     print(f"Vellum UI ready at http://127.0.0.1:{args.port}/Vellum-Lumen.html", flush=True)

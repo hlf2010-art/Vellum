@@ -94,7 +94,7 @@ function serve() {
     const e1 = await p.evaluate(fromId => { const e = node('source', { title: 'Playtest 4: the pager cue read as a battery light', text: '5 of 8 thought it meant low battery.', weight: 'observed' }, { x: 120, y: 1600 }); makeRelation(e.id, fromId, { via: 'wire' }).e.rel = 'conflicts'; renderAll(); return e.id; }, fromId);
     await settle(); await open(); u = await ui();
     check('evidence countering the card a sign rests on hits the sign: the decision says so and its stamp gets a red dot', u.st === 'Hit a reopen sign' && u.dot && u.red && /battery light/.test(u.hit), JSON.stringify(u));
-    check('the evidence shows under New since you decided', await p.evaluate(id => [...document.querySelectorAll('.dv-since .dv-row')].some(x => x.dataset.dvGo === id), e1));
+    check('the evidence shows under New since you decided', await p.evaluate(id => [...document.querySelectorAll('.dv-since [data-dv-go]')].some(x => x.dataset.dvGo === id), e1));
     check('the board check note names the sign it hits', await p.evaluate(id => (board.pins?.[id] || []).some(x => /hits a sign you said would reopen it/.test(x.note)), r.dir));
     check('nothing about the decision changed on its own', await p.evaluate(r => board.adopted[r.claim] === r.dir, r));
     check('in Focus the stamp shows no state dot', await p.evaluate(() => { const prev = crewSpeak; crewSpeak = 'never'; renderNodes(); const hid = !document.querySelector('.dec-stamp').dataset.st; crewSpeak = prev; renderNodes(); return hid; }));
@@ -140,7 +140,7 @@ function serve() {
     await p.evaluate(r => { const d = byId(r.dir); d.reopenIf = [{ id: 'ri-x', text: 'Mine', by: 'you', engine: 'human', t: NOW() }]; goBack(byId(r.claim)); adopt(d); }, r);
     check('adopting again after going back keeps your signs', (await signs(r.dir)).map(x => x.text).join() === 'Mine');
     await p.evaluate(() => { store.set('.lang', 'zh'); renderAll(); openDecisions(true); }); await p.waitForTimeout(400);   // going back closed the record; it opens again from the stamp
-    check('Chinese label', await p.evaluate(() => document.querySelector('.dv-ri .dv-k')?.textContent === '出现这些就重开'));
+    check('Chinese label', await p.evaluate(() => document.querySelector('.dv-ri .dv-k')?.textContent === '重开条件'));
     await p.evaluate(() => { store.set('.lang', 'en'); });
     check('no page errors', !errs.length, errs.join(' | '));
   } finally { await b.close(); srv.close(); }

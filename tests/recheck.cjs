@@ -95,8 +95,8 @@ function serve() {
     check('the note cites the cards it rests on, the new evidence first among them', pins[0]?.basis?.some(x => x.id === e1) && pins[0].basis.length >= 2, JSON.stringify(pins[0]?.basis));
     check('nothing about the decision changed on its own', await p.evaluate(r => board.adopted[r.claim] === r.dir && !byId(r.dir).held, r));
     await p.evaluate(() => openDecisions(true)); await p.waitForTimeout(400);
-    const dv = await p.evaluate(() => ({ h: document.querySelector('.dv-rc .dv-rc-h')?.textContent, why: document.querySelector('.dv-rc p')?.textContent, critic: document.querySelector('.dv-rc .dv-rc-c')?.textContent, acts: [...document.querySelectorAll('.dv-since .dv-act')].map(x => x.textContent).join() }));
-    check('the decision view shows the crew re-check beside the new evidence, and still leaves the choice to you', /The crew/.test(dv.h || '') && /^Weaker\. .*Rain hides/.test(dv.why || '') && /Critic suggests: Add a short wrist buzz/.test(dv.critic || '') && dv.acts === 'Reopen the choice,Keep B', JSON.stringify(dv));
+    const dv = await p.evaluate(() => ({ h: document.querySelector('.dv-rc')?.title, why: document.querySelector('.dv-rc p')?.textContent, critic: document.querySelector('.dv-rc .dv-rc-c')?.textContent, acts: [...document.querySelectorAll('.dv-since .dv-act')].map(x => x.textContent).join() }));
+    check('the decision view shows the crew re-check beside the new evidence, and still leaves the choice to you', /re-check/.test(dv.h || '') && /^Rain hides/.test(dv.why || '') && /Critic suggests: Add a short wrist buzz/.test(dv.critic || '') && dv.acts === 'Choose again,Keep B', JSON.stringify(dv));
     await p.evaluate(() => openDecisions(false));
 
     /* 2. two supporting pieces at once: one re-check, one note; "holds" needs no Critic */
@@ -212,7 +212,7 @@ function serve() {
     check('"no strong objection" is a full answer: no repair, one short line in the note', requests.map(q => q.kind).join() === 'strategist,survey,critic' && pins.length === 1 && /\*\*Critic:\*\* no strong objection\./.test(pins[0].note) && pins[0].recheck?.critic === 'quiet', JSON.stringify({ k: requests.map(q => q.kind), note: pins[0]?.note }));
     await p.evaluate(() => openDecisions(true)); await p.waitForTimeout(400);
     const dvq = await p.evaluate(() => document.querySelector('.dv-rc .dv-rc-c')?.textContent || '');
-    check('the decision view says it too', /Critic:?\s*no strong objection\./i.test(dvq), dvq);
+    check('the decision view leaves it out: Critic agreeing adds nothing to read', dvq === '', dvq);
     await p.evaluate(() => openDecisions(false));
 
     /* 5. Focus: runs quietly, the note waits for the catch-up */

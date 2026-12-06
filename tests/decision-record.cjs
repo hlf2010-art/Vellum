@@ -115,7 +115,7 @@ function serve() {
       const card = document.querySelector(`[data-dv-dec="${otherId}"]`), h = card?.querySelector('.dv-hist');
       return { has: !!h, sum: h?.querySelector('summary')?.textContent || '', text: h?.textContent || '', open: h?.open };
     }, flow);
-    check('after a reopen the decision shows Earlier choices, folded', hist.has && /Earlier choices · 2/.test(hist.sum) && !hist.open, JSON.stringify(hist));
+    check('after a reopen the decision shows Earlier choices, folded', hist.has && /Earlier choices \(2\)/.test(hist.sum) && !hist.open, JSON.stringify(hist));
     check('it names the earlier choice and its reason', /It was the clearest at the time/.test(hist.text) && /Reopened/.test(hist.text), hist.text);
 
     /* memo */

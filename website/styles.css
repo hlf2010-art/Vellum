@@ -21,7 +21,7 @@
 }
 @font-face {
   font-family: "Vellum Sans SC";
-  src: url("fonts/VellumSansSC-subset.woff2?v=14") format("woff2");
+  src: url("fonts/VellumSansSC-subset.woff2?v=15") format("woff2");
   font-weight: 400 700;
   font-display: swap;
   unicode-range: U+2E80-4E2C, U+4E2E-4F52, U+4F54-6586, U+6588-7B7F, U+7B81-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+2018-201D, U+2026, U+00B7;
@@ -129,7 +129,6 @@ p, h1, h2, h3, h4, figure, blockquote { margin: 0; }
 :focus-visible { outline: 2px solid color-mix(in srgb, var(--focus) 70%, transparent); outline-offset: 2px; }
 :focus:not(:focus-visible) { outline: none; }
 /* Chinese breaks between any two characters; "pretty" keeps a lone character off the last line. */
-:lang(zh) body { text-wrap: pretty; }
 ::selection { background: color-mix(in srgb, var(--B-fill) 26%, transparent); }
 
 .wrap { width: 100%; max-width: calc(var(--max) + 2 * var(--gutter)); margin: 0 auto; padding: 0 var(--gutter); }
@@ -145,7 +144,7 @@ h1, h2, h3 { font-family: var(--display); font-weight: 560; color: var(--label);
 h1 { font-size: var(--t-1); line-height: .98; letter-spacing: -.042em; font-variation-settings: "opsz" 40; text-wrap: balance; }
 h2 { font-size: var(--t-2); line-height: 1.04; letter-spacing: -.034em; font-variation-settings: "opsz" 32; text-wrap: balance; max-width: 20ch; }
 h3 { font-size: 19px; line-height: 1.25; font-weight: 600; letter-spacing: -.014em; font-variation-settings: "opsz" 20; }
-.lede { font-size: var(--t-lede); line-height: 1.5; color: var(--label-2); letter-spacing: -.012em; max-width: 30em; text-wrap: pretty; }
+.lede { font-size: var(--t-lede); line-height: 1.5; color: var(--label-2); letter-spacing: -.012em; max-width: 30em; text-wrap: wrap; }
 :lang(zh) body { letter-spacing: 0; }
 :lang(zh) h1 { line-height: 1.26; letter-spacing: -.02em; font-weight: 600; font-size: clamp(34px, 9.6vw, 96px); }
 :lang(zh) h1, :lang(zh) h2 { word-break: keep-all; overflow-wrap: anywhere; }
@@ -257,18 +256,12 @@ h3 { font-size: 19px; line-height: 1.25; font-weight: 600; letter-spacing: -.014
 .board-lines path.marker { stroke: var(--label); stroke-width: 1.6; opacity: .5; stroke-linejoin: round; }
 .board-lines path.draw-slow { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 1.15s cubic-bezier(.55,.1,.25,1) .3s forwards; }
 @keyframes draw { to { stroke-dashoffset: 0; } }
-.board-lines path.draw-hit { stroke-dasharray: 1; stroke-dashoffset: 1; stroke-width: 2; animation: draw 1.1s cubic-bezier(.5,.05,.25,1) .25s forwards; }
-.board-lines path.carry { stroke: var(--danger); stroke-width: 2.2; stroke-dasharray: .2 1.4; stroke-dashoffset: .2; animation: carry .55s cubic-bezier(.4,0,.2,1) forwards; }
-@keyframes carry { to { stroke-dashoffset: -1.05; } }
-/* The story's rhythm. Lull: nine days pass, the whole board steps back for a breath while the caption changes.
-   Climax: only what Day 9 touches stays up; everything else recedes further than in any other step. */
-.board.lull .bcard.on { opacity: .42 !important; transition: opacity .7s var(--e-out); }
-.board.lull .board-lines path, .board.lull .rel-tag.on { opacity: .18 !important; transition: opacity .7s var(--e-out); }
-.board.climax.spotlit:not(.focus) .bcard.on:not(.lit):not(.ctx) { opacity: .2; }
-.board.climax.spotlit:not(.focus) .bcard.on.ctx:not(.lit) { opacity: .58; }
-.board.climax.spotlit:not(.focus) .bcard.on.aside:not(.lit) { opacity: .4; }
-.board.climax.spotlit:not(.focus) .board-lines path[data-a]:not(.lit) { opacity: .1; }
-.board.climax.spotlit .board-lines path.marker { opacity: .3; }
+/* Five weeks pass on the track: the board takes a breath before the bill arrives. The echo itself dims nothing. */
+.board.lull .bcard.on { opacity: .55 !important; transition: opacity .6s var(--e-out); }
+.board.lull .board-lines path, .board.lull .rel-tag.on { opacity: .3 !important; transition: opacity .6s var(--e-out); }
+/* The Decision Echo, as in the app: neutral ink along lines that already exist, then gone. Colour stays on the dot. */
+.board-lines path.echo { stroke: color-mix(in srgb, var(--label) 62%, transparent); stroke-width: 2.25; stroke-linecap: round; }
+.board-lines path.echo.fade { opacity: 0; transition: opacity .52s var(--e-out); }
 .board.spotlit .bcard.on { transition: opacity .5s var(--e-out), transform .62s var(--settle), filter .42s var(--e-out), box-shadow .25s var(--ease); }
 .rel-tag {
   position: absolute; transform: translate(-50%, -50%) scale(.9); pointer-events: none; z-index: 2;
@@ -303,8 +296,8 @@ h3 { font-size: 19px; line-height: 1.25; font-weight: 600; letter-spacing: -.014
 .vc { background: var(--card); border-radius: var(--r-card); padding: 13px 15px 12px; box-shadow: var(--shadow-card); position: relative; }
 .vc .k { display: flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 560; line-height: 16px; color: var(--label-3); margin-bottom: 6px; }
 .vc .k svg.ki { width: 13px; height: 13px; stroke-width: 1.8; }
-.vc .t { font-size: 15.5px; line-height: 1.28; font-weight: 600; letter-spacing: -.014em; text-wrap: pretty; }
-.vc .b { font-size: 13.5px; line-height: 1.45; color: var(--label-2); margin-top: 4px; text-wrap: pretty; }
+.vc .t { font-size: 15.5px; line-height: 1.28; font-weight: 600; letter-spacing: -.014em; text-wrap: wrap; }
+.vc .b { font-size: 13.5px; line-height: 1.45; color: var(--label-2); margin-top: 4px; text-wrap: wrap; }
 .vc .by { display: flex; align-items: center; margin-left: auto; padding-left: 8px; }
 .vc .by b { width: 16px; height: 16px; border-radius: 50%; display: inline-grid; place-items: center; font-size: 9px; font-weight: 700; color: #fff; box-shadow: 0 0 0 1.5px var(--card); }
 .vc .by b + b { margin-left: -6px; }
@@ -416,15 +409,12 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .bcard.sticky.on:hover { transform: rotate(-1.4deg) translateY(-2px); box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 26px 40px -18px rgba(80,60,0,.55); }
 .bcard.sticky .k { color: var(--note-ink); }
 .bcard.sticky .b { color: rgba(29,26,16,.88); font-size: 14px; margin-top: 0; }
-/* B takes the hit from Day 9's line: pushed a few pixels along it, then back, like paper tapped on a table. */
-.bcard.knock { animation: knock .62s cubic-bezier(.2,.7,.2,1) 1; }
-@keyframes knock { 0% { translate: 0 0; } 18% { translate: var(--kx, 0) var(--ky, 0); } 55% { translate: calc(var(--kx, 0) * -.3) calc(var(--ky, 0) * -.3); } 100% { translate: 0 0; } }
 
 /* The flag is part of the card, not a box inside it: a hairline and one red line. */
 .flag { display: none; position: relative; z-index: 1; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--hair-2); font-size: 13px; line-height: 1.4; }
 .bcard.show-flag .flag { display: block; animation: flag-in .62s var(--settle); }
 @keyframes flag-in { from { opacity: 0; transform: translateY(8px) scale(.98); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
-.flag .fh { display: flex; align-items: baseline; gap: 7px; font-weight: 600; color: var(--danger-ink); text-wrap: balance; }
+.flag .fh { display: flex; align-items: baseline; gap: 7px; font-weight: 600; color: var(--danger-ink); text-wrap: wrap; }
 .flag .fh::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--danger); transform: translateY(-1px); }
 .flag .fh { cursor: default; }
 /* The chosen card keeps its reason and its two actions folded until you reach for them. */
@@ -470,30 +460,48 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 @media (hover: none) { .bcard { cursor: default; } }
 .board-hint svg.ic { width: 15px; height: 15px; }
 
-/* Step rail */
+/* The time track, as in the app's time view: a day for each moment, five weeks between the decision and the bill.
+   Drag it, tap a day or use the arrow keys; the board stands as it was then. */
 .board-foot { margin-top: var(--s4); }
-.steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--s1); list-style: none; padding: 0; margin: 0; }
-.steps button {
-  position: relative; width: 100%; display: flex; align-items: center; gap: var(--s2); padding: 14px 2px 6px; border: 0; background: transparent; cursor: pointer;
-  text-align: left; color: var(--label-3); font-size: 14px; font-weight: 560; transition: color .2s;
-}
-.steps button::before, .steps button::after { content: ""; position: absolute; left: 0; top: 0; height: 2px; border-radius: 2px; }
-.steps button::before { right: 0; background: var(--hair-2); }
-.steps button::after { width: 0; background: var(--label); }
-.steps button svg.ic { width: 17px; height: 17px; }
-.steps button:hover { color: var(--label); }
-.steps button.done { color: var(--label-2); }
-.steps button.done::after { width: 100%; }
-.steps button.cur { color: var(--label); }
-.steps button.cur::after { width: var(--p, 100%); }
+.tl { --at: 0%; --gap: 48%; position: relative; height: 58px; margin: 0 10px; cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.tl-rail, .tl-fill { position: absolute; left: 0; right: 0; top: 9px; height: 2px; border-radius: 2px; }
+.tl-rail { background: linear-gradient(to right, var(--hair-2) var(--gap), transparent var(--gap)),
+  repeating-linear-gradient(to right, var(--hair-2) 0 5px, transparent 5px 10px) right 0 top 0 / calc(100% - var(--gap)) 100% no-repeat; }
+.tl-fill { inset: 0; clip-path: inset(0 calc(100% - var(--at)) 0 0); transition: clip-path .45s var(--e-out);
+  background: linear-gradient(to right, var(--label) var(--gap), transparent var(--gap)),
+  repeating-linear-gradient(to right, var(--label) 0 5px, transparent 5px 10px) right 0 top 0 / calc(100% - var(--gap)) 100% no-repeat; }
+.tl-days { list-style: none; margin: 0; padding: 0; }
+.tl-days li { position: absolute; top: 0; left: var(--x); transform: translateX(-50%); }
+.tl-days li:first-child { transform: translateX(-6px); }
+.tl-days li:last-child { transform: translateX(calc(-100% + 6px)); }
+.tl-day { display: grid; justify-items: center; gap: 3px; padding: 4px 6px 4px; margin: -4px 0 0; border: 0; border-radius: 8px; background: none; color: var(--label-3); font: inherit; cursor: pointer; transition: color .2s; }
+.tl-days li:first-child .tl-day { justify-items: start; padding-left: 0; }
+.tl-days li:last-child .tl-day { justify-items: end; padding-right: 0; }
+.tl-dot { width: 9px; height: 9px; margin-bottom: 5px; border-radius: 50%; background: var(--canvas-lift); box-shadow: inset 0 0 0 1.5px var(--label-4); transition: background-color .25s, box-shadow .25s, transform .35s var(--spring); }
+.tl-day .d { font-size: 12px; line-height: 15px; font-weight: 600; letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tl-day .lbl { font-size: 13.5px; line-height: 17px; font-weight: 520; color: var(--label-3); white-space: nowrap; transition: color .2s; }
+.tl-day:hover, .tl-day:hover .lbl { color: var(--label); }
+.tl-day.done .tl-dot { background: var(--label); box-shadow: none; }
+.tl-day.cur { color: var(--label); }
+.tl-day.cur .lbl { color: var(--label); }
+.tl-day.cur .tl-dot { background: var(--label); box-shadow: 0 0 0 4px color-mix(in srgb, var(--label) 12%, transparent); transform: scale(1.12); }
+.tl-gap { position: absolute; left: calc((var(--gap) + 100%) / 2); top: 20px; transform: translateX(-50%); font-size: 12px; line-height: 15px; font-weight: 500; color: var(--label-3); white-space: nowrap; pointer-events: none; }
+.tl-head { position: absolute; left: var(--at); top: 10px; width: 2px; height: 2px; pointer-events: none; transition: left .45s var(--e-out); }
+/* Five weeks go by: the fill crosses the dashed stretch slowly, the one unhurried move on the track. */
+.tl.passing .tl-fill { transition: clip-path 1.05s cubic-bezier(.45, 0, .25, 1); }
+.tl.scrub .tl-fill, .tl.scrub .tl-head { transition: none; }
+.tl.scrub { cursor: grabbing; }
+.board-track.pinned .tl-fill { transition-duration: .12s; }
+.board-track.pinned .tl.passing .tl-fill { transition-duration: .5s; }
 .step-caption { display: flex; gap: var(--s4); align-items: center; justify-content: space-between; min-height: 52px; margin-top: var(--s2); }
-.step-caption p { font-size: 17px; line-height: 1.45; color: var(--label-2); max-width: 40em; text-wrap: pretty; }
+.step-caption p { font-size: 17px; line-height: 1.45; color: var(--label-2); max-width: 40em; text-wrap: wrap; }
 .step-caption p.swap { animation: rise .4s var(--ease); }
 .step-caption .btn { flex: none; }
 @media (max-width: 680px) {
-  .steps .lbl { display: none; }
-  .steps button { justify-content: center; padding-top: 12px; }
+  .tl-day .lbl { display: none; }
+  .tl-gap { top: 21px; }
   .board-hint { top: var(--s3); right: var(--s3); }
+}
 }
 
 /* ---------- Sections ---------- */
@@ -574,7 +582,7 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .contrast td { vertical-align: top; padding: var(--s4) var(--s4) var(--s4) 0; border-top: 1px solid var(--hair-2); width: 50%; }
 .contrast td > * { vertical-align: top; }
 .contrast td { position: relative; }
-.contrast td > span { display: block; padding-left: 26px; text-wrap: pretty; }
+.contrast td > span { display: block; padding-left: 26px; text-wrap: wrap; }
 /* The marks: one 16px grid, one stroke family, centred on the first line. The cross is a size smaller than the
    check so the two weigh the same; it stays quiet grey, the check carries the colour. */
 .contrast td svg.mk { position: absolute; width: 16px; height: 16px; margin-top: 3px; stroke-linecap: round; stroke-linejoin: round; }
@@ -640,7 +648,7 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .scene-col .modes { margin-bottom: var(--s3); }
 @media (max-width: 420px) { .modes button { gap: 5px; padding: 0 10px; font-size: 13px; } .modes button svg.ic { width: 14px; height: 14px; } }
 .scene-col .scene-wrap { width: 100%; }
-.mode-desc { font-size: 15px; line-height: 1.45; color: var(--label-2); min-height: 1.45em; max-width: 34em; text-wrap: pretty; margin: 0 0 var(--s4) 4px;
+.mode-desc { font-size: 15px; line-height: 1.45; color: var(--label-2); min-height: 1.45em; max-width: 34em; text-wrap: wrap; margin: 0 0 var(--s4) 4px;
   transition: opacity .16s var(--e-out), transform .16s var(--e-out); }
 .mode-desc.swap { opacity: 0; transform: translateY(-2px); transition-duration: .1s; }
 @media (max-width: 560px) { .mode-desc { min-height: 2.9em; } }
@@ -669,7 +677,7 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
   opacity: 0; transform: scale(.4); transform-origin: 19px 20px; transition: opacity .2s var(--e-out), transform .24s var(--e-out); }
 .sc-bubble.on { opacity: 1; transform: none; transition: opacity .3s var(--e-out), transform .55s var(--settle); }
 .sc-bubble .av { margin-top: 1px; }
-.sc-bubble p { text-wrap: pretty; } /* lines fill the bubble; site.js shrinks it to its longest line */
+.sc-bubble p { text-wrap: wrap; } /* lines fill the bubble; site.js shrinks it to its longest line */
 .sc-avs { display: flex; margin-top: 10px; }
 .sc-avs .av { box-shadow: 0 0 0 1.5px var(--card); }
 .sc-avs .av + .av { margin-left: -3px; }
@@ -695,7 +703,7 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .get-mark svg { position: relative; width: 100%; height: 100%; display: block; filter: drop-shadow(0 18px 30px rgba(11,12,14,.22)); }
 :root[data-theme="dark"] .get-mark::before { opacity: 1; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .get-mark::before { opacity: 1; } }
-.get-lede { margin-top: var(--s4); font-size: 17px; line-height: 1.5; color: var(--label-2); max-width: 30em; text-wrap: balance; }
+.get-lede { margin-top: var(--s4); font-size: 17px; line-height: 1.5; color: var(--label-2); max-width: 30em; text-wrap: wrap; }
 .get-lede span { display: block; }
 
 /* One button; the form lives in the dialog below. */
@@ -799,10 +807,10 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .board:not([data-layout="wide"]) .bcard .rec dd + dt { margin-top: 5px; }
 .board:not([data-layout="wide"]) .bcard .rec .pill { white-space: normal; height: auto; min-height: 20px; padding: 2px 7px; line-height: 16px; }
 /* Crew scene: the source already on the board, your sticky (typed), and the line between them. */
-.sc-src .b { text-wrap: pretty; margin-top: 0; font-size: 13.5px; line-height: 1.45; color: var(--label); }
+.sc-src .b { text-wrap: wrap; margin-top: 0; font-size: 13.5px; line-height: 1.45; color: var(--label); }
 .sc-note { background: var(--note); color: #1d1a10; border-radius: 4px; padding: 12px 14px 10px; box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 16px 28px -16px rgba(80,60,0,.5); }
 .sc-note.on { transform: rotate(-1.6deg); }
-.sc-note p { margin: 0; text-wrap: pretty; min-height: 1.36em; font-size: 14.5px; line-height: 1.36; font-weight: 600; letter-spacing: -.01em; }
+.sc-note p { margin: 0; text-wrap: wrap; min-height: 1.36em; font-size: 14.5px; line-height: 1.36; font-weight: 600; letter-spacing: -.01em; }
 .sc-note .by { justify-content: flex-end; padding: 0; margin-top: 8px; }
 .sc-note .by b.me { box-shadow: 0 0 0 1.5px var(--note), inset 0 0 0 1px rgba(0,0,0,.08); background: rgba(255,255,255,.55); color: #1d1a10; }
 .sc-note.typing p::after { content: ""; display: inline-block; width: 1.5px; height: 1.05em; margin-left: 1px; vertical-align: -.16em; background: currentColor; animation: sc-caret 1s steps(1) infinite; }
@@ -814,12 +822,12 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 
 /* ---------- Hero story additions ---------- */
 /* Your first words go down as a sticky, as in the app: yours, unsorted, a little longer than a card. */
-.bcard.sticky .b { font-size: 14.5px; line-height: 1.42; font-weight: 560; letter-spacing: -.008em; text-wrap: pretty; }
+.bcard.sticky .b { font-size: 14.5px; line-height: 1.42; font-weight: 560; letter-spacing: -.008em; text-wrap: wrap; }
 :lang(zh) .bcard.sticky .b { letter-spacing: 0; }
 .bcard.sticky .by b.me { box-shadow: 0 0 0 1.5px var(--note), inset 0 0 0 1px rgba(0,0,0,.08); background: rgba(255,255,255,.55); color: #1d1a10; }
 /* An AI note reads as a note on the board, not as one of your cards: no title, a dashed hairline, signed. */
 .bcard.crew-note { background: color-mix(in srgb, var(--card) 86%, transparent); box-shadow: inset 0 0 0 1px var(--hair-2), 0 10px 24px -18px rgba(0,0,0,.35); }
-.bcard.crew-note .b { margin-top: 0; font-size: 13.5px; line-height: 1.45; color: var(--label); text-wrap: pretty; }
+.bcard.crew-note .b { margin-top: 0; font-size: 13.5px; line-height: 1.45; color: var(--label); text-wrap: wrap; }
 /* A relation that sharpens what it points at. */
 .board-lines path.refines { stroke: var(--label-3); }
 .rel-tag.refines { color: var(--label-2); }
@@ -851,8 +859,41 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .use { padding: var(--s5) var(--s5) var(--s6); border-radius: 18px; background: var(--card); box-shadow: 0 0 0 1px var(--hair), 0 1px 2px rgba(11,12,14,.03); }
 .use svg.ic { width: 24px; height: 24px; color: var(--label-2); stroke-width: 1.7; }
 .use h3 { margin-top: var(--s4); font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: -.012em; }
-.use p { margin-top: var(--s2); font-family: var(--display); font-size: clamp(19px, 1.7vw, 22px); line-height: 1.32; font-weight: 500; letter-spacing: -.016em; color: var(--label-2); text-wrap: pretty; }
+.use p { margin-top: var(--s2); font-family: var(--display); font-size: clamp(19px, 1.7vw, 22px); line-height: 1.32; font-weight: 500; letter-spacing: -.016em; color: var(--label-2); text-wrap: wrap; }
 :lang(zh) .use h3, :lang(zh) .use p { letter-spacing: 0; }
 :lang(zh) .use p { line-height: 1.5; }
 @media (max-width: 680px) { .uses { grid-template-columns: 1fr; gap: var(--s3); } .use { padding: var(--s5); } }
 .bcard .xl .st, .bcard .xl th:last-child { width: 30%; padding: 0 6px; text-align: right; }
+
+/* ---------- Hero board: the pricing example ---------- */
+/* An option reads as a few plain lines you wrote: what it gains, what it risks, what has to be true. The three use the
+   same three lines in the same order, so they compare at a glance. */
+.bcard.opt .rows { list-style: none; margin: 9px 0 0; padding: 8px 0 0; border-top: 1px solid var(--hair); display: grid; gap: 2px; }
+.bcard.opt .rows li { font-size: 12.5px; line-height: 1.42; color: var(--label-2); text-wrap: wrap; }
+.bcard.opt .rows li:last-child { color: var(--label); font-weight: 560; }
+.vc.aside > .rows { filter: saturate(.3); }
+/* A crew note names what it drew on, like the app's origin line. */
+.bcard.crew-note .src { display: flex; align-items: center; gap: 5px; margin-top: 8px; font-size: 11.5px; line-height: 15px; font-weight: 520; color: var(--label-3); }
+.bcard.crew-note .src svg.ki { width: 12px; height: 12px; stroke-width: 1.8; }
+/* The adopted stamp's state dot: it lands where the echo arrives and stays until you answer in the record. */
+.bcard .stamp .sd { display: none; width: 6px; height: 6px; margin: 0 2px 0 1px; border-radius: 50%; background: var(--danger); }
+.bcard .stamp.trip .s-b svg.ki { display: none; }
+.bcard .stamp.trip .sd { display: inline-block; }
+.bcard .stamp.trip.landing .sd { animation: dot-land .6s cubic-bezier(.2, .7, .3, 1) both; }
+@keyframes dot-land { from { transform: scale(.45); opacity: .35; } to { transform: none; opacity: 1; } }
+/* The record: what arrived since you decided shows only once something has. */
+.bcard.dec .rec { grid-template-columns: minmax(0, 1fr); gap: 3px; }
+.bcard.dec .rec dd + dt { margin-top: 6px; }
+.bcard.dec .rec dt { line-height: 16px; }
+.bcard.dec .r4, .bcard.dec .nw { display: none; }
+.bcard.dec.has-new .r4 { display: block; animation: rise .45s var(--ease); }
+.bcard.dec.has-new .nw { display: flex; animation: rise .45s var(--ease); }
+.bcard.dec .flag { margin-top: 12px; }
+.bcard.dec .fb { padding-top: 10px; }
+.bcard.dec .flag .fh { font-size: 13px; }
+.board[data-layout="narrow"] .bcard .xl .st, .board[data-layout="narrow"] .bcard .xl th:last-child { width: 40%; padding: 0 4px; }
+.board[data-layout="narrow"] .bcard .xl .n, .board[data-layout="narrow"] .bcard .xl th:first-child { width: 14px; }
+.board[data-layout="narrow"] .bcard .xl th, .board[data-layout="narrow"] .bcard .xl td { padding-left: 4px; }
+.bcard.has-media .xl-wrap::after { height: 5px; }
+.board[data-layout="narrow"] .bcard.has-media .media { height: 80px; }
+.bcard .rec .pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

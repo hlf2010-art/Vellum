@@ -57,12 +57,13 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('the memo leads with the choice, then why and what it rests on', /^# Tree/.test(memo.md) && /## B · Partner with mid-tier audit firms/.test(memo.md) && /\*\*Why\*\*: Audit firms already sit/.test(memo.md) && /\*\*Rests on\*\*:/.test(memo.md), memo.md);
     check('the memo names the unbacked claim it leans on', /Leans on, unbacked\*\*:\n  - Controllers can sign without the CFO\./.test(memo.md), memo.md);
     check('counters are listed apart from the sources, with their label', parts.length === 2 && !/Procurement/.test(parts[0].split('**Rests on**')[1] || '') && /Procurement \(Reported\)/.test(parts[1]), memo.md);
-    await p.click('[data-dv-memo]'); await p.waitForTimeout(400);
+    const openMore = async () => { if (await p.evaluate(() => document.querySelector('.dv-menu')?.hidden !== false)) await p.click('[data-dv-more]'); await p.waitForTimeout(150); };
+    await openMore(); await p.click('[data-dv-memo]'); await p.waitForTimeout(400);
     check('Copy as a memo says it copied', await p.evaluate(() => /Copied as a memo/.test(document.body.innerText)));
     /* the read-only page: one HTML file built from the memo */
-    const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-dv-page]')]);
+    await openMore(); const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-dv-page]')]);
     const page = fs.readFileSync(await dl.path(), 'utf8');
-    check('Save as a read-only page sits after decision records, before Close and downloads one HTML file', await p.evaluate(() => { const bs = [...document.querySelectorAll('.dv-head .dv-x')].map(x => x.hasAttribute('data-dv-memo') ? 'memo' : x.hasAttribute('data-dv-adr') ? 'adr' : x.hasAttribute('data-dv-page') ? 'page' : x.hasAttribute('data-dv-time') ? 'time' : x.hasAttribute('data-dv-close') ? 'close' : '?'); return bs.join() === 'time,memo,adr,page,close'; }) && /\.html$/.test(dl.suggestedFilename()) && /Tree/.test(dl.suggestedFilename()), dl.suggestedFilename());
+    check('Save as a read-only page sits after decision records, before Close and downloads one HTML file', await p.evaluate(() => { const bs = [...document.querySelectorAll('.dv-head .dv-x, .dv-head .dv-mi')].map(x => x.hasAttribute('data-dv-more') ? 'more' : x.hasAttribute('data-dv-memo') ? 'memo' : x.hasAttribute('data-dv-adr') ? 'adr' : x.hasAttribute('data-dv-page') ? 'page' : x.hasAttribute('data-dv-time') ? 'time' : x.hasAttribute('data-dv-close') ? 'close' : '?'); return bs.join() === 'more,time,memo,adr,page,close'; }) && /\.html$/.test(dl.suggestedFilename()) && /Tree/.test(dl.suggestedFilename()), dl.suggestedFilename());
     check('the page carries the memo: the choice, why, sources and counters, with no script', /<h2>B · Partner with mid-tier audit firms<\/h2>/.test(page) && /<b>Why<\/b>: Audit firms/.test(page) && /Procurement \(Reported\)/.test(page) && !/<script/i.test(page) && /prefers-color-scheme:dark/.test(page), page.slice(0, 400));
     check('saving the page says so', await p.evaluate(() => /read-only page/.test(document.body.innerText)));
     await p.keyboard.press('Escape'); await p.waitForTimeout(300);

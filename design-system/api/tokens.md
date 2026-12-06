@@ -149,22 +149,30 @@ Every token, one section per family. In CSS use `var(--name)`; type styles are a
 
 | token | value | usage |
 | --- | --- | --- |
-| `--duration-press` | `90ms` | Press scale feedback. |
-| `--duration-quick` | `150ms` | Hover, colour and opacity changes. |
-| `--duration-base` | `240ms` | Small layout changes, menus and popovers opening. |
+| `--duration-press` | `120ms` | Press feedback: scale to .95, ease-out. |
+| `--duration-quick` | `150ms` | Hover (colour only: no lift, no scale), opacity changes. |
+| `--duration-tooltip` | `125ms` | Tooltip in, from scale .97; first tooltip waits 420ms, later ones show at once. |
+| `--duration-menu` | `180ms` | Menus and popovers in, from scale .96. |
+| `--duration-expand` | `260ms` | Expand in place; closing takes 200ms. |
+| `--duration-drawer` | `300ms` | Side panels sliding in on `easing-drawer` (up to 320ms for wide panels). |
+| `--duration-toast` | `400ms` | Toast in; out takes 240ms. |
+| `--duration-base` | `240ms` | Dialogs opening (from scale .96), small layout changes. |
 | `--duration-spring` | `410ms` | Length of the snappy spring: chips and pills appearing, the relation picker, avatars easing apart. Snappy spring: chips and pills appearing. |
 | `--duration-slow` | `600ms` | Smooth spring: sheets and large layout shifts. |
 | `--duration-smooth` | `590ms` | Length of the smooth spring: layout shifts, zones sliding over, cards gliding to rest after a drop. |
-| `--duration-bouncy` | `750ms` | Length of the bouncy spring: buttons, toasts and menus rising into place. |
+| `--duration-bouncy` | `500ms` | Length of the bouncy spring, only for rare moments: the Adopted stamp, a star. Never buttons, toasts or menus. |
 | `--duration-breath` | `2.4s` | One breath. Everything that is waiting or thinking breathes at this pace: the answering crew member's avatar, a busy seat, the review dot, a reading card's sweep, a forming card. Spinners, carets and flowing wires keep their own pace because they say something else (busy, typing, moving). Stops under reduced motion. The app's `--breath`. |
 
 ## Easing
 
 | token | value | usage |
 | --- | --- | --- |
-| `--easing-standard` | `cubic-bezier(.22,.8,.24,1)` | Default ease-out for transitions. |
+| `--easing-standard` | `cubic-bezier(.22,.8,.24,1)` | Older default ease-out, still in some app rules. New work uses `easing-out`. |
+| `--easing-out` | `cubic-bezier(.23,1,.32,1)` | The default for things entering and leaving (exits use ease-out too): tooltips, menus, dialogs, toasts, press. |
+| `--easing-in-out` | `cubic-bezier(.77,0,.175,1)` | Something already on screen moving to a new place. |
+| `--easing-drawer` | `cubic-bezier(.32,.72,0,1)` | Side panels with `duration-drawer`. |
 | `--easing-snappy` | `linear(0,0.0127,0.0467,0.0962,0.1566,0.2239,0.2949,0.3671,0.4384,0.5073,0.5727,0.6337,0.6898,0.7408,0.7866,0.8273,0.863,0.894,0.9205,0.943,0.9618,0.9773,0.9898,0.9998,1.0075,1.0132,1.0174,1.0202,1.0219,1.0226,1.0226,1.0221,1.0212,1.0199,1.0185,1.0169,1.0153,1.0136,1.012,1.0105,1.0091,1.0077,1.0065,1.0054,1.0044,1.0035,1.0028,1.0021,1)` | Snappy spring with `duration-spring` (410ms): about 2% overshoot. Chips, pills, the relation picker. |
-| `--easing-bouncy` | `linear(0,0.029,0.105,0.2129,0.3393,0.4729,0.6045,0.7274,0.8367,0.9295,1.0047,1.062,1.1025,1.1279,1.1403,1.142,1.1354,1.1229,1.1064,1.0879,1.0689,1.0504,1.0335,1.0187,1.0063,0.9964,0.989,0.984,0.981,0.9798,0.98,0.9812,0.9832,0.9857,0.9884,0.9911,0.9936,0.996,0.998,0.9996,1.0009,1.0018,1.0024,1.0028,1.0029,1.0028,1.0026,1.0023,1)` | Bouncy spring with `duration-bouncy` (750ms): about 14% overshoot. Only for things rising into place; never for layout. |
+| `--easing-bouncy` | `linear(0,0.029,0.105,0.2129,0.3393,0.4729,0.6045,0.7274,0.8367,0.9295,1.0047,1.062,1.1025,1.1279,1.1403,1.142,1.1354,1.1229,1.1064,1.0879,1.0689,1.0504,1.0335,1.0187,1.0063,0.9964,0.989,0.984,0.981,0.9798,0.98,0.9812,0.9832,0.9857,0.9884,0.9911,0.9936,0.996,0.998,0.9996,1.0009,1.0018,1.0024,1.0028,1.0029,1.0028,1.0026,1.0023,1)` | Bouncy spring with `duration-bouncy` (500ms): about 14% overshoot. Rare moments only (the Adopted stamp, a star); never buttons, toasts, menus or layout. |
 | `--easing-smooth` | `linear(0,0.0135,0.0482,0.0971,0.1547,0.2172,0.2814,0.3452,0.4072,0.4662,0.5217,0.5732,0.6206,0.6638,0.7031,0.7385,0.7702,0.7986,0.8238,0.8462,0.866,0.8834,0.8988,0.9122,0.924,0.9343,0.9432,0.9511,0.9578,0.9637,0.9688,0.9732,0.977,0.9803,0.9831,0.9856,0.9877,0.9895,0.991,0.9923,0.9935,0.9944,0.9953,0.996,0.9966,0.9971,0.9975,0.9979,1)` | Smooth spring with `duration-smooth` (590ms): no overshoot. Layout shifts, zones, cards settling. |
 
 ## Z index

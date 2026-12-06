@@ -198,7 +198,7 @@
       // the invoice email. Each is an image card on the board, the same as pasting a screenshot into the app.
       shots: {
         iv: { app: "Feedback", tab: "Beta · pricing", rows: [["DK", "Let me try it on real meetings first.", "Try first"], ["OM", "I’d pay once it gets a real 1-hour call right.", "Try first"], ["WL", "Show me a transcript of my own meeting.", "Try first"]], foot: "12 replies · 8 tagged Try first" },
-        es: { file: "cost.py", lines: ["# what a free user costs us a month", "MEETINGS = 5", "MINUTES = [[30]]  # guess", "PER_MIN = 0.002  # speech API", "PER_USER = MEETINGS * MINUTES * PER_MIN", "# = $0.30"] },
+        es: { file: "cost.py", lines: ["# a free user, per month", "MEETINGS = 5", "MINUTES = [[30]]  # guess", "PER_MIN = 0.002  # speech API", "COST = MEETINGS * MINUTES * PER_MIN", "# = $0.30"] },
         bill: { from: "Speech API", subj: "Your November invoice", date: "Dec 1", rows: [["Free plan", "1,000 users"], ["Minutes", "360,000"], ["Amount due", "[[$720.00]]"]] }
       },
       adopt: "Adopt", adoptedStamp: "Adopted", trip: "Hit a reopen sign",
@@ -238,7 +238,7 @@
       },
       shots: {
         iv: { app: "用户反馈", tab: "内测 · 定价", rows: [["王", "先让我拿真会议试试。", "想先试"], ["李", "能把一小时的真会议转对，我再付钱。", "想先试"], ["陈", "先给我看看我自己会议的转写。", "想先试"]], foot: "12 条回复 · 8 条标了「想先试」" },
-        es: { file: "cost.py", lines: ["# 每个免费用户每月的成本", "MEETINGS = 5", "MINUTES = [[30]]  # 猜的", "PER_MIN = 0.014  # 语音接口", "PER_USER = MEETINGS * MINUTES * PER_MIN", "# = ¥2.1"] },
+        es: { file: "cost.py", lines: ["# 每个免费用户每月的成本", "MEETINGS = 5", "MINUTES = [[30]]  # 猜的", "PER_MIN = 0.014  # 语音接口", "COST = MEETINGS * MINUTES * PER_MIN", "# = ¥2.1"] },
         bill: { from: "语音接口", subj: "11 月账单", date: "12月1日", rows: [["免费套餐", "1,000 人"], ["分钟数", "360,000"], ["应付金额", "[[¥5,040.00]]"]] }
       },
       adopt: "采纳", adoptedStamp: "已采纳", trip: "碰到重开条件",
@@ -374,12 +374,12 @@
         cr: [600, 28, 238], iv: [600, 290, 238], es: [600, 518, 238],
         rec: [926, 22, 238], bill: [926, 518, 238]
       } },
-      mid: { w: 760, h: 1306, loop: 13, max: 1.1, pos: {
+      mid: { w: 760, h: 1352, loop: 13, max: 1.1, pos: {
         q: [24, 18, 420],
         oA: [24, 160, 344], cr: [400, 166, 336],
-        oB: [24, 412, 344], iv: [400, 420, 336],
-        oC: [24, 666, 344], es: [400, 666, 336],
-        rec: [24, 884, 344], bill: [400, 884, 336]
+        oB: [24, 412, 344], iv: [400, 404, 336],
+        oC: [24, 684, 344], es: [400, 684, 336],
+        rec: [24, 930, 344], bill: [400, 930, 336]
       } },
       narrow: { w: 380, h: 1520, loop: 9, max: 1.12, pos: {
         q: [12, 12, 356],

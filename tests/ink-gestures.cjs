@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /* Ink gestures, phase 1: the pen (P), ⌥+drag on empty board and a stylus all put down ink; a loop is read when the
- * pen lifts. A loop around cards selects them (two or more bring the selection bar); a loop around one direction
- * adopts it, says so at the nib before you lift, keeps your stroke on the card as a hairline mark that follows the
- * card and comes back on hover, and Undo takes back both. A stroke that means nothing dries away and changes nothing.
+ * pen lifts. A loop around cards selects them (two or more bring the selection bar). A loop never adopts, not even
+ * around one direction (Mars, 2026-12-06: a spatial gesture never carries a judgment). A mark left on an adopted
+ * direction by an older loop still shows as a hairline that follows the card and comes back on hover. A stroke that
+ * means nothing dries away and changes nothing.
  * Covers mouse, pen with pressure (CDP pointerType "pen"), touch in the Pen tool, two fingers cancelling a stroke,
  * English and Chinese, light and dark, and reduced motion.
  *
@@ -50,6 +51,8 @@ async function drawTouch(p, pts) {
   const t = (type, pts2) => p.cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts2.map(([x, y], id) => ({ x, y, id })) });
   await t('touchStart', [pts[0]]); for (let i = 1; i < pts.length; i++) await t('touchMove', [pts[i]]); await t('touchEnd', []);
 }
+/* a mark left by a loop that adopted, before loops stopped adopting: adopt L and keep a loop as its mark */
+const legacyMark = (p, L) => p.evaluate(L => { const d = board.nodes.find(n => n.type === 'direction' && n.letter === L); adopt(d); const r = nodeEl(d.id).getBoundingClientRect(), w = wall.getBoundingClientRect(); const pts = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; pts.push({ x: r.x - w.x + r.width / 2 + (r.width / 2 + 18) * Math.cos(a), y: r.y - w.y + r.height / 2 + (r.height / 2 + 18) * Math.sin(a), p: .5 }); } penSaveMark(d, pts, { x: d.x, y: d.y, w: nodeW(d), h: nodeH(d) }); renderAll(); drawInkMarks({ fresh: d.id }); return d.id; }, L);
 const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), sel: [...sel], marks: [...document.querySelectorAll('.card .ink-mark')].map(m => ({ id: m.dataset.mark, hot: m.classList.contains('hot'), w: getComputedStyle(m).strokeWidth, o: +getComputedStyle(m).opacity, d: m.getAttribute('d').length })), live: document.querySelectorAll('#lasso .ink-live').length, tip: document.querySelector('.ink-tip.on')?.textContent || '', bar: !!document.querySelector('#selbar:not([hidden])') && getComputedStyle(document.querySelector('#selbar')).display !== 'none', tool: [...document.querySelectorAll('#topTools [data-ttool]')].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.ttool }));
 
 (async () => {
@@ -68,11 +71,13 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
       const before = await state(p);
       let mid = null;
       await drawMouse(p, loop(a), { mid: async () => { mid = await state(p); await p.shot(`${tag}-1-drawing`); } });
-      check(`[${tag}] while the loop closes around A, the nib says what lifting will do`, lang === 'en' ? /^Switch to A$/.test(mid.tip) : /^改选 A$/.test(mid.tip), mid.tip);
-      check(`[${tag}] and nothing is decided before the pen lifts`, mid.adopted.join() === before.adopted.join(), JSON.stringify(mid));
+      check(`[${tag}] while the loop closes around A, the nib says nothing: a loop only selects`, !mid.tip, mid.tip);
       await p.waitForTimeout(80); let s = await state(p);
-      check(`[${tag}] lifting adopts A (B is set aside)`, s.adopted.includes(a.id) && !s.adopted.includes(b0.id), JSON.stringify(s.adopted));
-      check(`[${tag}] the stroke stays on A as its mark`, s.marks.length === 1 && s.marks[0].id === a.id, JSON.stringify(s.marks));
+      check(`[${tag}] lifting selects A and changes no decision (B stays adopted)`, s.sel.join() === a.id && s.adopted.join() === before.adopted.join() && s.adopted.includes(b0.id), JSON.stringify(s));
+      check(`[${tag}] and leaves no mark`, s.marks.length === 0, JSON.stringify(s.marks));
+      check(`[${tag}] the first-use hint says a loop selects, nothing about adopting`, !/adopt|采纳/.test(await p.evaluate(() => [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' '))));
+      // a mark from an older loop that adopted still behaves as before
+      await legacyMark(p, 'A');
       await p.waitForTimeout(1600); await p.mouse.click(1300, 860); await p.keyboard.press('Escape'); await p.evaluate(() => select([])); await p.mouse.move(1380, 300); await p.waitForTimeout(1400);
       s = await state(p);
       check(`[${tag}] at rest the mark is a hairline`, s.marks[0] && !s.marks[0].hot && parseFloat(s.marks[0].w) <= 1.3 && s.marks[0].o < .5, JSON.stringify(s.marks));
@@ -89,7 +94,7 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
       check(`[${tag}] moving the card moves its mark`, Math.abs((d0.x - d1.x) - 60) < 8 && Math.abs((d0.y - d1.y) - 40) < 8, JSON.stringify([d0, d1]));
       await p.keyboard.press('ControlOrMeta+z'); await p.waitForTimeout(150); await p.keyboard.press('ControlOrMeta+z'); await p.waitForTimeout(250);
       s = await state(p);
-      check(`[${tag}] Undo takes back the adoption and the mark together`, s.adopted.includes(b0.id) && !s.adopted.includes(a.id) && s.marks.length === 0, JSON.stringify(s));
+      check(`[${tag}] Undo takes back the adoption, and the mark goes with it`, s.adopted.includes(b0.id) && !s.adopted.includes(a.id) && s.marks.length === 0, JSON.stringify(s));
       check(`[${tag}] no page errors`, !p.errors.length, p.errors.join(' | '));
       await p.context().close();
     }
@@ -120,10 +125,10 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
       check('a tap with the pen on a card selects it', (await state(p)).sel.join() === a.id);
       await p.mouse.click(1300, 260); await p.waitForTimeout(150);
       check('a tap on empty board clears the selection', (await state(p)).sel.length === 0);
-      // re-circling the adopted direction redraws the mark without changing the decision
+      // circling the adopted direction selects it and leaves the decision alone
       await drawMouse(p, loop(b)); await p.waitForTimeout(100);
       s = await state(p);
-      check('circling the direction already adopted keeps the decision and leaves your mark', s.adopted.includes(b.id) && s.marks.length === 1 && s.marks[0].id === b.id, JSON.stringify(s));
+      check('circling the direction already adopted selects it and leaves the decision alone', s.adopted.includes(b.id) && s.sel.join() === b.id && !s.marks.length, JSON.stringify(s));
       // Esc mid-stroke
       const pts = loop(a); await p.mouse.move(...pts[0]); await p.mouse.down(); for (let i = 1; i < pts.length - 4; i++) await p.mouse.move(...pts[i]);
       await p.keyboard.press('Escape'); await p.mouse.up(); await p.waitForTimeout(80);
@@ -184,7 +189,7 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
       await p.waitForTimeout(100); s = await state(p);
       const camAfter = await p.evaluate(() => ({ ...cam }));
       check('a stylus on empty board draws instead of panning', mid > 200 && camAfter.x === camBefore.x && camAfter.y === camBefore.y, JSON.stringify({ mid, camBefore, camAfter }));
-      check('a stylus loop around a direction adopts it', s.adopted.includes(a.id) && s.marks.length === 1, JSON.stringify(s));
+      check('a stylus loop around a direction selects it and adopts nothing', s.sel.join() === a.id && !s.adopted.includes(a.id) && !s.marks.length, JSON.stringify(s));
       // pressure shapes the stroke: a hard press is wider than a light one
       const widths = await p.evaluate(() => { const g = { pointerType: 'pen', raw: [], len: 0 }; const mk = pr => { const g2 = { pointerType: 'pen', raw: [], len: 0 }; for (let i = 0; i < 40; i++) penPush(g2, { x: i * 6, y: 0, t: i * 8, pressure: pr }); const d = penOutline(g2.raw, PEN.size); const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); const pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', d); s.appendChild(pa); document.body.appendChild(s); const h = pa.getBBox().height; s.remove(); return h; }; return [mk(.15), mk(.95)]; });
       check('pen pressure sets the width (light press thinner than a hard one)', widths[1] > widths[0] * 1.5, JSON.stringify(widths));
@@ -231,10 +236,9 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
     /* 6. hover comes from a pointer that moved, and a mark keeps to its card's state */
     {
       const p = await open(browser, base);
-      await p.keyboard.press('p');
       const a = await rectOf(p, 'A');
-      await drawMouse(p, loop(a)); await p.waitForTimeout(200);
-      await p.keyboard.press('v'); await p.evaluate(() => select([])); await p.waitForTimeout(1300);
+      await legacyMark(p, 'A'); await p.waitForTimeout(200);
+      await p.evaluate(() => select([])); await p.waitForTimeout(1300);
       const markState = () => p.evaluate(() => { const m = document.querySelector('.card .ink-mark'); const c = m?.closest('.card'); return m && { card: c?.dataset.id, hot: m.classList.contains('hot'), eff: +getComputedStyle(m).opacity * +getComputedStyle(c).opacity, hoverOff: wall.classList.contains('hover-off') }; });
       let m = await markState();
       check('the mark lives inside its card', m && m.card === a.id, JSON.stringify(m));
@@ -287,7 +291,7 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
       const a = await rectOf(p, 'A');
       await drawMouse(p, loop(a)); await p.waitForTimeout(60);
       const s = await state(p);
-      check('reduced motion: the loop still adopts and leaves the mark', s.adopted.includes(a.id) && s.marks.length === 1, JSON.stringify(s));
+      check('reduced motion: the loop selects, adopts nothing', s.sel.join() === a.id && !s.adopted.includes(a.id) && !s.marks.length, JSON.stringify(s));
       check('reduced motion: the live stroke is gone at once, not faded', s.live === 0, JSON.stringify(s));
       check('no page errors', !p.errors.length, p.errors.join(' | '));
       await p.context().close();

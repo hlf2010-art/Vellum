@@ -363,7 +363,6 @@ And it checks finding archived cards again (A): archiving flies a copy of the ca
 
 ## Relation strength
 
-`tests/relation-strength.cjs` checks that how tight a tie is lives on the relation, never in distance: inside the field the card leans toward the seam as a translate while its stored position stays where the hand put it, and letting go there links nothing; a quick snap is a normal tie; a new snap held still charges and turns strong; a snapped card pressed into its neighbour turns strong, while one held still during tidying stays normal; strength stays apart from the type; 5 toggles it, Undo and the Activity log cover it; a strong tie holds a 46px pull and keeps a thick line when pulled apart; the crew reads it; reduced motion drops the lean but keeps the hold. `SHOTS=dir` saves light/dark, English/Chinese screenshots.
 
 ## Language on first launch
 

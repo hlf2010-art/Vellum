@@ -123,7 +123,7 @@ const state = (p, ids) => p.evaluate(ids => {
       await p.evaluate(i => uncoverNodes([i.ev]), ids); await p.waitForTimeout(400);
       check('uncovered, it lands beside the star again (snapped)', await p.evaluate(i => !!seamOf(byId(i.ev), byId(i.star)), ids));
       // the crew reads covered cards it is asked about
-      check('Archive is still the act that stops a card counting', await p.evaluate(i => { archiveNodes([i.ev]); renderAll(); return groundOf(byId(i.star)).sup.length === 0; }, ids));
+      check('archiving keeps it counting too: display never changes validity', await p.evaluate(i => { archiveNodes([i.ev]); renderAll(); return groundOf(byId(i.star)).sup.some(x => x.id === i.ev); }, ids));
       // the list of covered cards
       await p.evaluate(i => { restoreNodes([i.ev]); hideFromCanvasNodes([i.p1]); }, ids); await p.waitForTimeout(700);
       await p.evaluate(() => archiveDialog()); await p.waitForTimeout(300);

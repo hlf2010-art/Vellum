@@ -187,11 +187,12 @@
         dC: { k: "Option", t: "Product full time", b: "Live on savings. No client work.", by: "You" },
         st: { k: "Critic", b: "A assumes there’s energy left after client days. Lin’s note says there wasn’t. Ask for two days instead?" },
         dc: { k: "Decision", t: "Smaller projects. The product gets my best days.", by: "You", rests: "Rests on", aside: "Not chosen", sign: "Reopen if",
-              ev: ["Seven months of savings", "“Ate the other two.”"], A: "Take the retainer", C: "Product full time", signv: "Savings drop under four months" },
+              ev: ["Seven months of savings", "“Ate the other two.”"], A: "Take the retainer", C: "Product full time", signv: "Savings drop to four months" },
         pB: { k: "Next step", t: "Send two proposals by Friday", b: "Fixed scope, two days a week each.", by: "You" },
-        n1: { k: "Observed · new", t: "Day 9", b: "Both proposals passed. Savings now cover four months.", by: "You" }
+        n1: { k: "Observed · new", t: "Day 9", b: "Neither proposal landed. Savings now cover four months.", by: "You" }
       },
-      adopted: "<strong>Chosen.</strong> Keeps the product alive and still pays some bills.",
+      adopted: "Keeps the product alive and still pays some bills.",
+      adopt: "Adopt", adoptedStamp: "Adopted",
       asideA: "<strong>Not chosen.</strong> Best money, but Lin’s note says the product stalls.",
       asideC: "<strong>Not chosen.</strong> All in, on a seven-month fuse.",
       back: "Back in play",
@@ -224,11 +225,12 @@
         dC: { k: "选项", t: "全职做产品", b: "靠存款，不接活。", by: "你" },
         st: { k: "Critic", b: "A 默认接完三天活还有精力。阿林的话说明并没有。先谈每周两天？" },
         dc: { k: "决定", t: "接小项目。最好的时间留给产品。", by: "你", rests: "依据", aside: "没选", sign: "出现这些就重开",
-              ev: ["存款撑七个月", "“另外两天也没了。”"], A: "接下长约", C: "全职做产品", signv: "存款撑不到四个月" },
+              ev: ["存款撑七个月", "“另外两天也没了。”"], A: "接下长约", C: "全职做产品", signv: "存款只够撑四个月" },
         pB: { k: "下一步", t: "周五前发出两份报价", b: "固定范围，每份每周两天。", by: "你" },
         n1: { k: "实测 · 新", t: "第 9 天", b: "两份报价都没成。存款只够撑四个月了。", by: "你" }
       },
-      adopted: "<strong>已选定。</strong>产品不停，账单也有着落。",
+      adopted: "产品不停，账单也有着落。",
+      adopt: "采纳", adoptedStamp: "已采纳",
       asideA: "<strong>没选。</strong>钱最多，但阿林的经历说明产品会停。",
       asideC: "<strong>没选。</strong>全情投入，只有七个月。",
       back: "重新考虑",
@@ -365,7 +367,7 @@
       { a: "dB", b: "dc", type: "related", at: 3 },
       { a: "dB", b: "pB", type: "related", at: 3 },
       { a: "pB", b: "n1", type: "related", at: 4 },
-      { a: "n1", b: "dB", type: "counters", at: 4, tag: true }
+      { a: "n1", b: "dB", type: "counters", at: 4, tag: true, hit: true }
     ];
     var SHOW = { e1: 0, e2: 1, e3: 1, j1: 1, dA: 2, dB: 2, dC: 2, st: 2, dc: 3, pB: 3, n1: 4 };
     // Spotlight: each step lights only what it is about. What those cards touch stays half lit, so you still
@@ -383,7 +385,7 @@
     function light() {
       var lit = {}, ctx = {};
       (LIT[step] || []).forEach(function (id) { lit[id] = 1; });
-      if (step === 4 && resolved) lit.dB = 1;
+      if (step === 4 && !holdFlag) lit.dB = 1;
       if (spotOne && lit[spotOne]) Object.keys(lit).forEach(function (k) { if (k !== spotOne) { delete lit[k]; ctx[k] = 1; } });
       (CTX[step] || []).forEach(function (id) { ctx[id] = 1; });
       RELS.forEach(function (r) { if (lit[r.a]) ctx[r.b] = 1; if (lit[r.b]) ctx[r.a] = 1; });
@@ -396,24 +398,13 @@
       svg.querySelectorAll("path[data-a]").forEach(function (p) { p.classList.toggle("lit", !!(lit[p.dataset.a] || lit[p.dataset.b])); });
       stage.querySelectorAll(".rel-tag[data-a]").forEach(function (g) { g.classList.toggle("lit", !!(lit[g.dataset.a] || lit[g.dataset.b])); });
       el.classList.add("spotlit");
-      clip();
     }
-    // The beta footage plays only while its card is on the board and the board is on screen; still under reduced motion.
-    var inView = false;
-    function clip() {
-      var v = cards.n1 && cards.n1.querySelector("video");
-      if (!v) return;
-      if (!v._prog) { v._prog = 1; var bar = cards.n1.querySelector(".vprog b"); v.addEventListener("timeupdate", function () { if (v.duration) bar.style.transform = "scaleX(" + (v.currentTime / v.duration).toFixed(3) + ")"; }); }
-      if (inView && !reduced && cards.n1.classList.contains("on")) { if (v.paused) { var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); } }
-      else if (!v.paused) v.pause();
-    }
-    if (window.IntersectionObserver) new IntersectionObserver(function (en) { inView = en[0].isIntersecting; clip(); }).observe(el);
     var KI = { e1: "sticky", e2: "eye", e3: "quote", j1: "judge", dA: "fork", dB: "fork", dC: "fork", st: "critic", dc: "decide", pB: "check", n1: "eye" };
     var CREW = { "Scout": 1, "Strategist": 1, "Wright": 1 };
     var mode = null, scale = 1, step = -1, timer = null, playing = false, played = false, resolved = null, dragged = false;
     var cards = {}, moved = {}, paths = {}, loop = null, later = [];
     // Choreography: cards the director is still holding back, and who is on the board right now.
-    var held = {}, holdDecide = false, holdFlag = false, shownAt = {}, cursors = {};
+    var held = {}, holdDecide = false, holdAdopt = false, holdFlag = false, holdSign = false, shownAt = {}, cursors = {};
     var track = $("track"), pinned = false, stepPx = 400, pinTop = 80, decidedAt = 0;
 
     function L() { return BOARD[lang]; }
@@ -432,7 +423,7 @@
         var pic = { e2: '<table class="xl" aria-hidden="true"></table>' }[id];
         if (pic) c.classList.add("has-media");
         c.dataset.id = id;
-        c.innerHTML = (pic ? '<div class="media xl-wrap">' + pic + "</div>" : "") + '<div class="k"><svg class="ki" aria-hidden="true"><use href="#i-' + KI[id] + '"/></svg><span class="kk"></span>' + (id === "st" ? '<span class="by">' + crewAv("Critic", "") + "</span>" : '<span class="by"></span>') + "</div>" +
+        c.innerHTML = (pic ? '<div class="media xl-wrap">' + pic + "</div>" : "") + '<div class="k"><svg class="ki" aria-hidden="true"><use href="#i-' + KI[id] + '"/></svg><span class="kk"></span>' + (id === "st" ? '<span class="by">' + crewAv("Critic", "") + "</span>" : (id === "dB" ? '<span class="stamp" aria-hidden="true"></span>' : "") + '<span class="by"></span>') + "</div>" +
           (id === "e3" ? '<div class="b"></div><div class="cite"><div class="t"></div>' + WAVE + "</div>" :
           // The decision record: what was decided, what it rests on, what was not chosen. Reasons stay on A and C.
           id === "dc" ? '<div class="t"></div><dl class="rec"><dt class="r1"></dt><dd class="ev"></dd><dt class="r2"></dt><dd class="ns"></dd><dt class="r3"></dt><dd class="sg"></dd></dl>' :
@@ -483,7 +474,7 @@
       });
       var dc = l.cards.dc, ek = ["eye", "quote"];
       cards.dc.querySelector(".r3").textContent = dc.sign;
-      cards.dc.querySelector(".sg").textContent = dc.signv;
+      cards.dc.querySelector(".sg").innerHTML = "<span>" + esc(dc.signv) + "</span>";
       cards.dc.querySelector(".r1").textContent = dc.rests;
       cards.dc.querySelector(".r2").textContent = dc.aside;
       cards.dc.querySelector(".ev").innerHTML = dc.ev.map(function (e, i) { return '<span class="pill"><svg class="ki" aria-hidden="true"><use href="#i-' + ek[i] + '"/></svg>' + esc(e) + "</span>"; }).join("");
@@ -498,6 +489,7 @@
       cards.dB.querySelector(".holds").textContent = l.holds;
       ["dA", "dC"].forEach(function (id) { cards[id].querySelector(".back-chip span").textContent = l.back; });
       cards.dB.querySelector(".note").innerHTML = l.adopted;
+      cards.dB.querySelector(".stamp").innerHTML = '<span class="s-a">' + esc(l.adopt) + '</span><span class="s-b"><svg class="ki" aria-hidden="true"><use href="#i-check"/></svg>' + esc(l.adoptedStamp) + "</span>";
       cards.dA.querySelector(".note").innerHTML = l.asideA;
       cards.dC.querySelector(".note").innerHTML = l.asideC;
       stepsEl.querySelectorAll(".lbl").forEach(function (s, i) { s.textContent = l.steps[i]; });
@@ -536,7 +528,7 @@
       if (pinned) {
         stepPx = Math.round(Math.max(260, window.innerHeight * 0.48));
         track.style.setProperty("--pin-top", pinTop + "px");
-        track.style.height = (el.parentNode.offsetHeight + stepPx * 4 + Math.round(window.innerHeight * 0.08)) + "px";
+        track.style.height = (el.parentNode.offsetHeight + stepPx * 4 + Math.round(stepPx * 2.4) + Math.round(window.innerHeight * 0.08)) + "px";
       } else track.style.height = "";
       svg.setAttribute("viewBox", "0 0 " + lay.w + " " + lay.h);
       svg.setAttribute("width", lay.w); svg.setAttribute("height", lay.h);
@@ -567,9 +559,10 @@
           svg.appendChild(path);
           p = paths[key] = { path: path };
           if (fresh && !reduced) {
-            path.setAttribute("pathLength", "1"); path.classList.add("draw");
-            setTimeout(function () { path.removeAttribute("pathLength"); path.classList.remove("draw"); }, 800);
-            p.pen = r.type;
+            var hit = r.hit && el.classList.contains("climax"), cls = hit ? "draw-hit" : "draw";
+            path.setAttribute("pathLength", "1"); path.classList.add(cls);
+            setTimeout(function () { path.removeAttribute("pathLength"); path.classList.remove(cls); }, hit ? 1450 : 800);
+            if (r.type === "counters") p.pen = hit ? { type: r.type, dur: 1100, delay: 250 } : { type: r.type, dur: 750, delay: 0 };
           }
           if (r.tag && !(mode === "narrow" && r.a === "n1")) {
             var tag = document.createElement("span");
@@ -581,7 +574,7 @@
           }
         }
         p.path.setAttribute("d", g.d);
-        if (p.pen) { pen(p.path, p.pen); p.pen = null; }
+        if (p.pen) { pen(p.path, p.pen.type, p.pen.dur, p.pen.delay); p.pen = null; }
         p.path.classList.toggle("dim", step >= 3 && !resolved && r.type === "related" && r.b !== "dB");
         p.path.classList.toggle("lit", !!(litSet[r.a] || litSet[r.b]));
         if (p.tag) { p.tag.textContent = L()[r.type]; p.tag.style.left = g.m.x + "px"; p.tag.style.top = g.m.y + "px"; p.tag.classList.toggle("lit", !!(litSet[r.a] || litSet[r.b])); }
@@ -626,15 +619,16 @@
     var PEN = { refines: "var(--label-3)", supports: "color-mix(in srgb, var(--ok) 80%, transparent)", counters: "var(--danger)", related: "var(--label-3)" };
 
     // A small nib rides the tip of a line while it is being drawn, so you see which way the relation runs.
-    function pen(path, type) {
+    function pen(path, type, dur, delay) {
       var dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
       dot.setAttribute("r", "3"); dot.setAttribute("class", "pen"); dot.style.fill = PEN[type] || PEN.related;
       svg.appendChild(dot);
-      var len = path.getTotalLength(), t0 = performance.now(), dur = 750;
+      var len = path.getTotalLength(), t0 = performance.now() + (delay || 0);
+      dur = dur || 750;
       (function f(now) {
-        var k = Math.min(1, (now - t0) / dur), pt = path.getPointAtLength(easeIO(k) * len);
+        var k = Math.max(0, Math.min(1, (now - t0) / dur)), pt = path.getPointAtLength(easeIO(k) * len);
         dot.setAttribute("cx", pt.x); dot.setAttribute("cy", pt.y);
-        dot.style.opacity = k < .85 ? 1 : (1 - k) / .15;
+        dot.style.opacity = now < t0 ? 0 : k < .85 ? 1 : (1 - k) / .15;
         if (k < 1 && dot.isConnected) requestAnimationFrame(f); else dot.remove();
       })(t0);
     }
@@ -694,7 +688,6 @@
       shownAt[id] = performance.now();
       setTimeout(function () { c.classList.remove("landing"); }, 360);
       setTimeout(function () { c.classList.remove("landed"); }, 1300);
-      if (id === "n1") { c.classList.remove("fresh"); void c.offsetWidth; c.classList.add("fresh"); }
       if (CREWMADE[id]) { stream(c.querySelector(".t .tt"), 120); stream(c.querySelector(".b"), id === "st" ? 160 : 420); }
       requestAnimationFrame(function () { drawLines(true); });
     }
@@ -717,10 +710,11 @@
     function stepTo(n, animate) {
       clearLater();
       clearTimeout(spotT); spotOne = null;
-      held = {}; holdDecide = false; holdFlag = false;
-      var choreo = animate && !reduced && n === step + 1;
+      held = {}; holdDecide = false; holdAdopt = false; holdFlag = false; holdSign = false;
+      el.classList.remove("lull", "climax");
+      var choreo = animate && !reduced && (n === step + 1 || (n === 4 && step < 4));
       if (!choreo) { leaveAll(); go(n, animate); if (n === 4) settle(); return; }
-      if (step >= 0) go(step, false);   // finish whatever the last step was still doing
+      if (n === 4 && step < 3) go(3, false); else if (step >= 0) go(step, false);   // finish whatever the last step was still doing
       leaveAll();
       ({ 0: evidence, 1: judgment, 2: directions, 3: decision, 4: news })[n]();
     }
@@ -766,27 +760,62 @@
     }
     // You circle B. The decision is written down beside it, with when to rethink it, then the next step.
     function decision() {
-      holdDecide = true; held = { dc: 1, pB: 1 }; go(3, true);
+      holdDecide = true; holdAdopt = true; held = { dc: 1, pB: 1 }; go(3, true);
       moveTo("you", spot("dB")[0], spot("dB")[1], function () {
         press("you", function () {
-          holdDecide = false; go(3, true);
-          soon(function () { reveal("dc", mid("dB")); spotlight("dc"); }, 1250);
+          holdDecide = false; go(3, true);   // circled: B is picked, not yet adopted
           soon(function () {
-            moveTo("you", spot("pB")[0], spot("pB")[1], function () {
-              press("you", function () { reveal("pB", spot("pB")); spotlight("pB", 1500); leave("you", 900); });
+            var s = stampAt();
+            moveTo("you", s[0], s[1], function () {
+              press("you", function () {
+                holdAdopt = false; go(3, true);   // adopted, on purpose
+                soon(function () { reveal("dc", mid("dB")); spotlight("dc"); }, 450);
+                soon(function () {
+                  moveTo("you", spot("pB")[0], spot("pB")[1], function () {
+                    press("you", function () { reveal("pB", spot("pB")); spotlight("pB", 1500); leave("you", 900); });
+                  });
+                }, 1100);
+              });
             });
-          }, 1900);
+          }, 1650);
         });
       });
     }
+    // Where the Adopt stamp sits, in board units.
+    function stampAt() {
+      var r = cards.dB.querySelector(".stamp").getBoundingClientRect(), o = stage.getBoundingClientRect();
+      return [(r.left - o.left + r.width * 0.42) / scale, (r.top - o.top + r.height * 0.62) / scale];
+    }
     function news() {
-      held = { n1: 1 }; holdFlag = true; go(4, true);
-      moveTo("you", spot("n1")[0], spot("n1")[1], function () {
-        press("you", function () {
-          reveal("n1", spot("n1")); leave("you", 900);
-          soon(function () { holdFlag = false; go(4, true); settle(); }, 950);
+      held = { n1: 1 }; holdFlag = true; holdSign = true; go(4, true);
+      el.classList.add("lull");
+      soon(function () {
+        el.classList.remove("lull"); el.classList.add("climax");
+        moveTo("you", spot("n1")[0], spot("n1")[1], function () {
+          press("you", function () {
+            reveal("n1", spot("n1")); leave("you", 700);
+            soon(function () { knock(); holdFlag = false; go(4, true); }, 1350);
+            soon(carry, 1700);
+            soon(function () { holdSign = false; go(4, true); settle(); }, 2250);
+          });
         });
-      });
+      }, pinned ? 450 : 900);   // pinned, your own scroll already made the pause
+    }
+    // B takes the hit: a small push along the line that reached it, then back.
+    function knock() {
+      var a = mid("n1"), b = mid("dB"), d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, c = cards.dB;
+      c.style.setProperty("--kx", ((b[0] - a[0]) / d * 5).toFixed(1) + "px");
+      c.style.setProperty("--ky", ((b[1] - a[1]) / d * 5).toFixed(1) + "px");
+      c.classList.remove("knock"); void c.offsetWidth; c.classList.add("knock");
+      setTimeout(function () { c.classList.remove("knock"); }, 700);
+    }
+    // The hit runs on along B's line to the decision record, where it lights the sign.
+    function carry() {
+      var src = svg.querySelector('path[data-a="dB"][data-b="dc"]');
+      if (!src) return;
+      var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", src.getAttribute("d")); p.setAttribute("class", "carry"); p.setAttribute("pathLength", "1");
+      svg.appendChild(p); setTimeout(function () { p.remove(); }, 800);
     }
 
     function go(n, animate) {
@@ -799,10 +828,13 @@
         c.style.transitionDelay = on && !c.classList.contains("on") && animate && !reduced ? (stagger(id) * 90) + "ms" : "0ms";
         c.classList.toggle("on", on);
       });
-      var decided = n >= 3 && resolved !== "reopen" && !holdDecide;
-      if (decided && animate && !cards.dB.classList.contains("adopted")) decidedAt = performance.now();
+      var picked = n >= 3 && resolved !== "reopen" && !holdDecide, decided = picked && !holdAdopt;
+      if (picked && animate && !loop) decidedAt = performance.now();
       cards.dB.classList.toggle("adopted", decided);
       cards.dB.classList.toggle("show-note", decided);
+      var stamp = cards.dB.querySelector(".stamp");
+      stamp.classList.toggle("offer", picked && !decided);
+      stamp.classList.toggle("done", decided);
       ["dA", "dC"].forEach(function (id) {
         cards[id].classList.toggle("aside", decided);
         cards[id].classList.toggle("show-note", decided);
@@ -810,13 +842,12 @@
       });
       cards.dB.classList.toggle("show-flag", n >= 4 && !holdFlag);
       // The sign it hit lights on the decision record, until you answer it.
-      cards.dc.classList.toggle("sign-hit", n >= 4 && !holdFlag && !resolved);
+      cards.dc.classList.toggle("sign-hit", n >= 4 && !holdFlag && !holdSign && !resolved);
       var flag = cards.dB.querySelector(".flag");
       flag.classList.toggle("resolved", !!resolved);
       flag.classList.toggle("held", resolved === "holds");
       cards.dB.classList.toggle("resolved", !!resolved);
       if (resolved || n < 4) flag.classList.remove("waiting");
-      if (n === 4 && prev < 4 && animate && !reduced && !held.n1) { cards.n1.classList.remove("fresh"); void cards.n1.offsetWidth; cards.n1.classList.add("fresh"); }
       relabel();
       setCaption(animate);
       light();
@@ -832,24 +863,28 @@
 
     function resolve(kind) {
       resolved = kind;
+      clearLater(); el.classList.remove("climax");
       go(4, false);
       setCaption(true);
+      if (reduced || dragged || !canHover || mode === "narrow") return;
+      soon(function () {
+        hint.classList.add("on");
+        cards.n1.classList.remove("nudge"); void cards.n1.offsetWidth; cards.n1.classList.add("nudge");
+      }, 1300);
     }
 
-    // After the story ends: the flag glows while it waits for you, then one card shows it can move.
+    // After the climax: a held moment, then the flag's dot asks for your answer. The rest of the board comes back
+    // up, and only much later does a quiet hint say the cards can move. Nothing competes with the flag.
     function settle() {
       var teach = canHover && mode !== "narrow";
       if (reduced) { if (!dragged && teach) hint.classList.add("on"); return; }
       clearLater();
-      soon(function () { if (!resolved && step === 4) cards.dB.querySelector(".flag").classList.add("waiting"); }, 700);
-      soon(function () {
-        if (dragged || !teach) return;
-        hint.classList.add("on");
-        cards.n1.classList.remove("nudge"); void cards.n1.offsetWidth; cards.n1.classList.add("nudge");
-      }, 2200);
+      soon(function () { if (!resolved && step === 4) cards.dB.querySelector(".flag").classList.add("waiting"); }, 1100);
+      soon(function () { el.classList.remove("climax"); }, 3400);
+      soon(function () { if (!dragged && teach && step === 4 && !resolved) hint.classList.add("on"); }, 5600);
     }
 
-    var DWELL = [4300, 2900, 4400, 5200];
+    var DWELL = [4300, 2900, 4400, 6400];
     function play() {
       if (playing) return;
       playing = true; played = true;
@@ -874,11 +909,11 @@
         if (k < 1) requestAnimationFrame(f);
       })(start);
     }
-    function stop() { playing = false; clearTimeout(timer); clearLater(); leaveAll(); held = {}; holdDecide = false; holdFlag = false; }
+    function stop() { playing = false; clearTimeout(timer); clearLater(); leaveAll(); held = {}; holdDecide = false; holdAdopt = false; holdFlag = false; holdSign = false; el.classList.remove("lull", "climax"); }
     function reset() {
       stop(); moved = {}; resolved = null; step = -1;
       Object.keys(paths).forEach(function (k) { paths[k].path.remove(); if (paths[k].tag) paths[k].tag.remove(); delete paths[k]; });
-      Object.keys(cards).forEach(function (id) { cards[id].classList.remove("on", "nudge", "fresh"); });
+      Object.keys(cards).forEach(function (id) { cards[id].classList.remove("on", "nudge", "knock"); });
       layout();
     }
 
@@ -966,7 +1001,9 @@
         es.forEach(function (en) {
           if (!en.isIntersecting || played) return;
           played = true; io.disconnect();
-          if (pinned) { stepTo(0, true); setTimeout(onScroll, 1800); } else { played = false; play(); }
+          setTimeout(function () {
+            if (pinned) { stepTo(0, true); setTimeout(onScroll, 1800); } else { played = false; play(); }
+          }, Math.max(0, 1100 - performance.now()));
         });
       }, { threshold: 0.3 });
       io.observe(el);
@@ -1006,6 +1043,8 @@
   // The old way gets struck through, then the new way arrives beside it. A row resolves when it is well inside
   // the screen; rows that arrive together queue up so they still go one by one. Rows already scrolled past on
   // load (a reload halfway down) just show their final state. No JS or reduced motion: the final state.
+  // When the layers and the table come into view together, the layers land first and the rows follow: one thing at a time.
+  var layersLandAt = 0;
   (function () {
     var table = document.querySelector(".contrast");
     if (!table || reduced || !("IntersectionObserver" in window)) return;
@@ -1013,14 +1052,16 @@
     table.classList.add("reveal");
     function pump() {
       if (busy || !queue.length) return;
+      var wait = layersLandAt + 1000 - performance.now();
+      if (wait > 0) { busy = true; setTimeout(function () { busy = false; pump(); }, wait); return; }
       busy = true;
       queue.shift().classList.add("done");
-      setTimeout(function () { busy = false; pump(); }, 340);
+      setTimeout(function () { busy = false; pump(); }, 220);
     }
     var io = new IntersectionObserver(function (es) {
       es.forEach(function (en) {
         var row = en.target;
-        if (en.isIntersecting) { io.unobserve(row); queue.push(row); queue.sort(function (a, b) { return rows.indexOf(a) - rows.indexOf(b); }); pump(); }
+        if (en.isIntersecting) { io.unobserve(row); queue.push(row); queue.sort(function (a, b) { return rows.indexOf(a) - rows.indexOf(b); }); setTimeout(pump, 60); }
         else if (en.boundingClientRect.bottom < 0) { io.unobserve(row); row.classList.add("done"); }
       });
     }, { rootMargin: "0px 0px -18% 0px", threshold: 1 });
@@ -1032,7 +1073,7 @@
   if (reduced || !("IntersectionObserver" in window)) layers.classList.add("open");
   else {
     // Arriving: the sheets land one after another; after that, no delays, so hover answers at once.
-    var lio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { layers.classList.add("arriving"); setTimeout(function () { layers.classList.add("open"); setTimeout(function () { layers.classList.remove("arriving"); }, 1400); }, 250); lio.disconnect(); } }); }, { threshold: 0.6 });
+    var lio = new IntersectionObserver(function (es) { es.forEach(function (en) { if (en.isIntersecting) { layersLandAt = performance.now(); layers.classList.add("arriving"); setTimeout(function () { layers.classList.add("open"); setTimeout(function () { layers.classList.remove("arriving"); }, 1400); }, 250); lio.disconnect(); } }); }, { threshold: 0.6 });
     lio.observe(layers);
   }
   // Point at the stack and it opens into an exploded view; leave and it settles back. On touch, a tap toggles it.

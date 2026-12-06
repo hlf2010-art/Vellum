@@ -241,6 +241,9 @@ h3 { font-size: 19px; line-height: 1.25; font-weight: 600; letter-spacing: -.014
    Pointing at a card (.focus) takes over. */
 .board.spotlit:not(.focus) .bcard.on:not(.lit):not(.ctx) { opacity: .34; }
 .board.spotlit:not(.focus) .bcard.on.ctx { opacity: .7; }
+/* A screenshot is the brightest thing on a card; when its card steps back, the picture steps back further. */
+.bcard .shot-wrap { transition: opacity .5s var(--e-out); }
+.board.spotlit:not(.focus) .bcard.on:not(.lit):not(.ctx) .shot-wrap { opacity: .45; }
 .board.spotlit:not(.focus) .board-lines path[data-a]:not(.lit) { opacity: .2; }
 /* A tag reads with its line: when the line steps back, so does its label. */
 .board.spotlit:not(.focus) .rel-tag.on:not(.lit) { opacity: .3; }
@@ -332,38 +335,53 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .ill .tl-cap { fill: #f4f5f7; }
 .ill .tk { fill: rgba(255,255,255,.28); }
 .ill .tk.on { fill: #f4f5f7; }
-/* The spreadsheet is a real table, so the words are real and it follows the theme. It is an excerpt: rows run off the bottom. */
-.bcard .xl-wrap { background: var(--card); }
-.bcard .xl-wrap::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: linear-gradient(transparent, var(--card)); pointer-events: none; }
-.xl { width: 100%; border-collapse: collapse; table-layout: fixed; font: 500 10.5px/14px var(--sans); color: var(--label-3); }
-.xl th, .xl td { height: 14px; padding: 0 6px; border-bottom: 1px solid var(--hair); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
-.xl th { font-weight: 600; color: var(--label-3); background: color-mix(in srgb, var(--label) 5%, transparent); }
-.xl .n, .xl th:first-child { width: 26px; padding: 0; text-align: center; color: var(--label-4); border-right: 1px solid var(--hair); }
-.xl .st, .xl th:last-child { width: 22px; padding: 0; text-align: center; border-left: 1px solid var(--hair); }
-.xl tr.hit td { background: color-mix(in srgb, var(--label) 5%, transparent); color: var(--label-2); }
-.xl tr.hit .n { color: var(--label-4); }
-.xl mark { background: color-mix(in srgb, var(--label) 14%, transparent); color: var(--label); font-weight: 600; border-radius: 3px; padding: 0 2px; margin: 0 -1px; }
+/* Screenshots: a crop of the feedback inbox, the code the estimate lives in, the invoice email. They are pictures,
+   so they keep their own colours in both themes, and everything inside scales with the card like an image would. */
+.bcard .shot-wrap { container-type: inline-size; height: 118px; background: #fff; }
+.board[data-layout="mid"] .bcard .shot-wrap { height: 112px; }
+.board[data-layout="narrow"] .bcard.has-media .shot-wrap { height: 84px; }
+:root[data-theme="dark"] .bcard .shot-wrap { box-shadow: none; }
+.shot { font: 500 min(4.4cqw, 10.5px)/1.45 var(--sans); color: #1d1f23; letter-spacing: 0; text-align: left; height: 100%; }
+.shot mark { background: none; color: inherit; font-weight: 650; }
+.shot .sav { display: inline-grid; place-items: center; flex: none; width: 1.75em; height: 1.75em; border-radius: 50%; font: 650 .78em/1 var(--sans); font-style: normal; color: #4a4f57; background: #eceef1; }
+.shot.inbox .ib-bar { display: flex; align-items: center; gap: .7em; padding: .6em .9em; border-bottom: 1px solid #ebedf0; }
+.shot.inbox .ib-bar b { font-weight: 650; }
+.shot.inbox .ib-tab { font-size: .86em; color: #6b7078; padding: .1em .6em; border-radius: 1em; background: #f2f3f5; }
+.shot.inbox ul { list-style: none; margin: 0; padding: 0; }
+.shot.inbox li { display: flex; align-items: center; gap: .6em; padding: .42em .9em; border-bottom: 1px solid #f1f2f4; white-space: nowrap; }
+.shot.inbox .tx { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.shot.inbox .tag { flex: none; font-size: .8em; font-weight: 600; color: #6b4e00; background: #fdf1c7; padding: .05em .55em; border-radius: .4em; }
+.shot.inbox .ib-foot { padding: .42em .9em; font-size: .84em; color: #8a8f97; }
+.bcard .shot-wrap:has(.code) { background: #1d1f23; }
+.shot.code { font: 500 min(4.3cqw, 10.2px)/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: #d6d9de; }
+.shot.code .code-bar { display: flex; align-items: center; gap: .4em; padding: .45em .8em; background: #26292e; color: #9aa0a8; font-size: .9em; }
+.shot.code .code-bar i { width: .6em; height: .6em; border-radius: 50%; background: #3d4148; }
+.shot.code .code-bar span { margin-left: .5em; }
+.shot.code ol { list-style: none; margin: 0; padding: .35em 0; counter-reset: ln; }
+.shot.code li { counter-increment: ln; padding: 0 .8em 0 0; white-space: pre; overflow: hidden; }
+.shot.code li::before { content: counter(ln); display: inline-block; width: 2.2em; padding-right: .8em; text-align: right; color: #5b6069; }
+.shot.code li.hit { background: rgba(255, 255, 255, .06); }
+.shot.code .cm { color: #7f858e; }
+.shot.code .nu { color: #e2b779; }
+.shot.code .id { color: #a9c8ea; }
+.shot.code mark { color: #f1c98d; }
+.shot.mail .mail-h { display: flex; align-items: center; gap: .65em; padding: .65em .9em; border-bottom: 1px solid #ebedf0; }
+.shot.mail .who { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; white-space: nowrap; }
+.shot.mail .who b { font-weight: 650; }
+.shot.mail .who span { color: #4a4f57; overflow: hidden; text-overflow: ellipsis; }
+.shot.mail .dt { align-self: flex-start; font-size: .84em; color: #8a8f97; white-space: nowrap; }
+.shot.mail table { width: calc(100% - 1.8em); margin: .45em .9em; border-collapse: collapse; }
+.shot.mail td { padding: .22em 0; border-bottom: 1px solid #f1f2f4; white-space: nowrap; }
+.shot.mail td:first-child { color: #6b7078; }
+.shot.mail td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.shot.mail tr.hit td { font-weight: 650; color: #1d1f23; border-bottom: 0; }
+/* On a dark board a white screenshot glares; dim it a touch. */
+:root[data-theme="dark"] .bcard .shot-wrap { filter: brightness(.9); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bcard .shot-wrap { filter: brightness(.9); } }
 .ill .cl-track { fill: rgba(255,255,255,.16); }
 .ill .cl-done { fill: rgba(255,255,255,.75); }
 .ill .cl-time { fill: rgba(0,0,0,.55); }
 .ill .cl-tx { fill: #fff; font: 600 8px/1 var(--sans); letter-spacing: .02em; }
-/* A quote looks like a quote: one big mark instead of a label, the words in the display face, and a cite line
-   with who said it and the recording it came from. */
-.vc.quote .k { min-height: 16px; margin-bottom: 2px; }
-.vc.quote .k .ki, .vc.quote .k .kk { display: none; }
-.vc.quote .k::before { content: "\201C"; font: 600 46px/1 var(--display); color: var(--label-4); height: 18px; margin: 2px 0 0 -2px; letter-spacing: 0; }
-:root[data-theme="dark"] .vc.quote .k::before { color: rgba(244,245,247,.24); }
-.vc.quote .b { margin-top: 0; font: 500 15.5px/1.38 var(--display); letter-spacing: -.012em; color: var(--label); }
-:lang(zh) .vc.quote .b { font-weight: 560; letter-spacing: 0; }
-.vc.quote .cite { display: flex; align-items: center; gap: 10px; margin-top: 9px; }
-.vc.quote .cite .t { flex: none; white-space: nowrap; font-size: 12.5px; line-height: 1.3; font-weight: 500; letter-spacing: 0; color: var(--label-3); }
-.vc.quote .cite .t::before { content: "\2014\00a0"; }
-/* The recording trails off instead of being cut: on a narrow card the bars run out under a soft edge. */
-.wave { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; height: 18px; flex: 0 1 auto; min-width: 0; overflow: hidden;
-  -webkit-mask-image: linear-gradient(90deg, #000 72%, transparent); mask-image: linear-gradient(90deg, #000 72%, transparent); }
-.wave i { display: block; flex: none; width: 2px; border-radius: 1px; background: var(--label-4); }
-.wave i.on { background: var(--label-3); }
-.wave .pl { width: 0; height: 0; margin-right: 4px; border-radius: 0; background: none; border-style: solid; border-width: 4.5px 0 4.5px 7px; border-color: transparent transparent transparent var(--label-3); }
 .chip { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5.5px; font: 700 11.5px/1 var(--sans); color: var(--chip-ink); flex: none; vertical-align: 1.5px; margin-right: 7px; }
 .chip.A { background: var(--A-fill); } .chip.B { background: var(--B-fill); } .chip.C { background: var(--C-fill); }
 .vc.adopted { box-shadow: 0 0 0 2px var(--B-fill), var(--shadow-card); }
@@ -863,7 +881,6 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 :lang(zh) .use h3, :lang(zh) .use p { letter-spacing: 0; }
 :lang(zh) .use p { line-height: 1.5; }
 @media (max-width: 680px) { .uses { grid-template-columns: 1fr; gap: var(--s3); } .use { padding: var(--s5); } }
-.bcard .xl .st, .bcard .xl th:last-child { width: 30%; padding: 0 6px; text-align: right; }
 
 /* ---------- Hero board: the pricing example ---------- */
 /* An option reads as a few plain lines you wrote: what it gains, what it risks, what has to be true. The three use the
@@ -891,9 +908,4 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .bcard.dec .flag { margin-top: 12px; }
 .bcard.dec .fb { padding-top: 10px; }
 .bcard.dec .flag .fh { font-size: 13px; }
-.board[data-layout="narrow"] .bcard .xl .st, .board[data-layout="narrow"] .bcard .xl th:last-child { width: 40%; padding: 0 4px; }
-.board[data-layout="narrow"] .bcard .xl .n, .board[data-layout="narrow"] .bcard .xl th:first-child { width: 14px; }
-.board[data-layout="narrow"] .bcard .xl th, .board[data-layout="narrow"] .bcard .xl td { padding-left: 4px; }
-.bcard.has-media .xl-wrap::after { height: 5px; }
-.board[data-layout="narrow"] .bcard.has-media .media { height: 80px; }
 .bcard .rec .pill > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

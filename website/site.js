@@ -86,9 +86,9 @@
       "mode.focus": "Focus", "mode.listen": "Quiet", "mode.team": "Teamwork",
       "mode.focusd": "Nothing interrupts you. What it notices waits until you're back.",
       "sc.wait": "waiting", "sc.backK": "While you focused", "sc.backT": "3 notes waiting",
-      "sc.srcK": "Quote · 8 of 12 interviewees", "sc.srcB": "“Let me try it on real meetings first.”",
+      "sc.srcK": "Feedback · 8 of 12 beta users", "sc.srcB": "“Let me try it on real meetings first.”",
       "sc.note": "Skip the free plan. Charge $12 from day one.",
-      "sc.critic": "Most interviewees want to try it on real meetings before paying. Paid-only loses them at the door. Give a few meetings free?", "sc.draftK": "Page · draft", "sc.draftT": "Pricing page, two plans", "sc.keep": "Keep", "sc.discard": "Discard",
+      "sc.critic": "Most beta users want to try it on real meetings before paying. Paid-only loses them at the door. Give a few meetings free?", "sc.draftK": "Page · draft", "sc.draftT": "Pricing page, two plans", "sc.keep": "Keep", "sc.discard": "Discard",
       "mode.listend": "It speaks up only when something doesn't add up, with the evidence and a fix.",
       "mode.teamd": "It drafts alongside you. You keep what's good.",
       "modes.label": "How much AI joins in",
@@ -135,9 +135,9 @@
       "mode.focus": "专注模式", "mode.listen": "安静模式", "mode.team": "协作模式",
       "mode.focusd": "绝不打扰。有发现先记下，等你回来再说。",
       "sc.wait": "条待看", "sc.backK": "专注期间", "sc.backT": "记下了 3 条",
-      "sc.srcK": "原话 · 12 位受访者中的 8 位", "sc.srcB": "“先让我拿真会议试试。”",
+      "sc.srcK": "用户反馈 · 12 位内测用户中的 8 位", "sc.srcB": "“先让我拿真会议试试。”",
       "sc.note": "不做免费版，第一天就收 ¥68。",
-      "sc.critic": "多数受访者想先拿真会议试过再付钱。只收费，人在门口就走了。先送几场免费会议？", "sc.draftK": "页面 · 草稿", "sc.draftT": "定价页，两个套餐", "sc.keep": "保留", "sc.discard": "丢弃",
+      "sc.critic": "多数内测用户想先拿真会议试过再付钱。只收费，人在门口就走了。先送几场免费会议？", "sc.draftK": "页面 · 草稿", "sc.draftT": "定价页，两个套餐", "sc.keep": "保留", "sc.discard": "丢弃",
       "mode.listend": "平时不出声，发现说不通才开口，带着依据和改法。",
       "mode.teamd": "和你一起起草，好的留下就行。",
       "modes.label": "AI 的参与程度",
@@ -187,20 +187,23 @@
         oA: { k: "Option", t: "Free", b: "No plans, no limits.", rows: ["+ Fastest signups", "– Nothing coming in", "If funding covers a year of costs"], by: "You" },
         oB: { k: "Option", t: "Paid", b: "$12 a month after a 14-day trial.", rows: ["+ Revenue from day one", "– Fewer people try it", "If people pay before trying it"], by: "You" },
         oC: { k: "Option", t: "Freemium", b: "5 meetings a month free, then $12.", rows: ["+ People try it, some pay", "– Free users still cost money", "If a free user costs under $0.50 a month"], by: "You" },
-        cr: { k: "Critic", b: "A has no income and a bill that grows with every user: at $0.30 each, 5,000 free users cost $1,500 a month. Fix: cap signups until you see who’d pay.", src: "Cost estimate" },
-        iv: { k: "Quote", t: "8 of 12 interviewees", b: "Let me try it on real meetings first.", by: "You" },
-        es: { k: "Estimate", b: "A free user should cost about $0.30 a month.", by: "You" },
-        bill: { k: "Observed · new", b: "Free users cost $0.72 a month. People record the long meetings.", by: "You" },
+        cr: { k: "Critic", b: "A has no income and a bill that grows with every user: at $0.30 each, 5,000 free users cost $1,500 a month. Fix: cap signups until you see who’d pay.", src: "cost.py" },
+        iv: { k: "Feedback", b: "8 of 12 beta users want to try it on real meetings first.", by: "You" },
+        es: { k: "cost.py", b: "A free user should cost about $0.30 a month.", by: "You" },
+        bill: { k: "Email · new", b: "$720 for 1,000 free users: $0.72 each. People record the long meetings.", by: "You" },
         rec: { k: "Decision", t: "Freemium: 5 free meetings a month, then $12.", by: "You", rests: "Rests on", aside: "Set aside", sign: "Reopen if", fresh: "New since you decided",
                ev: ["$0.30 per free user", "“Try it on real meetings first”"], A: "Free", B: "Paid", signv: "A free user costs over $0.50 a month", newv: "$0.72 per free user" }
       },
-      sheets: {
-        es: { head: ["Estimate", ""], rows: [[1, "Meetings a month", "5"], [2, "Average length", "30 min"], [3, "Per minute", "$0.002"], [4, "[[Per free user]]", "[[$0.30]]"]] },
-        bill: { head: ["First month", ""], rows: [[1, "Meetings a month", "5"], [2, "Average length", "[[72 min]]"], [3, "Per minute", "$0.002"], [4, "[[Per free user]]", "[[$0.72]]"]] }
+      // Evidence arrives the way it does at work: a screenshot of the feedback inbox, the code the estimate lives in,
+      // the invoice email. Each is an image card on the board, the same as pasting a screenshot into the app.
+      shots: {
+        iv: { app: "Feedback", tab: "Beta · pricing", rows: [["DK", "Let me try it on real meetings first.", "Try first"], ["OM", "I’d pay once it gets a real 1-hour call right.", "Try first"], ["WL", "Show me a transcript of my own meeting.", "Try first"]], foot: "12 replies · 8 tagged Try first" },
+        es: { file: "cost.py", lines: ["# what a free user costs us a month", "MEETINGS = 5", "MINUTES = [[30]]  # guess", "PER_MIN = 0.002  # speech API", "PER_USER = MEETINGS * MINUTES * PER_MIN", "# = $0.30"] },
+        bill: { from: "Speech API", subj: "Your November invoice", date: "Dec 1", rows: [["Free plan", "1,000 users"], ["Minutes", "360,000"], ["Amount due", "[[$720.00]]"]] }
       },
       adopt: "Adopt", adoptedStamp: "Adopted", trip: "Hit a reopen sign",
       asideA: "<strong>Set aside.</strong> No income, and the bill grows with every user.",
-      asideB: "<strong>Set aside.</strong> 8 of 12 want to try it before paying.",
+      asideB: "<strong>Set aside.</strong> 8 of 12 beta users want to try it before paying.",
       back: "Back in play",
       reopen: "Reopen", holds: "Still holds",
       heldNote: "Still holds. Fix: cap free meetings at 45 minutes.",
@@ -226,20 +229,21 @@
         oA: { k: "选项", t: "免费", b: "不设套餐，不限场次。", rows: ["+ 注册最快", "– 没有收入", "前提：资金够撑一年成本"], by: "你" },
         oB: { k: "选项", t: "付费", b: "试用 14 天，之后每月 ¥68。", rows: ["+ 第一天就有收入", "– 愿意试的人少", "前提：用户肯先付钱再试"], by: "你" },
         oC: { k: "选项", t: "免费增值", b: "每月 5 场会议免费，超出每月 ¥68。", rows: ["+ 先用起来，一部分会付费", "– 免费用户也要花钱", "前提：每个免费用户每月成本低于 ¥3.5"], by: "你" },
-        cr: { k: "Critic", b: "A 没有收入，账单还跟着人数涨：每人 ¥2.1，5,000 个免费用户每月就是 ¥1 万多。改法：先限量开放，看清谁愿意付钱。", src: "成本估算" },
-        iv: { k: "原话", t: "12 位受访者中的 8 位", b: "先让我拿真会议试试。", by: "你" },
-        es: { k: "估算", b: "每个免费用户每月大约 ¥2.1。", by: "你" },
-        bill: { k: "实测 · 新", b: "免费用户每月要 ¥5.0。大家只录长会。", by: "你" },
+        cr: { k: "Critic", b: "A 没有收入，账单还跟着人数涨：每人 ¥2.1，5,000 个免费用户每月就是 ¥1 万多。改法：先限量开放，看清谁愿意付钱。", src: "cost.py" },
+        iv: { k: "用户反馈", b: "12 位内测用户里，8 位想先拿真会议试试。", by: "你" },
+        es: { k: "cost.py", b: "每个免费用户每月大约 ¥2.1。", by: "你" },
+        bill: { k: "邮件 · 新", b: "1,000 个免费用户花了 ¥5,040，每人 ¥5.0。大家只录长会。", by: "你" },
         rec: { k: "决定", t: "免费增值：每月 5 场免费，超出每月 ¥68。", by: "你", rests: "依据", aside: "搁置的", sign: "出现这些就重开", fresh: "决定之后新增",
                ev: ["每个免费用户 ¥2.1", "“先让我拿真会议试试”"], A: "免费", B: "付费", signv: "每个免费用户每月成本超过 ¥3.5", newv: "每个免费用户 ¥5.0" }
       },
-      sheets: {
-        es: { head: ["估算", ""], rows: [[1, "每月场次", "5"], [2, "平均时长", "30 分钟"], [3, "每分钟", "¥0.014"], [4, "[[每个免费用户]]", "[[¥2.1]]"]] },
-        bill: { head: ["第一个月", ""], rows: [[1, "每月场次", "5"], [2, "平均时长", "[[72 分钟]]"], [3, "每分钟", "¥0.014"], [4, "[[每个免费用户]]", "[[¥5.0]]"]] }
+      shots: {
+        iv: { app: "用户反馈", tab: "内测 · 定价", rows: [["王", "先让我拿真会议试试。", "想先试"], ["李", "能把一小时的真会议转对，我再付钱。", "想先试"], ["陈", "先给我看看我自己会议的转写。", "想先试"]], foot: "12 条回复 · 8 条标了「想先试」" },
+        es: { file: "cost.py", lines: ["# 每个免费用户每月的成本", "MEETINGS = 5", "MINUTES = [[30]]  # 猜的", "PER_MIN = 0.014  # 语音接口", "PER_USER = MEETINGS * MINUTES * PER_MIN", "# = ¥2.1"] },
+        bill: { from: "语音接口", subj: "11 月账单", date: "12月1日", rows: [["免费套餐", "1,000 人"], ["分钟数", "360,000"], ["应付金额", "[[¥5,040.00]]"]] }
       },
       adopt: "采纳", adoptedStamp: "已采纳", trip: "碰到重开条件",
       asideA: "<strong>已搁置。</strong>没有收入，账单还随人数涨。",
-      asideB: "<strong>已搁置。</strong>12 人里有 8 人想先试再付钱。",
+      asideB: "<strong>已搁置。</strong>12 位内测用户里有 8 位想先试再付钱。",
       back: "回到候选",
       reopen: "重新打开", holds: "仍然成立",
       heldNote: "仍然成立。改进：免费会议限 45 分钟。",
@@ -247,13 +251,6 @@
       supports: "支持", counters: "反对", refines: "细化"
     }
   };
-
-  // A quote shows where it came from: who said it, and the recording it was transcribed from.
-  var WAVE = (function () {
-    var h = [5, 9, 6, 12, 8, 14, 7, 10, 13, 6, 9, 11, 5, 8, 12, 7, 10, 6], o = '<span class="wave" aria-hidden="true"><i class="pl"></i>';
-    h.forEach(function (v, i) { o += '<i class="w' + (i < 7 ? " on" : "") + '" style="height:' + v + 'px"></i>'; });
-    return o + "</span>";
-  })();
 
   var lang = root.lang === "zh-CN" ? "zh" : "en";
   // A language may leave a slot empty on purpose ("" is a value, not a gap), so only a missing key falls back to English.
@@ -371,7 +368,7 @@
     // Card positions in board units: [x, y, width]. Wide reads in rows: the question, then each option with what met
     // it, then (top right) the decision record; the bill lands at the end of the chosen option's row.
     var LAYOUT = {
-      wide: { w: 1180, h: 730, loop: 15, max: 1.15, pos: {
+      wide: { w: 1180, h: 770, loop: 15, max: 1.15, pos: {
         q: [16, 286, 200],
         oA: [256, 22, 254], oB: [256, 270, 254], oC: [256, 518, 254],
         cr: [600, 28, 238], iv: [600, 290, 238], es: [600, 518, 238],
@@ -428,7 +425,7 @@
       stage.querySelectorAll(".rel-tag[data-a]").forEach(function (g) { g.classList.toggle("lit", !!(lit[g.dataset.a] || lit[g.dataset.b])); });
       el.classList.add("spotlit");
     }
-    var KI = { q: "sticky", oA: "fork", oB: "fork", oC: "fork", cr: "critic", iv: "quote", es: "chart", rec: "decide", bill: "eye" };
+    var KI = { q: "sticky", oA: "fork", oB: "fork", oC: "fork", cr: "critic", iv: "msg", es: "code", rec: "decide", bill: "mail" };
     var LETTER = { oA: "A", oB: "B", oC: "C", rec: "C" };
     var mode = null, scale = 1, step = -1, timer = null, playing = false, played = false, resolved = null, dragged = false;
     var cards = {}, moved = {}, paths = {}, loop = null, later = [];
@@ -440,30 +437,37 @@
     function soon(fn, ms) { later.push(setTimeout(fn, ms)); }
     function clearLater() { later.forEach(clearTimeout); later = []; }
 
-    function sheet(s) {
-      return '<tr><th></th><th>' + esc(s.head[0]) + "</th><th>" + esc(s.head[1]) + "</th></tr>" + s.rows.map(function (r) {
-        var hit = r[1].indexOf("[[") > -1, mk = function (v) { return esc(v).replace(/\[\[(.+?)\]\]/g, "<mark>$1</mark>"); };
-        return '<tr' + (hit ? ' class="hit"' : "") + '><td class="n">' + r[0] + '</td><td class="tx">' + mk(r[1]) + '</td><td class="st">' + mk(r[2]) + "</td></tr>";
-      }).join("");
+    // The screenshots. They are pictures, so they keep their own colours in dark mode, like any pasted image.
+    function mk(v) { return esc(v).replace(/\[\[(.+?)\]\]/g, "<mark>$1</mark>"); }
+    function shot(id, d) {
+      if (id === "iv") return '<div class="shot inbox"><div class="ib-bar"><b>' + esc(d.app) + '</b><span class="ib-tab">' + esc(d.tab) + "</span></div><ul>" +
+        d.rows.map(function (r) { return '<li><i class="sav">' + esc(r[0]) + '</i><span class="tx">' + esc(r[1]) + '</span><span class="tag">' + esc(r[2]) + "</span></li>"; }).join("") +
+        '</ul><div class="ib-foot">' + esc(d.foot) + "</div></div>";
+      if (id === "es") return '<div class="shot code"><div class="code-bar"><i></i><i></i><i></i><span>' + esc(d.file) + "</span></div><ol>" +
+        d.lines.map(function (l) {
+          var hash = l.indexOf("#"), code = hash < 0 ? l : l.slice(0, hash), note = hash < 0 ? "" : l.slice(hash);
+          code = mk(code).replace(/\b(\d[\d.]*)\b(?![^<]*>)/g, '<span class="nu">$1</span>').replace(/\b([A-Z_]{3,})\b/g, '<span class="id">$1</span>');
+          return "<li" + (l.indexOf("[[") > -1 ? ' class="hit"' : "") + ">" + code + (note ? '<span class="cm">' + esc(note) + "</span>" : "") + "</li>";
+        }).join("") + "</ol></div>";
+      return '<div class="shot mail"><div class="mail-h"><i class="sav">' + esc(d.from.charAt(0)) + '</i><div class="who"><b>' + esc(d.from) + "</b><span>" + esc(d.subj) + '</span></div><span class="dt">' + esc(d.date) + '</span></div><table>' +
+        d.rows.map(function (r) { return "<tr" + (r[1].indexOf("[[") > -1 ? ' class="hit"' : "") + "><td>" + esc(r[0]) + "</td><td>" + mk(r[1]) + "</td></tr>"; }).join("") + "</table></div>";
     }
 
     function build() {
       Object.keys(SHOW).forEach(function (id) {
-        var c = document.createElement("div"), opt = id[0] === "o", pic = id === "es" || id === "bill";
+        var c = document.createElement("div"), opt = id[0] === "o", pic = id === "iv" || id === "es" || id === "bill";
         c.className = "vc bcard";
         if (opt || id === "rec") c.classList.add("ink");
         if (opt) c.classList.add("opt");
         if (id === "rec") c.classList.add("dec");
         if (id === "q") c.classList.add("sticky");
         if (id === "cr") c.classList.add("crew-note");
-        if (id === "iv") c.classList.add("quote");
         if (pic) c.classList.add("has-media");
         c.dataset.id = id;
         var head = '<div class="k"><svg class="ki" aria-hidden="true"><use href="#i-' + KI[id] + '"/></svg><span class="kk"></span>' +
           (id === "cr" ? '<span class="by">' + crewAv("Critic", "") + "</span>" : (id === "oC" ? '<span class="stamp" aria-hidden="true"></span>' : "") + '<span class="by"></span>') + "</div>";
         var body =
           pic ? '<div class="b"></div>' :
-          id === "iv" ? '<div class="b"></div><div class="cite"><div class="t"></div>' + WAVE + "</div>" :
           id === "cr" ? '<div class="b"></div><div class="src"><svg class="ki" aria-hidden="true"><use href="#i-link"/></svg><span></span></div>' :
           id === "q" ? '<div class="b"></div>' :
           // The decision record, as the Adopted stamp opens it: what was decided, what it rests on, what was set aside,
@@ -471,7 +475,7 @@
           id === "rec" ? '<div class="t"></div><dl class="rec"><dt class="r1"></dt><dd class="ev"></dd><dt class="r2"></dt><dd class="ns"></dd><dt class="r3"></dt><dd class="sg"></dd><dt class="r4"></dt><dd class="nw"></dd></dl>' +
             '<div class="flag"><div class="fh"></div><div class="fb" role="group"><button type="button" class="reopen"></button><button type="button" class="holds"></button></div></div>' :
           '<div class="t"></div><div class="b"></div><ul class="rows"></ul>';
-        c.innerHTML = (pic ? '<div class="media xl-wrap"><table class="xl" aria-hidden="true"></table></div>' : "") + head + body +
+        c.innerHTML = (pic ? '<div class="media shot-wrap" aria-hidden="true"></div>' : "") + head + body +
           (id === "oA" || id === "oB" ? '<div class="veil"></div><div class="note"></div><span class="back-chip"><svg class="ki" aria-hidden="true"><use href="#i-retry"/></svg><span></span></span>' : "");
         stage.appendChild(c);
         cards[id] = c;
@@ -560,17 +564,16 @@
         }
       });
       cards.cr.querySelector(".src span").textContent = l.cards.cr.src;
-      cards.es.querySelector(".xl").innerHTML = sheet(l.sheets.es);
-      cards.bill.querySelector(".xl").innerHTML = sheet(l.sheets.bill);
+      ["iv", "es", "bill"].forEach(function (id) { cards[id].querySelector(".shot-wrap").innerHTML = shot(id, l.shots[id]); });
       var r = l.cards.rec;
       cards.rec.querySelector(".r1").textContent = r.rests;
       cards.rec.querySelector(".r2").textContent = r.aside;
       cards.rec.querySelector(".r3").textContent = r.sign;
       cards.rec.querySelector(".r4").textContent = r.fresh;
-      cards.rec.querySelector(".ev").innerHTML = r.ev.map(function (e, i) { return '<span class="pill"><svg class="ki" aria-hidden="true"><use href="#i-' + ["chart", "quote"][i] + '"/></svg><span>' + esc(e) + "</span></span>"; }).join("");
+      cards.rec.querySelector(".ev").innerHTML = r.ev.map(function (e, i) { return '<span class="pill"><svg class="ki" aria-hidden="true"><use href="#i-' + ["code", "msg"][i] + '"/></svg><span>' + esc(e) + "</span></span>"; }).join("");
       cards.rec.querySelector(".ns").innerHTML = ["A", "B"].map(function (k) { return '<span class="pill off"><span class="chip ' + k + '">' + k + "</span><span>" + esc(r[k]) + "</span></span>"; }).join("");
       cards.rec.querySelector(".sg").innerHTML = "<span>" + esc(r.signv) + "</span>";
-      cards.rec.querySelector(".nw").innerHTML = '<span class="pill new"><svg class="ki" aria-hidden="true"><use href="#i-eye"/></svg><span>' + esc(r.newv) + "</span></span>";
+      cards.rec.querySelector(".nw").innerHTML = '<span class="pill new"><svg class="ki" aria-hidden="true"><use href="#i-mail"/></svg><span>' + esc(r.newv) + "</span></span>";
       cards.rec.querySelector(".fh").innerHTML = "<span>" + esc(resolved === "holds" ? l.heldNote : resolved === "reopen" ? l.reopenedNote : l.trip) + "</span>";
       cards.rec.querySelector(".reopen").textContent = l.reopen;
       cards.rec.querySelector(".holds").textContent = l.holds;
@@ -1257,7 +1260,7 @@
     var av = function (c, l) { return '<b class="av" style="--c:' + c + '">' + l + "</b>"; };
     st.innerHTML =
       '<svg class="sc-lines" aria-hidden="true"><path id="scRel" pathLength="1"/></svg>' +
-      '<article class="vc sc-card sc-src on" id="scSrc"><div class="k"><svg class="ki" aria-hidden="true"><use href="#i-quote"/></svg><span data-sc="srcK"></span></div><div class="b" data-sc="srcB"></div></article>' +
+      '<article class="vc sc-card sc-src on" id="scSrc"><div class="k"><svg class="ki" aria-hidden="true"><use href="#i-msg"/></svg><span data-sc="srcK"></span></div><div class="b" data-sc="srcB"></div></article>' +
       // Your sticky note: you type your take on the source, and the crew answers what it says.
       '<article class="vc sc-card sc-note" id="scMine"><p data-sc="note"></p><span class="by"><b class="me" data-sc="me"></b></span></article>' +
       '<span class="sc-dot" id="scDot">' + crewAv("Critic") + "</span>" +

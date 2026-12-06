@@ -1687,13 +1687,14 @@ body.ring-open #strip,body.ring-open #selbar{visibility:hidden}
 /* ── copilot drawer: calm luminous studio partner ─────────────────── */
 .copilot-panel{position:absolute;z-index:48;top:calc(64px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));
   width:min(var(--copilot-w,400px),calc(100% - 32px));border-radius:var(--radius-sheet);display:flex;flex-direction:column;overflow:hidden;
+  --cp-x:18px; /* one side inset: header mark, messages, chips and the composer's edge share it */
   background:var(--chrome);-webkit-backdrop-filter:blur(32px) saturate(1.45);backdrop-filter:blur(32px) saturate(1.45);
   box-shadow:var(--chrome-shadow),0 0 54px -22px var(--bloom);transform-origin:100% 44%;opacity:1;transform:none;
   transition:transform .32s var(--ease-drawer),opacity .22s var(--ease-out);will-change:transform,opacity}
 .copilot-panel.cp-enter,.copilot-panel.cp-closing{opacity:0;transform:translateX(28px) scale(.97)}
 .copilot-panel.cp-closing{pointer-events:none}
 .copilot-panel[hidden]{display:none!important}
-.cp-head{display:flex;align-items:center;gap:10px;padding:14px 14px 10px 16px;border-bottom:0}
+.cp-head{display:flex;align-items:center;gap:10px;padding:14px 14px 10px var(--cp-x);border-bottom:0}
 .cp-head .mk{width:28px;height:28px;font-size:12px;background:radial-gradient(circle at 38% 32%,#fff,#FFF6E6 55%,#FFE2B8);color:#2A1E0E;box-shadow:0 0 0 .5px rgba(0,0,0,.08),0 0 14px -1px var(--bloom)}
 .cp-titles{flex:1;min-width:0;display:grid;gap:2px}
 .cp-titles b{font:650 16px/1.15 var(--ui);letter-spacing:-.02em;color:var(--label)}
@@ -1759,7 +1760,7 @@ dialog.sheet.mem-sheet[open]{display:flex;flex-direction:column}
 .cp-modes button{height:24px;padding:0 9px;border-radius:var(--radius-pill);font:550 12px/1 var(--ui);color:var(--label-3);transition:background var(--d-quick),color var(--d-quick);corner-shape:round}
 .cp-modes button:hover{color:var(--label)}
 .cp-modes button[aria-pressed="true"]{background:var(--card);color:var(--label);box-shadow:var(--seg-on-shadow)}
-.cp-msgs{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px;display:flex;flex-direction:column;gap:12px}
+.cp-msgs{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:14px var(--cp-x);display:flex;flex-direction:column;gap:12px}
 .cp-empty{margin:auto 0;padding:14px 4px;display:grid;gap:10px}
 /* switching boards swaps the conversation: the new one settles in rather than snapping */
 @keyframes cpBoardIn{from{opacity:0;transform:translateY(10px);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}
@@ -2080,7 +2081,7 @@ html[data-theme="dark"] .cp-ui{box-shadow:0 0 0 .5px var(--hair-2),0 6px 18px rg
 .cp-place{height:28px;padding:0 12px;border-radius:var(--radius-pill);font:600 12px/1 var(--ui);background:var(--act);color:var(--on-act);display:inline-flex;align-items:center;gap:5px;transition:transform var(--d-press),opacity .2s;corner-shape:round}
 .cp-place:hover{opacity:.9}.cp-place:active{transform:scale(.95)}
 .cp-place.placed{background:var(--hover);color:var(--label-2)}
-.cp-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px 14px 4px}
+.cp-chips{display:flex;flex-wrap:wrap;gap:6px;padding:8px var(--cp-x) 4px}
 .cp-chips:empty{display:none}
 .cp-chip{height:28px;padding:0 11px;border-radius:var(--radius-pill);font:550 12px/1 var(--ui);color:var(--label-2);background:var(--hover);box-shadow:none;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;transition:background var(--d-quick),color var(--d-quick);corner-shape:round}
 .cp-chip:hover{background:var(--press);color:var(--label)}
@@ -2179,7 +2180,7 @@ html[data-theme="dark"] .cp-ui{box-shadow:0 0 0 .5px var(--hair-2),0 6px 18px rg
 .mcp-ctx-list{display:grid;gap:6px}
 .mcp-ctx-list:empty{display:none}
 .mcp-note{font:450 12px/1.4 var(--ui);color:var(--label-3)}
-.cp-foot{padding:8px 12px 12px;border-top:0;display:grid;gap:7px}
+.cp-foot{padding:8px calc(var(--cp-x) - 2px) 12px;border-top:0;display:grid;gap:7px}
 .cp-box{display:flex;align-items:flex-end;gap:4px;padding:5px;border-radius:var(--radius-card);background:var(--card-2);box-shadow:none;transition:box-shadow var(--d-quick)}
 .cp-box:focus-within{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--focus) 32%,transparent),0 0 24px -10px var(--bloom)}
 .cp-box textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;font:450 14px/1.4 var(--ui);color:var(--label);padding:7px 6px 7px 8px;max-height:110px;overflow-y:auto}
@@ -5012,7 +5013,7 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .pal-foot b{font-weight:500}
 /* "/" in the Copilot input lists the same commands, right above the field */
 .cp-foot{position:relative}
-.cp-slash{position:absolute;left:12px;right:12px;bottom:calc(100% - 2px);z-index:5;max-height:min(320px,46vh);padding:6px;border-radius:var(--radius-media);background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--card-shadow-up);animation:rise .18s var(--ease-out)}
+.cp-slash{position:absolute;left:calc(var(--cp-x) - 2px);right:calc(var(--cp-x) - 2px);bottom:calc(100% - 2px);z-index:5;max-height:min(320px,46vh);padding:6px;border-radius:var(--radius-media);background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--card-shadow-up);animation:rise .18s var(--ease-out)}
 .cp-slash[hidden]{display:none}
 .cp-slash button{grid-template-columns:24px auto 1fr;gap:10px;min-height:36px;padding:0 8px;border-radius:var(--radius-sm)}
 .cp-slash .who{display:none}

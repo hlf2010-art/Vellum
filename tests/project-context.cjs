@@ -48,11 +48,11 @@ async function run(b, base, { lang, theme }) {
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html?sample=launch'); await p.waitForTimeout(2200);
   const tag = `${theme}-${lang}`, shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${tag}-${n}.png`) }); };
-  const btn = () => p.evaluate(() => { const b = $('pcBtn'), d = $('decBtn'), r = b.getBoundingClientRect(), rd = d.getBoundingClientRect(); return { shown: !b.hidden, dot: !!b.querySelector('.pc-bd:not([hidden])'), label: b.getAttribute('aria-label') || '', tip: b.title, w: Math.round(r.width), left: r.left, afterDec: r.left >= rd.right - 1 && Math.abs(r.top - rd.top) < 4, open: !$('pcPanel').hidden }; });
+  const btn = () => p.evaluate(() => { const b = $('pcBtn'), d = $('projectBtn'), r = b.getBoundingClientRect(), rd = d.getBoundingClientRect(); return { shown: !b.hidden, dot: !!b.querySelector('.pc-bd:not([hidden])'), label: b.getAttribute('aria-label') || '', tip: b.title, w: Math.round(r.width), left: r.left, afterDec: r.left >= rd.right - 1 && Math.abs(r.top - rd.top) < 4, open: !$('pcPanel').hidden }; });
   const wait = ms => p.waitForTimeout(ms);
 
   let b0 = await btn();
-  check(`[${tag}] the entry is one icon beside Decisions on the left, named by its tooltip, closed, no dot`, b0.shown && b0.w <= 34 && b0.afterDec && b0.left < 600 && b0.tip === T('Project context', '项目上下文') && !b0.dot && !b0.open, JSON.stringify(b0));
+  check(`[${tag}] the entry is one icon beside the board name on the left, named by its tooltip, closed, no dot`, b0.shown && b0.w <= 34 && b0.afterDec && b0.left < 600 && b0.tip === T('Project context', '项目上下文') && !b0.dot && !b0.open, JSON.stringify(b0));
   await shot('0-line');
 
   /* ── scenario 1 ── */
@@ -123,8 +123,8 @@ async function run(b, base, { lang, theme }) {
   check(`[${tag}] opened: the changes say old → new once, as an inline diff (only 16 → 8 marked), name B, carry no label the body already says; one clash line; the dot clears`, /16/.test(top.ft) && /8/.test(top.ft) && top.del === '16' && top.ins === '8' && top.aff && top.kinds === 0 && top.clashLines === 1 && !top.dot, JSON.stringify(top));
   await shot('6-panel-after');
   await p.click('#pcPanel .pc-ch .pc-dec'); await wait(600);
-  check(`[${tag}] B on a change opens Decisions in the same place; the context panel steps away`, await p.evaluate(() => decOpen && !pcOpen && $('pcPanel').hidden));
-  const dv = await p.evaluate(() => ({ st: document.querySelector('.dv-dec .dv-st')?.textContent, rv: document.querySelector('.dv-dec .pc-rv')?.textContent || '', btn: $('decBtn').title }));
+  check(`[${tag}] B on a change opens that decision's record in the same place; the context panel steps away`, await p.evaluate(() => decOpen && !pcOpen && $('pcPanel').hidden && document.querySelectorAll('.dv-dec').length === 1));
+  const dv = await p.evaluate(() => ({ st: document.querySelector('.dv-dec .dv-st')?.textContent, rv: document.querySelector('.dv-dec .pc-rv')?.textContent || '', stamp: document.querySelector('.card.adopted .dec-stamp')?.dataset.st }));
   check(`[${tag}] Decisions: B reads Review needed, with what changed, why it was chosen, the context and grounds then`, dv.st === T('Review needed', '待复核') && /16/.test(dv.rv) && /14/.test(dv.rv) && dv.rv.includes(T('Why you chose it then', '当初为什么选它')), JSON.stringify(dv));
   await shot('7-decision-review');
   await p.click('#pcBtn'); await wait(400);

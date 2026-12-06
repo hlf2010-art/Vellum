@@ -46,6 +46,7 @@ async function startServer(tmp) {
     fs.writeFileSync(fake, [
       'import json,sys,os,time',
       "print(json.dumps({'ok':True,'ready':True}),flush=True)",
+      "if len(sys.argv)>2: print(json.dumps({'warm':True}),flush=True)",
       'for line in sys.stdin:',
       "    req=json.loads(line); s=os.path.getsize(req['wav'])/32000",
       /* SenseVoice mishears the name; Whisper, given the board's words, gets it (only when installed: argv[2]) */

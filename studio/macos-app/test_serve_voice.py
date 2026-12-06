@@ -134,6 +134,14 @@ check("refine: words made up over silence are not", refine_pick("好的。", "�
 check("refine: traditional characters come back simplified", refine_pick("设计同学周五之前出稿。", "設計同學週五之前出稿。", "zh") == "设计同学周五之前出稿。")
 check("refine: unpunctuated Chinese borrows SenseVoice's punctuation",
       refine_pick("我想定十块，不对，应该是十二块。", "我想定10块不对应该是12块", "zh") == "我想定10块，不对，应该是12块。")
+check("refine: in Chinese only English words and numbers are taken from Whisper",
+      refine_pick("veum的the版周五上线。", "Vellum的Bull版周五上显.", "zh") == "Vellum的Bull版周五上线。")
+check("refine: words Whisper adds to a piece cut mid-word are left out",
+      refine_pick("上个月我们问了三十个用户。", "上个月我们问了30个用户,我们应该是在一起的。", "zh") == "上个月我们问了30个用户。"
+      and refine_pick("我们之前定的方向b是先做ipad版。", "我们之前定的方向B是C,先做iPad版.", "zh") == "我们之前定的方向B是先做iPad版。")
+check("refine: Chinese punctuation stays full-width, 1,000 keeps its comma",
+      refine_pick("然后copi再给mars一个summary，好吗？", "然后Copilot再给Mars一个summary, 好吗?", "zh") == "然后Copilot再给Mars一个summary，好吗？"
+      and refine_pick("花了1,000块。", "花了1,000块.", "zh") == "花了1,000块。")
 check("refine: a much longer or shorter answer is not trusted", refine_pick("先做海外市场。", "先做海外市场，然后我们再讨论国内市场和定价的问题，还有很多别的事情要做。", "zh") == "先做海外市场。")
 check("refine: the prompt names the board's words, nothing else",
       refine_prompt("zh", ["Copilot", "<script>", "Mac"]) == "以下是普通话的句子。可能提到 Copilot、script、Mac。" and refine_prompt("en", []) == "")
@@ -148,6 +156,7 @@ rfake = tmp / "fake_refine_worker.py"
 rfake.write_text(
     "import json,sys\n"
     "print(json.dumps({'ok':True,'ready':True}),flush=True)\n"
+    "if len(sys.argv)>2: print(json.dumps({'warm':True}),flush=True)\n"
     "for line in sys.stdin:\n"
     "    req=json.loads(line)\n"
     "    if 'refine' in req:\n"

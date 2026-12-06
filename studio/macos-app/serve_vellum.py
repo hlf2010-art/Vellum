@@ -115,38 +115,42 @@ def refine_pick(base, refined, lang=""):
         return base
     if lang in ("zh", "yue") and len(_CJK.findall(base)) >= 4 and len(_CJK.findall(refined)) < len(_CJK.findall(base)) * 0.5:
         return base  # it answered in another language
-    if re.search(r"[，。？！、；：]", base) and not re.search(r"[，。？！、；：,.?!]", refined):
-        refined = refine_punctuate(base, refined)  # Whisper sometimes leaves Chinese unpunctuated: borrow SenseVoice's
+    if lang in ("zh", "yue"):
+        return refine_merge(base, refine_fullwidth(refined))
     return refined
 
 
-def refine_punctuate(base, refined):
-    """Put SenseVoice's Chinese punctuation into Whisper's text after the same characters."""
+def refine_fullwidth(text):
+    """Whisper writes Chinese with half-width , ? ! : ; — written the Chinese way when they follow a Chinese character."""
+    text = re.sub(r"(?<!\d)\s*,\s*|\s*,\s*(?!\d)", "，", text)  # 1,000 keeps its comma
+    for a, b in (("?", "？"), ("!", "！"), (";", "；")):
+        text = re.sub(r"\s*" + re.escape(a) + r"\s*", b, text)
+    text = re.sub(r"(?<=[\u3400-\u9fff])\s*:\s*", "：", text)
+    return re.sub(r"(?<=[\u3400-\u9fffA-Za-z])\.(?=\s*[\u3400-\u9fff]|\s*$)", "。", text).strip()
+
+
+def refine_merge(base, refined):
+    """In Chinese, keep what SenseVoice heard and take from Whisper only the English words and numbers it heard
+    better ("copi和的" → "Copilot和Critic的", "m版" → "Mac版"). Whisper adds words that were never said when a piece
+    is cut mid-word, and changes Chinese it heard less well ("上线" → "上显"): those changes are left out."""
     import difflib
-    sm = difflib.SequenceMatcher(None, base, refined, autojunk=False)
-    where = {}
-    for blk in sm.get_matching_blocks():
-        for k in range(blk.size):
-            where[blk.a + k] = blk.b + k
-    inserts = []
-    for i, ch in enumerate(base):
-        if ch in "，。？！、；：":
-            j = i - 1
-            while j >= 0 and j not in where:
-                j -= 1
-            if j >= 0:
-                inserts.append((where[j] + 1, ch))
-            elif i == len(base) - 1:
-                inserts.append((len(refined), ch))
-    if base and base[-1] in "。？！" and not any(p == len(refined) for p, _ in inserts):
-        inserts.append((len(refined), base[-1]))
-    out, last = [], 0
-    for pos, ch in sorted(set(inserts)):
-        out.append(refined[last:pos])
-        out.append(ch)
-        last = pos
-    out.append(refined[last:])
-    return re.sub(r"([，。？！、；：])\1+", r"\1", "".join(out))
+    tok = lambda t: re.findall(r"[A-Za-z0-9][A-Za-z0-9.+'-]*|\s+|.", t)  # an English word is one piece, not letters
+    ta, tb = tok(base), tok(refined)
+    latin = re.compile(r"[A-Za-z0-9]")
+    out = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ta, tb, autojunk=False).get_opcodes():
+        a, b = "".join(ta[i1:i2]), "".join(tb[j1:j2])
+        if op == "equal":
+            out.append(a)
+            continue
+        took = bool(latin.search(b)) and len(_CJK.findall(a)) <= 3 and len(_CJK.findall(b)) <= len(_CJK.findall(a)) + 1 \
+            and not re.search(r"[，。？！、；：,.?!;:]", a + b.replace(".", "", b.count(".") if re.search(r"[A-Za-z]\.[A-Za-z]", b) else 0))
+        if op == "insert" and not re.fullmatch(r"\s*[A-Za-z][A-Za-z0-9.+'-]+\s*", b):
+            took = False  # only a whole name SenseVoice dropped may be added, never words or a stray letter
+        out.append(b if took else a)
+    merged = "".join(out)
+    # a word taken from Whisper keeps its own spacing; Chinese around it needs none
+    return re.sub(r"(?<=[\u3400-\u9fff])\s+(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])\s+(?=[\u3400-\u9fff])", "", merged).strip()
 
 
 def refine_prompt(lang, terms):
@@ -206,12 +210,17 @@ class VoiceEngine:
                 self.state = "installed"
             if self.refine_state == "missing" and self.refine_ok():
                 self.refine_state = "installed"
-            refine = "ready" if self.refine_state == "installed" and self.state == "ready" and self.worker_refines else \
+            refine = "ready" if self.refine_state == "installed" and self.state == "ready" and self.worker_refines and self.worker_warm else \
                 "installed" if self.refine_state == "installed" else self.refine_state
             return {"available": VOICE_WORKER.is_file(), "state": self.state, "stage": self.stage,
                     "progress": round(self.progress, 3), "error": self.error, "refine": refine, "refineProgress": round(self.refine_progress, 3)}
 
     worker_refines = False
+
+    @property
+    def worker_warm(self):
+        proc = self.proc
+        return bool(proc and proc.poll() is None and getattr(proc, "warm", False))
 
     def prepare(self):
         """Install what is missing and load the model, in the background. Safe to call on every mic press."""
@@ -256,10 +265,12 @@ class VoiceEngine:
         try:
             if not self.refine_ok():
                 if not os.environ.get("VELLUM_VOICE_PYTHON"):
-                    r = subprocess.run([str(self.python()), "-m", "pip", "install", "--disable-pip-version-check", "-q", "mlx-whisper"],
-                                       stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=1200)
-                    if r.returncode:
-                        raise RuntimeError("package install failed")
+                    # without torch (635 MB): only mlx-whisper's model conversion script uses it
+                    pip = [str(self.python()), "-m", "pip", "install", "--disable-pip-version-check", "-q"]
+                    for args in (["--no-deps", "mlx-whisper==0.4.3"], ["mlx>=0.11", "numba", "numpy", "tqdm", "more-itertools", "tiktoken", "huggingface_hub", "scipy"]):
+                        r = subprocess.run(pip + args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=1200)
+                        if r.returncode:
+                            raise RuntimeError("package install failed")
 
                 def progress(stage, frac):
                     with self.state_lock:
@@ -336,8 +347,14 @@ class VoiceEngine:
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", bufsize=1)
         lines = queue.Queue()
 
+        proc.warm = False
+
         def pump():
             for line in proc.stdout:
+                if line.startswith('{"warm"'):  # Whisper finished loading in the worker's background
+                    with contextlib.suppress(ValueError):
+                        proc.warm = bool(json.loads(line).get("warm"))
+                    continue
                 lines.put(line)
             lines.put(None)
         threading.Thread(target=pump, daemon=True).start()
@@ -377,7 +394,7 @@ class VoiceEngine:
 
     def refine(self, wav: bytes, base: str, lang: str, terms):
         """Whisper's hearing of a finished piece, kept only when it is the same words heard better."""
-        if not self.worker_refines:
+        if not (self.worker_refines and self.worker_warm):
             return 409, {"ok": False, "error": "refine_not_ready"}
         code, out = self.transcribe(wav, {"refine": {"lang": lang, "prompt": refine_prompt(lang, terms)}}, timeout=60)
         if code != 200:

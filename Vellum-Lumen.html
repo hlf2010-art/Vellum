@@ -21146,7 +21146,7 @@ async function vxPoll(){
   clearTimeout(vxPrepT);
   try{const r=await fetch("/voice/status",{signal:timeoutSignal(2000)});if(r.ok)Object.assign(voiceLocal,await r.json())}catch{}
   if(voiceLocal.state==="preparing"&&(voiceLocal.stage==="packages"||voiceLocal.stage==="model")&&!vxSetupToast){vxSetupToast=true;
-    toast(L("Setting up speech on this Mac, once (about 250 MB). Keep talking, the words will catch up.","正在这台 Mac 上准备语音识别，只需一次（约 250 MB）。可以继续说，文字稍后补上。"))}
+    toast(L("Setting up speech on this Mac, once (about 250 MB, then about 2 GB for sharper names in the background). Keep talking, the words will catch up.","正在这台 Mac 上准备语音识别，只需一次（约 250 MB，之后在后台再下载约 2 GB 用来认准英文名）。可以继续说，文字稍后补上。"))}
   paintMic();
   if(voiceLocal.state==="preparing")vxPrepT=setTimeout(vxPoll,1000);
   else if(vcap&&voiceLocal.state==="ready"&&/^(missing|preparing|installed)$/.test(voiceLocal.refine))vxPrepT=setTimeout(vxPoll,8000);  /* Whisper arrives while you talk */

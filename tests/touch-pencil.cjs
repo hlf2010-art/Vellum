@@ -127,7 +127,7 @@ const emptyNear = (p, x, y) => p.evaluate(([x, y]) => { for (let r = 0; r < 400;
     await p.evaluate(() => { document.activeElement?.blur?.(); }); await wait(300);
     await p.evaluate(() => { select([]); }); await wait(100);
 
-    /* 6. Pencil: a tap selects, a stroke that starts on a card inks (a loop round A adopts it) */
+    /* 6. Pencil: a tap selects, a stroke that starts on a card inks (a loop round A selects it; it never adopts) */
     const A3 = await cardRect(p, "n=>n.type==='direction'&&n.letter==='A'");
     await pen(p, 'mouseMoved', [A3.x + 40, A3.y + 40], 0); await pen(p, 'mousePressed', [A3.x + 40, A3.y + 40]); await pen(p, 'mouseReleased', [A3.x + 40, A3.y + 40], 0); await wait(120);
     check('a Pencil tap on a card selects it', (await p.evaluate(() => sel.join())) === A3.id);
@@ -137,9 +137,9 @@ const emptyNear = (p, x, y) => p.evaluate(([x, y]) => { for (let r = 0; r < 400;
     const before = await p.evaluate(i => board.adopted[i] || null, ideaOf);
     await penStroke(p, lp);
     await wait(450);
-    const st6 = await p.evaluate(([id, idea]) => ({ adopted: board.adopted[idea], x: byId(id).x, y: byId(id).y, mark: !!byId(id).inkMark }), [A3.id, ideaOf]);
+    const st6 = await p.evaluate(([id, idea]) => ({ adopted: board.adopted[idea], sel: [...sel], x: byId(id).x, y: byId(id).y, mark: !!byId(id).inkMark }), [A3.id, ideaOf]);
     check('a Pencil stroke that starts on a card inks instead of moving it', st6.x === A3.nx && st6.y === A3.ny, JSON.stringify(st6));
-    check('the loop round a direction adopts it and keeps the mark', st6.adopted === A3.id && st6.mark, JSON.stringify({ before, st6 }));
+    check('the loop round a direction selects it and changes no decision', st6.adopted === before && st6.sel.join() === A3.id && !st6.mark, JSON.stringify({ before, st6 }));
     await p.evaluate(() => undo()); await wait(200);
 
     /* 7. palm rejection */

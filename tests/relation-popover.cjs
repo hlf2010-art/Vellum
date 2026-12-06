@@ -51,7 +51,7 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
       check('the popover opens on a selected relation', s.open, JSON.stringify(s));
       check('it does not name the two cards (the line points at them)', !s.ends, JSON.stringify(s));
       check('it has no dependency dropdown on a relation', !s.depBtn, JSON.stringify(s));
-      check('one row: the four types, Strong, a note button, ⋯ and delete', s.types === 4 && s.tie && s.noteBtn && !s.note && s.more && s.del && s.h < 40, JSON.stringify(s));
+      check('one row: the four types, a note button, ⋯ and delete (no strength: relations have none)', s.types === 4 && !s.tie && s.noteBtn && !s.note && s.more && s.del && s.h < 40, JSON.stringify(s));
       check('delete is the last button', s.lastIsDel, JSON.stringify(s));
       check('the row is short enough to sit over a line (under 520px in English)', s.w < 520, JSON.stringify(s));
       await p.keyboard.press('3'); await p.waitForTimeout(200);
@@ -79,7 +79,7 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
       await p.waitForTimeout(300);
       check('a selected origin line stays drawn while its popover is open', (await p.drawn(a, b)).includes('origin'), JSON.stringify(await p.drawn(a, b)));
       let s = await p.pop();
-      check('an origin line offers the types but no Strong or note (it is not a relation yet)', s.types === 4 && !s.on && !s.tie && !s.noteBtn, JSON.stringify(s));
+      check('an origin line offers the types but no note (it is not a relation yet)', s.types === 4 && !s.on && !s.tie && !s.noteBtn, JSON.stringify(s));
       await p.click('#wirePop [data-wire-more]'); await p.waitForTimeout(150);
       const m = await p.evaluate(() => ({ h: document.querySelector('#wirePop .wp-menu-h')?.textContent, on: document.querySelector('#wirePop .wp-menu-item.on')?.dataset.wireDep }));
       check('⋯ on an origin line says what happens when the source changes, with the current choice ticked', m.h === 'When the source changes' && m.on === 'live', JSON.stringify(m));

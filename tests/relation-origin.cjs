@@ -97,7 +97,7 @@ async function open(b, base, { theme = 'light', lang = 'en' } = {}) {
       return { rel: e.rel, by: e.by, lineage, impact, counted, r, dialog: !!document.querySelector('dialog[open]'), flagged: !!nodeEl(idea.id)?.querySelector('.lineage-bar') };
     });
     check('Scout suggests a "related" relation it authored', s2.rel === 'related' && s2.by === 'scout', JSON.stringify(s2));
-    check('the source still counts as something the idea rests on', s2.counted, JSON.stringify(s2));
+    check('an untyped suggestion never counts as something the idea rests on (Mars 2026-12-06: "related" is not backing)', !s2.counted, JSON.stringify(s2));
     check('deleting a kept Scout source asks nothing and leaves your idea unflagged', s2.lineage === 0 && s2.impact === 0 && s2.r === 'deleted' && !s2.dialog && !s2.flagged, JSON.stringify(s2));
     await p.evaluate(() => document.querySelector('dialog[open]')?.close());
 

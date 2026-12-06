@@ -121,7 +121,9 @@ async function open(browser, base, { theme = 'light', zh = false, scale = 1 } = 
       check('every card is labelled Reported (answers are what people say)', out.weights.every(w => w === 'reported'), out.weights.join());
       check('each card keeps how many answered, the channel and the sample type', out.ch === 'r/camping' && out.sample.every(s => s === 'self'), JSON.stringify(out));
       check('each card is linked to the claim it tests, reading evidence → judgment', out.linked && out.dir);
-      check('the claim now reads as grounded (second-hand) from the one reading of the board', out.ground === 'grounded', out.ground);
+      check('the answers are linked but untyped, so the claim is not grounded until you say which way they point', out.ground === 'none', out.ground);
+      const g2 = await p.evaluate(iid => { const es = board.edges.filter(e => e.by === 'you' && e.rel === 'related' && (e.a === iid || e.b === iid)); es.forEach(e => e.rel = 'supports'); const k = groundOf(byId(iid)).k; es.forEach(e => e.rel = 'related'); return k; }, ids.idea);
+      check('once marked as supporting, the claim reads as grounded (second-hand) from the one reading of the board', g2 === 'grounded', g2);
       check('closed questions show their answers as bars; the open one shows written answers', out.bars[0] === 3 && out.bars[1] === 5 && out.quotes === 3, JSON.stringify([out.bars, out.quotes]));
       check('the sample line says 12 answered · r/camping · Self-selected · Small sample', /12 answered, small sample.*r\/camping.*Self-selected/.test(out.sampleTxt) && out.small, out.sampleTxt);
       check('the label pill reads Reported', /Reported/.test(out.pill), out.pill);

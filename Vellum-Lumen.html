@@ -1303,7 +1303,30 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 @keyframes swap{from{opacity:0;transform:translateY(4px)}}
 .lbtn{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--radius-control);color:var(--label-3);flex:none;transition:background var(--d-quick),color var(--d-quick)}
 .lbtn:hover{color:var(--label);background:var(--hover)}
-.lbtn.rec{color:#fff;background:var(--danger)}
+.lbtn.rec{color:var(--label);background:var(--hover)}
+/* the mic while listening: four bars, one per band of the voice; between words they rest and breathe (2.4 s) */
+.vx-bars{display:none;align-items:center;justify-content:center;gap:2.5px;width:18px;height:16px}
+.vx-bars i{display:block;flex:0 0 2.5px;height:16px;border-radius:2px;background:currentColor;transform:scaleY(.2);transition:transform .08s linear}
+.rec>.vx-glyph{display:none}.rec>.vx-bars{display:flex}
+.rec.vx-quiet>.vx-bars{animation:vxBreath 2.4s var(--ease-in-out) infinite}
+@keyframes vxBreath{50%{opacity:.42}}
+.vx-mic{position:relative;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--label-3);cursor:pointer;
+  transition:color .15s var(--ease-out),background-color .15s var(--ease-out),opacity .15s var(--ease-out)}
+.vx-mic .ico{width:16px;height:16px}
+.vx-mic:hover{color:var(--label);background:var(--hover)}
+.vx-mic.rec{color:var(--label);background:var(--hover)}
+.vx-mic[hidden]{display:none}
+/* first-time setup: a thin ring fills as the model arrives */
+.vx-prep::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:conic-gradient(currentColor calc(var(--vxp,.03)*1turn),color-mix(in srgb,currentColor 16%,transparent) 0);
+  -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px));mask:radial-gradient(farthest-side,transparent calc(100% - 1.5px),#000 calc(100% - 1px))}
+.vx-interim{opacity:.5}
+.bw{position:relative;pointer-events:auto;display:grid}
+.bw .vx-mic{position:absolute;right:8px;bottom:8px;color:rgba(33,29,21,.5)}
+.bw .vx-mic:hover,.bw .vx-mic.rec{color:#211D15;background:rgba(33,29,21,.07)}
+.vx-fab{position:fixed;z-index:60;opacity:.62}
+.vx-fab:hover,.vx-fab.rec{opacity:1;background:color-mix(in srgb,currentColor 8%,transparent)}
+@media (prefers-reduced-motion:reduce){.vx-bars i{transition:none;transform:scaleY(.5)}.rec.vx-quiet>.vx-bars{animation:none}.vx-mic{transition:none}}
 .lbtn.on{color:var(--ok);background:color-mix(in srgb,var(--ok-fill) 14%,transparent)}
 .lbtn.busy .ico{animation:spin .9s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -2504,6 +2527,14 @@ textarea,input{caret-color:var(--label)}
   font:470 16px/1.58 var(--ui);letter-spacing:-.01em;white-space:pre-wrap;color:var(--label);
   display:block;overflow:visible;
 }
+/* the long note: a page, not a square of paper */
+.card.note.long:not(.sketch){min-height:0}
+.card.note.long:not(.sketch) .in{padding:14px 22px 17px}
+.card.note.long:not(.sketch) h4{font-size:15px;line-height:1.68;letter-spacing:-.004em}
+.card.note.long:not(.sketch) h4[contenteditable="true"]{min-height:0}
+.card.note.note-morph{transition:width .38s var(--ease-out)}
+.card.note.note-morph .in{transition:padding .38s var(--ease-out),box-shadow .24s var(--ease)}
+.card.note.note-morph h4{transition:font-size .38s var(--ease-out),line-height .38s var(--ease-out)}
 .card.note:not(.sketch).sel h4[data-edit="text"],.card.note:not(.sketch) h4[data-edit="text"]:hover{cursor:text}
 .card.note:not(.sketch) h4[contenteditable="true"],
 .card.note:not(.sketch) h4[contenteditable="true"]:focus,
@@ -4247,7 +4278,7 @@ html{text-wrap-style:pretty}
             <div class="lc-pop" id="lcPop" role="menu" hidden></div>
           </div>
           <button type="button" class="lbtn enhance-btn cmd-only" id="enhanceBtn" title="Enhance prompt (⌘E or Tab)" aria-label="Enhance prompt" aria-pressed="false" hidden><svg class="ico" viewBox="0 0 24 24"><path d="M12 3l1.6 4 4 1.6-4 1.6L12 14.2l-1.6-4-4-1.6 4-1.6Z"/><path d="M18.5 14.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8Z"/><path d="M5.5 15.5l.6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6Z"/></svg></button>
-          <button type="button" class="lbtn cmd-only" id="micBtn" title="Dictate" aria-label="Dictate" aria-pressed="false"><svg class="ico" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
+          <button type="button" class="lbtn cmd-only" id="micBtn" title="Dictate" aria-label="Dictate" aria-pressed="false"><svg class="ico vx-glyph" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="vx-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
           <button type="submit" class="send cmd-only" id="sendBtn" aria-label="Send" disabled><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
           <input id="findIn" type="search" class="find-in search-only" placeholder="Search cards…" spellcheck="false" autocomplete="off">
           <div class="find-ctrls search-only">
@@ -5981,7 +6012,19 @@ const visibleNodes=()=>board.nodes.filter(n=>n&&!n.hidden&&!n.archived&&!n.tombs
    controls breaks (a proof keeps its bar and buttons on one line, a link its address) */
 const RESIZE_MIN={note:200,image:200,frame:200,recording:220,audio:240,link:240,print:260,proof:280};
 const resizeBounds=n=>n?.type==="kanban"||n?.type==="treemap"?[360,920]:n?.type==="note"?[200,580]:[RESIZE_MIN[n?.type]||220,760];
-const nodeW=n=>n?(n.type==="group"?Math.max(240,n.gw||W.group):(n.gw?clamp(n.gw,...resizeBounds(n)):W[n.type]||320)):320;
+/* A sticky that holds a lot of words becomes a long note in place: wider, the type a step smaller, more leading, so
+   it reads like a page instead of a tall strip. Same card, same colour, no prompt; it narrows back when the words get
+   short again (with a gap between the two, so it doesn't flicker while you type). Chosen by hand, it stays put (n.form). */
+const NOTE_LONG_W=360,NOTE_LONG_ON=260,NOTE_LONG_OFF=190;
+function noteTextWeight(s){s=String(s||"");let w=0;for(const ch of s)w+=/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch)?2:1;return w+(s.match(/\n/g)||[]).length*18}
+function noteAutoLong(n,text){const w=noteTextWeight(text);return n._long?w>=NOTE_LONG_OFF:w>=NOTE_LONG_ON}
+function noteLong(n){
+  if(!n||n.type!=="note"||n.status==="sketch")return false;
+  const v=n.form==="long"?true:n.form==="short"?false:noteAutoLong(n,n._liveText??n.text);
+  if(n._long!==v){if(v)n._long=true;else delete n._long}
+  return v;
+}
+const nodeW=n=>n?(n.type==="group"?Math.max(240,n.gw||W.group):(n.gw?clamp(n.gw,...resizeBounds(n)):(n.type==="note"&&noteLong(n)?NOTE_LONG_W:W[n.type]||320))):320;
 const nodeH=n=>n?(n.type==="group"?Math.max(160,n.gh||HGUESS.group):(n._h||(isHtmlSource(n)?290:HGUESS[n.type]||200))):200;
 const unwrapRedirectUrl=u=>{try{const p=new URL(String(u||""),location.href);if(!/^https?:$/i.test(p.protocol))return String(u||"");if(/(?:^|\.)google\./i.test(p.hostname)&&(p.pathname==="/url"||p.pathname==="/imgres")){const t=p.searchParams.get("url")||p.searchParams.get("q")||p.searchParams.get("imgurl");if(t){const tp=new URL(t);if(/^https?:$/i.test(tp.protocol))return tp.href}}return p.href}catch{return String(u||"")}};
 const safeHref=u=>{try{const p=new URL(unwrapRedirectUrl(u),location.href);return /^https?:$/i.test(p.protocol)?p.href:"#"}catch{return "#"}};
@@ -8573,9 +8616,11 @@ function renderBlankInvite(){
     const q=L("What's on your mind?","在想什么？"),ph=L("Write a thought…","写下一个想法…");
     if(el.dataset.lang!==uiLang()||!el.querySelector("#blankWrite")){
       const keep=el.querySelector("#blankWrite")?.value||"";
-      el.innerHTML=`<b>${esc(q)}</b><textarea id="blankWrite" rows="3" spellcheck="false" aria-label="${esc(q)}" placeholder="${esc(ph)}"></textarea>`;
+      el.innerHTML=`<b>${esc(q)}</b><div class="bw"><textarea id="blankWrite" rows="3" spellcheck="false" aria-label="${esc(q)}" placeholder="${esc(ph)}"></textarea><button type="button" class="vx-mic" id="blankMic" hidden>${VX_MIC}</button></div>`;
       el.dataset.lang=uiLang();const ta=el.querySelector("#blankWrite");ta.value=keep;wireBlankWrite(ta);
+      const mic=el.querySelector("#blankMic");mic.addEventListener("pointerdown",e=>e.preventDefault());mic.onclick=()=>{toggleVoice(ta);if(document.activeElement!==ta)ta.focus({preventScroll:true})};
     }
+    {const mic=$("blankMic");if(mic){mic.hidden=!voiceAvailable();paintMic()}}
     blankWriteZoom();
     const was=el.hidden;el.hidden=false;
     /* the cursor waits in the card, so an input method (Chinese, Japanese) writes straight into it too */
@@ -8591,9 +8636,9 @@ function renderBlankInvite(){
 }
 /* drawn at the board's zoom, so the card you write in is the size of the card it becomes */
 function blankWriteZoom(){
-  const ta=$("blankWrite");if(!ta||$("blankInvite").hidden&&ta.style.transform)return;
+  const ta=$("blankWrite"),w=ta?.parentElement;if(!ta||$("blankInvite").hidden&&w.style.transform)return;
   const z=cam.s.toFixed(3);if(ta.dataset.z===z)return;ta.dataset.z=z;
-  ta.style.transform=`scale(${z})`;ta.style.transformOrigin="50% 0";ta.style.marginBottom=`${((cam.s-1)*ta.offsetHeight).toFixed(0)}px`;
+  w.style.transform=`scale(${z})`;w.style.transformOrigin="50% 0";w.style.marginBottom=`${((cam.s-1)*w.offsetHeight).toFixed(0)}px`;
 }
 function wireBlankWrite(ta){
   const grow=()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,320)+"px"};
@@ -8608,11 +8653,13 @@ function wireBlankWrite(ta){
 }
 /* the empty card becomes the first card, in the same place and the same size, and stays selected */
 function commitBlankWrite(ta){
+  const caps=[...vxAll].filter(c=>c.el===ta);caps.forEach(vxStrip);  /* the faded words still being heard are not part of it yet */
   const text=ta.value.trim();if(!text||ta._done)return;ta._done=true;
   const r=ta.getBoundingClientRect(),wr=wall.getBoundingClientRect(),p=toWorld(r.left-wr.left,r.top-wr.top);
   checkpoint();
   const n=node("note",{text},{x:Math.round(p.x),y:Math.round(p.y)});settleInZones([n]);
   log("you",`Wrote <b>${esc(clip(text,60))}</b>`,n.id);sfx("create");
+  caps.forEach(c=>{c.nodeId=n.id;c.detached=true;vxStop(c)});  /* anything still being said joins the new card */
   ta.value="";ta._done=false;ta.blur();
   renderAll();persist();select([n.id],{menus:false});
   if(typeof tourOn==="function"&&tourOn()&&TOUR_STEPS[tourAt].k==="sticky")setTimeout(tourNext,350);  /* writing the first card is that step done */
@@ -10302,7 +10349,8 @@ function renderNodes(){
     }
     const L=lin(n),passed=n.type==="direction"&&n.status==="ink"&&board.adopted[n.idea]&&board.adopted[n.idea]!==n.id;
     const fCls=hasFind?(hitIds.has(n.id)?(curId===n.id?"find-hit find-cur":"find-hit"):"find-dim"):"";
-    el.className=["card",n.type,isHtmlSource(n)?"html":"",n.status==="sketch"?"sketch":"",L?"pg-"+L:"",sel.includes(n.id)?"sel":"",litSet().nodes.has(n.id)?"lit":"",n.pid&&n.pid===currentPid()&&groups().size>1?"current":"",n.type==="direction"&&board.adopted[n.idea]===n.id&&n.status==="ink"?"adopted":"",xpable(n)?"xpable":"",xpId===n.id?"xp":"",passed?"passed":"",n.type==="direction"&&n.status==="ink"&&n.outcome?.result==="failed"?"res-failed":"",n.type!=="direction"&&failedPath(n)?"closed":"",fCls,el.dataset.extra||"",...["is-editing","is-empty"].filter(c=>el.classList.contains(c))].filter(Boolean).join(" ");
+    {const lg=noteLong(n);if(lg!==el.classList.contains("long")&&el.dataset.r&&!calm()){el._morphTo=performance.now()+460;clearTimeout(el._lmT);el._lmT=setTimeout(()=>el.classList.remove("note-morph"),470)}el.dataset.r="1"}
+    el.className=["card",n.type,n.type==="note"&&n._long?"long":"",el._morphTo>performance.now()?"note-morph":"",isHtmlSource(n)?"html":"",n.status==="sketch"?"sketch":"",L?"pg-"+L:"",sel.includes(n.id)?"sel":"",litSet().nodes.has(n.id)?"lit":"",n.pid&&n.pid===currentPid()&&groups().size>1?"current":"",n.type==="direction"&&board.adopted[n.idea]===n.id&&n.status==="ink"?"adopted":"",xpable(n)?"xpable":"",xpId===n.id?"xp":"",passed?"passed":"",n.type==="direction"&&n.status==="ink"&&n.outcome?.result==="failed"?"res-failed":"",n.type!=="direction"&&failedPath(n)?"closed":"",fCls,el.dataset.extra||"",...["is-editing","is-empty"].filter(c=>el.classList.contains(c))].filter(Boolean).join(" ");
     if(n.tone)el.dataset.tone=n.tone;else delete el.dataset.tone;
     el.style.left=n.x+"px";el.style.top=n.y+"px";el.style.width=nodeW(n)+"px";el.style.height=n.type==="group"?nodeH(n)+"px":"";
     el.setAttribute("aria-label",(n.status==="sketch"?"Sketch: ":"")+n.type+": "+titleOf(n));el.tabIndex=-1;el.dataset.t=clip(n.type==="print"&&(n.title||n.spec?.title)?`No. ${n.ed} · ${n.title||n.spec.title}`:titleOf(n),90);
@@ -16007,6 +16055,7 @@ function renderStrip(){
   if(n.type==="note"){
     h+=`<div class="strip-tones" role="group" aria-label="${L("Sticky colour","便签颜色")}">${NOTE_TONES.map(t=>{const on=(n.tone==="butter"?"":n.tone||"")===t.k;return `<button type="button" class="tone-dot${on?" on":""}" data-tone="${t.k}"${t.c?` style="--td:${t.c}"`:""} data-tip="${t.l}" aria-label="${t.l}" aria-pressed="${on}"></button>`}).join("")}</div><span class="vsep"></span>`;
     h+=`<button type="button" data-k="edit-tag" data-tip="${L("Edit tag","编辑标签")}">${ic("tag")}<span>${esc(n.tag||(uiLang()==="zh"?"便签":"Sticky"))}</span></button>`;
+    {const lg=noteLong(n),tip=lg?L("Sticky layout","便签排版"):L("Long note layout","长文排版");h+=`<button type="button" class="ico-btn" data-k="note-form" data-tip="${tip}" aria-label="${tip}" aria-pressed="${lg}">${ic(lg?"note":"notepad")}</button>`}
   } else if(n.type==="notepad"){
     h+=`<button type="button" data-k="edit-tag" data-tip="${L("Edit tag","编辑标签")}">${ic("tag")}<span>${esc(n.tag||(uiLang()==="zh"?"记事本":"Notepad"))}</span></button>`;
     h+=`<button type="button" data-k="fork" data-tip="${L("Explore directions","探索方向")}">${ic("sparkles")}<span>${L("Explore","探索")}</span></button>`;
@@ -16176,6 +16225,7 @@ $("strip").addEventListener("click",e=>{
   if(k==="open")return openFocus(n.id);
   if(k==="edit")return startEdit(n.id,"text",{collapseEnd:true});
   if(k==="edit-tag")return startEdit(n.id,"tag",{collapseEnd:false});
+  if(k==="note-form")return toggleNoteForm(n);
   if(k==="look")return openStage(n);
   if(k==="dup")return duplicateSelection();
   if(k==="delete")return erase([n.id]);
@@ -16193,6 +16243,13 @@ $("cardMenu")?.addEventListener("click",e=>{
   closeCardMenu();
   cardMenuRun(k,n,b);
 });
+/* switching by hand: kept only while it differs from what the words would choose, so choosing back returns to automatic */
+function toggleNoteForm(n){
+  if(!n||n.type!=="note")return;checkpoint();
+  const want=!noteLong(n),auto=noteAutoLong(n,n.text);
+  if(want===auto)delete n.form;else n.form=want?"long":"short";
+  n.updated=NOW();sfx("tick");renderAll();persist();
+}
 /* one card's actions, whichever menu asked: the list (right-click) or the ring (press and hold on a tablet) */
 function cardMenuRun(k,n,b){
   if(!n)return;
@@ -20981,8 +21038,15 @@ function initCopilot(){
   });
 }
 
-/* voice: Claude dictation, the local model Whisper (/studio/transcribe), or Web Speech */
-let dict=null,recog=null,listening=false,voiceTarget=null,wavRec=null;
+/* voice. In the Mac app speech is recognised on this Mac by SenseVoice through the app's own server (/voice: about
+   0.06 s per 5 s of speech, nothing leaves the Mac). Elsewhere: Claude dictation, the local model's Whisper
+   (/studio/transcribe) or Web Speech. Speech is cut at pauses: each piece lands as text while the next one shows,
+   faded, as it is heard. The mic turns into four bars that follow the voice ("Listening"). */
+let dict=null,recog=null,listening=false,voiceTarget=null,vcap=null;
+const vxAll=new Set();
+const voiceLocal={available:false,state:"",stage:"",progress:0,error:""};
+const VX_MIC=`<svg class="ico vx-glyph" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="vx-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
+const VX_TERMS=["Vellum","Sympo","Copilot","Critic","Scout","Strategist","Wright","DeepSeek","Qwen","Claude","ChatGPT","OpenAI","GitHub","Notion","Figma","iPad","iPhone","MacBook","Mac","PRD","MVP","AI"];
 function encodeWav16k(samples,inRate){
   const ratio=Math.max(1,inRate/16000),len=Math.max(1,Math.floor(samples.length/ratio));
   const outLen=Math.min(len,Math.floor((2800000-44)/2)),buf=new ArrayBuffer(44+outLen*2),v=new DataView(buf);
@@ -20990,59 +21054,226 @@ function encodeWav16k(samples,inRate){
   wr(0,"RIFF");v.setUint32(4,36+outLen*2,true);wr(8,"WAVE");wr(12,"fmt ");v.setUint32(16,16,true);
   v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);
   v.setUint16(32,2,true);v.setUint16(34,16,true);wr(36,"data");v.setUint32(40,outLen*2,true);
-  for(let i=0;i<outLen;i++){const idx=Math.min(samples.length-1,Math.floor(i*ratio));const s=clamp(samples[idx],-1,1);v.setInt16(44+i*2,s<0?s*0x8000:s*0x7FFF,true)}
+  /* average each output sample's span (a box filter) so speech above 8 kHz doesn't fold back as noise */
+  for(let i=0;i<outLen;i++){const a=Math.floor(i*ratio),b=Math.min(samples.length,Math.max(a+1,Math.floor((i+1)*ratio)));let s=0;for(let j=a;j<b;j++)s+=samples[j];s=clamp(s/(b-a),-1,1);v.setInt16(44+i*2,s<0?s*0x8000:s*0x7FFF,true)}
   return buf;
 }
-function insertDictated(text){
-  text=String(text||"").trim();if(!text)return;
-  const el=voiceTarget||lineIn;
-  el.value=(el.value.trim()+" "+text).trim();
-  if(el===lineIn){autoGrow();renderRoute()}else{el.style.height="auto";el.style.height=Math.min(el.scrollHeight,110)+"px";el.dispatchEvent(new Event("input"))}
+/* English names the recogniser lowercases or splits ("deep seek", "copilot") are written the way the board writes them */
+function voiceTerms(){
+  const s=new Set(VX_TERMS);
+  for(const n of (board?.nodes||[]).slice(0,600))for(const w of `${n.title||""} ${n.text||""}`.match(/\b(?:[a-z]+[A-Z][A-Za-z0-9]*|[A-Z][a-z0-9]+[A-Z][A-Za-z0-9]*|[A-Z]{2,6})\b/g)||[])s.add(w);
+  return [...s];
 }
+function voiceFix(text,terms=voiceTerms()){
+  const low=new Map(terms.map(t=>[t.toLowerCase(),t]));
+  const ed1=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=0;while(i<a.length&&j<b.length){if(a[i]===b[j]){i++;j++;continue}if(++d>1)return false;if(a.length>b.length)i++;else if(b.length>a.length)j++;else{i++;j++}}return d+(a.length-i)+(b.length-j)<=1};
+  return String(text||"").replace(/\b([A-Za-z]+) ([A-Za-z]+)\b/g,(m,a,b)=>low.get((a+b).toLowerCase())||m)
+    .replace(/\b[A-Za-z][A-Za-z0-9]*\b/g,w=>{const k=w.toLowerCase();if(low.has(k))return low.get(k);
+      if(k.length>=6)for(const [lk,t] of low)if(lk.length>=6&&lk[0]===k[0]&&ed1(k,lk))return t;return w});
+}
+const VX_CJK=/[⺀-〿぀-鿿가-힯＀-￯]/;
+function vxPiece(before,text){return !before||/\s$/.test(before)||VX_CJK.test(before.slice(-1))||VX_CJK.test(text[0])?text:" "+text}
+function vxIsField(el){return el&&(el.tagName==="TEXTAREA"||el.tagName==="INPUT")}
+function vxNudge(el){if(el===lineIn){autoGrow();renderRoute()}else el.dispatchEvent(new Event("input",{bubbles:true}))}
+/* show what was heard where it will land: final text is kept, the piece still being heard is replaced next time */
+function vxShow(c,text,final){
+  text=String(text||"").trim();
+  const el=c.el;
+  if(c.detached||!el||!el.isConnected){if(final&&text&&c.nodeId)vxAppendNode(c.nodeId,text);return}
+  if(vxIsField(el)){
+    if(!c.ta){const p=document.activeElement===el&&el.selectionStart!=null?el.selectionEnd:el.value.length;c.ta={at:p,len:0}}
+    const v=el.value,before=v.slice(0,c.ta.at),after=v.slice(c.ta.at+c.ta.len),ins=text?vxPiece(before,text):"";
+    el.value=before+ins+after;
+    if(final){c.ta.at+=ins.length;c.ta.len=0}else c.ta.len=ins.length;
+    if(document.activeElement===el)el.setSelectionRange(c.ta.at+c.ta.len,c.ta.at+c.ta.len);
+    vxNudge(el);return;
+  }
+  if(!el.isContentEditable){if(final&&text&&c.nodeId)vxAppendNode(c.nodeId,text);return}
+  let sp=c.span;
+  if(!sp||!sp.isConnected){
+    sp=c.span=document.createElement("span");sp.className="vx-interim";
+    const sel=getSelection(),r=sel.rangeCount?sel.getRangeAt(0):null;
+    if(r&&el.contains(r.endContainer)){const at=r.cloneRange();at.collapse(false);at.insertNode(sp)}else el.appendChild(sp);
+  }
+  const pre=document.createRange();pre.setStart(el,0);pre.setEndBefore(sp);
+  const piece=text?vxPiece(pre.toString(),text):"";
+  if(final){if(piece)sp.before(document.createTextNode(piece));sp.textContent=""}else sp.textContent=piece;
+  if(document.activeElement===el){const r=document.createRange();r.setStartAfter(sp);r.collapse(true);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}
+  vxNudge(el);
+}
+/* take the faded piece out before the field is read (a card's edit ending, the first card being made) */
+function vxStrip(c){
+  if(c.span?.isConnected)c.span.remove();c.span=null;
+  if(c.ta&&vxIsField(c.el)&&c.ta.len){const v=c.el.value;c.el.value=v.slice(0,c.ta.at)+v.slice(c.ta.at+c.ta.len);c.ta.len=0}
+}
+function vxAppendNode(id,text){
+  const n=byId(id);if(!n)return;
+  checkpoint();const prevD=digest(n),prevT=n.title,prevTx=n.text;
+  n.text=(n.text||"")+vxPiece(n.text||"",text);recordNodeEdit(n,prevD,prevT,prevTx);renderAll();persist();
+}
+function insertDictated(text){vxShow({el:voiceTarget||lineIn},voiceFix(text),true)}
+function vxCanWav(){return !!(navigator.mediaDevices?.getUserMedia&&(window.AudioContext||window.webkitAudioContext))}
+function voiceAvailable(){return voiceLocal.available||!!dict||!!recog||(studioState.status==="ready"&&vxCanWav())}
 async function setupVoice(){
-  try{if(window.claude?.use){dict=await window.claude.use("dictation")}}catch{}
+  if(/^https?:$/.test(location.protocol)&&/^(127\.0\.0\.1|localhost)$/.test(location.hostname)){
+    try{const r=await fetch("/voice/status",{signal:timeoutSignal(1500)});if(r.ok){const d=await r.json();if(d&&d.available)Object.assign(voiceLocal,d)}}catch{}
+  }
+  try{if(!voiceLocal.available&&window.claude?.use){dict=await window.claude.use("dictation")}}catch{}
   const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  const canWav=!!(navigator.mediaDevices?.getUserMedia&&(window.AudioContext||window.webkitAudioContext));
-  if(!dict&&!SR&&!canWav){$("micBtn").hidden=true;return}
+  if(!voiceLocal.available&&!dict&&!SR&&!vxCanWav()){$("micBtn").hidden=true;return}
   if(dict){dict.onFinal(({text})=>insertDictated(text));dict.onState(({state})=>{listening=state==="listening"||state==="starting";paintMic()})}
   if(SR){recog=new SR();recog.interimResults=false;recog.continuous=true;recog.onresult=e=>{for(let i=e.resultIndex;i<e.results.length;i++)if(e.results[i].isFinal)insertDictated(e.results[i][0].transcript)};recog.onend=()=>{listening=false;paintMic()}}
+  renderBlankInvite();
 }
+function vxBtnFor(el){return el===lineIn?$("micBtn"):el?.id==="cpInput"?$("cpMicBtn"):el?.id==="blankWrite"?$("blankMic"):$("vxFab")}
 function paintMic(){
-  const lbl=listening?"Stop listening":"Dictate";
-  [$("micBtn"),$("cpMicBtn")].forEach(b=>{if(!b)return;b.classList.toggle("rec",listening);b.setAttribute("aria-pressed",String(listening));b.title=lbl});
+  const on=listening?vxBtnFor(vcap?.el||voiceTarget):null,prep=vcap&&voiceLocal.state==="preparing"&&/^(packages|model)$/.test(voiceLocal.stage);
+  [$("micBtn"),$("cpMicBtn"),$("blankMic"),$("vxFab")].forEach(b=>{if(!b)return;const me=b===on;
+    b.classList.toggle("rec",me);b.classList.toggle("vx-prep",me&&prep);if(!me)b.classList.remove("vx-quiet");
+    if(me&&prep)b.style.setProperty("--vxp",String(voiceLocal.stage==="model"?Math.max(.03,voiceLocal.progress):.03));
+    b.setAttribute("aria-pressed",String(me));
+    const lbl=me?(prep?L(`Setting up speech · ${voiceLocal.stage==="model"?Math.round(voiceLocal.progress*100)+"%":"…"}`,`正在准备语音 · ${voiceLocal.stage==="model"?Math.round(voiceLocal.progress*100)+"%":"…"}`):L("Listening","在听")):L("Dictate","语音输入");
+    b.title=lbl;b.setAttribute("aria-label",lbl)});
 }
-async function toggleWavVoice(){
-  if(wavRec){
-    const rec=wavRec;wavRec=null;listening=false;paintMic();
-    clearTimeout(rec.maxTimer);rec.proc.disconnect();rec.src.disconnect();rec.stream.getTracks().forEach(t=>t.stop());
-    const total=rec.chunks.reduce((a,c)=>a+c.length,0),merged=new Float32Array(total);
-    let off=0;for(const c of rec.chunks){merged.set(c,off);off+=c.length}
-    const wav=encodeWav16k(merged,rec.rate);await rec.ctx.close().catch(()=>{});
-    if(total<1600)return;
-    toast("Transcribing…");
-    try{
-      const r=await fetch(`${STUDIO_URL}/studio/transcribe`,{method:"POST",headers:{"Content-Type":"audio/wav","X-Studio-Client":"canvas"},body:wav,signal:timeoutSignal(25000)});
-      const d=await r.json();if(r.ok&&d.text)insertDictated(d.text);else toast(d.error||"Could not transcribe audio.");
-    }catch{toast("Local transcription unavailable.")}
-    return;
+function voiceErrorText(e){
+  e=String(e||"");
+  if(/download/i.test(e))return L("The speech model didn't download. Check your connection and try again.","语音模型没有下载完。检查网络后再试。");
+  if(/package/i.test(e))return L("Speech setup couldn't install its parts. Check your connection and try again.","语音组件没有装好。检查网络后再试。");
+  return L("Speech recognition didn't start on this Mac. Try again.","这台 Mac 上的语音识别没有启动。再试一次。");
+}
+let vxPrepT=0,vxSetupToast=false;
+async function vxPoll(){
+  clearTimeout(vxPrepT);
+  try{const r=await fetch("/voice/status",{signal:timeoutSignal(2000)});if(r.ok)Object.assign(voiceLocal,await r.json())}catch{}
+  if(voiceLocal.state==="preparing"&&(voiceLocal.stage==="packages"||voiceLocal.stage==="model")&&!vxSetupToast){vxSetupToast=true;
+    toast(L("Setting up speech on this Mac, once (about 250 MB). Keep talking, the words will catch up.","正在这台 Mac 上准备语音识别，只需一次（约 250 MB）。可以继续说，文字稍后补上。"))}
+  paintMic();
+  if(voiceLocal.state==="preparing")vxPrepT=setTimeout(vxPoll,1000);
+}
+async function vxPrepare(){
+  try{const r=await fetch("/voice/prepare",{method:"POST",headers:{"X-Studio-Client":"canvas"},signal:timeoutSignal(4000)});if(r.ok)Object.assign(voiceLocal,await r.json())}catch{}
+  vxPoll();
+}
+const vxSleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function vxPost(wav){
+  const r=await fetch("/voice/transcribe",{method:"POST",headers:{"Content-Type":"audio/wav","X-Studio-Client":"canvas"},body:wav,signal:timeoutSignal(30000)});
+  let d={};try{d=await r.json()}catch{}
+  return {status:r.status,d};
+}
+/* one finished piece of speech to text; waits for a first-time setup instead of losing what was said */
+async function vxRecognize(c,wav){
+  const t0=Date.now();
+  while(c.engine==="local"){
+    let res;try{res=await vxPost(wav)}catch{res={status:0,d:{}}}
+    if(res.status===200)return res.d.text||"";
+    if(res.status===422||res.status===400)return "";
+    if(res.status===503&&res.d.state&&res.d.state!=="error"&&Date.now()-t0<20*60000){Object.assign(voiceLocal,res.d);if(voiceLocal.state==="preparing"&&!vxPrepT)vxPoll();paintMic();await vxSleep(800);continue}
+    if(res.d.state==="error")Object.assign(voiceLocal,res.d);
+    if(studioState.status==="ready"){c.engine="studio";break}
+    if(!c.warned){c.warned=true;toast(voiceErrorText(res.d.error))}
+    return "";
   }
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
-    const AC=window.AudioContext||window.webkitAudioContext,ctx=new AC();
-    const src=ctx.createMediaStreamSource(stream),proc=ctx.createScriptProcessor(4096,1,1),chunks=[];
-    proc.onaudioprocess=e=>chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
-    src.connect(proc);proc.connect(ctx.destination);
-    const maxTimer=setTimeout(()=>{if(wavRec)toggleWavVoice()},45000);
-    wavRec={stream,ctx,src,proc,chunks,rate:ctx.sampleRate,maxTimer};listening=true;paintMic();
-  }catch{toast("Microphone permission was not granted.")}
+    const r=await fetch(`${STUDIO_URL}/studio/transcribe`,{method:"POST",headers:{"Content-Type":"audio/wav","X-Studio-Client":"canvas"},body:wav,signal:timeoutSignal(25000)});
+    const d=await r.json();if(r.ok&&d.text)return d.text;if(!c.warned){c.warned=true;toast(d.error||L("Could not transcribe audio.","没能转写这段语音。"))}
+  }catch{if(!c.warned){c.warned=true;toast(L("Local transcription unavailable.","本地转写不可用。"))}}
+  return "";
+}
+function vxMerge(chunks){const n=chunks.reduce((a,x)=>a+x.length,0),out=new Float32Array(n);let o=0;for(const x of chunks){out.set(x,o);o+=x.length}return out}
+function vxCut(c){
+  if(!c.seg.length)return;
+  const wav=encodeWav16k(vxMerge(c.seg),c.rate),voiced=c.segVoiced;
+  c.seg=[];c.segLen=0;c.segVoiced=false;c.gen++;
+  if(!voiced)return;
+  c.pending++;
+  c.chain=c.chain.then(()=>vxRecognize(c,wav)).then(t=>vxShow(c,t?voiceFix(t):"",true)).catch(()=>{}).finally(()=>{c.pending--});
+}
+function vxFeed(c,buf){
+  if(c.stopped)return;
+  let e=0;for(let i=0;i<buf.length;i++)e+=buf[i]*buf[i];const rms=Math.sqrt(e/buf.length);
+  const now=(c.clock+=buf.length/c.rate*1000);  /* time in the audio itself, so pauses are measured in what was heard */
+  c.floor=rms<c.floor*1.6?c.floor*.94+rms*.06:c.floor*.999+rms*.001;
+  const voiced=rms>Math.max(.012,c.floor*3);
+  c.seg.push(buf);c.segLen+=buf.length;
+  if(voiced){c.lastVoice=now;c.anyVoice=now;c.segVoiced=true;c.heardAt=performance.now()}
+  else if(!c.segVoiced&&c.segLen>c.rate*1.2){while(c.segLen>c.rate*.4&&c.seg.length>1){c.segLen-=c.seg.shift().length}}  /* keep a short lead-in, drop the silence before it */
+  if(c.segVoiced&&((now-c.lastVoice>650&&c.segLen>c.rate)||c.segLen>c.rate*25))vxCut(c);
+  if(now-c.anyVoice>60000)vxStop(c);  /* a minute of silence: the person has moved on */
+}
+async function vxPartial(c){
+  if(c.stopped||c.busy||c.pending||!c.segVoiced||c.engine!=="local"||voiceLocal.state!=="ready"||c.segLen<c.rate*.6)return;
+  c.busy=true;const gen=c.gen;
+  try{const res=await vxPost(encodeWav16k(vxMerge(c.seg),c.rate));if(res.status===200&&gen===c.gen&&!c.pending&&!c.stopped&&res.d.text)vxShow(c,voiceFix(res.d.text),false)}catch{}
+  c.busy=false;
+}
+/* four bars, each one a band of the voice (low to high); still between words, breathing while it waits */
+function vxMeter(c){
+  if(c.stopped)return;
+  const b=vxBtnFor(c.el),bars=b?b.querySelectorAll(".vx-bars i"):[];
+  if(!calm()&&bars.length){
+    c.an.getByteFrequencyData(c.fft);
+    const bands=[[1,3],[4,8],[9,18],[19,40]];
+    bands.forEach(([a,z],i)=>{let s=0;for(let k=a;k<=z;k++)s+=c.fft[k]||0;let v=Math.min(1,Math.pow(s/(z-a+1)/255*1.5,.85));
+      c.lv[i]=v>c.lv[i]?c.lv[i]+(v-c.lv[i])*.6:c.lv[i]+(v-c.lv[i])*.18;bars[i].style.transform=`scaleY(${(.2+.8*c.lv[i]).toFixed(3)})`});
+  }
+  if(b)b.classList.toggle("vx-quiet",performance.now()-c.heardAt>700);
+  c.raf=requestAnimationFrame(()=>vxMeter(c));
+}
+async function vxStart(el){
+  const c={el,nodeId:el.closest?.("[data-id]")?.dataset.id||null,chain:Promise.resolve(),seg:[],segLen:0,segVoiced:false,gen:0,pending:0,
+    lastVoice:0,anyVoice:0,clock:0,heardAt:0,floor:.004,lv:[0,0,0,0],engine:voiceLocal.available?"local":"studio",stopped:false};
+  vcap=c;vxAll.add(c);voiceTarget=el;
+  if(c.engine==="local"&&voiceLocal.state!=="ready")vxPrepare();  /* loads while the person starts talking */
+  try{c.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
+  catch{vcap=null;vxAll.delete(c);toast(L("Microphone permission was not granted.","没有获得麦克风权限。"));return}
+  if(vcap!==c){c.stream.getTracks().forEach(t=>t.stop());return}
+  const AC=window.AudioContext||window.webkitAudioContext;c.ctx=new AC();c.rate=c.ctx.sampleRate;
+  c.src=c.ctx.createMediaStreamSource(c.stream);c.an=c.ctx.createAnalyser();c.an.fftSize=512;c.an.smoothingTimeConstant=.5;c.fft=new Uint8Array(c.an.frequencyBinCount);
+  c.proc=c.ctx.createScriptProcessor(4096,1,1);c.proc.onaudioprocess=e=>vxFeed(c,new Float32Array(e.inputBuffer.getChannelData(0)));
+  c.src.connect(c.an);c.src.connect(c.proc);c.proc.connect(c.ctx.destination);
+  c.partialT=setInterval(()=>vxPartial(c),900);
+  listening=true;paintMic();vxMeter(c);
+}
+async function vxStop(c){
+  if(!c||c.stopped)return;c.stopped=true;
+  clearInterval(c.partialT);cancelAnimationFrame(c.raf);
+  if(c.segVoiced)vxCut(c);
+  try{c.proc?.disconnect();c.src?.disconnect();c.stream?.getTracks().forEach(t=>t.stop());c.ctx?.close().catch(()=>{})}catch{}
+  if(vcap===c){vcap=null;listening=false}
+  paintMic();
+  await c.chain;vxStrip(c);vxAll.delete(c);
 }
 function toggleVoice(targetEl){
-  voiceTarget=targetEl||lineIn;
-  if(dict){if(listening)dict.stop().catch(()=>{});else dict.start().catch(e=>{if(e?.code==="not_granted")$("micBtn").hidden=true;toast("The microphone is not available here.")});return}
-  if(wavRec||(studioState.status==="ready"&&navigator.mediaDevices?.getUserMedia)){toggleWavVoice();return}
+  const el=targetEl||lineIn;
+  if(vcap){const same=vcap.el===el;vxStop(vcap);if(same)return}
+  voiceTarget=el;
+  if(voiceLocal.available||(studioState.status==="ready"&&vxCanWav())){vxStart(el);return}
+  if(dict){if(listening)dict.stop().catch(()=>{});else dict.start().catch(e=>{if(e?.code==="not_granted")$("micBtn").hidden=true;toast(L("The microphone is not available here.","这里用不了麦克风。"))});return}
   if(recog){if(listening){recog.stop();listening=false}else{try{recog.start();listening=true}catch{}}paintMic();return}
-  if(navigator.mediaDevices?.getUserMedia)toggleWavVoice();
+  if(vxCanWav())vxStart(el);
 }
+/* a card's edit is ending: take the faded words out before it saves, and let what is still coming join the card */
+window.addEventListener("blur",e=>{for(const c of vxAll)if(e.target===c.el&&c.el.isContentEditable){vxStrip(c);c.detached=true;vxStop(c)}},true);
+/* the mic that floats on a sticky or a notepad while you write in it */
+const VX_EDIT='.card:is(.note,.notepad) [contenteditable="true"][data-edit="text"]';
+let vxFabFor=null,vxFabRaf=0;
+function vxFabPlace(){
+  const b=$("vxFab"),el=vxFabFor;cancelAnimationFrame(vxFabRaf);
+  if(!b||!el||!el.isConnected||!(el.isContentEditable||vxAll.size&&[...vxAll].some(c=>c.el===el&&!c.stopped))){if(b)b.hidden=true;vxFabFor=null;return}
+  /* top-right, on the card's label row: that corner is empty (the foot holds the time and "done") */
+  const card=el.closest(".card"),r=(card||el).getBoundingClientRect(),row=card?.querySelector(".card-k")?.getBoundingClientRect();
+  if(b.hidden||b._for!==el){b._for=el;b.style.color=getComputedStyle(el).color}
+  b.hidden=false;b.style.transform=`scale(${clamp(cam.s,.7,1).toFixed(3)})`;b.style.transformOrigin="100% 50%";b.style.left=`${Math.round(r.right-b.offsetWidth-10*clamp(cam.s,.7,1))}px`;b.style.top=`${Math.round(row&&row.height?row.top+row.height/2-b.offsetHeight/2:r.top+8)}px`;
+  vxFabRaf=requestAnimationFrame(vxFabPlace);
+}
+document.addEventListener("focusin",e=>{
+  const el=e.target;if(!el?.matches?.(VX_EDIT)||!voiceAvailable())return;
+  let b=$("vxFab");
+  if(!b){b=document.createElement("button");b.type="button";b.id="vxFab";b.className="vx-mic vx-fab";b.innerHTML=VX_MIC;document.body.appendChild(b);
+    b.addEventListener("pointerdown",ev=>ev.preventDefault());  /* keep the caret in the card */
+    b.addEventListener("click",()=>{if(vxFabFor)toggleVoice(vxFabFor)})}
+  vxFabFor=el;paintMic();vxFabPlace();
+});
 
 /* ── the viewing room ───────────────────────────────────────────────── */
 let stageOpen=null,stageDevice="desk",stageVideo=null,stageHtmlMode="preview",stageHtmlTimer=0;
@@ -24039,15 +24270,22 @@ function syncSetAsideReason(n){const w=setAsideFor(n);if(!w)return;
   const inst=L(`Adopted ${w.letter} · ${w.title} instead`,`改为采纳 ${w.letter} · ${w.title}`),why=String(n.whyNot||"").trim(),reason=clip(why?`${why} (${inst})`:inst,300);
   const rec=(board.declined||[]).filter(r=>r.kind==="passed-over"&&r.ref===n.id).at(-1);
   if(rec)rec.reason=reason;else declineRecord("passed-over",{title:`${n.letter} · ${n.title}`,text:[n.text,n.test].filter(Boolean).join(" Test: "),by:n.by,target:w.idea,reason,ref:n.id})}
+/* while you write: the sticky widens into a long note (or narrows back) as the words pass the line, keeping its place */
+function noteMorphLive(n,el,text){
+  n._liveText=text;const was=el.classList.contains("long"),now=noteLong(n);if(was===now)return;
+  if(!calm()){el.classList.add("note-morph");clearTimeout(el._lmT);el._lmT=setTimeout(()=>el.classList.remove("note-morph"),470)}
+  el.classList.toggle("long",now);el.style.width=nodeW(n)+"px";
+  requestAnimationFrame(()=>{n._h=el.offsetHeight;typeof placeStrip==="function"&&placeStrip()});
+}
 function startEdit(id,field,opts){
   const el=nodeEl(id);const n=byId(id);if(!el||!n||n.status==="sketch")return;
   const t=el.querySelector(`[data-edit="${field}"]`)||el.querySelector("[data-edit]");if(!t||t.contentEditable==="true")return;
   const f=t.dataset.edit,hadText=!!(n[f]&&String(n[f]).trim());
   if(t.dataset.raw){t.textContent=n[f]||"";t.classList.remove("pb");delete t.dataset.raw}
   t.contentEditable="true";el.classList.add("is-editing");
-  const isNoteText=n.type==="note"&&f==="text",onInput=()=>el.classList.toggle("is-empty",!t.innerText.trim());
+  const isNoteText=n.type==="note"&&f==="text",onInput=()=>{el.classList.toggle("is-empty",!t.innerText.trim());if(isNoteText)noteMorphLive(n,el,t.innerText)};
   if(isNoteText){onInput();t.addEventListener("input",onInput)}
-  const done=save=>{t.contentEditable="false";el.classList.remove("is-editing","is-empty");t.removeEventListener("blur",onBlur);t.removeEventListener("keydown",onKey);t.removeEventListener("input",onInput);
+  const done=save=>{delete n._liveText;t.contentEditable="false";el.classList.remove("is-editing","is-empty");t.removeEventListener("blur",onBlur);t.removeEventListener("keydown",onKey);t.removeEventListener("input",onInput);
     const v=t.innerText.trim();
     const defT=(n.type==="note"?(uiLang()==="zh"?"便签":"Sticky"):(uiLang()==="zh"?"记事本":"Notepad"));
     const isDefTag=f==="tag"&&(!v||v.toLowerCase()===defT.toLowerCase());

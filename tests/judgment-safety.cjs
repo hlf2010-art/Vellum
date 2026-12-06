@@ -104,7 +104,7 @@ const toastText = p => p.evaluate(() => [...document.querySelectorAll('.toast')]
     for (const [theme, lang] of [['light', 'en'], ['dark', 'en'], ['light', 'zh'], ['dark', 'zh']]) {
       const tag = `${theme}-${lang}`, p = await open(browser, base, { theme, lang });
       await p.click('#projectBtn'); await p.waitForTimeout(300); await p.click('#boardsPop [data-new]'); await p.waitForTimeout(1200);
-      const s0 = await p.evaluate(() => { const inv = document.getElementById('blankInvite'), ta = document.getElementById('blankWrite'); return { shown: !inv.hidden, focus: document.activeElement?.id, q: inv.querySelector('b')?.textContent, ph: ta?.placeholder, sub: !!inv.querySelector('span'), dbl: /double|双击/i.test(inv.textContent) }; });
+      const s0 = await p.evaluate(() => { const inv = document.getElementById('blankInvite'), ta = document.getElementById('blankWrite'); return { shown: !inv.hidden, focus: document.activeElement?.id, q: inv.querySelector('b')?.textContent, ph: ta?.placeholder, sub: [...inv.querySelectorAll('span')].some(s => !s.closest('button')), dbl: /double|双击/i.test(inv.textContent) }; });
       check(`[${tag}] the question and an empty card show, with the cursor in the card`, s0.shown && s0.focus === 'blankWrite' && (lang === 'en' ? s0.q === "What's on your mind?" && s0.ph === 'Write a thought…' : s0.q === '在想什么？' && s0.ph === '写下一个想法…'), JSON.stringify(s0));
       check(`[${tag}] no subtitle and no gesture to learn`, !s0.sub && !s0.dbl, JSON.stringify(s0));
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${tag}-blank.png`) });

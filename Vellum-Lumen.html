@@ -4027,6 +4027,13 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
 
 /* first-run walkthrough */
 #tour{position:fixed;inset:0;z-index:70;pointer-events:none}
+/* a new blank board: no lanes, one quiet line. Structure grows from what you write, so nothing here presets a path */
+#bays[hidden]{display:none}
+#blankInvite{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;user-select:none;display:grid;gap:6px;transition:opacity .32s var(--ease-out)}
+#blankInvite[hidden]{display:none}
+#blankInvite b{font:600 20px/1.3 var(--ui);letter-spacing:-.015em;color:var(--label-2)}
+#blankInvite span{font:500 13px/1.5 var(--ui);color:var(--label-3)}
+body:has(#tour:not([hidden])) #blankInvite{opacity:0}
 #tour[hidden]{display:none}
 .tour-hole{position:fixed;box-shadow:0 0 36px 200vmax var(--tour-dim);transition:left .36s cubic-bezier(.2,.8,.2,1),top .36s cubic-bezier(.2,.8,.2,1),width .36s cubic-bezier(.2,.8,.2,1),height .36s cubic-bezier(.2,.8,.2,1),border-radius .36s,opacity .2s}
 .tour-card{position:fixed;width:300px;max-width:calc(100vw - 32px);padding:16px 16px 12px;border-radius:calc(16px*var(--sq,1));background:var(--card);box-shadow:var(--card-shadow-up),0 24px 60px -24px rgba(0,0,0,.4);pointer-events:auto;transition:left .36s cubic-bezier(.2,.8,.2,1),top .36s cubic-bezier(.2,.8,.2,1),opacity .2s}
@@ -4122,6 +4129,7 @@ html{text-wrap-style:pretty}
 <div id="app">
   <main id="wall" aria-label="Board. Drag empty space to pan; pinch, or hold Command and scroll, to zoom.">
     <div id="dots" aria-hidden="true"></div>
+    <div id="blankInvite" hidden></div>
     <div id="world">
       <div id="bays"></div>
       <svg id="wires" aria-hidden="true"></svg>
@@ -8511,7 +8519,22 @@ function flyToBay(i){
 /* Lanes are zones, not steps: a tinted band with a header that says what lives there, no step numbers, and
    cards go anywhere (evidence can sit beside the judgment it backs). An empty lane is a way in: a drop target for
    evidence, a judgment to write, a direction to prototype, a prototype to freeze. Each starts the action itself. */
+/* A new blank board shows no lanes: Gather → Final would preset a path before the person knows what they think.
+   Lanes arrive once the thinking has a shape (a claim, a direction, a prototype or a frozen version, or a template),
+   and then stay, so they never blink away when a card is deleted. Stickies and material alone keep the board open. */
+function lanesHidden(){
+  if(!board?.freeform)return false;
+  if(board.template||visibleNodes().some(n=>n.status==="ink"&&/^(idea|synthesis|direction|proof|print)$/.test(n.type))){delete board.freeform;return false}
+  return true;
+}
+function renderBlankInvite(){
+  const el=$("blankInvite");if(!el)return;
+  const show=lanesHidden()&&!visibleNodes().length;
+  if(show)el.innerHTML=`<b>${esc(L("What's on your mind?","在想什么？"))}</b><span>${esc(L("Double-click anywhere to write it down. Half-formed is fine.","双击任意处写下来，没想清楚也没关系。"))}</span>`;
+  el.hidden=!show;
+}
 function renderBays(){
+  const off=lanesHidden();$("bays").hidden=off;renderBlankInvite();if(off)return;
   /* a lane invites only while nothing of its kind exists anywhere: cards can live in any lane */
   const ink=visibleNodes().filter(n=>n.status==="ink"),used=new Set(ink.map(bayOf));
   const has=[ink.some(isMaterial),ink.some(n=>n.type==="idea"||n.type==="synthesis"),ink.some(n=>n.type==="proof"),ink.some(n=>n.type==="print")];
@@ -10162,6 +10185,7 @@ function findMatches(){
   return visibleNodes().filter(n=>findSearchParts(n).join(" ").toLowerCase().includes(q)).sort((a,b)=>a.x-b.x||a.y-b.y);
 }
 function renderNodes(){
+  if(board?.freeform){const was=$("bays").hidden;if(was!==lanesHidden())renderBays();else renderBlankInvite()}
   const keep=new Set(),vis=visibleNodes();
   const hasFind=findOpen&&!!findQuery.trim();
   const matches=hasFind?findMatches():[];
@@ -20451,6 +20475,7 @@ function createBoardFromTemplate(id="blank",{brief="",constraints="",variant="",
   leaveBoard();
   const b=blank(String(title||"").trim()||(brief?clip(brief.replace(/\s+/g," "),48):def.id==="blank"?"":L(def.name[0],def.name[1])));
   if(def.id!=="blank")b.template={id:def.id,...(def.variants?{variant:def.variants[variant]?variant:Object.keys(def.variants)[0]}:{})};
+  else b.freeform=true;  /* no lanes until the thinking has some shape: see lanesHidden() */
   b.constraints=String(constraints||"").trim();
   board=b;sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();
   renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),0);
@@ -20464,7 +20489,7 @@ function applyTemplateToBoard(id,{variant="",constraints}={}){
   const def=WORKFLOW_TEMPLATES[id]||WORKFLOW_TEMPLATES.blank;
   checkpoint();
   if(def.id==="blank")delete board.template;
-  else board.template={id:def.id,...(def.variants?{variant:def.variants[variant]?variant:Object.keys(def.variants)[0]}:{})};
+  else{delete board.freeform;board.template={id:def.id,...(def.variants?{variant:def.variants[variant]?variant:Object.keys(def.variants)[0]}:{})}}
   if(constraints!==undefined)board.constraints=String(constraints||"").trim();
   board.updated=NOW();renderAll();renderCopilot?.();persist();
   toast(def.id==="blank"?L("This board no longer follows a template","此画板不再使用模板"):L(`This board now follows ${def.name[0]}`,`此画板已改用「${def.name[1]}」模板`));
@@ -20482,12 +20507,13 @@ function newBoardDialog({apply=false}={}){
   const cur=apply?(board.template||{id:"blank"}):{id:"product",variant:"physical"};
   let pick=WORKFLOW_TEMPLATES[cur.id]?cur.id:"product",variant=cur.variant||"physical";
   dlg.className="sheet mem-sheet tpl-sheet";
+  const order=apply?TPL_ORDER:TPL_ORDER.filter(id=>id!=="blank");
   const card=id=>{const d=WORKFLOW_TEMPLATES[id];return `<button type="button" class="tpl-card" role="radio" data-tpl="${id}" aria-checked="${id===pick}" title="${esc(L(d.blurb[0],d.blurb[1]))}"><span class="tpl-ico">${ic(d.icon)}</span><b>${esc(L(d.name[0],d.name[1]))}</b></button>`};
   dlg.innerHTML=`<header class="sh-head">
-    <div class="sh-id"><h2>${apply?L("Board template","画板模板"):L("Start a board","新建画板")}</h2>${apply?`<small>${L("Your cards stay as they are","卡片不会变")}</small>`:""}</div>
+    <div class="sh-id"><h2>${apply?L("Board template","画板模板"):L("New from a template","从模板新建")}</h2>${apply?`<small>${L("Your cards stay as they are","卡片不会变")}</small>`:""}</div>
     <button type="button" class="sh-x" data-d="close" aria-label="${L("Close","关闭")}">${ic("x")}</button></header>
   <div class="sh-main">
-    <div class="tpl-grid" role="radiogroup" aria-label="${L("Template","模板")}">${TPL_ORDER.map(card).join("")}</div>
+    <div class="tpl-grid" role="radiogroup" aria-label="${L("Template","模板")}">${order.map(card).join("")}</div>
     <div class="tpl-variant" data-tpl-variant><div class="sh-seg" role="group" aria-label="${L("Product type","产品类型")}">${Object.entries(WORKFLOW_TEMPLATES.product.variants).map(([k,v])=>`<button type="button" data-var="${k}" aria-pressed="${k===variant}">${esc(L(v[0],v[1]))}</button>`).join("")}</div></div>
     ${apply?"":`<textarea id="tplBrief" class="mem-box tpl-brief" rows="2" aria-label="${L("Brief","简述")}"></textarea>`}
     <button type="button" class="tpl-more" data-tpl-more>${ic("plus")}${L("Constraints","约束")}</button>
@@ -20513,7 +20539,7 @@ function newBoardDialog({apply=false}={}){
   qsa("[data-tpl]",d).forEach(b=>b.onclick=()=>{pick=b.dataset.tpl;sync()});
   qsa("[data-var]",d).forEach(b=>b.onclick=()=>{variant=b.dataset.var;sync()});
   qs("[data-tpl-more]",d).onclick=()=>{consOpen=true;sync();cIn.focus()};
-  qs(".tpl-grid",d).onkeydown=e=>{const i=TPL_ORDER.indexOf(pick),k=e.key==="ArrowRight"||e.key==="ArrowDown"?1:e.key==="ArrowLeft"||e.key==="ArrowUp"?-1:0;if(!k)return;e.preventDefault();pick=TPL_ORDER[(i+k+TPL_ORDER.length)%TPL_ORDER.length];sync();qs(`[data-tpl="${pick}"]`,d)?.focus()};
+  qs(".tpl-grid",d).onkeydown=e=>{const i=order.indexOf(pick),k=e.key==="ArrowRight"||e.key==="ArrowDown"?1:e.key==="ArrowLeft"||e.key==="ArrowUp"?-1:0;if(!k)return;e.preventDefault();pick=order[(i+k+order.length)%order.length];sync();qs(`[data-tpl="${pick}"]`,d)?.focus()};
   const go=()=>{d.close();if(apply)applyTemplateToBoard(pick,{variant,constraints:cIn.value});else{createBoardFromTemplate(pick,{brief:bIn?.value||"",constraints:cIn.value,variant});toggleBoardsPop?.(false)}};
   qs("[data-tpl-go]",d).onclick=go;
   [bIn,cIn].filter(Boolean).forEach(el=>el.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();go()}else if(el===bIn&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();go()}});
@@ -22914,6 +22940,7 @@ function renderBoardsPop(){
   pop.innerHTML=`<div class="bp-list">${curRow}${others.filter(b=>b.id!=="showcase"&&b.id!=="lantern").map(row).join("")}${showcaseRow}${lanternRow}${seedRow}</div>
     <div class="bp-sep"></div>
     <button type="button" class="bp-act" data-new><svg class="ico" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg><span>${L("New board","新建画板")}</span></button>
+    <button type="button" class="bp-act" data-new-tpl>${ic("layers")}<span>${L("New from a template…","从模板新建…")}</span></button>
     <button type="button" class="bp-act" data-import><svg class="ico" viewBox="0 0 24 24"><path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg><span>${L("Open a board file…","打开画板文件…")}</span></button>
     <button type="button" class="bp-act" data-rename><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>${L("Rename board","重命名画板")}</span></button>${resetAct}
     ${decN?`<div class="bp-sep"></div>
@@ -22935,7 +22962,8 @@ function renderBoardsPop(){
   });
   qs("[data-bp-close]",pop)?.addEventListener("click",()=>toggleBoardsPop(false));
   qsa("[data-open]",pop).forEach(b=>b.onclick=()=>{switchBoard(b.dataset.open);toggleBoardsPop(false)});
-  qs("[data-new]",pop).onclick=()=>{toggleBoardsPop(false);newBoardDialog()};
+  qs("[data-new]",pop).onclick=()=>{toggleBoardsPop(false);createBoardFromTemplate("blank")};
+  qs("[data-new-tpl]",pop).onclick=()=>{toggleBoardsPop(false);newBoardDialog()};
   qs("[data-import]",pop).onclick=()=>{toggleBoardsPop(false);$("boardImportIn").click()};
   qs("[data-settings]",pop).onclick=()=>{toggleBoardsPop(false);systemSettingsDialog()};
   const decAct=(k,f)=>qs(k,pop)?.addEventListener("click",()=>{toggleBoardsPop(false);f()});
@@ -26538,8 +26566,7 @@ function showWelcome(){
     </div>
   </div>`,d=>{
     qs('[data-welcome="start"]',d).onclick=()=>{d.close();
-      if(typeof newBoardDialog==="function"){newBoardDialog();return tourWhenClear()}
-      leaveBoard();board=blank("");sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),0);persist();tourWhenClear()};
+      createBoardFromTemplate("blank");tourWhenClear()};
     qs('[data-welcome="sample"]',d).onclick=()=>{d.close();tourWhenClear()};
     setTimeout(()=>qs('[data-welcome="start"]',d)?.focus({focusVisible:false}),0);  /* Enter still starts; the ring only appears once the keyboard is used */
   });
@@ -26586,7 +26613,7 @@ function startTour({force=false}={}){
   if(!force&&store.get(".tourDone",false))return;
   let root=$("tour");
   if(!root){root=document.createElement("div");root.id="tour";root.innerHTML=`<div class="tour-hole" aria-hidden="true"></div><div class="tour-card" role="dialog" aria-live="polite"></div>`;document.body.appendChild(root)}
-  tourAt=0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
+  tourAt=lanesHidden()?1:0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
   paintTour(true);clearInterval(tourTick);tourTick=setInterval(()=>paintTour(),200);
 }
 function endTour(){

@@ -25,7 +25,7 @@ async function open(browser, base, { theme = 'light', zh = false, scale = 1 } = 
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
   await p.goto(base + '/x.html'); await p.waitForTimeout(2200);
-  await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(700);
+  await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.waitForTimeout(700);
   await p.evaluate(([t, zh]) => { document.documentElement.dataset.theme = t; if (zh) store.set('.lang', 'zh'); cam = { x: 0, y: 0, s: 1 }; paintCam(); renderAll(); }, [theme, zh]);
   p.card = () => p.evaluate(() => { const n = board.nodes.filter(n => n.type === 'align' && !n.tombstone).at(-1); if (!n) return null; const el = nodeEl(n.id); return { id: n.id, state: n.state, step: n.step, kinds: n.qs.map(q => q.kind), then: n.then, eb: el?.querySelector('.eb')?.textContent, q: el?.querySelector('.al-q span')?.textContent, primary: el?.querySelector('.al-foot .cbtn.solid')?.textContent, take: el?.querySelector('.al-take')?.textContent || '', rows: [...(el?.querySelectorAll('.al-row') || [])].map(r => r.querySelector('.k').textContent + '=' + r.querySelector('.v').firstChild.textContent) }; });
   p.frame = id => p.evaluate(id => { const n = byId(id); select([]); cam = { s: 1, x: 640 - (n.x + nodeW(n) / 2), y: 410 - (n.y + nodeH(n) / 2) }; paintCam(); renderAll(); }, id);

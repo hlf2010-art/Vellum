@@ -79,6 +79,89 @@ VOICE_FILES = {
     "model.int8.onnx": ("c71f0ce00bec95b07744e116345e33d8cbbe08cef896382cf907bf4b51a2cd51", 239233841),
     "tokens.txt": ("f449eb28dc567533d7fa59be34e2abca8784f771850c78a47fb731a31429a1dc", 315894),
 }
+# Refinement: SenseVoice has no word list, so English names said inside Chinese come out wrong ("copi" for Copilot,
+# "m版" for Mac 版). After a pause, Whisper large-v3-turbo (MLX, Apple silicon) re-hears the finished piece with the
+# board's own words as its prompt, about a second each (Mars, 2026-12-06: "多等1秒，问题不大"). It is fetched in the
+# background once SenseVoice works, so the first mic press never waits for it; until then pieces land unrefined.
+REFINE_REPO = "mlx-community/whisper-large-v3-turbo"
+REFINE_FILES = {
+    "config.json": ("b34fc29e4e11e0a25e812775dd67f4dd16fc2c8eb43d28ae25ff7d660ecb6379", 268),
+    "weights.safetensors": ("951ed3fc1203e6a62467abb2144a96ce7eafca8fa77e3704fdb8635ff3e7f8a6", 1613977612),
+}
+# what Whisper says over silence or music, never kept unless SenseVoice heard it too
+REFINE_JUNK = ("谢谢大家", "谢谢观看", "感谢观看", "字幕", "订阅", "Thank you", "Thanks for watching", "Subscribe", "請不吝", "点赞")
+T2S = dict(zip("為們個這說對會時來國學發樣還過現義認絕實麼沒當裡後問題這種與從裏將應該經開關係點擊體驗產品設計們價錢據數議網頁輸語聲錄稿線場區處買賣週",
+               "为们个这说对会时来国学发样还过现义认绝实么没当里后问题这种与从里将应该经开关系点击体验产品设计们价钱据数议网页输语声录稿线场区处买卖周"))
+_CJK = re.compile(r"[\u3400-\u9fff]")
+
+
+def refine_units(text):
+    """Chinese characters count one each, other words one each: "copi和的部分" and "Copilot和Critic的部分" are close."""
+    return len(_CJK.findall(text)) + len(re.findall(r"[A-Za-z0-9]+", text))
+
+
+def refine_pick(base, refined, lang=""):
+    """Whisper's text when it is a better hearing of the same words; otherwise what SenseVoice heard."""
+    refined = (refined or "").strip()
+    if lang in ("zh", "yue"):
+        refined = "".join(T2S.get(ch, ch) for ch in refined)
+    if not refined:
+        return base
+    low_b, low_r = base.lower(), refined.lower()
+    if any(j.lower() in low_r and j.lower() not in low_b for j in REFINE_JUNK):
+        return base
+    a, b = refine_units(base), refine_units(refined)
+    if a and not (0.6 * a - 2 <= b <= 1.7 * a + 3):
+        return base
+    if lang in ("zh", "yue") and len(_CJK.findall(base)) >= 4 and len(_CJK.findall(refined)) < len(_CJK.findall(base)) * 0.5:
+        return base  # it answered in another language
+    if lang in ("zh", "yue"):
+        return refine_merge(base, refine_fullwidth(refined))
+    return refined
+
+
+def refine_fullwidth(text):
+    """Whisper writes Chinese with half-width , ? ! : ; — written the Chinese way when they follow a Chinese character."""
+    text = re.sub(r"(?<!\d)\s*,\s*|\s*,\s*(?!\d)", "，", text)  # 1,000 keeps its comma
+    for a, b in (("?", "？"), ("!", "！"), (";", "；")):
+        text = re.sub(r"\s*" + re.escape(a) + r"\s*", b, text)
+    text = re.sub(r"(?<=[\u3400-\u9fff])\s*:\s*", "：", text)
+    return re.sub(r"(?<=[\u3400-\u9fffA-Za-z])\.(?=\s*[\u3400-\u9fff]|\s*$)", "。", text).strip()
+
+
+def refine_merge(base, refined):
+    """In Chinese, keep what SenseVoice heard and take from Whisper only the English words and numbers it heard
+    better ("copi和的" → "Copilot和Critic的", "m版" → "Mac版"). Whisper adds words that were never said when a piece
+    is cut mid-word, and changes Chinese it heard less well ("上线" → "上显"): those changes are left out."""
+    import difflib
+    tok = lambda t: re.findall(r"[A-Za-z0-9][A-Za-z0-9.+'-]*|\s+|.", t)  # an English word is one piece, not letters
+    ta, tb = tok(base), tok(refined)
+    latin = re.compile(r"[A-Za-z0-9]")
+    out = []
+    for op, i1, i2, j1, j2 in difflib.SequenceMatcher(None, ta, tb, autojunk=False).get_opcodes():
+        a, b = "".join(ta[i1:i2]), "".join(tb[j1:j2])
+        if op == "equal":
+            out.append(a)
+            continue
+        took = bool(latin.search(b)) and len(_CJK.findall(a)) <= 3 and len(_CJK.findall(b)) <= len(_CJK.findall(a)) + 1 \
+            and not re.search(r"[，。？！、；：,.?!;:]", a + b.replace(".", "", b.count(".") if re.search(r"[A-Za-z]\.[A-Za-z]", b) else 0))
+        if op == "replace" and re.fullmatch(r"\s*[a-z]{1,4}\s*", a) and re.fullmatch(r"[\u3400-\u9fff]{1,2}", b.strip()):
+            took = True  # a Chinese word SenseVoice heard as English ("的" as "the")
+        if op == "insert" and not re.fullmatch(r"\s*[A-Za-z][A-Za-z0-9.+'-]+\s*", b):
+            took = False  # only a whole name SenseVoice dropped may be added, never words or a stray letter
+        out.append(b if took else a)
+    merged = "".join(out)
+    # a word taken from Whisper keeps its own spacing; Chinese around it needs none
+    return re.sub(r"(?<=[\u3400-\u9fff])\s+(?=[A-Za-z0-9])|(?<=[A-Za-z0-9])\s+(?=[\u3400-\u9fff])", "", merged).strip()
+
+
+def refine_prompt(lang, terms):
+    words = [t for t in dict.fromkeys(re.findall(r"[A-Za-z][A-Za-z0-9.+-]{1,30}", " ".join(terms)))][:40]
+    if lang in ("zh", "yue"):
+        return "以下是普通话的句子。" + ("可能提到 " + "、".join(words) + "。" if words else "")
+    return ("This may mention " + ", ".join(words) + ".") if words else ""
+
+
 VOICE_MAX_BYTES = 4_000_000   # about two minutes of 16 kHz mono
 VOICE_IDLE_S = 600
 
@@ -90,10 +173,26 @@ class VoiceEngine:
         self.state, self.stage, self.progress, self.error = "missing", "", 0.0, ""
         self.proc, self.lines, self.last_used = None, None, 0.0
         self.setup_thread = None
+        self.refine_state, self.refine_progress = ("missing" if self.refine_supported() else "unsupported"), 0.0
 
     @property
     def model_dir(self):
         return VOICE_DIR / "sensevoice-int8"
+
+    @property
+    def refine_dir(self):
+        return VOICE_DIR / "whisper-turbo"
+
+    @staticmethod
+    def refine_supported():
+        if os.environ.get("VELLUM_VOICE_REFINE"):
+            return os.environ["VELLUM_VOICE_REFINE"] == "1"
+        import platform
+        return sys.platform == "darwin" and platform.machine() == "arm64"
+
+    def refine_ok(self):
+        return self.refine_supported() and (self.refine_dir / ".vellum-ok").is_file() and \
+            all((self.refine_dir / n).is_file() and (self.refine_dir / n).stat().st_size == size for n, (_, size) in REFINE_FILES.items())
 
     def python(self):
         if os.environ.get("VELLUM_VOICE_PYTHON"):
@@ -111,8 +210,19 @@ class VoiceEngine:
         with self.state_lock:
             if self.state == "missing" and self.packages_ok() and self.model_ok():
                 self.state = "installed"
+            if self.refine_state == "missing" and self.refine_ok():
+                self.refine_state = "installed"
+            refine = "ready" if self.refine_state == "installed" and self.state == "ready" and self.worker_refines and self.worker_warm else \
+                "installed" if self.refine_state == "installed" else self.refine_state
             return {"available": VOICE_WORKER.is_file(), "state": self.state, "stage": self.stage,
-                    "progress": round(self.progress, 3), "error": self.error}
+                    "progress": round(self.progress, 3), "error": self.error, "refine": refine, "refineProgress": round(self.refine_progress, 3)}
+
+    worker_refines = False
+
+    @property
+    def worker_warm(self):
+        proc = self.proc
+        return bool(proc and proc.poll() is None and getattr(proc, "warm", False))
 
     def prepare(self):
         """Install what is missing and load the model, in the background. Safe to call on every mic press."""
@@ -142,6 +252,41 @@ class VoiceEngine:
         except Exception as exc:  # shown to the person as one plain line by the page
             with self.state_lock:
                 self.state, self.error = "error", (str(exc) or exc.__class__.__name__)[:200]
+            return
+        with self.state_lock:
+            if self.refine_state in ("missing", "error") and self.refine_ok():
+                self.refine_state = "installed"
+            go = self.refine_state in ("missing", "error")
+            if go:
+                self.refine_state = "preparing"
+        if go:
+            threading.Thread(target=self._setup_refine, daemon=True).start()
+
+    def _setup_refine(self):
+        """Fetch Whisper in the background, then restart the worker with it between two pieces."""
+        try:
+            if not self.refine_ok():
+                if not os.environ.get("VELLUM_VOICE_PYTHON"):
+                    # without torch (635 MB): only mlx-whisper's model conversion script uses it
+                    pip = [str(self.python()), "-m", "pip", "install", "--disable-pip-version-check", "-q"]
+                    for args in (["--no-deps", "mlx-whisper==0.4.3"], ["mlx>=0.11", "numba", "numpy", "tqdm", "more-itertools", "tiktoken", "huggingface_hub", "scipy"]):
+                        r = subprocess.run(pip + args, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=1200)
+                        if r.returncode:
+                            raise RuntimeError("package install failed")
+
+                def progress(stage, frac):
+                    with self.state_lock:
+                        self.refine_progress = frac
+                self._fetch(REFINE_REPO, REFINE_FILES, self.refine_dir, progress, "refine")
+                (self.refine_dir / ".vellum-ok").write_text("mlx-whisper\n")
+            with self.state_lock:
+                self.refine_state, self.refine_progress = "installed", 1.0
+            with self.lock:
+                if self.proc and self.proc.poll() is None and not self.worker_refines:
+                    self._start_worker()
+        except Exception:
+            with self.state_lock:
+                self.refine_state = "error"  # dictation keeps working unrefined; tried again on the next setup
 
     def _install_packages(self):
         venv = VOICE_DIR / "venv"
@@ -157,12 +302,15 @@ class VoiceEngine:
         (venv / ".vellum-ok").write_text("sherpa-onnx numpy\n")
 
     def _download_model(self):
+        self._fetch(VOICE_REPO, VOICE_FILES, self.model_dir, self._set, "model")
+
+    def _fetch(self, repo, files, folder, progress, stage):
         import hashlib
-        self.model_dir.mkdir(parents=True, exist_ok=True)
-        total = sum(size for _, size in VOICE_FILES.values())
-        done = sum(size for name, (_, size) in VOICE_FILES.items() if (self.model_dir / name).is_file() and (self.model_dir / name).stat().st_size == size)
-        for name, (sha, size) in VOICE_FILES.items():
-            dest = self.model_dir / name
+        folder.mkdir(parents=True, exist_ok=True)
+        total = sum(size for _, size in files.values())
+        done = sum(size for name, (_, size) in files.items() if (folder / name).is_file() and (folder / name).stat().st_size == size)
+        for name, (sha, size) in files.items():
+            dest = folder / name
             if dest.is_file() and dest.stat().st_size == size:
                 continue
             last = None
@@ -170,7 +318,7 @@ class VoiceEngine:
                 part = dest.with_name(name + ".part")
                 try:
                     h, got = hashlib.sha256(), 0
-                    req = Request(f"{host}/{VOICE_REPO}/resolve/main/{name}", headers={"User-Agent": "Vellum"})
+                    req = Request(f"{host}/{repo}/resolve/main/{name}", headers={"User-Agent": "Vellum"})
                     with urlopen(req, timeout=30) as r, open(part, "wb") as f:
                         while True:
                             chunk = r.read(1 << 20)
@@ -179,7 +327,7 @@ class VoiceEngine:
                             f.write(chunk)
                             h.update(chunk)
                             got += len(chunk)
-                            self._set("model", (done + got) / total)
+                            progress(stage, (done + got) / total)
                     if got != size or h.hexdigest() != sha:
                         raise RuntimeError("model download did not verify")
                     part.replace(dest)  # a half-downloaded model never has a real name
@@ -196,12 +344,19 @@ class VoiceEngine:
     def _start_worker(self):
         import queue
         self._stop_worker()
-        proc = subprocess.Popen([str(self.python()), str(VOICE_WORKER), str(self.model_dir)], stdin=subprocess.PIPE,
+        refines = self.refine_ok()
+        proc = subprocess.Popen([str(self.python()), str(VOICE_WORKER), str(self.model_dir)] + ([str(self.refine_dir)] if refines else []), stdin=subprocess.PIPE,
                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, encoding="utf-8", bufsize=1)
         lines = queue.Queue()
 
+        proc.warm = False
+
         def pump():
             for line in proc.stdout:
+                if line.startswith('{"warm"'):  # Whisper finished loading in the worker's background
+                    with contextlib.suppress(ValueError):
+                        proc.warm = bool(json.loads(line).get("warm"))
+                    continue
                 lines.put(line)
             lines.put(None)
         threading.Thread(target=pump, daemon=True).start()
@@ -212,7 +367,7 @@ class VoiceEngine:
         if not first or not json.loads(first).get("ready"):
             proc.kill()
             raise RuntimeError("speech model did not load")
-        self.proc, self.lines, self.last_used = proc, lines, time.monotonic()
+        self.proc, self.lines, self.last_used, self.worker_refines = proc, lines, time.monotonic(), refines
         threading.Thread(target=self._idle_watch, args=(proc,), daemon=True).start()
 
     def _idle_watch(self, proc):
@@ -239,7 +394,19 @@ class VoiceEngine:
             except subprocess.TimeoutExpired:
                 proc.kill()
 
-    def transcribe(self, wav: bytes):
+    def refine(self, wav: bytes, base: str, lang: str, terms):
+        """Whisper's hearing of a finished piece, kept only when it is the same words heard better."""
+        if not (self.worker_refines and self.worker_warm):
+            return 409, {"ok": False, "error": "refine_not_ready"}
+        if _CJK.search(base):
+            lang = "zh"  # a piece that starts in English but has Chinese in it is Chinese with English names
+        code, out = self.transcribe(wav, {"refine": {"lang": lang, "prompt": refine_prompt(lang, terms)}}, timeout=60)
+        if code != 200:
+            return 200, {"ok": True, "text": base, "refined": False, "error": out.get("error", "")}
+        text = refine_pick(base, out.get("text", ""), lang)
+        return 200, {"ok": True, "text": text, "refined": text != base, "heard": out.get("text", ""), "ms": out.get("ms")}
+
+    def transcribe(self, wav: bytes, extra=None, timeout=30):
         import queue
         import tempfile
         if self.state != "ready" or not self.proc or self.proc.poll() is not None:
@@ -254,9 +421,9 @@ class VoiceEngine:
                 with os.fdopen(fd, "wb") as f:
                     f.write(wav)
                 self.last_used = time.monotonic()
-                self.proc.stdin.write(json.dumps({"wav": path}) + "\n")
+                self.proc.stdin.write(json.dumps({"wav": path, **(extra or {})}, ensure_ascii=False) + "\n")
                 self.proc.stdin.flush()
-                line = self.lines.get(timeout=30)
+                line = self.lines.get(timeout=timeout)
                 if line is None:
                     raise RuntimeError("worker stopped")
                 out = json.loads(line)
@@ -382,7 +549,7 @@ class VellumHandler(SimpleHTTPRequestHandler):
                 return self.send_json(200, launch_studio())
             except OSError:
                 return self.send_json(503, {"ok": False, "error": "spawn_failed"})
-        if self.path in ("/voice/prepare", "/voice/transcribe"):
+        if self.path in ("/voice/prepare", "/voice/transcribe", "/voice/refine"):
             # Only this page may use the microphone service (custom header + exact same origin).
             if not self.same_origin() or self.headers.get("X-Studio-Client") != "canvas":
                 return self.send_error(403)
@@ -398,7 +565,11 @@ class VellumHandler(SimpleHTTPRequestHandler):
             body = self.rfile.read(size)
             if body[:4] != b"RIFF" or body[8:12] != b"WAVE":
                 return self.send_json(400, {"ok": False, "error": "bad_audio"})
-            code, out = voice.transcribe(body)
+            if self.path == "/voice/refine":
+                hdr = lambda k: unquote(self.headers.get(k, ""))[:2000]
+                code, out = voice.refine(body, hdr("X-Voice-Base"), hdr("X-Voice-Lang")[:8], hdr("X-Voice-Terms").split(","))
+            else:
+                code, out = voice.transcribe(body)
             return self.send_json(code, out)
         if self.path == "/backup/board":
             # Only this page may write here (custom header + exact same origin), and only into the backup folder.

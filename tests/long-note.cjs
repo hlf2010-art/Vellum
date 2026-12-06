@@ -35,7 +35,16 @@ const TEXT = {
   try {
     for (const [theme, lang] of [['light', 'en'], ['dark', 'en'], ['light', 'zh'], ['dark', 'zh']]) {
       const tag = `${theme} ${lang}`, T = TEXT[lang], p = await open({ theme, lang });
-      await p.click('#blankWrite'); await p.keyboard.type(T.short); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+      /* the blank board's first card, before it is one, does the same, and never hides words (Mars's Mac, 2026-12-06) */
+      await p.click('#blankWrite'); await p.keyboard.type(T.short);
+      const bw0 = await p.evaluate(() => ({ long: $('blankWrite').classList.contains('long'), w: $('blankWrite').offsetWidth }));
+      await p.evaluate(t => { const ta = $('blankWrite'); ta.value += t.repeat(3); ta.dispatchEvent(new Event('input', { bubbles: true })); }, T.long); await p.waitForTimeout(500);
+      const bw1 = await p.evaluate(() => { const ta = $('blankWrite'), cs = getComputedStyle(ta); return { long: ta.classList.contains('long'), w: ta.offsetWidth, fs: parseFloat(cs.fontSize), hidden: ta.scrollHeight > ta.clientHeight + 2 && cs.overflowY === 'hidden', scrolls: cs.overflowY }; });
+      check(`[${tag}] the first card widens into a long note too, and words past its height scroll instead of being cut off`, !bw0.long && bw0.w === 240 && bw1.long && bw1.w === 360 && bw1.fs === 15 && !bw1.hidden, JSON.stringify({ bw0, bw1 }));
+      await p.evaluate(t => { const ta = $('blankWrite'); ta.value = t; ta.dispatchEvent(new Event('input', { bubbles: true })); }, T.short); await p.waitForTimeout(500);
+      const bw2 = await p.evaluate(() => ({ long: $('blankWrite').classList.contains('long'), w: $('blankWrite').offsetWidth }));
+      check(`[${tag}] and back to a sticky when short`, !bw2.long && bw2.w === 240, JSON.stringify(bw2));
+      await p.keyboard.press('Enter'); await p.waitForTimeout(500);
       const id = await p.evaluate(() => board.nodes[0].id);
       await p.evaluate(id => { byId(id).tone = 'sky'; renderAll(); }, id);
       const a = await card(p, id);

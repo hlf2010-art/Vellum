@@ -63,6 +63,17 @@ const state = p => p.evaluate(() => {
       await p.click('#boardsPop [data-new]'); await p.waitForTimeout(700);
       const nb = await p.evaluate(id => ({ fresh: board.id !== id, tpl: board.template || null, nodes: board.nodes.length, dlg: dlg.open, title: board.title, pop: !document.getElementById('boardsPop').hidden }), before);
       check(`[${tag}] New board opens a blank board right away: no dialog, no template, no cards`, nb.fresh && !nb.tpl && !nb.nodes && !nb.dlg && !nb.title && !nb.pop, JSON.stringify(nb));
+      const ff = await p.evaluate(() => ({ lanes: !$('bays').hidden && document.querySelectorAll('.bay-head').length > 0, starts: [...document.querySelectorAll('.bay-start')].filter(e => e.getClientRects().length).length, invite: !$('blankInvite').hidden ? $('blankInvite').textContent : '' }));
+      check(`[${tag}] a new blank board shows no lanes and no start tiles, only one quiet line`, !ff.lanes && !ff.starts && /mind|在想什么/.test(ff.invite), JSON.stringify(ff));
+      if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${theme}-${lang}-0-blank-board.png`) });
+      await p.mouse.dblclick(520, 420); await p.waitForTimeout(400); await p.keyboard.type('half a thought'); await p.mouse.click(1100, 700); await p.waitForTimeout(400);
+      const st1 = await p.evaluate(() => ({ lanes: !$('bays').hidden, invite: !$('blankInvite').hidden, n: board.nodes.length }));
+      check(`[${tag}] a sticky hides the line and keeps the board open (no lanes yet)`, st1.n === 1 && !st1.lanes && !st1.invite, JSON.stringify(st1));
+      await p.evaluate(() => pinCard('idea', 'A stool that folds flat', { kind: 'Claim' })); await p.waitForTimeout(500);
+      const st2 = await p.evaluate(() => ({ lanes: !$('bays').hidden && document.querySelectorAll('.bay-head').length === 4, ff: !!board.freeform }));
+      check(`[${tag}] the first claim brings the lanes in`, st2.lanes && !st2.ff, JSON.stringify(st2));
+      await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'idea'); n.tombstone = true; n.status = 'gone'; renderAll(); }); await p.waitForTimeout(300);
+      check(`[${tag}] lanes stay once they have arrived`, await p.evaluate(() => !$('bays').hidden));
       await p.click('#projectBtn'); await p.waitForTimeout(300); await p.click('#boardsPop [data-new-tpl]'); await p.waitForTimeout(400);
       let s = await state(p);
       check(`[${tag}] the dialog opens on Product design with the brief focused`, s.open && s.brief && s.focus === 'tplBrief', JSON.stringify(s));

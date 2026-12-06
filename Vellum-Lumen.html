@@ -4020,6 +4020,13 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
 
 /* first-run walkthrough */
 #tour{position:fixed;inset:0;z-index:70;pointer-events:none}
+/* a new blank board: no lanes, one quiet line. Structure grows from what you write, so nothing here presets a path */
+#bays[hidden]{display:none}
+#blankInvite{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;user-select:none;display:grid;gap:6px;transition:opacity .32s var(--ease-out)}
+#blankInvite[hidden]{display:none}
+#blankInvite b{font:600 20px/1.3 var(--ui);letter-spacing:-.015em;color:var(--label-2)}
+#blankInvite span{font:500 13px/1.5 var(--ui);color:var(--label-3)}
+body:has(#tour:not([hidden])) #blankInvite{opacity:0}
 #tour[hidden]{display:none}
 .tour-hole{position:fixed;box-shadow:0 0 36px 200vmax var(--tour-dim);transition:left .36s cubic-bezier(.2,.8,.2,1),top .36s cubic-bezier(.2,.8,.2,1),width .36s cubic-bezier(.2,.8,.2,1),height .36s cubic-bezier(.2,.8,.2,1),border-radius .36s,opacity .2s}
 .tour-card{position:fixed;width:300px;max-width:calc(100vw - 32px);padding:16px 16px 12px;border-radius:calc(16px*var(--sq,1));background:var(--card);box-shadow:var(--card-shadow-up),0 24px 60px -24px rgba(0,0,0,.4);pointer-events:auto;transition:left .36s cubic-bezier(.2,.8,.2,1),top .36s cubic-bezier(.2,.8,.2,1),opacity .2s}
@@ -4115,6 +4122,7 @@ html{text-wrap-style:pretty}
 <div id="app">
   <main id="wall" aria-label="Board. Drag empty space to pan; pinch, or hold Command and scroll, to zoom.">
     <div id="dots" aria-hidden="true"></div>
+    <div id="blankInvite" hidden></div>
     <div id="world">
       <div id="bays"></div>
       <svg id="wires" aria-hidden="true"></svg>
@@ -8505,7 +8513,22 @@ function flyToBay(i){
 /* Lanes are zones, not steps: a tinted band with a header that says what lives there, no step numbers, and
    cards go anywhere (evidence can sit beside the judgment it backs). An empty lane is a way in: a drop target for
    evidence, a judgment to write, a direction to prototype, a prototype to freeze. Each starts the action itself. */
+/* A new blank board shows no lanes: Gather → Final would preset a path before the person knows what they think.
+   Lanes arrive once the thinking has a shape (a claim, a direction, a prototype or a frozen version, or a template),
+   and then stay, so they never blink away when a card is deleted. Stickies and material alone keep the board open. */
+function lanesHidden(){
+  if(!board?.freeform)return false;
+  if(board.template||visibleNodes().some(n=>n.status==="ink"&&/^(idea|synthesis|direction|proof|print)$/.test(n.type))){delete board.freeform;return false}
+  return true;
+}
+function renderBlankInvite(){
+  const el=$("blankInvite");if(!el)return;
+  const show=lanesHidden()&&!visibleNodes().length;
+  if(show)el.innerHTML=`<b>${esc(L("What's on your mind?","在想什么？"))}</b><span>${esc(L("Double-click anywhere to write it down. Half-formed is fine.","双击任意处写下来，没想清楚也没关系。"))}</span>`;
+  el.hidden=!show;
+}
 function renderBays(){
+  const off=lanesHidden();$("bays").hidden=off;renderBlankInvite();if(off)return;
   /* a lane invites only while nothing of its kind exists anywhere: cards can live in any lane */
   const ink=visibleNodes().filter(n=>n.status==="ink"),used=new Set(ink.map(bayOf));
   const has=[ink.some(isMaterial),ink.some(n=>n.type==="idea"||n.type==="synthesis"),ink.some(n=>n.type==="proof"),ink.some(n=>n.type==="print")];
@@ -10154,6 +10177,7 @@ function findMatches(){
   return visibleNodes().filter(n=>findSearchParts(n).join(" ").toLowerCase().includes(q)).sort((a,b)=>a.x-b.x||a.y-b.y);
 }
 function renderNodes(){
+  if(board?.freeform){const was=$("bays").hidden;if(was!==lanesHidden())renderBays();else renderBlankInvite()}
   const keep=new Set(),vis=visibleNodes();
   const hasFind=findOpen&&!!findQuery.trim();
   const matches=hasFind?findMatches():[];
@@ -20441,6 +20465,7 @@ function createBoardFromTemplate(id="blank",{brief="",constraints="",variant="",
   leaveBoard();
   const b=blank(String(title||"").trim()||(brief?clip(brief.replace(/\s+/g," "),48):def.id==="blank"?"":L(def.name[0],def.name[1])));
   if(def.id!=="blank")b.template={id:def.id,...(def.variants?{variant:def.variants[variant]?variant:Object.keys(def.variants)[0]}:{})};
+  else b.freeform=true;  /* no lanes until the thinking has some shape: see lanesHidden() */
   b.constraints=String(constraints||"").trim();
   board=b;sel=[];undoStack=[];redoStack=[];lineExtras=[];clearLineAttachments();syncHistoryBtns();
   renderAll();cam={x:0,y:0,s:.8};flyTo(camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),0);
@@ -20454,7 +20479,7 @@ function applyTemplateToBoard(id,{variant="",constraints}={}){
   const def=WORKFLOW_TEMPLATES[id]||WORKFLOW_TEMPLATES.blank;
   checkpoint();
   if(def.id==="blank")delete board.template;
-  else board.template={id:def.id,...(def.variants?{variant:def.variants[variant]?variant:Object.keys(def.variants)[0]}:{})};
+  else{delete board.freeform;board.template={id:def.id,...(def.variants?{variant:def.variants[variant]?variant:Object.keys(def.variants)[0]}:{})}}
   if(constraints!==undefined)board.constraints=String(constraints||"").trim();
   board.updated=NOW();renderAll();renderCopilot?.();persist();
   toast(def.id==="blank"?L("This board no longer follows a template","此画板不再使用模板"):L(`This board now follows ${def.name[0]}`,`此画板已改用「${def.name[1]}」模板`));
@@ -26522,7 +26547,7 @@ function startTour({force=false}={}){
   if(!force&&store.get(".tourDone",false))return;
   let root=$("tour");
   if(!root){root=document.createElement("div");root.id="tour";root.innerHTML=`<div class="tour-hole" aria-hidden="true"></div><div class="tour-card" role="dialog" aria-live="polite"></div>`;document.body.appendChild(root)}
-  tourAt=0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
+  tourAt=lanesHidden()?1:0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
   paintTour(true);clearInterval(tourTick);tourTick=setInterval(()=>paintTour(),200);
 }
 function endTour(){

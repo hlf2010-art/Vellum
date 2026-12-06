@@ -3676,6 +3676,7 @@ body.snap-skip #wall{cursor:copy}
 .dv-x{flex:none;width:30px;height:30px;display:grid;place-items:center;border:0;border-radius:50%;corner-shape:round;background:none;color:var(--label-3);cursor:pointer}
 .dv-x:hover{background:var(--hover);color:var(--label)}
 .dv-x .ico{width:15px;height:15px}
+.dv-body.one .dv-dec{padding:2px 10px 4px;border-radius:0;background:none;box-shadow:none}
 .dv-body{flex:1;min-height:0;overflow:auto;padding:2px 10px 14px;overscroll-behavior:contain}
 .dv-dec{padding:14px 12px 12px;border-radius:calc(18px*var(--sq,1));background:var(--card);box-shadow:0 0 0 1px var(--hair);margin:0 0 10px;animation:dvIn .34s var(--smooth) both;animation-delay:calc(var(--i,0) * 40ms)}
 @keyframes dvIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
@@ -25190,7 +25191,7 @@ function decCardHTML(x,i){
     ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e,{chg:dr.changed.has(e.id)})).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag evidence beside it or its claim.","把证据拖到它或它的论点旁边。"))}</p>`}
     ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反对它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}${goneH}</details></div>`;
   const why=`<div class="dv-sec"><span class="dv-k">${L("Why this one","为什么选它")}</span><textarea class="dv-why" rows="1" data-dv-why="${esc(dir.id)}" placeholder="${esc(L("One line is enough.","一句话就够。"))}" aria-label="${esc(L("Why this one","为什么选它"))}">${esc(dir.whyYes||"")}</textarea></div>`;
-  const signsH=decSignsHTML(dir);
+  const signsH=fresh.length&&!reopenSigns(dir).length&&!dir.premortem?.state?"":decSignsHTML(dir);
   const aside=x.aside.length?`<div class="dv-sec"><span class="dv-k">${L("Set aside","搁置的")}</span><div class="dv-aside">${x.aside.map(a=>`<div class="dv-al"><span class="chip">${esc(a.letter||"")}</span><button type="button" class="dv-at" data-dv-go="${esc(a.id)}" title="${esc(a.title||"")}">${esc(clip(a.title||titleOf(a),60))}</button><textarea class="dv-why" rows="1" data-dv-whynot="${esc(a.id)}" placeholder="${esc(L("Why not this one?","为什么不选它？"))}" aria-label="${esc(L(`Why not ${a.letter||"this one"}`,`为什么不选 ${a.letter||"它"}`))}">${esc(a.whyNot||"")}</textarea></div>`).join("")}</div></div>`:"";
   let sinceH="";
   if(since.length){
@@ -25198,7 +25199,7 @@ function decCardHTML(x,i){
     const ctr=fresh.some(s=>s.rel==="conflicts");
     const holdOpen=decHoldOpen.has(dir.id);
     const acts=fresh.length?(holdOpen?`<div class="dv-hold"><textarea class="dv-why" rows="2" data-dv-heldwhy="${esc(dir.id)}" placeholder="${esc(L("What makes it still hold? (optional)","为什么它仍然成立？（可不填）"))}"></textarea><div class="dv-acts"><button type="button" class="dv-act" data-dv-hold-cancel="${esc(dir.id)}">${L("Cancel","取消")}</button><button type="button" class="dv-act primary" data-dv-hold-save="${esc(dir.id)}">${L("Keep the decision","保留决定")}</button></div></div>`
-      :`<div class="dv-acts"><button type="button" class="dv-act" data-dv-reopen="${esc(claim.id)}">${L("Reopen the choice","重新选择")}</button><button type="button" class="dv-act primary" data-dv-hold="${esc(dir.id)}">${L("Still holds","仍然成立")}</button></div>`):"";
+      :`<div class="dv-acts"><button type="button" class="dv-act" data-dv-reopen="${esc(claim.id)}">${L("Reopen the choice","重新选择")}</button><button type="button" class="dv-act primary" data-dv-hold="${esc(dir.id)}">${L(`Keep ${dir.letter||"it"}`,`维持 ${dir.letter||"原决定"}`)}</button></div>`):"";
     const rows=`<ul class="dv-list">${since.map(s=>decRowHTML(s.e,{rel:s.rel,t:s.t,old:!s.fresh})).join("")}</ul>`;
     sinceH=fresh.length?`<div class="dv-since${ctr?" ctr":""}"><span class="dv-k">${L("New since you decided","决定之后新增")}</span>${rows}${decRecheckHTML(dir,fresh)}${kept}${acts}</div>`
       :`<details class="dv-since calm dv-ev" data-dv-ev="s:${esc(dir.id)}"${decEvOpen.has("s:"+dir.id)?" open":""}><summary><span>${esc(L(`Since you decided · ${since.length} weighed`,`决定之后 · 已权衡 ${since.length} 条`))}</span>${ic("chev","ico dv-tw")}</summary>${rows}</details>${kept?`<div class="dv-sec" style="margin-top:6px">${kept}</div>`:""}`;
@@ -25209,7 +25210,7 @@ function decCardHTML(x,i){
   return `<article class="dv-dec" data-dv-dec="${esc(dir.id)}" style="--i:${i}">
     <button type="button" class="dv-q" data-dv-go="${esc(claim.id)}" title="${esc(L("The claim this decides","这个决定回答的论点"))}">${(claim.round||1)>1?`<b class="dv-round">${esc(L(`Round ${claim.round}`,`第 ${claim.round} 轮`))}</b> `:""}${esc(clip(claim.text||claim.title||"",200))}</button>
     <button type="button" class="dv-chose" data-dv-go="${esc(dir.id)}"><span class="chip${lin(dir)?" pg-"+lin(dir):""}">${esc(dir.letter||"")}</span><span class="dv-ct">${esc(dir.title||titleOf(dir))}</span>${x.st?`<span class="dv-st ${x.st}">${esc(L(...DEC_ST[x.st]))}</span>`:""}</button>
-    <p class="dv-meta">${esc(meta)}</p>${typeof decReviewHTML==="function"?decReviewHTML(dir,{acts:!fresh.length}):""}${why}${ev}${signsH}${res}${aside}${sinceH}${decHistoryHTML(claim,dir)}</article>`;
+    <p class="dv-meta">${esc(meta)}</p>${fresh.length?sinceH:""}${typeof decReviewHTML==="function"?decReviewHTML(dir,{acts:!fresh.length}):""}${why}${ev}${signsH}${res}${aside}${fresh.length?"":sinceH}${decHistoryHTML(claim,dir)}</article>`;
 }
 /* Earlier choices: shown only once the choice has changed at least once (a reopen), newest first, folded. A hold or a
    test result on the current choice is already in the card above, so it is not repeated here. */
@@ -25415,7 +25416,7 @@ function renderDecisions(){
   /* don't rebuild under the person's cursor: a reason being typed is saved first */
   const act=document.activeElement;if(act&&pane.contains(act)&&act.matches("textarea"))return;
   pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decision","决定")}</b></div><button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
-    <div class="dv-body">${decided.map(decCardHTML).join("")}</div>`;
+    <div class="dv-body one">${decided.map(decCardHTML).join("")}</div>`;   /* one decision: its body sits on the panel; the exports live in the board menu */
 }
 /* which decision D opens: the selected direction's or claim's, else the one that most needs a look */
 function decPick(){

@@ -208,11 +208,7 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
       check('step 3 teaches the one relation gesture: snap, and nearness counts for nothing', s.at === 2 && /Snap/.test(s.t), JSON.stringify(s));
       await p.keyboard.press('Escape'); await p.mouse.click(8, 450); await p.waitForTimeout(300);
       await p.click('[data-tour="next"]'); await p.waitForTimeout(500); s = await step();
-      check('step 4 points at the decisions', s.at === 3 && /decision/i.test(s.t), JSON.stringify(s));
-      await p.keyboard.press('d'); await p.waitForTimeout(600);
-      s = await step();
-      check('opening the decisions (D) counts as step 4; the last step points at the crew and ends with Done', s.at === 4 && /crew/i.test(s.t) && s.btns === 'next' && !s.skip, JSON.stringify(s));
-      await p.keyboard.press('d'); await p.waitForTimeout(300);
+      check('the last step (4: nothing is decided on a new board, so no decisions step) points at the crew and ends with Done', s.at === 3 && /crew/i.test(s.t) && s.btns === 'next' && !s.skip, JSON.stringify(s));
       await p.click('[data-tour="next"]'); await p.waitForTimeout(400);
       check('Done ends it for good', await p.evaluate(() => tourAt === -1 && $('tour').hidden && store.get('.tourDone')));
       await p.evaluate(() => helpDialog()); await p.waitForTimeout(200); await p.click('[data-tour-again]'); await p.waitForTimeout(600);

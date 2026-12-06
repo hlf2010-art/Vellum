@@ -42,13 +42,13 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('the test is the confirmation', /### Confirmation\n\nFails if fewer than 20 prepay in two weeks\./.test(md), md);
     check('the option set aside keeps its reason', /### A · Launch at \$8\n\n\* Set aside, because Too little to fund hosted models\./.test(md), md);
     check('More Information keeps what MADR has no field for: grounds with labels and reopen signs', /\* Rests on: [^\n]+· 1 source\n  \* Five founder calls \(Reported\)/.test(md) && /\* Reopen if\n  \* /.test(md), md);
-    /* the panel button */
-    await p.keyboard.press('d'); await p.waitForTimeout(500);
-    const openMore = async () => { if (await p.evaluate(() => document.querySelector('.dv-menu')?.hidden !== false)) await p.click('[data-dv-more]'); await p.waitForTimeout(150); };
-    const order = await p.evaluate(() => [...document.querySelectorAll('.dv-head .dv-x, .dv-head .dv-mi')].map(x => x.hasAttribute('data-dv-more') ? 'more' : x.hasAttribute('data-dv-time') ? 'time' : x.hasAttribute('data-dv-memo') ? 'memo' : x.hasAttribute('data-dv-adr') ? 'adr' : x.hasAttribute('data-dv-page') ? 'page' : x.hasAttribute('data-dv-close') ? 'close' : '?').join());
-    check('Save as decision records sits beside Copy as a memo in the More menu, Close stays last', order === 'more,time,memo,adr,page,close', order);
-    if (SHOTS) { const r = await p.evaluate(() => { const e = document.querySelector('#decPanel'); const b = e.getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: Math.min(b.height, 560) }; }); await p.click('[data-dv-more]'); await p.hover('[data-dv-adr]'); await p.waitForTimeout(900); await p.screenshot({ path: path.join(SHOTS, 'light-en-panel.png'), clip: r }); }
-    const [dl1] = await (await openMore(), Promise.all([p.waitForEvent('download'), p.click('[data-dv-adr]')]));
+    /* the board menu: the board-wide exports live there now (no Decisions panel) */
+    const menu = async () => { await p.click('#projectBtn'); await p.waitForTimeout(350); };
+    await menu();
+    const order = await p.evaluate(() => [...document.querySelectorAll('#boardsPop [data-dec-time],#boardsPop [data-dec-memo],#boardsPop [data-dec-adr],#boardsPop [data-dec-page]')].map(x => x.hasAttribute('data-dec-time') ? 'time' : x.hasAttribute('data-dec-memo') ? 'memo' : x.hasAttribute('data-dec-adr') ? 'adr' : 'page').join());
+    check('Save decision records sits in the board menu beside Copy as a memo', order === 'time,memo,adr,page', order);
+    if (SHOTS) { const r = await p.evaluate(() => { const b = $('boardsPop').getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height }; }); await p.hover('[data-dec-adr]'); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOTS, 'light-en-menu.png'), clip: r }); }
+    const [dl1] = await Promise.all([p.waitForEvent('download'), p.click('[data-dec-adr]')]);
     const got = fs.readFileSync(await dl1.path(), 'utf8');
     check('one decision downloads one .md file with the record', dl1.suggestedFilename() === one[0].name && got === md, dl1.suggestedFilename());
     check('saving says so', await p.evaluate(() => /Saved as a decision record \(MADR\)/.test(document.body.innerText)));
@@ -56,7 +56,8 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.evaluate(() => { const c2 = node('idea', { text: '本地模型用哪个？' }, { x: BAY + 60, y: 900 });
       const d = node('direction', { idea: c2.id, letter: 'A', title: '用 Qwen 9B', text: 'x' }, { x: BAY + 560, y: 900 }); edge(c2.id, d.id); select([d.id]); adopt(d); renderAll(); });
     await p.waitForTimeout(300);
-    const [dl2] = await (await openMore(), Promise.all([p.waitForEvent('download'), p.click('[data-dv-adr]')]));
+    await menu();
+    const [dl2] = await Promise.all([p.waitForEvent('download'), p.click('[data-dec-adr]')]);
     const zp = await dl2.path();
     let list = '', okZip = false, inner = '';
     try { list = execFileSync('python3', ['-I', '-c', 'import sys,zipfile;z=zipfile.ZipFile(sys.argv[1]);print(z.testzip() is None);print("\\n".join(z.namelist()));print(z.read(z.namelist()[1]).decode())', zp], { encoding: 'utf8' }); okZip = list.startsWith('True'); inner = list; } catch (e) { list = String(e); }

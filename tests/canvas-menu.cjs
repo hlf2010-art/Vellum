@@ -27,7 +27,7 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
   p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2200);
   if (lang === 'zh') { await p.evaluate(() => store.set('.lang', 'zh')); await p.reload(); await p.waitForTimeout(2200); }
-  p.newBoard = async () => { await p.click('#projectBtn'); await p.waitForTimeout(300); await p.locator('#boardsPop [data-new]').click(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(800); };
+  p.newBoard = async () => { await p.click('#projectBtn'); await p.waitForTimeout(300); await p.locator('#boardsPop [data-new]').click(); await p.waitForTimeout(800); };
   // an empty spot on the wall: inside a zone, away from the starter tiles and floating chrome
   p.emptySpot = () => p.evaluate(() => {
     for (let y = 460; y < 760; y += 40) for (let x = 360; x < 1100; x += 40) {
@@ -194,7 +194,7 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
       await p.evaluate(() => { store.set('.tourDone', false); if (!dlg.open) showWelcome(); }); await p.waitForTimeout(300);
       const w = await p.evaluate(() => ({ ps: dlg.querySelectorAll('.d-body p').length, keys: !!dlg.querySelector('.wl-keys'), txt: dlg.innerText }));
       check('welcome is one sentence and two buttons, no list of gestures', w.ps === 1 && !w.keys && !/Double-click/.test(w.txt), JSON.stringify(w));
-      await p.click('[data-welcome="start"]'); await p.waitForTimeout(400); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(1300);
+      await p.click('[data-welcome="start"]'); await p.waitForTimeout(1300);
       const step = () => p.evaluate(() => { const c = document.querySelector('.tour-card'), h = document.querySelector('.tour-hole'); const r = c?.getBoundingClientRect(); return { at: tourAt, t: document.querySelector('.tour-t')?.textContent, cards: document.querySelectorAll('.tour-card').length, inView: !!r && r.left >= 16 && r.right <= innerWidth - 16 && r.top >= 0 && r.bottom <= innerHeight, holeHit: h ? getComputedStyle(h).pointerEvents : '', skip: !!c?.querySelector('[data-tour="skip"]'), btns: [...(c?.querySelectorAll('button') || [])].map(b => b.dataset.tour).join(',') }; });
       let s = await step();
       check('creating a board starts the walkthrough on step 1, one card, inside the screen', s.at === 0 && s.cards === 1 && s.inView && /Four stages/.test(s.t), JSON.stringify(s));

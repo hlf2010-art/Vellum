@@ -21,7 +21,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await ctx.route(/wikipedia\.org/, r => r.abort());
     const p = await ctx.newPage(); const errors = []; p.on('pageerror', e => errors.push(String(e).split('\n')[0]));
     await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2200);
-    await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(700);
+    await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.waitForTimeout(700);
     await p.evaluate(() => { cam = { x: 0, y: 0, s: 1 }; paintCam(); renderAll(); });
     await p.mouse.dblclick(500, 300); await p.waitForTimeout(450);
     const line = 'I wanna build an AI video editing & generation agent';

@@ -84,7 +84,9 @@ async function page(browser, base, { model = true } = {}) {
   p.idle = async () => { await p.waitForTimeout(400); for (let i = 0; i < 120 && await p.evaluate(() => crewBusy()); i++) await p.waitForTimeout(250); await p.waitForTimeout(400); };
   // New board opens the template picker; pick one, optionally with a brief and constraints, and create
   p.newBoard = async (tpl = 'blank', { variant, brief, constraints } = {}) => {
-    await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.waitForTimeout(300);
+    await p.click('#projectBtn'); await p.waitForTimeout(300);
+    if (tpl === 'blank') { await p.click('#boardsPop [data-new]'); await p.waitForTimeout(800); return; }
+    await p.click('#boardsPop [data-new-tpl]'); await p.waitForTimeout(300);
     await p.click(`[data-tpl="${tpl}"]`); if (variant) await p.click(`[data-var="${variant}"]`);
     if (brief) await p.fill('#tplBrief', brief); if (constraints) { if (await p.isVisible('[data-tpl-more]')) await p.click('[data-tpl-more]'); await p.fill('#tplCons', constraints); }
     await p.click('[data-tpl-go]'); await p.waitForTimeout(800);
@@ -408,11 +410,11 @@ async function aiProduct(browser, base, live) {
 async function picker(browser, base) {
   head('Template picker');
   const p = await page(browser, base, { model: false });
-  const open = async () => { await p.click('#projectBtn'); await p.waitForTimeout(300); await p.click('#boardsPop [data-new]'); await p.waitForTimeout(300); };
+  const open = async () => { await p.click('#projectBtn'); await p.waitForTimeout(300); await p.click('#boardsPop [data-new-tpl]'); await p.waitForTimeout(300); };
   const startId = await p.evaluate(() => board.id);
   await open();
   const d0 = await p.evaluate(() => ({ open: dlg.open, cards: [...dlg.querySelectorAll('[data-tpl]')].map(b => b.dataset.tpl), on: dlg.querySelector('[data-tpl][aria-checked="true"]')?.dataset.tpl, variant: !dlg.querySelector('[data-tpl-variant]').hidden }));
-  check('New board opens the template picker with product design, short video, AI product, business decision and blank', d0.open && d0.cards.join() === 'product,video,aiproduct,decision,blank', JSON.stringify(d0));
+  check('New from a template opens the picker with product design, short video, AI product and business decision (New board itself is blank)', d0.open && d0.cards.join() === 'product,video,aiproduct,decision', JSON.stringify(d0));
   check('product design is picked by default, with physical or digital to choose', d0.on === 'product' && d0.variant, JSON.stringify(d0));
   await p.click('[data-tpl="video"]');
   const d1 = await p.evaluate(() => ({ variant: !dlg.querySelector('[data-tpl-variant]').hidden, brief: dlg.querySelector('#tplBrief').placeholder, cons: dlg.querySelector('#tplCons').placeholder }));
@@ -421,7 +423,7 @@ async function picker(browser, base) {
   check('the digital product type has its own examples', await p.evaluate(() => /dentist/.test(dlg.querySelector('#tplBrief').placeholder) && /Platform/.test(dlg.querySelector('#tplCons').placeholder)));
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   check('closing the picker keeps the board you were on', await p.evaluate(id => !dlg.open && board.id === id, startId));
-  await open(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(600);
+  await p.click('#projectBtn'); await p.waitForTimeout(300); await p.click('#boardsPop [data-new]'); await p.waitForTimeout(600);
   check('blank makes an empty board with no template', await p.evaluate(id => board.id !== id && !board.template && board.nodes.length === 0 && !copilotStarterChips().some(c => /constraint/i.test(c)), startId));
   // a constraint typed on the line goes into every prompt
   await p.type('/constraint Under 2 kg'); await p.waitForTimeout(300);
@@ -443,8 +445,8 @@ async function picker(browser, base) {
   await p.keyboard.press('Escape'); await p.waitForTimeout(200);
   // Chinese
   await p.evaluate(() => store.set('.lang', 'zh')); await open();
-  const zh = await p.evaluate(() => dlg.textContent);
-  check('the picker is in Chinese when the app is', /新建画板/.test(zh) && /产品设计/.test(zh) && /短视频/.test(zh) && /AI 产品设计/.test(zh) && /创建画板/.test(zh), zh.slice(0, 160));
+  await p.waitForTimeout(300); const zh = await p.evaluate(() => dlg.textContent);
+  check('the picker is in Chinese when the app is', /从模板新建/.test(zh) && /产品设计/.test(zh) && /短视频/.test(zh) && /AI 产品设计/.test(zh) && /创建画板/.test(zh), zh.slice(0, 160));
   await p.keyboard.press('Escape'); await p.evaluate(() => store.set('.lang', 'en'));
   check('[picker] no page errors', p.errors.length === 0, p.errors.join(' | '));
   await p.context().close();

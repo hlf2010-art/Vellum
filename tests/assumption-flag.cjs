@@ -25,7 +25,7 @@ async function open(b, base, { theme = 'light', lang = 'en' } = {}) {
   if (lang === 'zh') { await p.evaluate(() => store.set('.lang', 'zh')); await p.reload(); await p.waitForTimeout(2200); }
   await p.evaluate(() => { IDLE_NEED.matters = 250; IDLE_NEED.often = 150; });
   /* a fresh board: one claim backed by a proposal, directions A and B from it */
-  await p.click('#projectBtn'); await p.waitForTimeout(300); await p.locator('#boardsPop [data-new]').click(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(700);
+  await p.click('#projectBtn'); await p.waitForTimeout(300); await p.locator('#boardsPop [data-new]').click(); await p.waitForTimeout(700);
   p.ids = await p.evaluate(zh => {
     const T = (e, z) => zh ? z : e;
     const claim = node('idea', { text: T('Night hikers will trust a lantern that tells them how many hours are left', '夜间徒步的人会更信任能显示剩余小时数的营地灯') }, { x: 0, y: 0 });

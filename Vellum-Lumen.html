@@ -19517,7 +19517,7 @@ function copilotLocalReply(text,ctx){
   if(actIntent&&actIntent.length){
     const targetAgent=actIntent[0]?.by||"critic";
     const disp=dispatchCanvasActions(actIntent,{by:targetAgent,engine:"rules",userIntent:true});
-    const msg=L(`I've applied ${disp.applied.length} direct change${disp.applied.length>1?"s":""} to the board.`,`已直接在白板上执行了 ${disp.applied.length} 项修改。`);
+    const msg=L(`I've applied ${disp.applied.length} direct change${disp.applied.length>1?"s":""} to the board.`,`已直接在画板上执行了 ${disp.applied.length} 项修改。`);
     return {text:msg,visuals:[],proposals:[],chips:copilotStarterChips().slice(0,3),actions:actIntent,actionResults:disp};
   }
   const memSave=parseMemoryIntent(text);
@@ -19614,7 +19614,7 @@ function cpDecisionNewsLine(){
 }
 function offlineLead(why){
   const w=why||noModelWhy();
-  return L(`**No AI model answered.** ${w}. Here is only what ${appBrand()} can read off the board itself:\n\n`,`**没有 AI 模型作答。**${w}。以下只是${zhBrand()}能从白板上直接读出的内容：\n\n`);
+  return L(`**No AI model answered.** ${w}. Here is only what ${appBrand()} can read off the board itself:\n\n`,`**没有 AI 模型作答。**${w}。以下只是${zhBrand()}能从画板上直接读出的内容：\n\n`);
 }
 /* ── Copilot as a teammate (Mars, 2026-11-30) ─────────────────────────────
    Borrowed logic: Linear's agent guidelines (instant feedback; four states: waiting for you, working, done, error;
@@ -26942,7 +26942,7 @@ function showWelcome(){
   if((navigator.webdriver&&!force)||dlg.open)return;
   /* one sentence here; the rest is taught one step at a time, pointing at the real thing (startTour) */
   openDialog(L(`Welcome to ${appBrand()}`,`欢迎使用${zhBrand()}`.trim()),`<div class="welcome" style="display:grid;gap:20px">
-    <p style="margin:0;font:500 14px/1.5 var(--ui);color:var(--label-2)">${L("Think an idea through with an AI crew.","和 AI 成员一起，把想法想清楚。")}</p>
+    <p style="margin:0;font:500 14px/1.5 var(--ui);color:var(--label-2)">${L("A space for thoughts to become something.","一个让尚未成形的想法逐渐成为现实的空间。")}</p>
     <div style="display:flex;gap:8px;justify-content:flex-end">
       <button type="button" class="sh-btn" data-welcome="sample">${L("Explore the sample","先看看示例")}</button>
       <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-welcome="start">${L("Start a board","新建画板")}</button>

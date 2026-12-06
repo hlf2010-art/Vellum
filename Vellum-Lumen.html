@@ -1530,8 +1530,6 @@ body.ring-open #strip,body.ring-open #selbar{visibility:hidden}
 
 .cp-prop-test{margin:6px 0 0;font:450 13px/1.4 var(--ui);color:var(--label-2)}
 .cp-prop-test b{font-weight:600;color:var(--label)}
-.cp-prop-warn{display:flex;align-items:center;gap:6px;margin:8px 0 0;font:500 12px/1.35 var(--ui);color:color-mix(in srgb,var(--warn) 80%,var(--label))}
-.cp-prop-warn .ico{width:14px;height:14px;flex:none;color:var(--warn-fill)}
 .m-more-pop{position:absolute;top:calc(100% + 6px);right:0;z-index:80;min-width:176px;padding:5px;border-radius:var(--radius-media);background:var(--card);box-shadow:var(--card-shadow-up),0 18px 40px rgba(0,0,0,.45);display:grid;gap:4px}
 .m-more-pop[hidden]{display:none!important}
 .m-more-sec{display:grid;gap:2px}
@@ -18997,11 +18995,14 @@ function parseCopilotBlocks(raw){
   }
   proposals=proposals.map(pr=>{
     if(pr.kind==="direction"){
+      /* A direction's test goes on its own row and onto the board card's Test field, where the board check asks what
+         result would drop it. Models write it inline in either language ("… Test: …", "…。测试点：…"), so the label is
+         read after a line or sentence end. No pass/fail lint here: it flagged every proposal alike, which told nobody
+         anything, and asked the person for work the board asks about at the moment it matters. */
       let t=pr.text||"",test=pr.test||"";
-      const tm=t.match(/\n*\s*(?:\*\*)?Test(?:\*\*)?\s*[:：]\s*([\s\S]+)$/i);
-      if(tm&&!test){test=tm[1].trim();t=t.slice(0,tm.index).trim()}
-      const threshold=/\d/.test(test)&&/(pass|fail|≥|>=|at least|threshold|%|\b\d+\s*(?:\/|of|out of)\s*\d+)/i.test(test);
-      pr={...pr,text:t,test,needsThreshold:!threshold};
+      const tm=t.match(/(^|\n|[。.!！?？;；]\s*)(?:\*\*)?(?:Tests?(?:\s*point)?|Testing|测试点|测试|验证标准|验证方式|验证|检验)(?:\*\*)?\s*[:：](?:\*\*)?\s*([\s\S]+)$/i);
+      if(tm&&!test){test=tm[2].trim();t=t.slice(0,tm.index+tm[1].length).trim()}
+      pr={...pr,text:t,test};
     }
     if((pr.kind==="note"||pr.kind==="notepad")&&!pr.title&&!pr.text){
       const fbTitle=stanceFallback?.title||clip(firstSentence(text.replace(/\*+/g,"")),44);
@@ -19396,7 +19397,7 @@ function renderCopilotMsg(m){
     const doneLbl=k==="config"?Lang("Applied","已应用"):k==="memory"?Lang("Saved","已记住"):Lang("On the board","已放上");
     return `<div class="cp-prop ${ltr?"pg-"+ltr:""}" data-msg-id="${m.id}" data-prop-idx="${idx}">
       <div class="cp-prop-top"><span class="cp-prop-tag">${esc(lbl)}</span>${pr.mode?`<span>${esc(MODES[pr.mode]||pr.mode)}</span>`:""}</div>
-      ${pr.title?`<h4>${esc(pr.title)}</h4>`:""}${body?`<p>${esc(clip(body,160))}</p>`:""}${k==="direction"&&pr.test?`<p class="cp-prop-test"><b>${L("Test","测试")}</b> ${esc(clip(pr.test,140))}</p>`:""}${k==="direction"&&pr.needsThreshold?`<p class="cp-prop-warn">${ic("warn")}${L("No pass/fail threshold yet. Ask for one before placing it.","还没有及格线，放到画板前先补上。")}</p>`:""}
+      ${pr.title?`<h4>${esc(pr.title)}</h4>`:""}${body?`<p>${esc(clip(body,160))}</p>`:""}${k==="direction"&&pr.test?`<p class="cp-prop-test"><b>${L("Test","验证标准")}</b> ${esc(clip(pr.test,140))}</p>`:""}
       <div class="cp-prop-act"><button type="button" class="cp-place ${pr.placed?"placed":""}" data-cp-place="${idx}" data-cp-msg="${m.id}">${pr.placed?ic("check")+" "+doneLbl:ic("plus")+" "+cta}</button>${(k==="config"||k==="memory")&&pr.placed&&pr.snap?`<button type="button" class="cp-place placed" data-cp-revert="${idx}" data-cp-msg="${m.id}">${Lang("Undo","撤销")}</button>`:""}</div>
     </div>`;
   }).join("");

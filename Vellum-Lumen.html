@@ -1310,9 +1310,9 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .rec>.vx-glyph{display:none}.rec>.vx-bars{display:flex}
 .rec.vx-quiet>.vx-bars{animation:vxBreath 2.4s var(--ease-in-out) infinite}
 @keyframes vxBreath{50%{opacity:.42}}
-.vx-mic{position:relative;display:grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--label-3);cursor:pointer;
+.vx-mic{position:relative;display:grid;place-items:center;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--label-3);cursor:pointer;
   transition:color .15s var(--ease-out),background-color .15s var(--ease-out),opacity .15s var(--ease-out)}
-.vx-mic .ico{width:16px;height:16px}
+.vx-mic .ico{width:18px;height:18px}
 .vx-mic:hover{color:var(--label);background:var(--hover)}
 .vx-mic.rec{color:var(--label);background:var(--hover)}
 .vx-mic[hidden]{display:none}
@@ -1325,6 +1325,8 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .bw .vx-mic{position:absolute;right:8px;bottom:8px;color:rgba(33,29,21,.5)}
 .bw .vx-mic:hover,.bw .vx-mic.rec{color:#211D15;background:rgba(33,29,21,.07)}
 .vx-fab{position:fixed;z-index:60;opacity:.62}
+.card.vx-room.is-editing .foot{padding-right:36px}
+.card.note.vx-room.is-editing:not(.long) .foot-r::before{content:none}  /* a narrow sticky has no room for the key hint beside the mic */
 .vx-fab:hover,.vx-fab.rec{opacity:1;background:color-mix(in srgb,currentColor 8%,transparent)}
 @media (prefers-reduced-motion:reduce){.vx-bars i{transition:none;transform:scaleY(.5)}.rec.vx-quiet>.vx-bars{animation:none}.vx-mic{transition:none}}
 .lbtn.on{color:var(--ok);background:color-mix(in srgb,var(--ok-fill) 14%,transparent)}
@@ -21289,11 +21291,15 @@ const VX_EDIT='.card:is(.note,.notepad) [contenteditable="true"][data-edit="text
 let vxFabFor=null,vxFabRaf=0;
 function vxFabPlace(){
   const b=$("vxFab"),el=vxFabFor;cancelAnimationFrame(vxFabRaf);
-  if(!b||!el||!el.isConnected||!(el.isContentEditable||vxAll.size&&[...vxAll].some(c=>c.el===el&&!c.stopped))){if(b)b.hidden=true;vxFabFor=null;return}
-  /* top-right, on the card's label row: that corner is empty (the foot holds the time and "done") */
-  const card=el.closest(".card"),r=(card||el).getBoundingClientRect(),row=card?.querySelector(".card-k")?.getBoundingClientRect();
+  if(!b||!el||!el.isConnected||!(el.isContentEditable||vxAll.size&&[...vxAll].some(c=>c.el===el&&!c.stopped))){if(b){b.hidden=true;b._for=null}el?.closest?.(".card")?.classList.remove("vx-room");vxFabFor=null;return}
+  /* bottom-right, on the foot row, the same place and size as on the blank board's first card (Mars, 2026-12-06):
+     it grows and shrinks with the board like the card, and the foot's words move left to make room */
+  const card=el.closest(".card"),r=(card||el).getBoundingClientRect(),row=card?.querySelector(":scope > .in > .foot, :scope .foot")?.getBoundingClientRect();
   if(b.hidden||b._for!==el){b._for=el;b.style.color=getComputedStyle(el).color}
-  b.hidden=false;b.style.transform=`scale(${clamp(cam.s,.7,1).toFixed(3)})`;b.style.transformOrigin="100% 50%";b.style.left=`${Math.round(r.right-b.offsetWidth-10*clamp(cam.s,.7,1))}px`;b.style.top=`${Math.round(row&&row.height?row.top+row.height/2-b.offsetHeight/2:r.top+8)}px`;
+  if(card&&!card.classList.contains("vx-room"))card.classList.add("vx-room");  /* a render may have reset the card's classes */
+  const z=clamp(cam.s,.4,3),size=30*z,inset=8*z;
+  b.hidden=false;b.style.transform=`scale(${z.toFixed(3)})`;b.style.transformOrigin="0 0";
+  b.style.left=`${Math.round(r.right-size-inset)}px`;b.style.top=`${Math.round(row&&row.height?row.top+row.height/2-size/2+1*z:r.bottom-size-inset)}px`;
   vxFabRaf=requestAnimationFrame(vxFabPlace);
 }
 document.addEventListener("focusin",e=>{

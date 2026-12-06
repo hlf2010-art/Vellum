@@ -133,8 +133,15 @@ function cer(ref, hyp) {
       /* writing in a sticky: the mic floats in its corner */
       const id = await p.evaluate(() => board.nodes[0].id), k0 = (await p.evaluate(() => board.nodes[0].text)).split('DeepSeek').length;
       await p.evaluate(id => { startEdit(id, 'text', { collapseEnd: true }); }, id); await p.waitForTimeout(400);
-      const fab = await p.evaluate(id => { const b = $('vxFab'), r = b?.getBoundingClientRect(), c = nodeEl(id).getBoundingClientRect(); return { vis: !!b && !b.hidden, inside: !!r && r.right <= c.right && r.bottom <= c.bottom && r.left > c.left && r.top > c.top }; }, id);
-      check(`[${tag}] writing in a sticky shows a mic in its corner`, fab.vis && fab.inside, JSON.stringify(fab));
+      await p.waitForTimeout(150);
+      const fab = await p.evaluate(id => { const b = $('vxFab'), r = b?.getBoundingClientRect(), c = nodeEl(id).getBoundingClientRect(), f = [...nodeEl(id).querySelectorAll('.foot .foot-r')].map(e => e.getBoundingClientRect()).pop();
+        return { vis: !!b && !b.hidden, inside: !!r && r.right <= c.right && r.bottom <= c.bottom && r.left > c.left + c.width / 2 && r.top > c.top + c.height / 2,
+          size: r && Math.round(r.width), want: Math.round(30 * cam.s), clear: !f || f.right <= r.left + 1 }; }, id);
+      check(`[${tag}] writing in a sticky shows the mic bottom-right, the size it has on the first card, clear of the foot's words`, fab.vis && fab.inside && Math.abs(fab.size - fab.want) <= 1 && fab.clear, JSON.stringify(fab));
+      await p.evaluate(() => { cam.s = 1.6; paintCam(true); }); await p.waitForTimeout(200);
+      const big = await p.evaluate(() => Math.round($('vxFab').getBoundingClientRect().width));
+      await p.evaluate(() => { cam.s = .8; paintCam(true); }); await p.waitForTimeout(200);
+      check(`[${tag}] zoomed in, the mic grows with the card`, big >= 46, String(big));
       await p.evaluate(() => { const ctx = new AudioContext(); window.__ctx = ctx; });
       /* the fake microphone has finished its file; feed this edit its own stand-in speech */
       await p.evaluate(() => { const o = vxStart; vxStart = async el => { await o(el); const c = vcap; if (!c) return; const r = c.rate, mk = (s, on) => { const a = new Float32Array(Math.round(s * r)); if (on) for (let i = 0; i < a.length; i++) a[i] = .25 * Math.sin(2 * Math.PI * 220 * i / r); return a; };

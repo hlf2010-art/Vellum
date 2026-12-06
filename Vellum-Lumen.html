@@ -6495,11 +6495,17 @@ function decisionsNow(){
   return Object.entries(board.adopted||{}).map(([cid,did])=>({claim:byId(cid),dir:byId(did)})).filter(d=>d.dir&&!d.dir.tombstone&&d.dir.status==="ink");
 }
 /* how a piece of evidence bears on a decision: a relation you made, a wire into it, or shared content. null if it doesn't */
-function bearsOn(e,d){
+/* linkedOnly: stop after relations and wires (a caller that ignores shared words needn't pay for the context read).
+   memo: one Map per pass over many cards, so the decision's sources and context are read once, not once per card:
+   on a 400-card board with 20 decisions the per-card reads made every render take over a second. */
+function bearsOn(e,d,{linkedOnly=false,memo=null}={}){
   for(const t of [d.dir,d.claim].filter(Boolean)){const r=relBetween(e.id,t.id);if(r)return {rel:REL_TYPES.includes(r.rel)?r.rel:"related",how:"relation",to:t,by:r.by||""}}
-  if(sourcesFor(d.dir).some(s=>s.id===e.id)||(d.claim&&sourcesFor(d.claim).some(s=>s.id===e.id)))return {rel:"related",how:"wire",to:d.dir};
+  const once=(k,f)=>{if(!memo)return f();if(!memo.has(k))memo.set(k,f());return memo.get(k)};
+  const src=once("src:"+d.dir.id+":"+(d.claim?.id||""),()=>new Set([...sourcesFor(d.dir),...(d.claim?sourcesFor(d.claim):[])].map(s=>s.id)));
+  if(src.has(e.id))return {rel:"related",how:"wire",to:d.dir};
+  if(linkedOnly)return null;
   for(const t of [d.dir,d.claim].filter(Boolean)){
-    const p=contextFor(t,{limit:6}).picks.find(p=>p.n.id===e.id);
+    const p=once("ctx:"+t.id,()=>contextFor(t,{limit:6})).picks.find(p=>p.n.id===e.id);
     const topic=p&&p.why.find(w=>w.k==="topic"&&w.terms.length>=2);
     if(p&&(topic||p.why.some(w=>w.k==="meaning")))return {rel:"related",how:topic?"topic":"meaning",terms:topic?.terms||[],to:d.dir};
   }
@@ -7713,7 +7719,8 @@ function ctxHumanRel(t,n){const e=relBetween(t,n);if(!e||e.by!=="you"||!e.rel)re
 function ctxRelText(w){return ctxRelBase(w)+(w.note?L(` · your note: “${w.note}”`,` · 你的说明：“${w.note}”`):"")}
 function ctxRelBase(w){
   const how=(w.snap?L("you snapped them together","你把它们吸附在一起"):L("you linked them","你把它们连在一起"))+(w.focus==="it"?L(" · it is the focus of this group"," · 它是这组的焦点"):w.focus==="this"?L(" · this card is the focus of the group"," · 这张卡是这组的焦点"):"");
-  if(!w.rel||w.rel==="related")return how+L(" · related, not agreement"," · 有关，不代表同意");
+  /* a type this build doesn't know (saved by another version) reads as plain "related", never as an error */
+  if(!w.rel||!REL_VERB[w.rel])return how+L(" · related, not agreement"," · 有关，不代表同意");
   const v=L(...REL_VERB[w.rel]);
   return how+" · "+(w.from==="it"?L(`it ${v} this card`,`它${v}这张卡`):L(`this card ${v} it`,`这张卡${v}它`));
 }
@@ -10758,7 +10765,8 @@ function suggestRelation(src,dst,who){
 }
 function relSentence(e){
   const a=byId(e.a),b=byId(e.b),ta=clip(a?titleOf(a):"",40),tb=clip(b?titleOf(b):"",40);
-  if(!e.rel||e.rel==="related")return L(`${ta} and ${tb} are related`,`${ta} 与 ${tb} 有关`);
+  /* an unknown type (saved by another version) reads as related: one bad value used to stop the whole board rendering */
+  if(!e.rel||!REL_VERB[e.rel])return L(`${ta} and ${tb} are related`,`${ta} 与 ${tb} 有关`);
   const v=REL_VERB[e.rel];return L(`${ta} ${v[0]} ${tb}`,`${ta} ${v[1]} ${tb}`);
 }
 const relTitle=e=>relSentence(e)+(e.note?" · "+e.note:"");
@@ -23520,8 +23528,8 @@ function sinceLastVisit(){
   const seen=+store.get(seenKey(board?.id),0)||0;if(!seen)return null;
   /* what the panel calls new since the decision, plus any material kept after you left that bears on a decision
      (a decision older than its adopt time still counts what reached it while you were away) */
-  const hits=decisionList().decided.map(x=>{const m=new Map(x.fresh.filter(f=>(f.t||0)>seen).map(f=>[f.e.id,f]));
-    for(const e of board.nodes)if(!m.has(e.id)&&isMaterial(e)&&keptAt(e)>seen){const b=bearsOn(e,x);if(b)m.set(e.id,{e,rel:b.rel,t:keptAt(e)})}
+  const hits=decisionList().decided.map(x=>{const m=new Map(x.fresh.filter(f=>(f.t||0)>seen).map(f=>[f.e.id,f])),memo=new Map();
+    for(const e of board.nodes)if(!m.has(e.id)&&isMaterial(e)&&keptAt(e)>seen){const b=bearsOn(e,x,{memo});if(b)m.set(e.id,{e,rel:b.rel,t:keptAt(e)})}
     return [...m.values()]}).filter(f=>f.length);
   if(!hits.length)return null;
   return {cards:new Set(hits.flat().map(f=>f.e.id)).size,decisions:hits.length,ctr:hits.flat().some(f=>f.rel==="conflicts")};
@@ -25413,15 +25421,15 @@ function adoptedAt(dir){return dir.adoptedAt||(board.changes||[]).filter(c=>c.op
 /* everything that has turned up since you decided: material kept after the decision that bears on it, plus anything the
    board checks flagged about it (they run on boards whose decision predates the record of when it was made) */
 function decSince(d){
-  const at=adoptedAt(d.dir),seen=new Map();
+  const at=adoptedAt(d.dir),seen=new Map(),memo=new Map();
   const add=(e,rel)=>{if(!e||!isMaterial(e)||seen.has(e.id))return;seen.set(e.id,{e,rel:rel||"related",t:keptAt(e)})};
   /* only material tied to the decision by a snap, a line or a wire counts; sharing words is a hint shown on the board
      check, never news about the decision (only snaps and connectors are relations) */
   const linked=b=>b&&(b.how==="relation"||b.how==="wire");
-  if(at)for(const e of board.nodes)if(isMaterial(e)&&keptAt(e)>at){const b=bearsOn(e,d);if(linked(b))add(e,b.rel)}
+  if(at)for(const e of board.nodes)if(isMaterial(e)&&keptAt(e)>at){const b=bearsOn(e,d,{linkedOnly:true,memo});if(linked(b))add(e,b.rel)}
   const W=board.watch||{};
-  for(const s of [...(W.done||[]),...(W.queue||[]).map(o=>o.sig)]){const m=/^rv:([^:]+):(.+)$/.exec(s||"");if(!m||m[2]!==d.dir.id)continue;const e=byId(m[1]);if(e&&!seen.has(e.id)){const b=bearsOn(e,d);if(linked(b))add(e,b.rel)}}
-  for(const sg of reopenSigns(d.dir))for(const h of liveHits(sg)){const e=byId(h.e);if(e&&!seen.has(e.id)){const b=bearsOn(e,d);seen.set(e.id,{e,rel:b?.rel||"related",t:Math.max(keptAt(e),h.t||0)})}}
+  for(const s of [...(W.done||[]),...(W.queue||[]).map(o=>o.sig)]){const m=/^rv:([^:]+):(.+)$/.exec(s||"");if(!m||m[2]!==d.dir.id)continue;const e=byId(m[1]);if(e&&!seen.has(e.id)){const b=bearsOn(e,d,{linkedOnly:true,memo});if(linked(b))add(e,b.rel)}}
+  for(const sg of reopenSigns(d.dir))for(const h of liveHits(sg)){const e=byId(h.e);if(e&&!seen.has(e.id)){const b=bearsOn(e,d,{memo});seen.set(e.id,{e,rel:b?.rel||"related",t:Math.max(keptAt(e),h.t||0)})}}
   const held=d.dir.held?.t||0;
   return [...seen.values()].map(x=>({...x,fresh:x.t>held})).sort((a,b)=>(b.fresh-a.fresh)||(b.t-a.t));
 }

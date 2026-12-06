@@ -152,6 +152,9 @@ async function dragEdge(p, id, side, dx) {
         await q.context().close();
       }
     }
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await browser.close(); srv.close(); }
   console.log(results.join('\n')); console.log(failures ? `\n${failures} failed` : '\nall passed');
   process.exit(failures ? 1 : 0);

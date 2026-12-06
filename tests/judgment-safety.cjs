@@ -128,6 +128,9 @@ const toastText = p => p.evaluate(() => [...document.querySelectorAll('.toast')]
       check(`[${tag}] no page errors (blank board)`, !p.errors.length, p.errors.join(' | '));
       await p.context().close();
     }
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally {
     await browser.close(); srv.close();
     console.log(results.join('\n'));

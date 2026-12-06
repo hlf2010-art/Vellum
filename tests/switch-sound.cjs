@@ -48,6 +48,9 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('S3 each level rings about 0.6-1.1 s', Object.values(r).every(x => x.tail >= .6 && x.tail <= 1.1), JSON.stringify(r));
     check('S4 quiet: peak under 0.05 at default volume', Object.values(r).every(x => x.pk > 0 && x.pk < .05), JSON.stringify(r));
     check('S5 no page errors', !errors.length, errors.join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await browser.close(); srv.close(); }
   console.log(results.join('\n')); console.log(failures ? `\n${failures} failed` : '\nall passed'); process.exit(failures ? 1 : 0);
 })();

@@ -39,6 +39,9 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('linking a source takes the label off', r.after[0] === null && !r.after[1], JSON.stringify(r.after));
     check('a label someone already set is kept', r.kept[0] === 'estimated' && !r.kept[1], JSON.stringify(r.kept));
     check('no page errors', errs.length === 0, errs.join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(failures ? `\n${failures} failed` : `\nall ${results.length} passed`);
   process.exit(failures ? 1 : 0);

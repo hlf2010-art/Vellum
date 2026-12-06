@@ -127,6 +127,9 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('C12 crew pill insets are even (7 around the plates, 13 either side of the chevron)', Math.abs(ins.left - 7) < .6 && Math.abs(ins.top - 7) < .6 && Math.abs(ins.toChev - 13) < .6 && Math.abs(ins.end - 13) < .6, JSON.stringify(ins));
 
     check('C8 no page errors', !errors.length, errors.join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await browser.close(); srv.close(); }
   console.log(results.join('\n')); console.log(failures ? `\n${failures} failed` : '\nall passed'); process.exit(failures ? 1 : 0);
 })();

@@ -103,6 +103,9 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('the crew is told to ask what would have to be true and keep estimates apart', /what would have to be true/.test(tp.brief) && /estimates/i.test(tp.brief), tp.brief);
     check('offline it offers options about the topic, each with a test that could fail', tp.dirs?.length === 3 && /close agent|finance/.test(tp.plan) && /Who, How long/.test(tp.build) && tp.chips.length === 2, JSON.stringify(tp));
     check('no page errors', !errs.length, errs.join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(`\n${results.length - failures}/${results.length} passed`); process.exit(failures ? 1 : 0);
 })();

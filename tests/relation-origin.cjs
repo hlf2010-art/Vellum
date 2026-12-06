@@ -219,6 +219,9 @@ async function open(b, base, { theme = 'light', lang = 'en' } = {}) {
       }
     }
     check('no page errors', !p.errs.length && !z.errs.length, [...p.errs, ...z.errs].join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(failures ? `\n${failures} failed` : '\nall passed'); process.exit(failures ? 1 : 0);
 })();

@@ -132,6 +132,9 @@ const st = (p, ids) => p.evaluate(ids => {
       check('no page errors (D3/D4)', !p.errors.length, p.errors.join(' | '));
       await p.context().close();
     }
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally {
     await browser.close(); srv.close();
     if (!SHOTS) { console.log(results.join('\n')); console.log(failures ? `\n${failures} check(s) failed` : `\nall ${results.length} checks passed`); }

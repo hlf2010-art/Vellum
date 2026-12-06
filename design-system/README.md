@@ -105,6 +105,7 @@ Vellum is a shared thinking space for people and AI, not a canvas for AI-generat
 - One family: **Inter** (`--font-ui`, served as “Inter Var”, optical sizing on), with **Geist Mono** (“Lumen Mono”, `--font-mono`) for URLs, paths and timecodes only.
 - **One scale, 19 styles, 11 sizes:** 10 · 11 · 12 · 13 · 14 · 16 · 17 · 19 · 21 · 28 · 46. Nothing else. Each style is a token (`--text-body`, used as `font: var(--text-body)`) and a class (`.body`).
 - Body is `body` (14/20, −0.006em); long reading is `body-lg` (16/24). Card titles go tighter and heavier the more decisive the card: `card-title` 600/17 → `idea-title` 620/19 → `direction-title` 650/21, all at −0.022em.
+- **Fill the line.** Card titles, card text, stickies and Copilot replies wrap greedily: never `text-wrap: pretty` or `balance`. WebKit (the Mac app) evens out the whole paragraph and wraps every line early, leaving an empty band on the right. Only dialog and sheet headings balance.
 - **Floors:** 12px for anything that carries meaning (meta, evidence weight, tooltips); 11px (`caption`, `eyebrow`) for badges and counts in Latin only; 10px for the single chip glyph.
 
 | Style | Size / leading | Weight | Use |

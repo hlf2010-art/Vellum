@@ -89,7 +89,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.evaluate(() => { store.set('.lang', 'zh'); }); await p.evaluate(() => { board = sampleShowcase(); renderAll(); }); await p.waitForTimeout(400);
     await p.keyboard.press('d'); await p.waitForTimeout(450);
     const zh = await p.evaluate(() => ({ btn: document.querySelector('.dec-stamp')?.textContent, h: document.querySelector('.dv-head b')?.textContent, k: [...document.querySelectorAll('.dv-k')].map(x => x.textContent).join('|'), why: document.querySelector('[data-dv-why]')?.placeholder, basis: document.querySelector('.dv-basis>summary')?.textContent }));
-    check('Chinese labels', zh.btn === '已采纳' && zh.h === '决定' && /为什么选它/.test(zh.why) && /依据 6 个来源，以实测为主。/.test(zh.basis) && /备选方案/.test(zh.k) && !/·/.test(zh.basis), JSON.stringify(zh));
+    check('Chinese labels', zh.btn === '已采纳' && zh.h === '决定' && /为什么选它/.test(zh.why) && /依据 6 个来源，以实测为主。/.test(zh.basis) && /搁置的/.test(zh.k) && !/·/.test(zh.basis), JSON.stringify(zh));
     await p.evaluate(() => store.set('.lang', 'en'));
     await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => renderAll()); await p.waitForTimeout(400);
     const ph = await p.evaluate(() => { const r = $('decPanel').getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth, over: [...document.querySelectorAll('#decPanel *')].some(x => x.getBoundingClientRect().right > r.right + 1 && x.offsetParent) }; });

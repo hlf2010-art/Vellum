@@ -4020,7 +4020,6 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
 #blankWrite::placeholder{color:rgba(33,29,21,.45)}
 :root[data-theme="dark"] #blankWrite{background:linear-gradient(176deg,#F3E7A2 0%,#ECE08C 44%,#E4D473 90%,#EFE498 100%);box-shadow:0 0 0 .5px rgba(24,18,6,.42),0 1px 2px rgba(0,0,0,.46),0 4px 10px -4px rgba(0,0,0,.44)}
 #blankWrite:focus{box-shadow:0 0 0 .5px rgba(122,94,18,.34),0 1px 2px rgba(20,16,8,.20),0 10px 22px -8px rgba(20,16,8,.26),inset 0 1px 0 rgba(255,255,255,.82)}
-body:has(#tour:not([hidden])) #blankInvite{opacity:0}
 #tour[hidden]{display:none}
 .tour-hole{position:fixed;box-shadow:0 0 36px 200vmax var(--tour-dim);transition:left .36s cubic-bezier(.2,.8,.2,1),top .36s cubic-bezier(.2,.8,.2,1),width .36s cubic-bezier(.2,.8,.2,1),height .36s cubic-bezier(.2,.8,.2,1),border-radius .36s,opacity .2s}
 .tour-card{position:fixed;width:300px;max-width:calc(100vw - 32px);padding:16px 16px 12px;border-radius:calc(16px*var(--sq,1));background:var(--card);box-shadow:var(--card-shadow-up),0 24px 60px -24px rgba(0,0,0,.4);pointer-events:auto;transition:left .36s cubic-bezier(.2,.8,.2,1),top .36s cubic-bezier(.2,.8,.2,1),opacity .2s}
@@ -8538,6 +8537,8 @@ function renderBlankInvite(){
     return;
   }
   if(el.hidden||el.classList.contains("leaving"))return;
+  /* a card arrived some other way (paste, the crew): let go of the cursor, keeping any words already typed as their own card */
+  {const ta=$("blankWrite");if(ta&&document.activeElement===ta)queueMicrotask(()=>ta.blur())}
   if(calm()){el.hidden=true;return}
   el.classList.add("leaving");el._leaveT=setTimeout(()=>{el.hidden=true;el.classList.remove("leaving")},340);
 }
@@ -8567,6 +8568,7 @@ function commitBlankWrite(ta){
   log("you",`Wrote <b>${esc(clip(text,60))}</b>`,n.id);sfx("create");
   ta.value="";ta._done=false;ta.blur();
   renderAll();persist();select([n.id],{menus:false});
+  if(typeof tourOn==="function"&&tourOn()&&TOUR_STEPS[tourAt].k==="sticky")setTimeout(tourNext,350);  /* writing the first card is that step done */
 }
 function renderBays(){
   const off=lanesHidden();$("bays").hidden=off;renderBlankInvite();if(off)return;
@@ -26568,7 +26570,9 @@ const TOUR_STEPS=[
   {k:"lanes",t:["Four stages, left to right","四个阶段，从左到右"],b:["Evidence backs a claim, a claim branches into directions, and the direction you adopt becomes a decision. Move between stages any time.","证据撑起论点，论点分出方向，你采纳的方向成为决定。随时可以来回走。"],
    rect:()=>{const hs=qsa(".bay-head").map(e=>e.getBoundingClientRect()).filter(r=>r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight);if(!hs.length)return null;return {l:Math.max(8,Math.min(...hs.map(r=>r.left))),t:Math.min(...hs.map(r=>r.top)),r:Math.min(innerWidth-8,Math.max(...hs.map(r=>r.right))),b:Math.max(...hs.map(r=>r.bottom))}}},
   {k:"sticky",t:["Double-click for a sticky","双击，新建便签"],b:["Try it on any empty spot. Write whatever is on your mind.","在任意空白处试一下，想到什么写什么。"],
-   rect:()=>{const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true}:null}},
+   /* a blank board already holds an empty card ready for typing: point at it instead of teaching a gesture first */
+   tw:["Just start typing","直接打字就行"],bw:["Enter puts it on the board. After that, double-click any empty spot for another.","回车放上画板。之后在任意空白处双击，再写一张。"],
+   rect:()=>{if(blankInviteOn()){const r=$("blankWrite")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null}const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true}:null}},
   /* the board's grammar, in the words the cards use: evidence, claim, direction, decision; snaps and lines are the only relations */
   {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That says it supports, counters or refines it. Cards that only sit close count for nothing.","表示支持、反对或细化它。只是放得近，不算数。"],
    rect:()=>{const e=board?.edges?.find(e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b));if(!e)return null;
@@ -26627,7 +26631,8 @@ function paintTour(fresh){
   if(st.k==="snap"){if(fresh)tourRels=rels();else if(rels()>tourRels){tourNext();return}}
   if(fresh){
     const n=TOUR_STEPS.length,last=tourAt===n-1;
-    card.innerHTML=`<p class="tour-t">${esc(L(st.t[0],st.t[1]))}</p><p class="tour-b">${esc(L(st.b[0],st.b[1]))}</p>
+    const w=st.tw&&blankInviteOn(),tt=w?st.tw:st.t,tb=w?st.bw:st.b;
+    card.innerHTML=`<p class="tour-t">${esc(L(tt[0],tt[1]))}</p><p class="tour-b">${esc(L(tb[0],tb[1]))}</p>
       <div class="tour-foot"><span class="tour-dots" aria-label="${esc(L(`Step ${tourAt+1} of ${n}`,`第 ${tourAt+1} 步，共 ${n} 步`))}">${TOUR_STEPS.map((_,i)=>`<i${i===tourAt?' class="on"':""}></i>`).join("")}</span><span class="sp"></span>
       ${last?"":`<button type="button" class="sh-btn" data-tour="skip">${L("Skip","跳过")}</button>`}<button type="button" class="sh-btn solid" data-tour="next">${last?L("Done","完成"):L("Next","下一步")}</button></div>`;
     card.classList.remove("tour-in");void card.offsetWidth;card.classList.add("tour-in");

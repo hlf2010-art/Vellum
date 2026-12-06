@@ -130,8 +130,9 @@ async function build(p, t, { trail = false } = {}) {
       check('T2 a new card: your caption, the quote, labelled Reported', f.title === t.cap && /^> Below CRI 80, reds and browns go muddy\n> — Does CRI matter/.test(f.text) && f.weight === 'reported', JSON.stringify(f));
       check('T2 snapped to the idea as evidence (one relation, bonded)', f.e.length === 1 && f.e[0].b === ids.idea && f.e[0].via === 'snap' && f.e[0].by === 'you' && f.bonded, JSON.stringify(f.e));
       check('T2 it remembers the chain it came from', JSON.stringify(f.from) === JSON.stringify([ids.r1, ids.r2]) && f.research === ids.r2, JSON.stringify(f));
-      const g = await p.evaluate(id => groundOf(byId(id)).sup.map(n => n.type), ids.idea);
-      check('T2 only the brought-back card backs the idea, never the research cards', g.length === 1 && g[0] === 'notepad', JSON.stringify(g));
+      const g0 = await p.evaluate(id => groundOf(byId(id)).sup.length, ids.idea);
+      const g = await p.evaluate(id => { const n = board.nodes.find(n => n.dug); const e = board.edges.find(e => (e.a === n.id || e.b === n.id) && e.rel); setRelType(e.id, 'supports'); return groundOf(byId(id)).sup.map(n => n.type); }, ids.idea);
+      check('T2 only the brought-back card backs the idea, once you say it supports it; never the research cards', g0 === 0 && g.length === 1 && g[0] === 'notepad', JSON.stringify({ g0, g }));
       check('T2 the research card stays and says Brought back', await p.evaluate(id => !!byId(id) && /Brought back/.test(document.querySelector(`[data-id="${id}"] .dig-kept`)?.textContent || ''), ids.r2));
       // fold: click the words in the source
       await p.evaluate(() => select([])); await p.waitForTimeout(100);

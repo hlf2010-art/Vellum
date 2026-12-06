@@ -124,7 +124,9 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 #dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(var(--dot) .95px,transparent 1.15px)}
 #grain{display:none}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
-#wires,#sketchpad,#preview{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#wires,#sketchpad,#preview,#echoLayer{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+#echoLayer{z-index:3}#echoLayer path{fill:none;stroke:color-mix(in srgb,var(--label) 62%,transparent);stroke-width:2.25;stroke-linecap:round;stroke-dasharray:100 100}
+@media (prefers-reduced-motion:reduce){#echoLayer{display:none}}
 #wires{z-index:2}#nodes{position:relative}#preview{z-index:4}#sketchpad{z-index:5}
 
 :root{--zone:rgba(255,255,255,.3);--zone-2:rgba(255,255,255,.62);--zone-edge:rgba(11,12,14,.055);--zone-rule:rgba(11,12,14,.12);--zone-dash:rgba(11,12,14,.2)}
@@ -571,8 +573,8 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .dec-stamp[data-st="warn"]::before{background:var(--warn);box-shadow:0 0 0 3px color-mix(in srgb,var(--warn) 26%,transparent)}
 .dec-stamp[data-st="bad"]::before{background:var(--danger);box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 24%,transparent)}
 .dec-stamp[data-st="new"]::before{box-shadow:0 0 0 3px color-mix(in srgb,var(--pg) 45%,transparent)}
-.dec-stamp[data-st]:not([data-st=""])::before{animation:dec-ring 2.4s var(--ease-out,ease-out) 1 both}
-@keyframes dec-ring{0%{transform:scale(.6)}30%{transform:scale(1.25)}60%,100%{transform:scale(1)}}
+.dec-stamp[data-st]:not([data-st=""])::before{animation:dec-ring .6s var(--ease-out,ease-out) var(--echo-d,0ms) 1 both}
+@keyframes dec-ring{from{transform:scale(.45);opacity:.35}}
 @media (prefers-reduced-motion:reduce){.dec-stamp::before{animation:none!important}}
 .far-lbl .far-st.dot::before{content:"";display:inline-block;width:calc(7px*var(--far-s));height:calc(7px*var(--far-s));border-radius:50%;corner-shape:round;background:currentColor;margin-right:calc(5px*var(--far-s));vertical-align:middle}
 @keyframes pop{from{transform:scale(.5);opacity:0}}
@@ -879,8 +881,9 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .sketch-by b{font-weight:600;color:var(--label-2)}
 .sketch-acts{display:flex;justify-content:flex-end;gap:6px;margin-top:14px}
 /* setting: light drains into the card and it becomes solid */
-.card.inking{animation:set .9s var(--ease)}
-@keyframes set{0%{box-shadow:0 0 0 1px var(--light),0 0 90px 10px var(--bloom),var(--card-shadow-up);transform:translateY(-6px) scale(1.02)}60%{transform:translateY(1px) scale(.997)}100%{transform:none}}
+/* keeping a suggestion: the ink settles (words turn from draft grey to ink, the card comes to rest), nothing else */
+.card.inking{animation:set .5s var(--ease-out)}
+@keyframes set{from{transform:translateY(-2px)}}
 .card.erasing{animation:fadeup .4s var(--ease) forwards}
 /* dissolve = removed: the card falls toward the Undo toast; it leaves at once (ease-out), so the delete feels instant */
 .card.tossing{animation:toss .3s var(--ease-out) both;pointer-events:none;z-index:50}
@@ -1634,6 +1637,7 @@ body.ring-open #strip,body.ring-open #selbar{visibility:hidden}
 .selbar button:hover{background:var(--hover)}
 .selbar button:last-child{color:var(--danger)}
 
+.toasts.toasts-low{top:auto!important;bottom:calc(var(--line-clear,84px) + 8px)}
 .toasts{position:absolute;z-index:70;left:50%;top:calc(72px + env(safe-area-inset-top,0px));transform:translateX(-50%);display:grid;gap:8px;justify-items:center;pointer-events:none;width:max-content;max-width:calc(100% - 32px)}
 .toast{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 16px;min-height:42px;border-radius:var(--radius-media);font:550 14px/1.35 var(--ui);color:var(--label);background:var(--chrome);-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:var(--chrome-shadow);animation:drop .4s ease;max-width:520px}
 /* the tight right inset makes room for an action button; a message on its own gets the same inset on both sides */
@@ -2632,8 +2636,6 @@ kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 
 .d-body{gap:14px}
 
 /* motion: light travels, matter settles */
-.card.inking::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(112deg,transparent 32%,var(--glaze) 50%,transparent 68%) 0 0/260% 100% no-repeat;mix-blend-mode:var(--glaze-blend);animation:glaze .85s var(--ease) both}
-.card.inking::before{content:"";position:absolute;inset:-1px;border-radius:var(--radius-card);pointer-events:none;box-shadow:0 0 0 2px var(--pg,var(--label)),0 0 24px 2px var(--pg,var(--bloom));animation:ringout .8s var(--ease) forwards}
 @keyframes glaze{from{background-position:130% 0}to{background-position:-60% 0}}
 @keyframes ringout{from{opacity:.85;transform:scale(1)}to{opacity:0;transform:scale(1.07)}}
 #wires path.glow{animation:drawin .55s var(--ease) var(--d,0ms) both}
@@ -4305,7 +4307,7 @@ html{text-wrap-style:pretty}
 .card.sketch{box-shadow:0 0 46px -18px color-mix(in srgb,var(--pg,var(--bloom)) 60%,transparent);outline:1.5px dashed color-mix(in srgb,var(--pg,var(--label-3)) 55%,transparent);outline-offset:-1px}
 .card.sketch::before{display:none}
 .card.sketch h4,.card.sketch p,.card.sketch li,.card.sketch .test{color:var(--label-2)}
-.card.inking{animation:set .5s var(--ease)}
+
 /* the test is supporting detail: a size smaller and a step dimmer than the plan above it */
 .card.direction .test>span[data-edit="test"],.card.direction .test .test-tx{font-size:13px;line-height:18px;color:var(--label-3)}
 .card.direction.sketch .test>span[data-edit="test"]{color:var(--label-3)}
@@ -5089,6 +5091,22 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .part-b[data-part="matters"][aria-checked="true"] .ico path{animation-duration:calc(var(--breath) * 1.5)}
 .card.reading::after,.thinking::before,.thinking i,.thumb::before,.m-hero.page::before,.pl-skel i{animation-duration:var(--breath)!important}
 @media (prefers-reduced-motion:reduce){.seat.busy .mk,.crew-mode.busy b,.review i,.dot,.adv-pin.thinking .adv-ico,.pl-busy-step,.card.reading::after,.thinking::before,.thinking i{animation:none!important}}
+/* ── AI at work: one waiting motion (Mars, 6 Dec) ──
+   Where a card is forming, its lines breathe; that is the one thing that moves. Progress lives on the island (who, the
+   step, the time; its ring breathes in the same rhythm instead of spinning). Everything that used to move alongside
+   stands still: no rotating aura round forming cards or the composer, no shimmer sweep, no light sweeping over cards
+   being read (they keep a quiet outline), no blinking caret, no gliding crew cursor, no busy beat in the top bar. */
+@keyframes formBreath{0%,100%{opacity:.42}50%{opacity:.85}}
+.thinking::before{display:none!important}
+.thinking i{background:var(--label-4)!important;animation:formBreath var(--breath) ease-in-out infinite!important}
+.line.working .line-field::before{animation:none!important}
+.card.reading::after{animation:none!important;background:none!important;mix-blend-mode:normal!important;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--label) 16%,transparent)}
+.typing::after{animation:none!important}
+.cursor{transition:opacity .2s var(--ease-out)!important}
+.seat.busy .mk,.hub-mk.busy .ring,.crew-mode.busy b,.review i{animation:none!important}   /* the Review button still grows once when drafts arrive (.bump) */
+.isl-av.ind .isl-ring,.isl-av.queued .isl-ring{animation:formBreath var(--breath) ease-in-out infinite!important}
+.isl-bar.ind i{width:100%!important;animation:formBreath var(--breath) ease-in-out infinite!important}
+@media (prefers-reduced-motion:reduce){.thinking i,.isl-av.ind .isl-ring,.isl-av.queued .isl-ring,.isl-bar.ind i{animation:none!important}}
 
 /* ── matter settles: a dropped card sinks a hair and comes to rest; a snapped pair gives a little ── */
 @media (prefers-reduced-motion:no-preference){
@@ -9035,7 +9053,7 @@ function cardBody(n){
     const aside=setAsideFor(n),xp=xpable(n);
     const dst=adopted?decStOf(n):"",dAlert=DEC_ALERT.includes(dst)&&crewSpeak!=="never";
     const dTip=adopted?(dAlert?Lang(...DEC_ST[dst])+" · ":"")+Lang("Why you chose it, what it rests on, what would reopen it","为什么选它、依据什么、出现什么就重开"):"";
-    const st=[adopted?`<button type="button" class="stamp dec-stamp" data-stamp="${n.id}" data-a="decision" data-st="${dAlert?decAlertK(dst)||"new":""}" title="${esc(dTip)}" aria-label="${esc((zh?"已采纳":"Adopted")+" · "+dTip)}">${zh?"已采纳":"Adopted"}</button>`:"",
+    const st=[adopted?`<button type="button" class="stamp dec-stamp" data-stamp="${n.id}" data-a="decision" data-st="${dAlert?decAlertK(dst)||"new":""}"${decEchoAt.has(n.id)?` style="--echo-d:${decEchoAt.get(n.id)}ms"`:""} title="${esc(dTip)}" aria-label="${esc((zh?"已采纳":"Adopted")+" · "+dTip)}">${zh?"已采纳":"Adopted"}</button>`:"",
       aside?`<span class="stamp aside-st${xp?" xp-rest":""}">${zh?"已搁置":"Set aside"}</span>`:"",
       res&&xp?`<span class="res-st ${res} xp-rest">${outcomeWord(res)}</span>`:"",
       counterMark(restsOn(n).ctr)].filter(Boolean).join("");
@@ -12176,8 +12194,22 @@ function toast(text,opts={}){
   if(hasAct)t.querySelector("button").onclick=()=>{if(opts.onAct)opts.onAct();else undo(undoTarget||undefined);t.remove()};
   // the same message twice in a row (two code paths reporting one event) shows once, with the newer timer and action
   const same=t.querySelector("span").textContent;[...$("toasts").children].forEach(o=>{if(!o.classList.contains("out")&&o.querySelector("span")?.textContent===same)o.remove()});
-  $("toasts").appendChild(t);while($("toasts").children.length>3)$("toasts").firstChild.remove();
+  /* fewer notes at once: a newer one takes the place of plain ones; a note with an Undo stays its full time (an agent's
+     change can only be withdrawn there), but never more than two stack */
+  const live=()=>[...$("toasts").children].filter(o=>!o.classList.contains("out")),bye=o=>{o.classList.add("out");setTimeout(()=>o.remove(),320)};
+  live().forEach(o=>{if(!o.classList.contains("timed"))bye(o)});
+  $("toasts").appendChild(t);const lv=live();lv.slice(0,Math.max(0,lv.length-2)).forEach(bye);
+  placeToasts(opts.about);
   setTimeout(()=>{t.classList.add("out");setTimeout(()=>t.remove(),320)},life);
+}
+/* a note never sits on what you are reading: if it would cover the cards the action was about (or the selection), it
+   moves down above the composer for as long as it shows */
+function placeToasts(about){
+  const box=$("toasts");if(!box)return;box.classList.remove("toasts-low");
+  const ids=new Set([...(about||[]),...(typeof sel!=="undefined"?sel:[])]);if(!ids.size)return;
+  const r=box.getBoundingClientRect();if(!r.width)return;
+  const hit=[...ids].some(id=>{const el=nodeEl(id);if(!el)return false;const c=el.getBoundingClientRect();return c.width&&c.left<r.right+8&&c.right>r.left-8&&c.top<r.bottom+8&&c.bottom>r.top-8});
+  if(hit)box.classList.add("toasts-low");
 }
 
 /* ── ledger ─────────────────────────────────────────────────────────── */
@@ -15346,8 +15378,7 @@ function ink(ids,{quiet=false}={}){
   log("you",`Kept ${ns.map(n=>`<b>${esc(titleOf(n))}</b>`).join(", ")}`,ns[0].id);
   sfx("keep");renderAll();persist();
   ns.forEach((n,i)=>{const el=nodeEl(n.id);if(el){el.classList.remove("inking");el.style.animationDelay=calm()?"":(i*70)+"ms";void el.offsetWidth;el.classList.add("inking");setTimeout(()=>{el.classList.remove("inking");el.style.animationDelay=""},950+i*70)}});
-  [...new Set(ns.map(n=>n.by))].forEach(k=>{const s=qs(`[data-agent="${k}"]`);if(s&&!calm()){s.classList.add("thanks");setTimeout(()=>s.classList.remove("thanks"),750)}});
-  if(!quiet)toast(`Kept ${ns.length>1?ns.length+" suggestions":titleOf(ns[0])}`,{undo:true});
+  if(!quiet)toast(`Kept ${ns.length>1?ns.length+" suggestions":titleOf(ns[0])}`,{undo:true,about:ns.map(n=>n.id)});
 }
 /* The deletion is applied to the board it was made on before the fade plays; only the fade waits. Applying it after
    the wait used to delete the same ids from whatever board was open by then (an imported copy keeps card ids). */
@@ -15533,7 +15564,7 @@ function adopt(d,{kept=false}={}){
   const fl=nodeEl(d.id)?.querySelector(".dir-flag");if(fl&&!calm())fl.classList.add("pulse");
   /* the first adoption ever says once where its record lives; after that the stamp speaks for itself */
   const hint=!store.get(".decHint",false)&&!DEMO;if(hint)store.set(".decHint",true);
-  toast((wasDraft?L(`Kept and adopted ${d.title}`,`已保留并采纳 ${d.title}`):L(`Adopted ${d.title}`,`已采纳 ${d.title}`))+(hint?L(". Click Adopted for why and what it rests on.","。点「已采纳」看理由和依据。"):""),{undo:true});
+  toast((wasDraft?L(`Kept and adopted ${d.title}`,`已保留并采纳 ${d.title}`):L(`Adopted ${d.title}`,`已采纳 ${d.title}`))+(hint?L(". Click Adopted for why and what it rests on.","。点「已采纳」看理由和依据。"):""),{undo:true,about:[d.id]});
 }
 /* ── paths: a test's result, going back to a choice, new rounds ──────────
    Every path stays on the board. The designer records how a direction's real-world test came out (the crew
@@ -25343,8 +25374,43 @@ function decStOf(dir){return dir?decStCache.get(dir.id)||"":""}
 const DEC_ALERT=["failed","review","trip","ctr","maybe","new"];
 const decAlertK=st=>st==="failed"||st==="ctr"||st==="trip"?"bad":st==="review"?"warn":"";
 function renderDecBtn(){
-  if(!board)return;const m=new Map();try{for(const x of decisionList().decided)if(x.st)m.set(x.dir.id,x.st)}catch{}
-  const sig=JSON.stringify([...m]);decStCache=m;if(sig===decStSig)return;decStSig=sig;renderNodes();
+  if(!board)return;const m=new Map(),from=new Map();try{for(const x of decisionList().decided)if(x.st){m.set(x.dir.id,x.st);if(x.fresh[0])from.set(x.dir.id,x.fresh[0].e.id)}}catch{}
+  const sig=JSON.stringify([...m]),prev=decStCache,same=decStBoard===board.id;decStBoard=board.id;decStCache=m;if(sig===decStSig)return;decStSig=sig;
+  /* a decision that has just started to need a look: the news travels to it first (see decisionEcho) */
+  if(same&&crewSpeak!=="never")for(const [id,st] of m){const was=prev.get(id);
+    if(!DEC_ALERT.includes(st)||(DEC_ALERT.includes(was)&&decAlertK(was)===decAlertK(st)))continue;
+    const d=from.has(id)?decisionEcho(from.get(id),id):0;
+    if(d){decEchoAt.set(id,d);setTimeout(()=>decEchoAt.delete(id),d+800)}}
+  renderNodes();
+}
+/* ── Decision echo (Mars, 6 Dec) ───────────────────────────────────────────
+   When new material reaches a decision, the news travels the relation lines that already connect them: one ink stroke
+   runs from the new card, segment by segment, to the decision, then fades back into the ordinary line. Where two cards
+   are snapped there is no line, so the clasp between them brightens once instead. When the stroke arrives, the decision's
+   dot lands (no overshoot) and stays: the persistent "needs a look". No camera move, no loop, no sound, nothing to dismiss.
+   Reduced motion: no stroke, the dot is simply there. Off screen it plays unseen; the dot is what lasts. */
+var decStBoard=null,decEchoAt=new Map();
+const ECHO_SEG=420,ECHO_CLASP=220;
+function decEchoPath(fromId,toId){
+  if(fromId===toId)return null;const prev=new Map([[fromId,null]]),q=[fromId];
+  const vis=id=>{const n=byId(id);return n&&!n.tombstone&&!isNodeHidden(n)};
+  while(q.length){const id=q.shift();if(id===toId)break;let depth=0;for(let k=id;prev.get(k);k=prev.get(k).from)depth++;if(depth>=5)continue;
+    for(const e of board.edges){const nx=e.a===id?e.b:e.b===id?e.a:null;if(!nx||prev.has(nx)||!vis(nx))continue;prev.set(nx,{from:id,e});q.push(nx)}}
+  if(!prev.has(toId))return null;const hops=[];for(let k=toId;prev.get(k);k=prev.get(k).from)hops.unshift({from:prev.get(k).from,to:k,e:prev.get(k).e});
+  return hops;
+}
+function decisionEcho(fromId,toId){
+  if(calm())return 0;const hops=decEchoPath(fromId,toId);if(!hops||!hops.length)return 0;
+  let svg=$("echoLayer");if(!svg){svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.id="echoLayer";svg.setAttribute("aria-hidden","true");$("wires").after(svg)}
+  const g=document.createElementNS("http://www.w3.org/2000/svg","g");svg.appendChild(g);let t=0;
+  for(const {from,e} of hops){const a=byId(e.a),b=byId(e.b);if(!a||!b)continue;
+    if(e.rel&&!e.line&&seamOf(a,b)){const i=qs(`[data-clasp="${e.id}"] i`,$("relLayer"));
+      i?.animate([{filter:"none"},{filter:"brightness(1.6) drop-shadow(0 0 3px currentColor)",offset:.4},{filter:"none"}],{duration:ECHO_CLASP*2,delay:t,easing:"ease-out"});t+=ECHO_CLASP;continue}
+    const p=document.createElementNS("http://www.w3.org/2000/svg","path");p.setAttribute("d",pathBetween(a,b));p.setAttribute("pathLength","100");g.appendChild(p);
+    const fwd=e.a===from;   // draw from the side the news comes from
+    p.animate([{strokeDashoffset:fwd?100:-100},{strokeDashoffset:0}],{duration:ECHO_SEG,delay:t,easing:"cubic-bezier(.45,0,.2,1)",fill:"both"});t+=ECHO_SEG}
+  g.animate([{opacity:1},{opacity:0}],{duration:520,delay:t+260,easing:"ease-out",fill:"forwards"}).onfinish=()=>g.remove();
+  return t;
 }
 /* The decision view as a memo to paste anywhere (a doc, an email, a deck's first page): the conclusion first, then why,
    what it rests on by weight, what was set aside and why, what has turned up since, and what would reopen it.

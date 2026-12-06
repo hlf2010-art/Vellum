@@ -22,9 +22,9 @@ sys.path.insert(0, str(HERE))
 fails = 0
 
 
-def check(name, ok):
+def check(name, ok, detail=""):
     global fails
-    print(("PASS  " if ok else "FAIL  ") + name)
+    print(("PASS  " if ok else "FAIL  ") + name + ("" if ok or not detail else "  — " + detail))
     fails += not ok
 
 
@@ -125,6 +125,59 @@ try:
 finally:
     if srv.poll() is None:
         srv.kill()
+
+# refinement: Whisper re-hears a finished piece with the board's words as its prompt; the server keeps SenseVoice's text
+# when Whisper's looks wrong
+from serve_vellum import REFINE_FILES, refine_pick, refine_prompt  # noqa: E402
+check("refine: a better hearing of the same words is kept", refine_pick("copi和的部分也要放进去。", "Copilot和Critic的部分也要放进去。", "zh") == "Copilot和Critic的部分也要放进去。")
+check("refine: words made up over silence are not", refine_pick("好的。", "好的。谢谢大家。", "zh") == "好的。" and refine_pick("今天讨论定价。", "Thank you.", "zh") == "今天讨论定价。")
+check("refine: traditional characters come back simplified", refine_pick("设计同学周五之前出稿。", "設計同學週五之前出稿。", "zh") == "设计同学周五之前出稿。")
+check("refine: unpunctuated Chinese borrows SenseVoice's punctuation",
+      refine_pick("我想定十块，不对，应该是十二块。", "我想定10块不对应该是12块", "zh") == "我想定10块，不对，应该是12块。")
+check("refine: a much longer or shorter answer is not trusted", refine_pick("先做海外市场。", "先做海外市场，然后我们再讨论国内市场和定价的问题，还有很多别的事情要做。", "zh") == "先做海外市场。")
+check("refine: the prompt names the board's words, nothing else",
+      refine_prompt("zh", ["Copilot", "<script>", "Mac"]) == "以下是普通话的句子。可能提到 Copilot、script、Mac。" and refine_prompt("en", []) == "")
+rdir = tmp / "refine"
+for sub, files in (("sensevoice-int8", VOICE_FILES), ("whisper-turbo", REFINE_FILES)):
+    (rdir / sub).mkdir(parents=True)
+    for name, (_, size) in files.items():
+        with open(rdir / sub / name, "wb") as f:
+            f.truncate(size)
+(rdir / "whisper-turbo" / ".vellum-ok").write_text("x")
+rfake = tmp / "fake_refine_worker.py"
+rfake.write_text(
+    "import json,sys\n"
+    "print(json.dumps({'ok':True,'ready':True}),flush=True)\n"
+    "for line in sys.stdin:\n"
+    "    req=json.loads(line)\n"
+    "    if 'refine' in req:\n"
+    "        if len(sys.argv)<3: print(json.dumps({'ok':False,'error':'refine not installed'}),flush=True); continue\n"
+    "        p=req['refine']['prompt']; t='Copilot和Critic的部分也要放进去' if 'Copilot' in p else 'copi和的部分也要放进去'\n"
+    "        print(json.dumps({'ok':True,'text':t,'ms':5},ensure_ascii=False),flush=True); continue\n"
+    "    print(json.dumps({'ok':True,'text':'copi和的部分也要放进去。','lang':'zh','ms':3},ensure_ascii=False),flush=True)\n")
+srv, base = start({"VELLUM_VOICE_DIR": str(rdir), "VELLUM_VOICE_WORKER": str(rfake), "VELLUM_VOICE_PYTHON": sys.executable, "VELLUM_VOICE_REFINE": "1"})
+rown = {**own, "Origin": base}
+try:
+    call(base, "/voice/prepare", b"", rown)
+    st = wait_state(base, "ready") or {}
+    check("refine: with Whisper installed the engine says it can refine", st.get("refine") == "ready", str(st))
+    from urllib.parse import quote
+    hd = {**rown, "X-Voice-Base": quote("copi和的部分也要放进去。"), "X-Voice-Lang": "zh", "X-Voice-Terms": quote("Copilot,Critic,Mac")}
+    code, body = call(base, "/voice/refine", wav(1), hd)
+    check("refine: the board's words fix the names and keep the punctuation", code == 200 and body.get("text") == "Copilot和Critic的部分也要放进去。" and body.get("refined"), str(body))
+    code, body = call(base, "/voice/refine", wav(1), {**hd, "X-Voice-Terms": ""})
+    check("refine: no better hearing, SenseVoice's text stays", code == 200 and body.get("text") == "copi和的部分也要放进去。", str(body))
+    check("refine: another site cannot use it", call(base, "/voice/refine", wav(1), {**hd, "Origin": "https://example.com"})[0] == 403)
+finally:
+    srv.kill()
+srv, base = start({"VELLUM_VOICE_DIR": str(tmp / "voice"), "VELLUM_VOICE_WORKER": str(fake), "VELLUM_VOICE_PYTHON": sys.executable, "VELLUM_VOICE_REFINE": "0"})
+try:
+    call(base, "/voice/prepare", b"", {**own, "Origin": base})
+    st = wait_state(base, "ready") or {}
+    check("refine: where Whisper can't run (Intel, Windows) dictation still works unrefined", st.get("refine") == "unsupported"
+          and call(base, "/voice/refine", wav(1), {**own, "Origin": base})[0] == 409, str(st))
+finally:
+    srv.kill()
 
 # a missing model is downloaded only on demand; with no network it ends in a plain error, never a hang
 empty = tmp / "empty"

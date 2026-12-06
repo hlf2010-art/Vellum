@@ -21044,7 +21044,7 @@ function initCopilot(){
    faded, as it is heard. The mic turns into four bars that follow the voice ("Listening"). */
 let dict=null,recog=null,listening=false,voiceTarget=null,vcap=null;
 const vxAll=new Set();
-const voiceLocal={available:false,state:"",stage:"",progress:0,error:""};
+const voiceLocal={available:false,state:"",stage:"",progress:0,error:"",refine:""};
 const VX_MIC=`<svg class="ico vx-glyph" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg><span class="vx-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
 const VX_TERMS=["Vellum","Sympo","Copilot","Critic","Scout","Strategist","Wright","DeepSeek","Qwen","Claude","ChatGPT","OpenAI","GitHub","Notion","Figma","iPad","iPhone","MacBook","Mac","PRD","MVP","AI"];
 function encodeWav16k(samples,inRate){
@@ -21149,6 +21149,7 @@ async function vxPoll(){
     toast(L("Setting up speech on this Mac, once (about 250 MB). Keep talking, the words will catch up.","正在这台 Mac 上准备语音识别，只需一次（约 250 MB）。可以继续说，文字稍后补上。"))}
   paintMic();
   if(voiceLocal.state==="preparing")vxPrepT=setTimeout(vxPoll,1000);
+  else if(vcap&&voiceLocal.state==="ready"&&/^(missing|preparing|installed)$/.test(voiceLocal.refine))vxPrepT=setTimeout(vxPoll,8000);  /* Whisper arrives while you talk */
 }
 async function vxPrepare(){
   try{const r=await fetch("/voice/prepare",{method:"POST",headers:{"X-Studio-Client":"canvas"},signal:timeoutSignal(4000)});if(r.ok)Object.assign(voiceLocal,await r.json())}catch{}
@@ -21165,7 +21166,7 @@ async function vxRecognize(c,wav){
   const t0=Date.now();
   while(c.engine==="local"){
     let res;try{res=await vxPost(wav)}catch{res={status:0,d:{}}}
-    if(res.status===200)return res.d.text||"";
+    if(res.status===200){c.lang=res.d.lang||"";return res.d.text||""}
     if(res.status===422||res.status===400)return "";
     if(res.status===503&&res.d.state&&res.d.state!=="error"&&Date.now()-t0<20*60000){Object.assign(voiceLocal,res.d);if(voiceLocal.state==="preparing"&&!vxPrepT)vxPoll();paintMic();await vxSleep(800);continue}
     if(res.d.state==="error")Object.assign(voiceLocal,res.d);
@@ -21186,7 +21187,19 @@ function vxCut(c){
   c.seg=[];c.segLen=0;c.segVoiced=false;c.gen++;
   if(!voiced)return;
   c.pending++;
-  c.chain=c.chain.then(()=>vxRecognize(c,wav)).then(t=>vxShow(c,t?voiceFix(t):"",true)).catch(()=>{}).finally(()=>{c.pending--});
+  c.chain=c.chain.then(()=>vxRecognize(c,wav)).then(async t=>{
+    if(t&&c.engine==="local"&&voiceLocal.refine==="ready"){vxShow(c,voiceFix(t),false);t=await vxRefine(c,wav,t)}
+    vxShow(c,t?voiceFix(t):"",true)}).catch(()=>{}).finally(()=>{c.pending--});
+}
+/* after a pause, Whisper re-hears the finished piece with the board's own words as its prompt, so "copi" becomes
+   Copilot; the piece stays faded for that second. The server keeps SenseVoice's text when Whisper's looks wrong. */
+async function vxRefine(c,wav,base){
+  try{
+    const enc=encodeURIComponent;
+    const r=await fetch("/voice/refine",{method:"POST",headers:{"Content-Type":"audio/wav","X-Studio-Client":"canvas","X-Voice-Base":enc(base),"X-Voice-Lang":enc(c.lang||""),"X-Voice-Terms":enc(voiceTerms().slice(0,40).join(","))},body:wav,signal:timeoutSignal(15000)});
+    if(r.status===409){voiceLocal.refine="installed";return base}
+    const d=await r.json();return r.ok&&d.text?d.text:base;
+  }catch{return base}
 }
 function vxFeed(c,buf){
   if(c.stopped)return;
@@ -21224,6 +21237,7 @@ async function vxStart(el){
     lastVoice:0,anyVoice:0,clock:0,heardAt:0,floor:.004,lv:[0,0,0,0],engine:voiceLocal.available?"local":"studio",stopped:false};
   vcap=c;vxAll.add(c);voiceTarget=el;
   if(c.engine==="local"&&voiceLocal.state!=="ready")vxPrepare();  /* loads while the person starts talking */
+  else if(c.engine==="local"&&voiceLocal.refine!=="ready")setTimeout(vxPoll,50);
   try{c.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}})}
   catch{vcap=null;vxAll.delete(c);toast(L("Microphone permission was not granted.","没有获得麦克风权限。"));return}
   if(vcap!==c){c.stream.getTracks().forEach(t=>t.stop());return}

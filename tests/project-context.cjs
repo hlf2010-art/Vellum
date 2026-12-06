@@ -119,8 +119,8 @@ async function run(b, base, { lang, theme }) {
   check(`[${tag}] the icon gets a dot and says 2 updates; the panel stays closed`, b0.dot && /2/.test(b0.label) && !b0.open, JSON.stringify(b0));
   await shot('5-line-updated-flag');
   await p.click('#pcBtn'); await wait(450);
-  const top = await p.evaluate(() => { const two = [...document.querySelectorAll('#pcPanel .pc-ch')].slice(0, 2); return { ft: two.find(c => c.querySelector('.pc-from'))?.querySelector('.pc-ft').innerText || '', aff: two.every(c => c.querySelector('.pc-dec')), kinds: two.filter(c => c.querySelector('.pc-kind')).length, clashLines: document.querySelectorAll('#pcPanel .pc-clash').length, dot: !!$('pcBtn').querySelector('.pc-bd:not([hidden])') }; });
-  check(`[${tag}] opened: the changes say old → new once, name B, carry no label the body already says; one clash line; the dot clears`, /16/.test(top.ft) && /8/.test(top.ft) && top.aff && top.kinds === 0 && top.clashLines === 1 && !top.dot, JSON.stringify(top));
+  const top = await p.evaluate(() => { const two = [...document.querySelectorAll('#pcPanel .pc-ch')].slice(0, 2); const d = two.find(c => c.querySelector('.pc-ft del') && /16/.test(c.querySelector('.pc-ft del').textContent)); return { ft: two.find(c => c.querySelector('.pc-ft del'))?.querySelector('.pc-ft').innerText || '', del: d?.querySelector('.pc-ft del').textContent, ins: d?.querySelector('.pc-ft ins')?.textContent, aff: two.every(c => c.querySelector('.pc-dec')), kinds: two.filter(c => c.querySelector('.pc-kind')).length, clashLines: document.querySelectorAll('#pcPanel .pc-clash').length, dot: !!$('pcBtn').querySelector('.pc-bd:not([hidden])') }; });
+  check(`[${tag}] opened: the changes say old → new once, as an inline diff (only 16 → 8 marked), name B, carry no label the body already says; one clash line; the dot clears`, /16/.test(top.ft) && /8/.test(top.ft) && top.del === '16' && top.ins === '8' && top.aff && top.kinds === 0 && top.clashLines === 1 && !top.dot, JSON.stringify(top));
   await shot('6-panel-after');
   await p.click('#pcPanel .pc-ch .pc-dec'); await wait(600);
   check(`[${tag}] B on a change opens Decisions in the same place; the context panel steps away`, await p.evaluate(() => decOpen && !pcOpen && $('pcPanel').hidden));
@@ -163,7 +163,7 @@ async function run(b, base, { lang, theme }) {
   check(`[${tag}] the model is told it is a suggestion, not a constraint`, /Suggested by the crew, not applied/.test(req) && !/^\d+\. Launch in week 9/m.test(req), req.slice(0, 300));
   await p.evaluate(() => pcSetOpen(true)); await wait(300);
   const btns = await p.evaluate(() => { const a = document.querySelector('#pcPanel .pc-ch.propose .dv-acts'); return a ? [...a.querySelectorAll('button')].map(b => b.dataset.pcApply ? 'apply' : b.dataset.pcDismiss ? 'dismiss' : '?') : []; });
-  check(`[${tag}] the suggestion shows Dismiss, then Apply on the right`, btns.join() === 'dismiss,apply', JSON.stringify(btns));
+  check(`[${tag}] the suggestion shows Decline, then Accept on the right`, btns.join() === 'dismiss,apply', JSON.stringify(btns));
   await shot('7-crew-suggestion');
   await p.click('#pcPanel [data-pc-apply]'); await wait(400);
   const ap = await p.evaluate(() => ({ launch: pcItems().find(i => i.type === 'launch')?.week, by: pctx().changes.filter(c => c.status === 'applied').at(-1)?.by, prop: pcProposed().length }));
@@ -172,6 +172,34 @@ async function run(b, base, { lang, theme }) {
   check(`[${tag}] Undo puts it back as a suggestion`, ud.launch === 16 && ud.prop === 1, JSON.stringify(ud));
   await p.evaluate(() => renderPctx(true)); await p.click('#pcPanel [data-pc-dismiss]'); await wait(300);
   check(`[${tag}] Dismiss sets it aside`, await p.evaluate(() => pcProposed().length === 0 && pcItems().find(i => i.type === 'launch')?.week === 16));
+  /* a line the person set: the crew may object to what it says, never just reword it back */
+  await p.evaluate(t => { const l = pcItems().find(i => i.type === 'launch'); pcSaveItem(l.id, { ...pcVal(l), note: t.note }); const n = node('note', { by: 'critic', title: t.title, text: t.text }, { x: 60, y: 1500 }); n.prov = { ...(n.prov || {}), author: 'critic' }; renderAll(); persist(); },
+    { note: T('agreed with the client', '已和客户确认'), title: T('Critic note', '批评者便签'), text: T('The launch moves to week 10.', '正式上线改到第 10 周。') });
+  await wait(2200); await p.evaluate(() => { pcSetOpen(true); renderPctx(true); }); await wait(300);
+  const ob = await p.evaluate(() => { const c = pcProposed()[0], el = document.querySelector('#pcPanel .pc-ch.obj'); return { n: pcProposed().length, obj: !!c?.obj, wk: c?.to.week, launch: pcItems().find(i => i.type === 'launch').week, head: el?.querySelector('.pc-kind')?.textContent || '', ev: el?.querySelector('.pc-ev p')?.textContent || '', ins: el?.querySelector('.pc-ft ins')?.textContent, btns: el ? [...el.querySelectorAll('.dv-acts button')].map(b => (b.dataset.pcApply ? 'accept:' : 'decline:') + b.textContent) : [] }; });
+  check(`[${tag}] a crew card disagreeing with a line you set comes as an objection: evidence quoted, the fix as a diff, Decline then Accept`, ob.n === 1 && ob.obj && ob.wk === 10 && ob.launch === 16 && ob.head.includes(T('objects', '反对')) && /10/.test(ob.ev) && ob.ins === '10' && ob.btns.join() === T('decline:Decline,accept:Accept', 'decline:拒绝,accept:接受'), JSON.stringify(ob));
+  await shot('9-objection');
+  await p.click('#pcPanel .pc-ch.obj [data-pc-dismiss]'); await wait(300);
+  const rep = await p.evaluate(() => { const n = board.nodes.filter(x => x.by === 'critic').at(-1); pcIngest(n, pcExtract(pcTextOf(n)), 'rules'); return pcProposed().length; });
+  check(`[${tag}] declined once, the same words don't bring it back`, rep === 0, String(rep));
+  const cos = await p.evaluate(t => {
+    const u = node('source', { kind: 'Note', weight: 'reported', title: t.title, text: t.mine }, { x: 60, y: 1600 }); pcIngest(u, pcExtract(t.mine), 'rules');
+    const it = pcItems().find(i => i.type === 'requirement' && /non-respondents|未回复/.test(i.text)); pcSaveItem(it.id, { ...pcVal(it), week: 2 });
+    const n = node('note', { by: 'critic', title: t.title, text: t.crew }, { x: 60, y: 1700 }); n.prov = { ...(n.prov || {}), author: 'critic' }; pcIngest(n, pcExtract(t.crew), 'rules'); renderAll();
+    const after = pcItems().find(i => i.id === it.id);
+    return { prop: pcProposed().length, title: pcTitle(after), keep: [...document.querySelectorAll('#pcPanel .pc-keep')].map(x => x.textContent).join('|'), hist: document.querySelector('#pcPanel .pc-hist')?.querySelector('summary').textContent || '', histOpen: !!document.querySelector('#pcPanel .pc-hist[open]'), vis: [...document.querySelectorAll('#pcPanel .pc-pend .pc-ch')].filter(c => !c.querySelector('.pc-dec')).length, visT: [...document.querySelectorAll('#pcPanel .pc-pend .pc-ch')].map(c => c.className + ':' + c.innerText.slice(0, 80)), kinds: [...document.querySelectorAll('#pcPanel .pc-kind')].map(k => getComputedStyle(k).color) };
+  }, { title: T('Interview plan', '访谈计划'), mine: T('We must interview non-respondents.', '必须访谈未回复的人。'), crew: T("Since the fallback is currently 'do nothing,' we must interview non-respondents.", '既然现在的兜底是「什么都不做」，必须访谈未回复的人。') });
+  check(`[${tag}] a crew card that only rewords a line you corrected says nothing`, cos.prop === 0 && /2/.test(cos.title), JSON.stringify(cos));
+  check(`[${tag}] no "nothing changes until you apply it"; settled changes fold into one closed History · N; only what still asks something stays in view`, !/apply it|应用之前/.test(cos.keep) && new RegExp(T('History · \\d', '历史 · \\d')).test(cos.hist) && !cos.histOpen && cos.vis === 0, JSON.stringify(cos));
+  check(`[${tag}] history labels are neutral grey, not the accent`, cos.kinds.length > 0 && new Set(cos.kinds).size === 1, JSON.stringify(cos.kinds));
+  await wait(900);
+  await p.evaluate(() => renderPctx(true)); await wait(500);
+  await p.click('#pcPanel .pc-hist summary'); await wait(600);
+  const ho = await p.evaluate(() => { const h = document.querySelector('#pcPanel .pc-hist'); const items = pcItems(); const srcs = [...h.querySelectorAll('.pc-ch')].map(c => { const id = c.dataset.pcCh, ch = pctx().changes.find(x => x.id === id), it = items.find(i => i.id === ch.itemId); return { same: !!(it?.src && ch.src && (it.src.id || null) === (ch.src.id || null)), shown: !!c.querySelector('.pc-src') }; }); return { open: h.open, srcs, from: /\bFrom /.test(h.innerText) }; });
+  check(`[${tag}] History opens on click; a source the constraint already shows is not repeated; no "From …"`, ho.open && ho.srcs.every(x => !(x.same && x.shown)) && !ho.from, JSON.stringify(ho));
+  await shot('10-history');
+  const again = await p.evaluate(() => { pcScan({ all: true }); return new Promise(r => setTimeout(() => r(pcTitle(pcItems().find(i => i.type === 'requirement' && /non-respondents|未回复/.test(i.text)))), 900)); });
+  check(`[${tag}] Read the board again does not put back what you corrected`, /2/.test(again), again);
   await p.evaluate(() => pcSetOpen(false));
   check(`[${tag}] no page errors`, errs.length === 0, errs.join(' | '));
   await c.close();
@@ -182,7 +210,7 @@ async function run(b, base, { lang, theme }) {
   if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
   const b = await chromium.launch();
   try {
-    const combos = process.env.ALL || SHOTS ? [['zh', 'light'], ['en', 'light'], ['zh', 'dark'], ['en', 'dark']] : [['zh', 'light'], ['en', 'dark']];
+    const combos = process.env.ONE ? [['en', 'dark']] : process.env.ALL || SHOTS ? [['zh', 'light'], ['en', 'light'], ['zh', 'dark'], ['en', 'dark']] : [['zh', 'light'], ['en', 'dark']];
     for (const [lang, theme] of combos) await run(b, base, { lang, theme });
     /* reading: rules alone */
     const p = await (await b.newContext()).newPage(); await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(1500);
@@ -194,6 +222,9 @@ async function run(b, base, { lang, theme }) {
     check('rules: "want to see it in week 8" is unclear, kept as said', ex.e.length === 1 && ex.e[0].type === 'open' && ex.e[0].week === 8, JSON.stringify(ex.e));
     check('rules: English launch and demo', ex.f.length === 2 && ex.f[0].type === 'launch' && ex.f[1].type === 'demo' && ex.f[1].week === 6, JSON.stringify(ex.f));
     check('rules: a dinner in week 3 is not a constraint', ex.g.length === 0, JSON.stringify(ex.g));
+    const cl = await p.evaluate(() => ({ a: pcExtract("Since the fallback is currently 'do nothing,' we need to interview non-respondents.")[0]?.text, b: pcClean('"Live sync" is required'), c: pcTitle({ type: 'requirement', week: 2, text: "' we need to interview" }), d: pcDiffHTML('Launch in week 16', 'Launch in week 8'), e: pcDiffHTML('第 16 周正式上线', '第 8 周正式上线') }));
+    check('rules: a clause cut from a longer sentence loses the stray quote; a quote that closes is kept', cl.a === 'we need to interview non-respondents.' && cl.b === '"Live sync" is required' && cl.c === 'Week 2: we need to interview', JSON.stringify(cl));
+    check('diff: only the changed words are marked', cl.d === 'Launch in week <del>16</del> <ins>8</ins>' && cl.e.includes('<del>16</del>') && cl.e.includes('<ins>8</ins>') && !cl.e.includes('<del>第'), JSON.stringify(cl));
     const mc = await p.evaluate(() => pcCheckModel([{ type: 'launch', week: 8, quote: '第 8 周想看看操作流程' }, { type: 'launch', week: 9, quote: '正式上线也提前到第 8 周' }, { type: 'demo', week: 8, quote: '不存在的话' }], '第 8 周想看看操作流程，用模拟数据就行。正式上线也提前到第 8 周'));
     check('model guard: a vague line stays unclear, a week not in its quote and a made-up quote are dropped', mc.ok.length === 1 && mc.ok[0].type === 'open' && mc.probs.length === 2, JSON.stringify(mc));
   } finally { await b.close(); srv.close(); }

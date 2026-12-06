@@ -3882,11 +3882,26 @@ span.dv-row{cursor:default}
 .pc-ch{position:relative;margin:6px -2px 8px;padding:11px 12px 11px;border-radius:16px;background:var(--card);box-shadow:0 0 0 1px var(--hair);animation:pcIn .32s var(--smooth) both}
 .pc-ch.editing{padding:10px}
 .pc-ch-h{display:flex;align-items:center;gap:6px;margin-bottom:4px}
-.pc-kind{font:620 11.5px/16px var(--ui);color:var(--A)}
-.pc-ft{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 7px;margin:0 0 3px;font:600 14.5px/1.35 var(--ui);letter-spacing:-.01em;color:var(--label)}
+.pc-kind{font:560 11.5px/16px var(--ui);color:var(--label-3)}
+.pc-when{font:450 11.5px/16px var(--ui);color:var(--label-3)}
+.pc-when::before{content:"·";margin-right:6px}
+/* a change is a step lighter than the constraint it changes: the constraint is where things stand */
+.pc-ft{margin:0 0 3px;font:450 13px/1.5 var(--ui);color:var(--label-2)}
+.pc-ft del{color:var(--label-3);text-decoration:line-through;text-decoration-color:var(--label-3)}
+.pc-ft ins{text-decoration:none;color:var(--label);font-weight:560;background:color-mix(in srgb,var(--label) 7%,transparent);border-radius:4px;padding:0 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.pc-fix{margin-right:6px;font:560 11.5px/1 var(--ui);color:var(--label-3)}
+.pc-ev{margin:2px 0 6px;padding:0 0 0 10px;border-left:1.5px solid var(--hair-2)}
+.pc-ev p{margin:0 0 1px;font:450 12.5px/1.5 var(--ui);color:var(--label-2)}
+.pc-hist-sec{padding-top:6px}
+.pc-hist>summary{display:flex;align-items:center;gap:4px;width:max-content;padding:3px 8px 3px 4px;margin-left:-4px;border-radius:8px;list-style:none;cursor:pointer;font:560 12px/16px var(--ui);color:var(--label-3)}
+.pc-hist>summary::-webkit-details-marker{display:none}
+.pc-hist>summary:hover{background:var(--hover);color:var(--label)}
+.pc-hist[open]>summary .pc-tw{transform:rotate(90deg)}
+.pc-ch.hist{background:none;box-shadow:none;margin:2px -2px 4px;padding:8px 10px;border-radius:12px}
+.pc-ch.hist:hover{background:var(--hover)}
 .pc-from{font-weight:500;color:var(--label-3);text-decoration-color:var(--label-3)}
 .pc-arr{color:var(--label-3);font-weight:500}
-.pc-ft .pc-note{margin-left:0}
+.pc-ft .pc-note{margin-left:6px}
 .pc-aff{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;margin:5px 0 3px;font:500 12px/1 var(--ui);color:var(--label-3)}
 .pc-dec{display:inline-flex;align-items:center;gap:5px;max-width:100%;height:24px;padding:0 8px 0 3px;border:0;border-radius:var(--radius-pill);background:var(--hover);color:var(--label);font:560 12px/1 var(--ui);cursor:pointer}
 .pc-dec:hover{background:var(--press)}
@@ -25422,6 +25437,15 @@ const PC_WEEK_T=new Set(["launch","demo","dependency","requirement"]);
 const PC_MARK="PROJECT CONTEXT";
 let pcOpen=false,pcEdit=null,pcSrcOpen=null,pcBoardId=null,pcScanT=0;const pcReading=new Set(),pcFresh=new Map();
 const pcN=s=>String(s??"").replace(/\s+/g," ").trim();
+/* a clause cut out of a longer sentence can start with what belonged to the clause before ("…'do nothing,' we need…"):
+   leading punctuation goes, and an opening quote goes when nothing after it closes it */
+const PC_QPAIR={"'":"'",'"':'"',"‘":"’","’":"’","“":"”","”":"”","「":"」","『":"』"};
+function pcClean(x){
+  let t=pcN(x);
+  for(let k=0;k<4;k++){const m=t.match(/^([,，;；:：、.。…\-–—)）\]]+|['"‘’“”「『])\s*/);if(!m)break;
+    const q=PC_QPAIR[m[1]];if(q&&t.slice(m[0].length).includes(q))break;t=t.slice(m[0].length)}
+  return t;
+}
 function pctx(b=board){
   if(!b)return {items:[],changes:[],seen:{}};
   if(!b.pctx||typeof b.pctx!=="object")b.pctx={items:[],changes:[],seen:{},base:0};
@@ -25444,8 +25468,8 @@ function pcTitle(it){
   if(it.type==="demo"&&w)return L(`Demo in week ${w}`,`第 ${w} 周演示`);
   if(it.type==="dependency"&&w)return L(`${s} opens in week ${w}${it.earliest?" at the earliest":""}`,`${s}${it.earliest?"最早":""}第 ${w} 周开放`);
   if(it.type==="effort"&&d)return L(`${d} week${d>1?"s":""} to integrate after it opens`,`开放后还需 ${d} 周对接`);
-  if(it.type==="open")return L(`Week ${w}: "${pcN(it.quote)}"`,`第 ${w} 周：「${pcN(it.quote)}」`);
-  const t=pcN(it.text)||pcN(it.quote);
+  if(it.type==="open")return L(`Week ${w}: "${pcClean(it.quote)}"`,`第 ${w} 周：「${pcClean(it.quote)}」`);
+  const t=pcClean(it.text)||pcClean(it.quote);
   return it.type==="requirement"&&w?L(`Week ${w}: ${t}`,`第 ${w} 周：${t}`):t;
 }
 function pcVal(it){const o={type:it.type};for(const k of ["week","dur","subj","earliest","note","text","real","moved","quote","lean"])if(it[k]!==undefined&&it[k]!==null&&it[k]!=="")o[k]=it[k];return o}
@@ -25454,9 +25478,21 @@ function pcSlot(f){
   if(t==="dependency")return "dep:"+pcN(f.subj).toLowerCase();
   if(t==="demo")return "demo:"+(f.week||"");
   if(t==="open")return "open:"+pcN(f.quote).toLowerCase();
-  return "t:"+pcN(f.text).toLowerCase();
+  return "t:"+pcClean(f.text).toLowerCase();
 }
-function pcSame(it,f){return it.type===f.type&&(it.week||null)===(f.week||null)&&(it.dur||null)===(f.dur||null)&&(!["requirement","other"].includes(f.type)||pcN(it.text)===pcN(f.text))}
+function pcSame(it,f){return it.type===f.type&&(it.week||null)===(f.week||null)&&(it.dur||null)===(f.dur||null)&&(!["requirement","other"].includes(f.type)||pcClean(it.text)===pcClean(f.text))}
+/* A line the person set (typed, edited, corrected or accepted) is theirs. A crew card that only words it differently, or
+   leaves out a part of it, has found nothing wrong, so it says nothing. A card that states a different value for
+   something the person set is a real disagreement: it comes as an objection, with the card's words as evidence and
+   the value as the fix. Returns what differs, or null. */
+function pcSubstantive(it,f){
+  const out=[],has=v=>v!==undefined&&v!==null&&v!=="";
+  for(const k of ["week","dur"])if(has(f[k])&&+f[k]!==+it[k])out.push(k);
+  if(has(f.subj)&&pcN(f.subj).toLowerCase()!==pcN(it.subj).toLowerCase())out.push("subj");
+  if(f.real===true&&!it.real)out.push("real");
+  if(f.type!==it.type&&!(f.type==="requirement"&&it.type==="other"))out.push("type");
+  return out.length?out:null;
+}
 
 /* ── reading material ── */
 const PC_NUM={一:1,二:2,两:2,三:3,四:4,五:5,六:6,七:7,八:8,九:9,十:10,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8};
@@ -25479,7 +25515,7 @@ function pcExtract(raw){
   const out=[],text=String(raw||"");
   const sents=text.split(/(?<=[。！？!?；;\n])|(?<=\.)\s+/).map(pcN).filter(Boolean);
   for(const s of sents){
-    const parts=s.split(/[，,、]|\s(?:and|but|so)\s/i).map(pcN).filter(Boolean);
+    const parts=s.split(/[，,、]|\s(?:and|but|so)\s/i).map(pcClean).filter(Boolean);
     let lastWeek=null,lastType=null;
     for(const p of parts){
       const wm=p.match(PC_RE.week);
@@ -25523,7 +25559,7 @@ function pcCheckModel(items,text){
     if(it.type!=="requirement"&&PC_WEEK_T.has(it.type)&&!f.week){probs.push("no week");continue}
     if(it.type==="effort"){const d=+it.dur;if(!Number.isFinite(d)||d<1||d>60){probs.push("bad duration");continue}f.dur=d}
     if(it.type==="dependency"){f.subj=pcN(it.subj)||L("It","它");if(it.earliest)f.earliest=true}
-    if(it.type==="requirement"){f.text=pcN(it.text)||q;f.real=!!it.real}
+    if(it.type==="requirement"){f.text=pcClean(it.text)||pcClean(q);f.real=!!it.real}
     if(it.type==="demo"){f.real=!!it.real;if(it.note)f.note=pcN(it.note)}
     if(it.type==="launch"&&it.moved)f.moved=true;
     ok.push(f);
@@ -25555,7 +25591,15 @@ function pcIngest(n,facts,by,{crew=pcCrewMade(n)}={}){
     const slot=pcSlot(f),it=P.items.find(i=>i.status!=="dropped"&&pcSlot(i)===slot);
     if(it&&pcSame(it,f))continue;
     /* a crew card never changes the context on its own: the change is shown, and applies only when the person says so */
-    if(crew){const c={id:"pcc-"+uid(),kind:"propose",to:pcVal(f),itemId:it?.id||null,src,by,t:NOW(),status:"open"};P.changes.push(c);out.push(c);continue}
+    if(crew){
+      const to=pcVal(f),diff=it&&it.by==="you"?pcSubstantive(it,f):null;
+      if(it&&it.by==="you"&&!diff)continue;
+      /* set aside once, it stays aside: only new words (another card, or this card saying something else) bring it back */
+      if(P.changes.some(c=>c.kind==="propose"&&c.status==="dismissed"&&pcSlot(c.to)===slot&&JSON.stringify(c.to)===JSON.stringify(to)))continue;
+      const c={id:"pcc-"+uid(),kind:"propose",to,itemId:it?.id||null,src,by,t:NOW(),status:"open",...(diff?{obj:diff}:{})};P.changes.push(c);out.push(c);continue}
+    /* a line the person set is changed by material only when the material says something different, and never by the
+       very reading they already corrected (Read the board again must not put a misreading back) */
+    if(it&&it.by==="you"&&(!pcSubstantive(it,f)||(it.hist||[]).some(h=>h.src?.id===n.id&&pcN(h.src?.quote)===pcN(f.quote)&&pcSame(h,f))))continue;
     out.push(pcApply({kind:it?"update":"add",itemId:it?.id||null,to:pcVal(f),src,by}));
   }
   if(P.changes.length>200)P.changes=[...P.changes.filter(c=>c.status==="open"),...P.changes.filter(c=>c.status!=="open").slice(-150)];
@@ -25805,6 +25849,27 @@ function pcSrcHTML(key,src,{label=null}={}){
 }
 function pcClashHTML(cl){return cl.length?`<p class="pc-clash">${ic("warn")}<span>${esc(cl[0].why)}</span></p>`:""}
 function pcAffHTML(aff){return aff.length?`<p class="pc-aff"><span>${esc(L("Touches","影响"))}</span>${aff.map(x=>`<button type="button" class="pc-dec" data-pc-dec="${esc(x.dir.id)}" title="${esc(x.dir.title||"")}"><span class="chip${lin(x.dir)?" pg-"+lin(x.dir):""}">${esc(x.dir.letter||"")}</span><span class="pc-dt">${esc(clip(x.dir.title||"",34))}</span></button>`).join("")}</p>`:""}
+/* old → new as one line: only the words that changed are marked, so the eye goes to "16 → 8", not to two copies of a sentence */
+function pcDiffHTML(a,b){
+  a=String(a||"");b=String(b||"");if(!a)return esc(b);if(a===b)return esc(b);
+  const tok=x=>x.match(/[㐀-鿿豈-﫿　-〿＀-￯]|[^\s㐀-鿿豈-﫿　-〿＀-￯]+|\s+/g)||[];
+  const A=tok(a),B=tok(b),n=A.length,m=B.length;
+  if(n*m>60000)return `<del>${esc(a)}</del> <ins>${esc(b)}</ins>`;
+  const dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)dp[i][j]=A[i]===B[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+  const ops=[];const push=(t,x)=>{const l=ops.at(-1);if(l&&l.t===t)l.x+=x;else ops.push({t,x})};
+  let i=0,j=0;while(i<n&&j<m){if(A[i]===B[j]){push("=",A[i]);i++;j++}else if(dp[i+1][j]>=dp[i][j+1])push("-",A[i++]);else push("+",B[j++])}
+  while(i<n)push("-",A[i++]);while(j<m)push("+",B[j++]);
+  /* a space kept between two changes reads as part of them: one struck run, then one new run */
+  const out=[];let D="",I="";
+  const flush=()=>{D=D.trim();I=I.trim();if(D)out.push(`<del>${esc(D)}</del>`);if(D&&I)out.push(" ");if(I)out.push(`<ins>${esc(I)}</ins>`);D=I=""};
+  ops.forEach((o,k)=>{if(o.t==="="){if(!o.x.trim()&&(D||I)&&ops[k+1]&&ops[k+1].t!=="="){D+=o.x;I+=o.x;return}flush();out.push(esc(o.x))}else if(o.t==="-")D+=o.x;else I+=o.x});
+  flush();return out.join("");
+}
+const pcAffOf=c=>(c.reviews||[]).map(byId).filter(d=>d&&d.review&&!d.review.done&&(d.review.change?.id===c.id||(d.review.also||[]).some(x=>x.id===c.id))).map(d=>({dir:d}));
+/* a source is said once, under the constraint: a change shows its own only when it came from somewhere else */
+function pcSameSrc(a,b){return !!a&&!!b&&(a.id||null)===(b.id||null)&&(!!a.id||pcN(a.quote)===pcN(b.quote))}
+let pcHistOpen=false;
 function pcFormHTML(kind,id,d){
   const t=d.type||"other",mats=board.nodes.filter(isMaterial),srcId=d.src?.id||"";
   const opt=(v,lbl,on)=>`<option value="${esc(v)}"${on?" selected":""}>${esc(lbl)}</option>`;
@@ -25836,41 +25901,56 @@ function pcItemHTML(it,i,clashes){
 /* A change card says what it is once: old → new (or the words, for a line kept as said), the decisions it touches, where
    it came from and when. A label on top only when the body can't say it (undone, corrected, removed, a crew suggestion,
    a line kept as said). */
-function pcChangeHTML(c){
-  const to=c.to,undone=c.status==="undone",when=decWhen(c.done||c.t);
-  const from=(src,lbl)=>src?pcSrcHTML("c:"+c.id,src,{label:`${lbl}${when?" · "+when:""}`}):"";
-  const head=k=>`<div class="pc-ch-h"><span class="pc-kind" title="${esc(pcBy(c))}">${esc(k)}</span></div>`;
+function pcChangeHTML(c,{hist=false}={}){
+  const to=c.to,undone=c.status==="undone",when=decWhen(c.done||c.t),P=pctx();
+  const it=P.items.find(i=>i.id===c.itemId),cur=c.kind==="propose"?P.items.find(i=>i.status!=="dropped"&&pcSlot(i)===pcSlot(to)):it;
+  const src=(lbl)=>c.src&&!pcSameSrc(c.src,cur?.src)?pcSrcHTML("c:"+c.id,c.src,{label:lbl}):"";
+  const head=(k,w)=>`<div class="pc-ch-h"><span class="pc-kind" title="${esc(pcBy(c))}">${esc(k)}</span>${w?`<span class="pc-when">${esc(w)}</span>`:""}</div>`;
   if(pcEdit&&pcEdit.kind==="change"&&pcEdit.id===c.id)return `<article class="pc-ch editing" data-pc-ch="${esc(c.id)}">${head(L("Correct this reading","纠正这处读取"))}${pcFormHTML("change",c.id,pcEdit.draft)}</article>`;
   if(c.kind==="propose"){
-    const cur=pctx().items.find(i=>i.status!=="dropped"&&pcSlot(i)===pcSlot(to)),who=AGENTS[byId(c.src?.id)?.by]?.name||L("The crew","团队成员");
+    const who=AGENTS[byId(c.src?.id)?.by]?.name||AGENTS[c.src?.by]?.name||L("The crew","团队成员");
+    const acts=`<div class="dv-acts"><button type="button" class="dv-act" data-pc-dismiss="${esc(c.id)}">${esc(L("Decline","拒绝"))}</button><button type="button" class="dv-act primary" data-pc-apply="${esc(c.id)}">${esc(L("Accept","接受"))}</button></div>`;
+    if(c.obj){
+      /* you set this line; the crew disagrees with what it says. The evidence is its card's own words, the fix is the value */
+      const n=c.src?.id&&byId(c.src.id),cl=cur?pcClashes(pcItems()).filter(x=>x.id===cur.id):[];
+      return `<article class="pc-ch open propose obj" data-pc-ch="${esc(c.id)}">
+        ${head(L(`${who} objects`,`${who} 反对`))}
+        <blockquote class="pc-ev"><p>${esc(pcN(c.src?.quote||""))}</p>${n?`<button type="button" class="pc-src" data-dv-go="${esc(n.id)}" title="${esc(L("Show on the board","在画板上查看"))}">${ic("right","ico pc-tw")}<span>${esc(pcN(c.src.quote).replace(/…$/,"").includes(pcN(c.src.title).replace(/…$/,""))?L("Show on the board","在画板上查看"):c.src.title)}</span></button>`:""}</blockquote>
+        ${pcClashHTML(cl)}
+        <p class="pc-ft"><span class="pc-fix">${esc(L("Fix","改为"))}</span>${pcDiffHTML(cur?pcTitle(cur):"",pcTitle(to))}</p>
+        ${acts}
+      </article>`;
+    }
     return `<article class="pc-ch open propose" data-pc-ch="${esc(c.id)}">
       ${head(L(`Suggested by ${who}`,`${who} 的建议`))}
-      <p class="pc-ft">${cur?`<s class="pc-from">${esc(pcTitle(cur))}</s><span class="pc-arr" aria-label="${esc(L("would become","将变为"))}">→</span>`:""}<b>${esc(pcTitle(to))}</b></p>
-      <p class="pc-keep">${esc(L("Nothing changes until you apply it.","你应用之前不会改动。"))}</p>
-      ${from(c.src,L(`From ${c.src?.title}`,`来自 ${c.src?.title}`))}
-      <div class="dv-acts"><button type="button" class="dv-act" data-pc-dismiss="${esc(c.id)}">${esc(L("Dismiss","忽略"))}</button><button type="button" class="dv-act primary" data-pc-apply="${esc(c.id)}">${esc(L("Apply","应用"))}</button></div>
+      <p class="pc-ft">${pcDiffHTML(cur?pcTitle(cur):"",pcTitle(to))}</p>
+      ${src(c.src?.title)}
+      ${acts}
     </article>`;
   }
   if(c.kind==="open"){
     /* the card shows the words themselves, so the source is a way to the card, not a second copy of them */
-    const cur=pcItems().find(i=>i.type==="launch"),n=c.src?.id&&byId(c.src.id);
-    const lbl=L(`From ${c.src?.title}`,`来自 ${c.src?.title}`)+(when?" · "+when:"");
+    const launch=pcItems().find(i=>i.type==="launch"),n=c.src?.id&&byId(c.src.id);
+    const lbl=(c.src?.title||"")+(when?" · "+when:"");
     return `<article class="pc-ch open" data-pc-ch="${esc(c.id)}">
       ${head(L("Unclear, kept as said","原话，待定"))}
-      <p class="pc-said">${esc(pcN(to.quote))}</p>
-      <p class="pc-keep">${esc(cur?L(`Nothing changed: the launch stays week ${cur.week}.`,`没有改动：正式上线仍是第 ${cur.week} 周。`):L("Nothing changed.","没有改动。"))}</p>
+      <p class="pc-said">${esc(pcClean(to.quote))}</p>
+      <p class="pc-keep">${esc(launch?L(`Nothing changed: the launch stays week ${launch.week}.`,`没有改动：正式上线仍是第 ${launch.week} 周。`):L("Nothing changed.","没有改动。"))}</p>
       ${n?`<button type="button" class="pc-src" data-dv-go="${esc(n.id)}" title="${esc(L("Show on the board","在画板上查看"))}">${ic("right","ico pc-tw")}<span>${esc(lbl)}</span></button>`:`<span class="pc-src">${esc(lbl)}</span>`}
       <div class="dv-acts"><span class="pc-q">${esc(L(`Week ${to.week} is`,`第 ${to.week} 周是`))}</span><button type="button" class="dv-act" data-pc-as="${esc(c.id)}:demo">${esc(L("A demo","演示"))}</button><button type="button" class="dv-act" data-pc-as="${esc(c.id)}:launch">${esc(L("The launch","正式上线"))}</button></div>
     </article>`;
   }
-  const it=pctx().items.find(i=>i.id===c.itemId),live=!undone&&it&&it.status!=="dropped";
-  const aff=(c.reviews||[]).map(byId).filter(d=>d&&d.review&&!d.review.done&&(d.review.change?.id===c.id||(d.review.also||[]).some(x=>x.id===c.id))).map(d=>({dir:d}));
-  const kind=undone&&c.fixedBy?L("Corrected","已纠正"):undone?L("Undone","已撤销"):c.kind==="drop"?L("Removed","已删掉"):c.corrected?L("Corrected by you","你改的"):"";
-  return `<article class="pc-ch${undone?" undone":""}" data-pc-ch="${esc(c.id)}">
-    ${kind?head(kind):""}
-    <p class="pc-ft">${c.from&&c.kind!=="drop"?`<s class="pc-from">${esc(pcTitle(c.from))}</s><span class="pc-arr" aria-label="${esc(L("became","变为"))}">→</span>`:""}${c.kind==="drop"?`<s class="pc-from">${esc(pcTitle(to))}</s>`:`<b>${esc(pcTitle(to))}</b>`}${to.note&&c.kind!=="drop"?`<span class="pc-note">${esc(to.note)}</span>`:""}</p>
+  const live=!undone&&it&&it.status!=="dropped",aff=pcAffOf(c);
+  /* a correction is one entry: what was misread → what you said it was */
+  const misread=c.fixes&&P.changes.find(x=>x.id===c.fixes);
+  const kind=undone?L("Undone","已撤销"):c.kind==="drop"?L("Removed","已删掉"):misread?L("Corrected","已纠正"):c.corrected?L("Edited by you","你改的"):c.by==="you"?L("Accepted","已接受"):L("Read from the material","从材料读到");
+  const fromT=misread?pcTitle(misread.to):c.from?pcTitle(c.from):"";
+  const body=c.kind==="drop"?`<del>${esc(pcTitle(to))}</del>`:pcDiffHTML(fromT,pcTitle(to));
+  return `<article class="pc-ch${undone?" undone":""}${hist?" hist":""}" data-pc-ch="${esc(c.id)}">
+    ${hist?head(kind,when):""}
+    <p class="pc-ft">${body}${to.note&&c.kind!=="drop"?`<span class="pc-note">${esc(to.note)}</span>`:""}</p>
     ${pcAffHTML(aff)}
-    ${from(c.src,c.src?.id?L(`From ${c.src.title}`,`来自 ${c.src.title}`):L("Typed by you","你写的"))}
+    ${src(c.src?.id?c.src.title:L("Typed by you","你写的"))}
     ${undone?"":`<span class="pc-tools pc-ch-tools">${live?`<button type="button" data-pc-fix="${esc(c.id)}" aria-label="${esc(L("Correct","纠正"))}" title="${esc(L("Correct","纠正"))}">${ic("pen")}</button>`:""}<button type="button" data-pc-undo="${esc(c.id)}" aria-label="${esc(L("Undo","撤销"))}" title="${esc(L("Undo","撤销"))}">${ic("undo")}</button></span>`}
   </article>`;
 }
@@ -25888,10 +25968,17 @@ function renderPcBtn({items,open,unseen,reading}){
   b.classList.toggle("reading",reading);b.title=L("Project context","项目上下文");
   b.setAttribute("aria-label",L("Project context","项目上下文")+(say?" · "+say:""));b.setAttribute("aria-expanded",String(pcOpen));
 }
+/* a suggestion made before the rule above, or overtaken by your own edit, goes once it only rewords your line */
+function pcSweep(){
+  const P=pctx();for(const c of P.changes){if(c.kind!=="propose"||c.status!=="open")continue;
+    const it=P.items.find(i=>i.status!=="dropped"&&pcSlot(i)===pcSlot(c.to));
+    if(it&&it.by==="you"){const d=pcSubstantive(it,c.to);if(!d){c.status="superseded";c.done=NOW()}else if(!c.obj)c.obj=d}}
+}
 function renderPctx(force=false){
   const pane=$("pcPanel");if(!pane||!board)return;
   if(DEMO){pane.hidden=true;const b=$("pcBtn");if(b)b.hidden=true;return}
   if(pcBoardId!==board.id){pcBoardId=board.id;pcEdit=null;pcSrcOpen=null;pctxBaseline();force=true}else pcSyncLegacy();
+  pcSweep();
   const P=pctx(),items=pcItems(),open=P.changes.filter(pcAsksYou),clashes=pcClashes(items);
   const unseen=pcOpen?0:P.changes.filter(c=>c.kind!=="open"&&c.kind!=="propose"&&c.status==="applied"&&(c.done||0)>(P.seenAt||0)).length;
   const reading=[...pcReading].some(id=>byId(id));
@@ -25900,16 +25987,21 @@ function renderPctx(force=false){
   if(pcOpen)pcSeen();
   const act=document.activeElement;if(!force&&act&&pane.contains(act)&&act.matches("input,textarea,select"))return;
   /* a correction stays as a trace of what was misread; a plain Undo just goes, as the toast said */
-  const recent=P.changes.filter(c=>c.kind!=="open"&&c.kind!=="propose"&&(c.status==="applied"||(c.status==="undone"&&c.fixedBy))).slice(-6).reverse();
+  /* in view: what asks you something (a line kept as said, a crew suggestion or objection) and an applied change a
+     decision still has to answer. Everything else is history, folded: the constraint above already says where things stand. */
+  const done=P.changes.filter(c=>c.kind!=="open"&&c.kind!=="propose"&&c.status==="applied");
+  const live=done.filter(c=>pcAffOf(c).length).slice(-6).reverse();
+  const hist=done.filter(c=>!live.includes(c)).slice(-8).reverse();
   pane.hidden=false;
-  const sig=JSON.stringify([uiLang(),items.map(i=>[i.id,pcTitle(i),i.prio,i.note,i.src?.id,i.src?.quote]),P.changes.map(c=>[c.id,c.status]),clashes.map(c=>c.id),reading,pcEdit,pcSrcOpen,decisionList().decided.map(x=>[x.dir.id,x.dir.letter,x.dir.title,!!(x.dir.review&&!x.dir.review.done)])]);
+  const sig=JSON.stringify([uiLang(),pcHistOpen,items.map(i=>[i.id,pcTitle(i),i.prio,i.note,i.src?.id,i.src?.quote]),P.changes.map(c=>[c.id,c.status]),clashes.map(c=>c.id),reading,pcEdit,pcSrcOpen,decisionList().decided.map(x=>[x.dir.id,x.dir.letter,x.dir.title,!!(x.dir.review&&!x.dir.review.done)])]);
   if(!force&&pane._sig===sig)return;pane._sig=sig;
   const emptyItems=`<div class="pc-empty"><p>${esc(L("Dates and must-haves in your material land here as you add it.","材料里的日期和硬性要求会自动出现在这里。"))}</p><button type="button" class="dv-act" data-pc-scan>${esc(L("Read the board","读一遍画板"))}</button></div>`;
-  const changes=[...open,...recent];
+  const changes=[...open,...live];
   pane.innerHTML=`<header class="pc-head"><b>${esc(L("Project context","项目上下文"))}</b>${reading?`<span class="pc-reading"><i aria-hidden="true"></i>${esc(L("Reading","读取中"))}</span>`:""}<button type="button" class="dv-x" data-pc-toggle aria-expanded="true" aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close · Esc","关闭 · Esc"))}">${ic("x")}</button></header>
     <div class="pc-body">
       <section class="pc-sec"><span class="dv-k">${esc(L("Constraints","约束"))}</span>${items.length?`<ol class="pc-items">${items.map((it,i)=>pcItemHTML(it,i,clashes)).join("")}</ol>`:emptyItems}</section>
-      ${changes.length?`<section class="pc-sec pc-pend"><span class="dv-k">${esc(L("Changes","变化"))}</span>${changes.map(pcChangeHTML).join("")}</section>`:""}
+      ${changes.length?`<section class="pc-sec pc-pend"><span class="dv-k">${esc(L("Changes","变化"))}</span>${changes.map(c=>pcChangeHTML(c)).join("")}</section>`:""}
+      ${hist.length?`<section class="pc-sec pc-hist-sec"><details class="pc-hist"${pcHistOpen?" open":""}><summary>${ic("right","ico pc-tw")}<span>${esc(L(`History · ${hist.length}`,`历史 · ${hist.length}`))}</span></summary>${hist.map(c=>pcChangeHTML(c,{hist:true})).join("")}</details></section>`:""}
     </div>`;
   if(pcEdit){const f=qs("[data-pc-form]",pane);f?.scrollIntoView({block:"nearest"})}
 }
@@ -25951,6 +26043,7 @@ function pcClick(e){
   const pane=$("pcPanel");
   $("pcBtn")?.addEventListener("click",()=>pcSetOpen(!pcOpen));
   pane?.addEventListener("click",pcClick);
+  pane?.addEventListener("toggle",e=>{if(e.target.matches?.(".pc-hist")){pcHistOpen=e.target.open;pane._sig=""}},true);
   /* a corrected type changes which fields make sense: keep what was typed and redraw the form */
   pane?.addEventListener("change",e=>{const s=e.target;if(!s.matches?.('[data-pc-f="type"],[data-pc-f="srcId"]')||!pcEdit)return;const f=s.closest("[data-pc-form]");const d=pcDraftFrom(f);
     if(s.dataset.pcF==="srcId"){const n=byId(s.value);d.src.quote=n?clip(pcN(fullTextOf(n)),200):""}
@@ -25994,8 +26087,8 @@ function decReviewHTML(dir,{acts=true}={}){
   const r=dir.review;if(!r||r.done)return "";
   const row=e=>`<li><button type="button" class="dv-row ev-k-${WEIGHTS[e.w]?e.w:"none"}" ${byId(e.id)?`data-dv-go="${esc(e.id)}"`:"disabled"} title="${esc(e.quote||e.title)}">${evIconHTML(WEIGHTS[e.w]?e.w:"none","ev-ico")}<span class="dv-rt">${esc(e.title)}</span></button></li>`;
   return `<div class="dv-since pc-rv"><span class="dv-k">${esc(L("The project context changed","项目上下文变了"))}</span>
-    <p class="pc-ft">${r.change.from?`<s class="pc-from">${esc(r.change.from)}</s><span class="pc-arr">→</span>`:""}<b>${esc(r.change.to)}</b></p>${(r.also||[]).map(x=>`<p class="pc-ft pc-also">${x.from?`<s class="pc-from">${esc(x.from)}</s><span class="pc-arr">→</span>`:""}<b>${esc(x.to)}</b></p>`).join("")}
-    ${r.change.src?.id&&byId(r.change.src.id)?`<button type="button" class="pc-src" data-dv-go="${esc(r.change.src.id)}">${ic("right","ico pc-tw")}<span>${esc(L(`From ${r.change.src.title}`,`来自 ${r.change.src.title}`))}</span></button>`:""}
+    <p class="pc-ft">${pcDiffHTML(r.change.from,r.change.to)}</p>${(r.also||[]).map(x=>`<p class="pc-ft pc-also">${pcDiffHTML(x.from,x.to)}</p>`).join("")}
+    ${r.change.src?.id&&byId(r.change.src.id)?`<button type="button" class="pc-src" data-dv-go="${esc(r.change.src.id)}">${ic("right","ico pc-tw")}<span>${esc(r.change.src.title)}</span></button>`:""}
     <p class="dv-sub">${esc(L("Why you chose it then","当初为什么选它"))}</p><p class="dv-kept">${r.why?`<q>${esc(r.why)}</q>`:esc(L("No reason was written.","当时没写理由。"))}</p>
     ${r.ctx?.length?`<p class="dv-sub">${esc(L("The context before this change","变化前的项目上下文"))}</p><ul class="pc-was">${r.ctx.map(c=>`<li>${esc(c.title)}</li>`).join("")}</ul>`:""}
     ${r.rests?.length?`<p class="dv-sub">${esc(L("What it rested on","当时的依据"))}</p><ul class="dv-list">${r.rests.map(row).join("")}</ul>`:""}

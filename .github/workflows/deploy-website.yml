@@ -1,4 +1,5 @@
-# Publishes /website to Cloudflare Pages on every merge to main (and on demand from the Actions tab).
+# Cloudflare Pages now builds sympoai.com itself from the GitHub repo (Git integration, tools/website/pages-build.sh),
+# so this workflow only runs on demand from the Actions tab, as a fallback. It used to run on every merge to main.
 # Uses Wrangler's direct upload, so it doesn't need Cloudflare's GitHub app. Pages Functions
 # (website/functions) and the KV binding set in the Cloudflare dashboard work the same way.
 # Needs one repository secret, CLOUDFLARE_API_TOKEN (Account > Cloudflare Pages > Edit), under
@@ -9,17 +10,6 @@
 name: Deploy website
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "website/**"
-      - "tools/website/**"
-      - "Vellum-Lumen.html"
-      - "demo/**"
-      - "tools/demo/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".github/workflows/deploy-website.yml"
   workflow_dispatch:
 
 permissions:

@@ -8329,13 +8329,15 @@ function demoPaintTimeline(g,w,h,{long=false,t=0}={}){
   }
 }
 function demoPlate(opts,w,h){const c=document.createElement("canvas");c.width=w;c.height=h;demoPaintTimeline(c.getContext("2d"),w,h,opts);return c.toDataURL("image/png")}
-let demoAssetsLoading=null;
+let demoAssetsLoading=null,demoBetaDur=0;
 function ensureDemoAssets(){
   if(!userMedia.has("u:dm-timeline"))userMedia.set("u:dm-timeline",demoPlate({},640,360));
   if(!userMedia.has("u:dm-beta-poster"))userMedia.set("u:dm-beta-poster",demoPlate({long:true,t:.38},768,432));
   /* real media, when the build found it (demo/media): the clip and the editor's voice replace the drawn stand-ins */
   const M=DEMO?.media||{};
-  if(M.beta&&!userMedia.has("u:dm-beta"))userMedia.set("u:dm-beta",M.beta);
+  if(M.beta&&!userMedia.has("u:dm-beta")){userMedia.set("u:dm-beta",M.beta);
+    /* the card's timecode follows the real clip, not the 2.4 s stand-in */
+    const v=document.createElement("video");v.preload="metadata";v.muted=true;v.onloadedmetadata=()=>{if(!isFinite(v.duration))return;demoBetaDur=v.duration;let hit=false;(board?.nodes||[]).forEach(n=>{if(n.media==="u:dm-beta"&&n.dur!==demoBetaDur){n.dur=demoBetaDur;hit=true}});if(hit){qsa("[data-id]",nodesEl).forEach(el=>el._sig="");renderNodes()}};v.src=M.beta}
   const q=M["quote-"+uiLang()];if(q)userMedia.set("u:dm-quote",q);
   if(userMedia.has("u:dm-beta")||demoAssetsLoading||typeof MediaRecorder==="undefined"||!HTMLCanvasElement.prototype.captureStream)return demoAssetsLoading;
   demoAssetsLoading=(async()=>{try{
@@ -8427,7 +8429,7 @@ function demoAddEvidence(){
   const ex=board.nodes.find(n=>n.demoNew&&!n.tombstone);if(ex){frameRects([{x:ex.x,y:ex.y,w:nodeW(ex),h:nodeH(ex)}]);return ex}
   const dB=board.nodes.find(n=>n.type==="direction"&&board.adopted[n.idea]===n.id);if(!dB)return null;
   checkpoint?.();
-  const n1=node("recording",{demoNew:true,title:L("Beta test","内测"),text:L("On long clips, picking moments takes longer than cutting by hand.","长素材里，挑瞬间比自己剪还慢。"),media:"u:dm-beta",poster:"u:dm-beta-poster",dur:2.4,weight:"observed",path:"beta-long-clip.webm"},{x:492,y:480});
+  const n1=node("recording",{demoNew:true,title:L("Beta test","内测"),text:L("On long clips, picking moments takes longer than cutting by hand.","长素材里，挑瞬间比自己剪还慢。"),media:"u:dm-beta",poster:"u:dm-beta-poster",dur:demoBetaDur||2.4,weight:"observed",path:"beta-long-clip.webm"},{x:492,y:480});
   makeRelation(n1.id,dB.id,{rel:"conflicts"});
   ensureDemoAssets();renderAll();persist();
   frameRects([{x:n1.x,y:n1.y,w:nodeW(n1),h:nodeH(n1)},{x:dB.x,y:dB.y,w:nodeW(dB),h:nodeH(dB)}]);

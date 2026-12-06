@@ -23,7 +23,8 @@ async function page(browser, base, init) {
 }
 async function newBoard(p) {
   await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click();
-  await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(800);
+  await p.waitForTimeout(800);
+  await p.evaluate(() => { delete board.freeform; renderAll(); });  /* these checks are about the lanes, which a fresh blank board holds back */
 }
 /* every unit inside one zone, with ZONE_IN to spare */
 const insideAll = p => p.evaluate(() => visibleNodes().filter(n => n.type !== 'group').map(n => {

@@ -67,7 +67,7 @@ function serve() {
     const ui = () => p.evaluate(() => ({ k: document.querySelector('.dv-ri .dv-k')?.textContent, rows: [...document.querySelectorAll('.dv-sign:not(.add) textarea')].map(t => t.value),
       by: [...document.querySelectorAll('.dv-sign .dv-by')].map(x => x.textContent), add: !!document.querySelector('.dv-sign.add textarea'), st: document.querySelector('.dv-st')?.textContent || '',
       hit: document.querySelector('.dv-sign.hit .dv-hit span')?.textContent || '', maybe: document.querySelector('.dv-sign.maybe .dv-hit span')?.textContent || '', pm: !!document.querySelector('.dv-pm'),
-      dot: !$('decBtn').querySelector('.dec-dot').hidden, red: $('decBtn').querySelector('.dec-dot').classList.contains('ctr') }));
+      dot: !!document.querySelector('.dec-stamp')?.dataset.st, red: document.querySelector('.dec-stamp')?.dataset.st === 'bad' }));
 
     /* 1. no model: the board's own signs */
     let r = await fresh(false); await open();
@@ -93,16 +93,16 @@ function serve() {
     const fromId = (await signs(r.dir)).find(x => x.from && x.from !== r.a).from;
     const e1 = await p.evaluate(fromId => { const e = node('source', { title: 'Playtest 4: the pager cue read as a battery light', text: '5 of 8 thought it meant low battery.', weight: 'observed' }, { x: 120, y: 1600 }); makeRelation(e.id, fromId, { via: 'wire' }).e.rel = 'conflicts'; renderAll(); return e.id; }, fromId);
     await settle(); await open(); u = await ui();
-    check('evidence countering the card a sign rests on hits the sign: the decision says so and the entry gets a red dot', u.st === 'Hit a reopen sign' && u.dot && u.red && /battery light/.test(u.hit), JSON.stringify(u));
+    check('evidence countering the card a sign rests on hits the sign: the decision says so and its stamp gets a red dot', u.st === 'Hit a reopen sign' && u.dot && u.red && /battery light/.test(u.hit), JSON.stringify(u));
     check('the evidence shows under New since you decided', await p.evaluate(id => [...document.querySelectorAll('.dv-since [data-dv-go]')].some(x => x.dataset.dvGo === id), e1));
     check('the board check note names the sign it hits', await p.evaluate(id => (board.pins?.[id] || []).some(x => /hits a sign you said would reopen it/.test(x.note)), r.dir));
     check('nothing about the decision changed on its own', await p.evaluate(r => board.adopted[r.claim] === r.dir, r));
-    check('in Focus the entry shows no dot', await p.evaluate(() => { const prev = crewSpeak; crewSpeak = 'never'; $('decBtn')._sig = ''; renderDecBtn(); const hid = $('decBtn').querySelector('.dec-dot').hidden; crewSpeak = prev; $('decBtn')._sig = ''; renderDecBtn(); return hid; }));
+    check('in Focus the stamp shows no state dot', await p.evaluate(() => { const prev = crewSpeak; crewSpeak = 'never'; renderNodes(); const hid = !document.querySelector('.dec-stamp').dataset.st; crewSpeak = prev; renderNodes(); return hid; }));
     if (SHOTS) { fs.mkdirSync(SHOTS, { recursive: true });
       for (const [theme, lang] of [['light', 'en'], ['dark', 'en'], ['light', 'zh'], ['dark', 'zh']]) {
         /* the board's own signs are written in the language of the moment: write them again in it, keeping the hit */
         await p.evaluate(([t, l]) => { document.documentElement.dataset.theme = t; store.set('.lang', l); const d = byId(decisionsNow()[0].dir.id), old = d.reopenIf;
-          d.reopenIf = reopenSeedRules(d).map(s => ({ ...s, hits: (old.find(o => o.from === s.from) || {}).hits })); $('decBtn')._sig = ''; renderAll(); renderDecisions(); }, [theme, lang]);
+          d.reopenIf = reopenSeedRules(d).map(s => ({ ...s, hits: (old.find(o => o.from === s.from) || {}).hits })); renderAll(); renderDecisions(); }, [theme, lang]);
         await p.mouse.move(5, 890); await p.waitForTimeout(500);
         const box = await p.evaluate(() => { const el = document.querySelector('.dv-ri').closest('.dv-dec'); el.scrollIntoView({ block: 'start' }); const r = $('decPanel').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; });
         await p.screenshot({ path: path.join(SHOTS, `${theme}-${lang}-1-hit.png`), clip: box });
@@ -139,7 +139,7 @@ function serve() {
     /* 6. adopting again keeps your signs; Chinese */
     await p.evaluate(r => { const d = byId(r.dir); d.reopenIf = [{ id: 'ri-x', text: 'Mine', by: 'you', engine: 'human', t: NOW() }]; goBack(byId(r.claim)); adopt(d); }, r);
     check('adopting again after going back keeps your signs', (await signs(r.dir)).map(x => x.text).join() === 'Mine');
-    await p.evaluate(() => { store.set('.lang', 'zh'); renderAll(); renderDecisions(); }); await p.waitForTimeout(300);
+    await p.evaluate(() => { store.set('.lang', 'zh'); renderAll(); openDecisions(true); }); await p.waitForTimeout(400);   // going back closed the record; it opens again from the stamp
     check('Chinese label', await p.evaluate(() => document.querySelector('.dv-ri .dv-k')?.textContent === '重开条件'));
     await p.evaluate(() => { store.set('.lang', 'en'); });
     check('no page errors', !errs.length, errs.join(' | '));

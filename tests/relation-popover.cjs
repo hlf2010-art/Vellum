@@ -21,7 +21,7 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2200);
-  await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(700);
+  await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.waitForTimeout(700);
   if (lang === 'zh') { await p.evaluate(() => store.set('.lang', 'zh')); await p.reload(); await p.waitForTimeout(2200); }
   p.two = (ta, tb) => p.evaluate(([ta, tb]) => {
     const a = node('note', { text: ta }, { x: 200, y: 260 }), b = node('note', { text: tb }, { x: 820, y: 300 }); a.status = b.status = 'ink';

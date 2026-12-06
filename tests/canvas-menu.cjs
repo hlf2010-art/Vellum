@@ -27,7 +27,7 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
   p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2200);
   if (lang === 'zh') { await p.evaluate(() => store.set('.lang', 'zh')); await p.reload(); await p.waitForTimeout(2200); }
-  p.newBoard = async () => { await p.click('#projectBtn'); await p.waitForTimeout(300); await p.locator('#boardsPop [data-new]').click(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(800); };
+  p.newBoard = async () => { await p.click('#projectBtn'); await p.waitForTimeout(300); await p.locator('#boardsPop [data-new]').click(); await p.waitForTimeout(800); };
   // an empty spot on the wall: inside a zone, away from the starter tiles and floating chrome
   p.emptySpot = () => p.evaluate(() => {
     for (let y = 460; y < 760; y += 40) for (let x = 360; x < 1100; x += 40) {
@@ -194,29 +194,23 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
       await p.evaluate(() => { store.set('.tourDone', false); if (!dlg.open) showWelcome(); }); await p.waitForTimeout(300);
       const w = await p.evaluate(() => ({ ps: dlg.querySelectorAll('.d-body p').length, keys: !!dlg.querySelector('.wl-keys'), txt: dlg.innerText }));
       check('welcome is one sentence and two buttons, no list of gestures', w.ps === 1 && !w.keys && !/Double-click/.test(w.txt), JSON.stringify(w));
-      await p.click('[data-welcome="start"]'); await p.waitForTimeout(400); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(1300);
+      await p.click('[data-welcome="start"]'); await p.waitForTimeout(1300);
       const step = () => p.evaluate(() => { const c = document.querySelector('.tour-card'), h = document.querySelector('.tour-hole'); const r = c?.getBoundingClientRect(); return { at: tourAt, t: document.querySelector('.tour-t')?.textContent, cards: document.querySelectorAll('.tour-card').length, inView: !!r && r.left >= 16 && r.right <= innerWidth - 16 && r.top >= 0 && r.bottom <= innerHeight, holeHit: h ? getComputedStyle(h).pointerEvents : '', skip: !!c?.querySelector('[data-tour="skip"]'), btns: [...(c?.querySelectorAll('button') || [])].map(b => b.dataset.tour).join(',') }; });
       let s = await step();
-      check('creating a board starts the walkthrough on step 1, one card, inside the screen', s.at === 0 && s.cards === 1 && s.inView && /Four stages/.test(s.t), JSON.stringify(s));
+      check('creating a board starts the walkthrough at the double-click (a blank board has no lanes to explain), one card, inside the screen', s.at === 1 && s.cards === 1 && s.inView && /Double-click/.test(s.t), JSON.stringify(s));
       check('the spotlight never blocks the board', s.holeHit === 'none', JSON.stringify(s));
       check('Skip then Next, primary rightmost', s.btns === 'skip,next', JSON.stringify(s));
-      await p.click('[data-tour="next"]'); await p.waitForTimeout(500); s = await step();
-      check('step 2 asks for a double-click', s.at === 1 && /Double-click/.test(s.t), JSON.stringify(s));
       const pt = await p.evaluate(() => tourSpotPt); const before = await p.evaluate(() => board.nodes.length);
       await p.mouse.dblclick(pt.x, pt.y); await p.waitForTimeout(700); s = await step();
       check('double-clicking for real makes a sticky and moves on to step 3', s.at === 2 && await p.evaluate(n => board.nodes.length > n, before), JSON.stringify(s));
       check('step 3 teaches the one relation gesture: snap, and nearness counts for nothing', s.at === 2 && /Snap/.test(s.t), JSON.stringify(s));
       await p.keyboard.press('Escape'); await p.mouse.click(8, 450); await p.waitForTimeout(300);
       await p.click('[data-tour="next"]'); await p.waitForTimeout(500); s = await step();
-      check('step 4 points at the decisions', s.at === 3 && /decision/i.test(s.t), JSON.stringify(s));
-      await p.keyboard.press('d'); await p.waitForTimeout(600);
-      s = await step();
-      check('opening the decisions (D) counts as step 4; the last step points at the crew and ends with Done', s.at === 4 && /crew/i.test(s.t) && s.btns === 'next' && !s.skip, JSON.stringify(s));
-      await p.keyboard.press('d'); await p.waitForTimeout(300);
+      check('the last step (4: nothing is decided on a new board, so no decisions step) points at the crew and ends with Done', s.at === 3 && /crew/i.test(s.t) && s.btns === 'next' && !s.skip, JSON.stringify(s));
       await p.click('[data-tour="next"]'); await p.waitForTimeout(400);
       check('Done ends it for good', await p.evaluate(() => tourAt === -1 && $('tour').hidden && store.get('.tourDone')));
       await p.evaluate(() => helpDialog()); await p.waitForTimeout(200); await p.click('[data-tour-again]'); await p.waitForTimeout(600);
-      check('Shortcuts can show the walkthrough again', await p.evaluate(() => tourAt === 0 && !dlg.open));
+      check('Shortcuts can show the walkthrough again', await p.evaluate(() => tourAt === (lanesHidden() ? 1 : 0) && !dlg.open));
       await p.keyboard.press('Escape'); await p.waitForTimeout(300);
       check('Esc skips it', await p.evaluate(() => tourAt === -1));
       check('no page errors (walkthrough)', !p.errors.length, p.errors.join(' | '));

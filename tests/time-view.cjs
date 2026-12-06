@@ -60,10 +60,10 @@ const STORY = () => {
     await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2500);
     const ids = await p.evaluate(STORY);
 
-    /* enter from the Decisions panel */
-    await p.evaluate(() => openDecisions(true)); await p.waitForTimeout(300);
-    check('the Decisions panel has a Look back button', await p.evaluate(() => !!document.querySelector('[data-dv-time]')));
-    await p.evaluate(() => document.querySelector('[data-dv-time]').click()); await p.waitForTimeout(400);
+    /* enter from the board menu (the Decisions panel is gone) */
+    await p.evaluate(() => toggleBoardsPop(true)); await p.waitForTimeout(300);
+    check('the board menu has a Look back item', await p.evaluate(() => !!document.querySelector('#boardsPop [data-dec-time]')));
+    await p.evaluate(() => document.querySelector('#boardsPop [data-dec-time]').click()); await p.waitForTimeout(400);
     check('the time bar opens with decision ticks', await p.evaluate(() => !!$('tvBar') && document.querySelectorAll('#tvBar .tv-tick').length === 3 && document.body.classList.contains('tv')));
 
     /* at the first choice */

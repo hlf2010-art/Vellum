@@ -51,7 +51,7 @@ async function open(browser, base, { theme = 'light', zh = false, scale = 1 } = 
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
   await p.goto(base + '/x.html'); await p.waitForTimeout(2200);
-  await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.click('[data-tpl="blank"]'); await p.click('[data-tpl-go]'); await p.waitForTimeout(700);
+  await p.click('#projectBtn'); await p.waitForTimeout(300); await p.getByText('New board', { exact: true }).click(); await p.waitForTimeout(700);
   await p.evaluate(([t, zh]) => { document.documentElement.dataset.theme = t; if (zh) store.set('.lang', 'zh'); cam = { x: 0, y: 0, s: 1 }; paintCam(); renderAll(); }, [theme, zh]);
   p.drop = (csv, name) => p.evaluate(async ([csv, name]) => { const made = await addFiles([new File([csv], name, { type: 'text/csv' })], { x: 300, y: 260 }, null, { autoAdvisor: false, quiet: true }); return made[0].id; }, [csv, name]);
   p.frame = (ids, s = .78) => p.evaluate(([ids, s]) => { const ns = ids.map(byId); const b = bbox(ns); select([]); cam = { s, x: 640 - (b.x0 + b.x1) / 2 * s, y: 410 - (b.y0 + b.y1) / 2 * s }; paintCam(); renderAll(); }, [ids, s]);

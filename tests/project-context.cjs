@@ -48,11 +48,11 @@ async function run(b, base, { lang, theme }) {
   const p = await c.newPage(); const errs = []; p.on('pageerror', e => errs.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html?sample=launch'); await p.waitForTimeout(2200);
   const tag = `${theme}-${lang}`, shot = async n => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${tag}-${n}.png`) }); };
-  const btn = () => p.evaluate(() => { const b = $('pcBtn'), d = $('decBtn'), r = b.getBoundingClientRect(), rd = d.getBoundingClientRect(); return { shown: !b.hidden, dot: !!b.querySelector('.pc-bd:not([hidden])'), label: b.getAttribute('aria-label') || '', tip: b.title, w: Math.round(r.width), left: r.left, afterDec: r.left >= rd.right - 1 && Math.abs(r.top - rd.top) < 4, open: !$('pcPanel').hidden }; });
+  const btn = () => p.evaluate(() => { const b = $('pcBtn'), d = $('projectBtn'), r = b.getBoundingClientRect(), rd = d.getBoundingClientRect(); return { shown: !b.hidden, dot: !!b.querySelector('.pc-bd:not([hidden])'), label: b.getAttribute('aria-label') || '', tip: b.title, w: Math.round(r.width), left: r.left, afterDec: r.left >= rd.right - 1 && Math.abs(r.top - rd.top) < 4, open: !$('pcPanel').hidden }; });
   const wait = ms => p.waitForTimeout(ms);
 
   let b0 = await btn();
-  check(`[${tag}] the entry is one icon beside Decisions on the left, named by its tooltip, closed, no dot`, b0.shown && b0.w <= 34 && b0.afterDec && b0.left < 600 && b0.tip === T('Project context', '项目上下文') && !b0.dot && !b0.open, JSON.stringify(b0));
+  check(`[${tag}] the entry is one icon beside the board name on the left, named by its tooltip, closed, no dot`, b0.shown && b0.w <= 34 && b0.afterDec && b0.left < 600 && b0.tip === T('Project context', '项目上下文') && !b0.dot && !b0.open, JSON.stringify(b0));
   await shot('0-line');
 
   /* ── scenario 1 ── */
@@ -116,15 +116,16 @@ async function run(b, base, { lang, theme }) {
   check(`[${tag}] B is flagged on its card with what changed, nothing about B changed on its own`, /16/.test(s2.flag) && /8/.test(s2.flag) && await p.evaluate(() => board.adopted[board.nodes.find(n => n.type === 'idea').id] === board.nodes.find(n => n.letter === 'B').id), s2.flag);
   check(`[${tag}] B's review keeps the reason and the context it was decided in`, s2.review && /14/.test(s2.review.why) && s2.review.ctx.some(x => x.title === T('Launch in week 16', '第 16 周正式上线')) && s2.review.rests.length >= 2, JSON.stringify(s2.review || {}).slice(0, 300));
   b0 = await btn();
-  check(`[${tag}] the icon gets a dot and says 2 updates; the panel stays closed`, b0.dot && /2/.test(b0.label) && !b0.open, JSON.stringify(b0));
+  check(`[${tag}] an update a decision rested on gets the icon a dot and says 2 updates; the panel stays closed`, b0.dot && /2/.test(b0.label) && !b0.open, JSON.stringify(b0));
+  check(`[${tag}] a routine update (no decision rested on it, no clash) stays quiet: no dot, no toast`, await p.evaluate(() => { const b = $('pcBtn'); b._sig = ''; renderPcBtn({ items: pcItems(), open: [], unseen: 3, reading: false, weighty: false }); const quiet = !!b.querySelector('.pc-bd[hidden]'); const n = document.querySelectorAll('.toast').length; pcAnnounce([{ id: 'x', to: pcItems()[0], reviews: [] }]); const none = document.querySelectorAll('.toast').length === n; b._sig = ''; renderPctx(true); return quiet && none; }));
   await shot('5-line-updated-flag');
   await p.click('#pcBtn'); await wait(450);
   const top = await p.evaluate(() => { const two = [...document.querySelectorAll('#pcPanel .pc-ch')].slice(0, 2); const d = two.find(c => c.querySelector('.pc-ft del') && /16/.test(c.querySelector('.pc-ft del').textContent)); return { ft: two.find(c => c.querySelector('.pc-ft del'))?.querySelector('.pc-ft').innerText || '', del: d?.querySelector('.pc-ft del').textContent, ins: d?.querySelector('.pc-ft ins')?.textContent, aff: two.every(c => c.querySelector('.pc-dec')), kinds: two.filter(c => c.querySelector('.pc-kind')).length, clashLines: document.querySelectorAll('#pcPanel .pc-clash').length, dot: !!$('pcBtn').querySelector('.pc-bd:not([hidden])') }; });
   check(`[${tag}] opened: the changes say old → new once, as an inline diff (only 16 → 8 marked), name B, carry no label the body already says; one clash line; the dot clears`, /16/.test(top.ft) && /8/.test(top.ft) && top.del === '16' && top.ins === '8' && top.aff && top.kinds === 0 && top.clashLines === 1 && !top.dot, JSON.stringify(top));
   await shot('6-panel-after');
   await p.click('#pcPanel .pc-ch .pc-dec'); await wait(600);
-  check(`[${tag}] B on a change opens Decisions in the same place; the context panel steps away`, await p.evaluate(() => decOpen && !pcOpen && $('pcPanel').hidden));
-  const dv = await p.evaluate(() => ({ st: document.querySelector('.dv-dec .dv-st')?.textContent, rv: document.querySelector('.dv-dec .pc-rv')?.textContent || '', btn: $('decBtn').title }));
+  check(`[${tag}] B on a change opens that decision's record in the same place; the context panel steps away`, await p.evaluate(() => decOpen && !pcOpen && $('pcPanel').hidden && document.querySelectorAll('.dv-dec').length === 1));
+  const dv = await p.evaluate(() => ({ st: document.querySelector('.dv-dec .dv-st')?.textContent, rv: document.querySelector('.dv-dec .pc-rv')?.textContent || '', stamp: document.querySelector('.card.adopted .dec-stamp')?.dataset.st }));
   check(`[${tag}] Decisions: B reads Review needed, with what changed, why it was chosen, the context and grounds then`, dv.st === T('Review needed', '待复核') && /16/.test(dv.rv) && /14/.test(dv.rv) && dv.rv.includes(T('Why you chose it then', '当初为什么选它')), JSON.stringify(dv));
   await shot('7-decision-review');
   await p.click('#pcBtn'); await wait(400);

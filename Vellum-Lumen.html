@@ -2717,6 +2717,7 @@ dialog.sheet:focus{outline:none}
   animation:sweep 1.6s var(--ease) .25s both}
 @keyframes sweep{from{--arc:-40deg;opacity:0}20%{opacity:1}80%{opacity:1}to{--arc:340deg;opacity:0}}
 .pbar.leaving{animation:leave .22s var(--ease) forwards}
+.pbar.pbar-seen:not(.leaving),.pbar.pbar-seen::after{animation:none}
 .pbar-top{display:flex;align-items:center;gap:6px;min-width:0}
 .pbar-top .mk{width:18px;height:18px;flex:none;box-shadow:0 0 0 .5px var(--hair-2),0 0 8px -2px var(--orb-glow)}
 :root[data-theme="dark"] .pbar-top .mk{filter:brightness(.88) saturate(1.1);box-shadow:0 0 0 .5px rgba(255,255,255,.12),0 0 8px -3px var(--orb-glow)}
@@ -12062,8 +12063,10 @@ function groups(){const g=new Map();for(const n of visibleNodes())if(n.status===
 const latestPid=()=>{let best=null,t=-1;for(const [pid,ns] of groups()){const c=Math.max(...ns.map(n=>n.created));if(c>t){t=c;best=pid}}return best};
 /* pids of Scout background pinned as one step of a fork; their review waits until the fork has drafted */
 const movePids=new Set();
+/* a bar enters once: a redraw while it is already on screen keeps it still (no second pop-in or sweep) */
+let barsOnScreen=new Set();
 function renderBars(){
-  const host=$("overlays");let h="";const lp=currentPid(),keys=[...groups().keys()],total=keys.length;
+  const host=$("overlays");let h="";const lp=currentPid(),keys=[...groups().keys()],total=keys.length,shown=new Set();
   for(const [pid,ns] of groups()){if(pid!==lp||stageOpen)continue;
     // Scout's background for a fork is reviewed after Strategist has drafted, not while it is still writing on top of it
     if(movePids.has(pid)&&crewState.muse?.busy)continue;
@@ -12076,11 +12079,12 @@ function renderBars(){
     const keepLbl=!many?Lang("Keep","保留"):kept===ns.length?Lang("Keep all","全部保留"):Lang(`Keep ${kept}`,`保留 ${kept} 个`);
     if(many)for(const n of ns){const on=!unticked.has(n.id);h+=`<button type="button" class="keep-tick${on?" on":""}" data-pid="${pid}" data-p="tick" data-id="${n.id}" role="checkbox" aria-checked="${on}" aria-label="${esc(Lang(`Keep ${titleOf(n)}`,`保留「${titleOf(n)}」`))}"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2.6 6.3 4.9 8.5 9.4 3.6"/></svg></button>`}
     const nav=total>1?`<span class="pbar-nav"><button type="button" class="ib" data-p="prev" title="${Lang("Previous · [","上一份 · [")}" aria-label="${Lang("Previous suggestion","上一份草稿")}"><svg class="ico" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button><span class="count">${idx+1} / ${total}</span><button type="button" class="ib" data-p="next" title="${Lang("Next · ]","下一份 · ]")}" aria-label="${Lang("Next suggestion","下一份草稿")}"><svg class="ico" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button></span>`:"";
-    h+=`<div class="pbar${L?" pg-"+L:""}" data-pid="${pid}" role="group" aria-label="${Lang(`${a.name}’s suggestion`,`${a.name} 的草稿`)}"><span class="pbar-tail" aria-hidden="true"></span><div class="pbar-top"><span class="mk">${a.mk}</span><div class="pbar-copy"><span class="pbar-title"><b>${a.name}</b> · ${what}</span></div>${nav}</div>
+    shown.add(pid);
+    h+=`<div class="pbar${L?" pg-"+L:""}${barsOnScreen.has(pid)?" pbar-seen":""}" data-pid="${pid}" role="group" aria-label="${Lang(`${a.name}’s suggestion`,`${a.name} 的草稿`)}"><span class="pbar-tail" aria-hidden="true"></span><div class="pbar-top"><span class="mk">${a.mk}</span><div class="pbar-copy"><span class="pbar-title"><b>${a.name}</b> · ${what}</span></div>${nav}</div>
       ${pick?`<div class="pbar-pick" role="radiogroup" aria-label="${Lang("Go with one direction","选一个方向")}"><span class="pbar-pick-k">${Lang("Go with","选择")}</span>${pick.map(d=>`<button type="button" class="pbar-letter${lin(d)?" pg-"+lin(d):""}" role="radio" aria-checked="false" data-p="pick" data-id="${d.id}" title="${esc(Lang(`Go with ${d.letter} · ${d.title}. The others stay, set aside.`,`选 ${d.letter} · ${d.title}，其余保留为已搁置`))}">${esc(d.letter)}</button>`).join("")}</div>`:""}
       <div class="pbar-acts"><button type="button" class="sec danger" data-p="erase" title="${Lang("Discard · ⌘⌫","丢弃 · ⌘⌫")}">${ic("x")}<span>${Lang("Discard","丢弃")}</span></button><button type="button" class="sec" data-p="redraw" title="${Lang("Retry · R","重来 · R")}">${ic("redo")}<span>${Lang("Retry","重来")}</span></button>${pick?`<button type="button" class="sec later" data-p="ink" title="${Lang("Keep all and decide later · ⌘↵","全部保留，稍后再选 · ⌘↵")}">${ic("check")}<span>${Lang("Decide later","稍后再选")}</span></button>`:`<button type="button" class="primary" data-p="ink" title="${Lang(many&&kept<ns.length?"Keep the ticked ones, discard the rest · ⌘↵":"Keep · ⌘↵",many&&kept<ns.length?"保留勾选的，丢弃其余 · ⌘↵":"保留 · ⌘↵")}"${many&&!kept?" disabled":""}>${ic("check")}<span>${keepLbl}</span></button>`}</div></div>${ns.length>1?`<span class="pbar-brace" data-brace="${pid}" aria-hidden="true"></span>`:""}`;
   }
-  host.innerHTML=h;placeBars();
+  host.innerHTML=h;barsOnScreen=shown;placeBars();
 }
 const noun=t=>({source:"source",image:"image",direction:"direction",proof:"proof",note:"note",notepad:"notepad",list:"action list",kanban:"kanban board",treemap:"tree map",synthesis:"synthesis",question:"question",audio:"audio card",link:"link",group:"group"})[t]||"card";
 function uiObs(){

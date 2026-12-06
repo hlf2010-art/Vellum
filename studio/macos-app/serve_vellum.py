@@ -145,6 +145,8 @@ def refine_merge(base, refined):
             continue
         took = bool(latin.search(b)) and len(_CJK.findall(a)) <= 3 and len(_CJK.findall(b)) <= len(_CJK.findall(a)) + 1 \
             and not re.search(r"[，。？！、；：,.?!;:]", a + b.replace(".", "", b.count(".") if re.search(r"[A-Za-z]\.[A-Za-z]", b) else 0))
+        if op == "replace" and re.fullmatch(r"\s*[a-z]{1,4}\s*", a) and re.fullmatch(r"[\u3400-\u9fff]{1,2}", b.strip()):
+            took = True  # a Chinese word SenseVoice heard as English ("的" as "the")
         if op == "insert" and not re.fullmatch(r"\s*[A-Za-z][A-Za-z0-9.+'-]+\s*", b):
             took = False  # only a whole name SenseVoice dropped may be added, never words or a stray letter
         out.append(b if took else a)
@@ -396,6 +398,8 @@ class VoiceEngine:
         """Whisper's hearing of a finished piece, kept only when it is the same words heard better."""
         if not (self.worker_refines and self.worker_warm):
             return 409, {"ok": False, "error": "refine_not_ready"}
+        if _CJK.search(base):
+            lang = "zh"  # a piece that starts in English but has Chinese in it is Chinese with English names
         code, out = self.transcribe(wav, {"refine": {"lang": lang, "prompt": refine_prompt(lang, terms)}}, timeout=60)
         if code != 200:
             return 200, {"ok": True, "text": base, "refined": False, "error": out.get("error", "")}

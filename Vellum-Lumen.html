@@ -4080,6 +4080,10 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
   box-shadow:0 0 0 .5px rgba(122,94,18,.28),0 1px 2px rgba(20,16,8,.20),0 4px 10px -4px rgba(20,16,8,.18),inset 0 1px 0 rgba(255,255,255,.82);
   outline:none;transition:box-shadow .18s var(--ease-out),transform .18s var(--ease-out)}
 #blankWrite::placeholder{color:rgba(33,29,21,.45)}
+#blankWrite.long{width:360px;min-width:360px;min-height:0;padding:14px 22px 17px;font-size:15px;line-height:1.68;letter-spacing:-.004em}
+#blankWrite.note-morph{transition:width .38s var(--ease-out),min-width .38s var(--ease-out),padding .38s var(--ease-out),font-size .38s var(--ease-out),line-height .38s var(--ease-out),box-shadow .18s var(--ease-out)}
+.bw .vx-mic{z-index:1}
+.bw:has(.vx-mic:not([hidden])) #blankWrite{padding-bottom:38px}  /* room for the mic under the last line */
 :root[data-theme="dark"] #blankWrite{background:linear-gradient(176deg,#F3E7A2 0%,#ECE08C 44%,#E4D473 90%,#EFE498 100%);box-shadow:0 0 0 .5px rgba(24,18,6,.42),0 1px 2px rgba(0,0,0,.46),0 4px 10px -4px rgba(0,0,0,.44)}
 #blankWrite:focus{box-shadow:0 0 0 .5px rgba(122,94,18,.34),0 1px 2px rgba(20,16,8,.20),0 10px 22px -8px rgba(20,16,8,.26),inset 0 1px 0 rgba(255,255,255,.82)}
 #tour[hidden]{display:none}
@@ -8641,7 +8645,14 @@ function blankWriteZoom(){
   w.style.transform=`scale(${z})`;w.style.transformOrigin="50% 0";w.style.marginBottom=`${((cam.s-1)*w.offsetHeight).toFixed(0)}px`;
 }
 function wireBlankWrite(ta){
-  const grow=()=>{ta.style.height="auto";ta.style.height=Math.min(ta.scrollHeight,320)+"px"};
+  /* the first card turns into a long note the same way a sticky does, and never hides words: past its height it scrolls */
+  const grow=()=>{
+    const st={_long:ta.classList.contains("long")},lg=noteAutoLong(st,ta.value);
+    if(lg!==st._long){if(!calm()){ta.classList.add("note-morph");clearTimeout(ta._lmT);ta._lmT=setTimeout(()=>{ta.classList.remove("note-morph");grow();delete ta.dataset.z;blankWriteZoom()},400)}ta.classList.toggle("long",lg)}
+    ta.style.height="auto";const max=Math.max(320,Math.round(innerHeight*.62/Math.max(.2,cam.s)));
+    ta.style.height=Math.min(ta.scrollHeight,max)+"px";ta.style.overflowY=ta.scrollHeight>max?"auto":"hidden";
+    if(ta.scrollHeight>max&&document.activeElement!==ta)ta.scrollTop=ta.scrollHeight;
+  };
   ta.addEventListener("input",()=>{grow();delete ta.dataset.z;blankWriteZoom()});
   ta.addEventListener("keydown",e=>{
     e.stopPropagation();
@@ -21181,7 +21192,9 @@ async function vxRecognize(c,wav){
   return "";
 }
 function vxMerge(chunks){const n=chunks.reduce((a,x)=>a+x.length,0),out=new Float32Array(n);let o=0;for(const x of chunks){out.set(x,o);o+=x.length}return out}
-function vxCut(c){
+/* a piece cut at a short pause, or forced at 25 s, likely ends mid-sentence: its closing "。" becomes "，" */
+function vxSoftEnd(t,soft){return soft&&/[\u3400-\u9fff]。$/.test(t)?t.slice(0,-1)+"，":t}
+function vxCut(c,soft=false){
   if(!c.seg.length)return;
   const wav=encodeWav16k(vxMerge(c.seg),c.rate),voiced=c.segVoiced;
   c.seg=[];c.segLen=0;c.segVoiced=false;c.gen++;
@@ -21189,7 +21202,7 @@ function vxCut(c){
   c.pending++;
   c.chain=c.chain.then(()=>vxRecognize(c,wav)).then(async t=>{
     if(t&&c.engine==="local"&&voiceLocal.refine==="ready"){vxShow(c,voiceFix(t),false);t=await vxRefine(c,wav,t)}
-    vxShow(c,t?voiceFix(t):"",true)}).catch(()=>{}).finally(()=>{c.pending--});
+    vxShow(c,t?voiceFix(vxSoftEnd(t,soft)):"",true)}).catch(()=>{}).finally(()=>{c.pending--});
 }
 /* after a pause, Whisper re-hears the finished piece with the board's own words as its prompt, so "copi" becomes
    Copilot; the piece stays faded for that second. The server keeps SenseVoice's text when Whisper's looks wrong. */
@@ -21210,7 +21223,10 @@ function vxFeed(c,buf){
   c.seg.push(buf);c.segLen+=buf.length;
   if(voiced){c.lastVoice=now;c.anyVoice=now;c.segVoiced=true;c.heardAt=performance.now()}
   else if(!c.segVoiced&&c.segLen>c.rate*1.2){while(c.segLen>c.rate*.4&&c.seg.length>1){c.segLen-=c.seg.shift().length}}  /* keep a short lead-in, drop the silence before it */
-  if(c.segVoiced&&((now-c.lastVoice>650&&c.segLen>c.rate)||c.segLen>c.rate*25))vxCut(c);
+  /* a breath inside a sentence is not its end: short pieces wait for a longer pause, so the recogniser hears whole
+     sentences and doesn't end each breath with "。" (Mars's Mac, 2026-12-06: "我们。可以考虑") */
+  const gap=now-c.lastVoice;
+  if(c.segVoiced&&((gap>650&&c.segLen>c.rate*6)||(gap>1100&&c.segLen>c.rate)||c.segLen>c.rate*25))vxCut(c,gap<1100||c.segLen>c.rate*25);
   if(now-c.anyVoice>60000)vxStop(c);  /* a minute of silence: the person has moved on */
 }
 async function vxPartial(c){

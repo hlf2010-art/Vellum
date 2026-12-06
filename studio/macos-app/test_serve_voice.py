@@ -142,6 +142,7 @@ check("refine: words Whisper adds to a piece cut mid-word are left out",
 check("refine: Chinese punctuation stays full-width, 1,000 keeps its comma",
       refine_pick("然后copi再给mars一个summary，好吗？", "然后Copilot再给Mars一个summary, 好吗?", "zh") == "然后Copilot再给Mars一个summary，好吗？"
       and refine_pick("花了1,000块。", "花了1,000块.", "zh") == "花了1,000块。")
+check("refine: a Chinese word SenseVoice heard as English comes back", refine_pick("Anthropic the CEO曾经说过。", "Anthropic的CEO曾经说过", "zh") == "Anthropic的CEO曾经说过。")
 check("refine: a much longer or shorter answer is not trusted", refine_pick("先做海外市场。", "先做海外市场，然后我们再讨论国内市场和定价的问题，还有很多别的事情要做。", "zh") == "先做海外市场。")
 check("refine: the prompt names the board's words, nothing else",
       refine_prompt("zh", ["Copilot", "<script>", "Mac"]) == "以下是普通话的句子。可能提到 Copilot、script、Mac。" and refine_prompt("en", []) == "")

@@ -25787,9 +25787,12 @@ function pcApply(c,{edited=null}={}){
   pcFresh.set(it.id,NOW());
   return c;
 }
-/* one line for what just changed, with Undo; the panel's own line updates in place */
+/* Quiet by default (Mars, 6 Dec: being able to check the AI's reading is control; having to keep checking it is a design
+   failure). A routine update says nothing: it is in the panel, with Undo, whenever you look. Only a change that a
+   decision rested on speaks up, with Undo; a line the crew can't read or wants to change waits in the panel, with a dot. */
 function pcAnnounce(cs){
   if(!cs.length)return;const last=cs.at(-1),revs=[...new Set(cs.flatMap(c=>c.reviews||[]))].map(byId).filter(Boolean);
+  if(!revs.length)return;
   const what=cs.length===1?(last.from?`${pcTitle(last.from)} → ${pcTitle(last.to)}`:pcTitle(last.to)):L(`${cs.length} updates`,`${cs.length} 处更新`);
   const lt=revs.map(d=>d.letter||clip(d.title,16)).join(L(", ","、"));
   const b=$("pcBtn");if(b&&!calm()){b.classList.remove("ping");void b.offsetWidth;b.classList.add("ping");setTimeout(()=>b.classList.remove("ping"),1300)}
@@ -26031,14 +26034,14 @@ function pcChangeHTML(c,{hist=false}={}){
     ${undone?"":`<span class="pc-tools pc-ch-tools">${live?`<button type="button" data-pc-fix="${esc(c.id)}" aria-label="${esc(L("Correct","纠正"))}" title="${esc(L("Correct","纠正"))}">${ic("pen")}</button>`:""}<button type="button" data-pc-undo="${esc(c.id)}" aria-label="${esc(L("Undo","撤销"))}" title="${esc(L("Undo","撤销"))}">${ic("undo")}</button></span>`}
   </article>`;
 }
-/* The entry is one icon beside Decisions. It shows once the board has material to read, carries a dot while something
-   is new to you (an applied change you haven't seen, a line kept as said, a crew suggestion) and breathes while new
-   material is being read. What changed is said by the toast as it happens; the panel holds the detail. */
-function renderPcBtn({items,open,unseen,reading}){
+/* The entry is one icon beside the board name. It shows once the board has material to read, carries a dot only while
+   something needs you (a line kept as said, a crew suggestion) and breathes while new material is being read. A change
+   a decision rested on is said by a toast and marks that decision; the panel holds the rest. */
+function renderPcBtn({items,open,unseen,reading,weighty=false}){
   const b=$("pcBtn");if(!b)return;
   const show=!DEMO&&!!board&&(items.length||pctx().changes.length||reading||board.nodes.some(isMaterial));
   b.hidden=!show;if(!show)return;
-  const dot=!reading&&(unseen>0||open.length>0);
+  const dot=!reading&&(open.length>0||weighty);   // only what needs you: an unclear line, a crew suggestion, or an update a decision or another line runs into; plain updates stay quiet
   const say=reading?L("reading new material","正在读新材料"):unseen?L(`${unseen} update${unseen>1?"s":""}`,`${unseen} 处更新`):open.length?(open.some(c=>c.kind==="propose")?L(`${open.length} to check`,`${open.length} 处待确认`):L(`${open.length} unclear`,`${open.length} 句待定`)):"";
   const sig=[dot,reading,pcOpen,say,uiLang()].join("|");if(b._sig===sig)return;b._sig=sig;
   b.innerHTML=`${PC_ICON}<i class="pc-bd" aria-hidden="true"${dot?"":" hidden"}></i>`;
@@ -26057,9 +26060,11 @@ function renderPctx(force=false){
   if(pcBoardId!==board.id){pcBoardId=board.id;pcEdit=null;pcSrcOpen=null;pctxBaseline();force=true}else pcSyncLegacy();
   pcSweep();
   const P=pctx(),items=pcItems(),open=P.changes.filter(pcAsksYou),clashes=pcClashes(items);
-  const unseen=pcOpen?0:P.changes.filter(c=>c.kind!=="open"&&c.kind!=="propose"&&c.status==="applied"&&(c.done||0)>(P.seenAt||0)).length;
+  const fresh=pcOpen?[]:P.changes.filter(c=>c.kind!=="open"&&c.kind!=="propose"&&c.status==="applied"&&(c.done||0)>(P.seenAt||0)),unseen=fresh.length;
+  /* an update earns the dot only when a decision rested on the old value or it clashes with another line */
+  const weighty=fresh.some(c=>(c.reviews||[]).length)||(unseen>0&&clashes.length>0);
   const reading=[...pcReading].some(id=>byId(id));
-  renderPcBtn({items,open,unseen,reading});
+  renderPcBtn({items,open,unseen,reading,weighty});
   if(!pcOpen){if(!pane.classList.contains("dv-closing"))pane.hidden=true;pane._sig="";return}
   if(pcOpen)pcSeen();
   const act=document.activeElement;if(!force&&act&&pane.contains(act)&&act.matches("input,textarea,select"))return;

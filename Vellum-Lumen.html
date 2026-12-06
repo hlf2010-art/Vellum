@@ -3762,6 +3762,32 @@ body.snap-skip #wall{cursor:copy}
 .dv-since .dv-row .dv-rt{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .dv-since .dv-row.ctr .dv-rt{color:inherit}
 .dv-kept{margin:6px 0 0;font:450 12.5px/1.45 var(--ui);color:var(--label-2)}
+.dv-msep{height:1px;margin:4px 6px;background:var(--hair)}
+/* what needs the person leads the decision: the evidence, what it changes, the two ways on */
+.dv-since.dv-alert{margin:0 0 16px;padding:14px 16px;border-radius:calc(14px*var(--sq,1))}
+.dv-alert-h{margin:0 0 6px;font:600 12.5px/1.35 var(--ui);color:var(--A)}
+.dv-alert.ctr .dv-alert-h{color:var(--danger)}
+.dv-alert-ev{display:block;width:100%;margin:0;padding:0;border:0;background:none;text-align:left;cursor:pointer;font:600 15px/1.45 var(--ui);color:var(--label);text-wrap:pretty}
+.dv-alert-ev:hover{text-decoration:underline;text-decoration-color:var(--hair-2);text-underline-offset:3px}
+.dv-alert .dv-list{margin-top:2px}
+.dv-alert .dv-rc{margin:6px 0 0;padding:0;border:0;gap:4px}
+.dv-alert .dv-rc p{font:450 13px/1.5 var(--ui);color:var(--label-2);text-wrap:pretty}
+.dv-alert>.dv-acts,.dv-alert .dv-hold{margin-top:14px}
+.dv-cur{margin:0 0 6px 2px}
+.dv-why.dv-why-main{width:calc(100% - 24px);margin:6px 0 0 24px;font-size:13.5px;color:var(--label-2)}
+.dv-basis{margin:2px 0 0 31px}
+.dv-basis>summary{align-items:flex-start;font:450 12.5px/1.5 var(--ui);color:var(--label-3)}
+.dv-basis>summary .dv-bt{min-width:0}
+.dv-basis .dv-meta{margin:0;font:inherit;color:inherit}
+.dv-basis>summary .dv-tw{margin-top:3px;flex:none}
+.dv-basis.thin>summary{color:var(--A)}
+.dv-flags{display:block;color:var(--label-3)}
+.dv-flag-ctr{color:var(--danger)}
+.dv-alts .dv-aside{grid-template-columns:auto auto minmax(0,1fr);column-gap:8px;row-gap:6px;align-items:baseline}
+.dv-alts .dv-al{display:contents}
+.dv-alts .dv-al .chip{align-self:center;margin-top:0}
+.dv-alts .dv-al .dv-at{max-width:13em;color:var(--label);font-weight:600}
+.dv-alts .dv-al .dv-why{grid-column:3;margin-left:0}
 /* time view */
 body.tv #tools,body.tv #topTools,body.tv .top,body.tv #selbar,body.tv #crew,body.tv #rail,body.tv #margin,body.tv #strip,body.tv #line,body.tv #copilotBtn{opacity:.32;pointer-events:none;transition:opacity var(--d-quick)}
 body.tv #nodes [data-id]{cursor:pointer}
@@ -25020,7 +25046,7 @@ async function rcSignCheck(dir,obs,signal){
    apart), the options you set aside with their reasons, and what has turned up since. Nothing here is a model's output: it is
    read straight off the board. New evidence never changes a decision; you either say it still holds or reopen the choice. */
 const DEC_ICON='<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5v-6.2"/><path d="M12 14.3 6.6 8.4" stroke-dasharray="2.2 2.4"/><path d="M12 14.3l5.4-5.9"/><circle cx="18.2" cy="6.6" r="2.2"/><circle cx="5.8" cy="6.6" r="2.2" stroke-dasharray="2 1.8"/></svg>';
-let decOpen=false;const decEvOpen=new Set(),decHoldOpen=new Set();
+let decOpen=false;const decEvOpen=new Set(),decHoldOpen=new Set(),decSignAdd=new Set();
 const decClaims=()=>board.nodes.filter(n=>n.type==="idea"&&n.status==="ink"&&!n.tombstone&&!n.archived&&!n.hidden);
 const decDirs=c=>board.nodes.filter(d=>d.type==="direction"&&d.idea===c.id&&d.status==="ink"&&!d.tombstone&&!d.archived&&!d.hidden).sort((a,b)=>String(a.letter||"").localeCompare(String(b.letter||"")));
 const keptAt=n=>Math.max(n?.created||0,n?.inked||0);
@@ -25112,46 +25138,74 @@ const RC_LABEL={stronger:["Stronger","更站得住"],holds:["Still holds","仍�
 function decRecheckHTML(dir,fresh){
   const r=dir.recheck;if(!r||!RC_LABEL[r.verdict])return "";
   const latest=Math.max(...fresh.map(s=>s.t||0));if(latest&&r.at+1000<latest)return "";   // newer evidence than the re-check: it is not the reading of these
-  const crit=r.fix||r.objection;
-  return `<div class="dv-rc rc-${esc(r.verdict)}"><span class="dv-rc-h" title="${esc(DEMO?demoRunLine():"")}">${esc(DEMO?L("The crew · recorded","成员 · 录制回放"):L("The crew","成员"))}</span><p><b class="dv-rc-v">${esc(L(...RC_LABEL[r.verdict]))}${L(".","。")}</b>${L(" ","")}${esc(r.why)}</p>${crit?`<p class="dv-rc-c">${esc(L("Critic suggests: ","Critic 建议："))}${esc(crit)}</p>`:r.critic==="quiet"?`<p class="dv-rc-c">${esc(L("Critic: no strong objection.","Critic：没有有力的反对。"))}</p>`:""}</div>`;
+  /* one plain line on what the evidence changes; Critic speaks only when it objects (agreeing says nothing) */
+  const crit=r.fix||r.objection,src=DEMO?demoRunLine():"";
+  return `<div class="dv-rc rc-${esc(r.verdict)}" title="${esc(L("The crew's re-check","成员复核")+(src?" · "+src:""))}"><p>${esc(r.why)}</p>${crit?`<p class="dv-rc-c">${esc(L("Critic suggests: ","Critic 建议："))}${esc(crit)}</p>`:""}</div>`;
 }
-function decCardHTML(x,i){
-  const {claim,dir,rests,since,fresh}=x,zh=uiLang()==="zh";
-  const who=dir.adoptedBy&&dir.adoptedBy!=="you"?(AGENTS[dir.adoptedBy]?.name||dir.adoptedBy):L("you","你");
-  const sameDay=x.at&&new Date().toDateString()===new Date(x.at).toDateString(),Who=who.charAt(0).toUpperCase()+who.slice(1);
-  const meta=x.at?L(`${Who} decided ${sameDay?"at":"on"} ${decWhen(x.at)}`,`${who}在 ${decWhen(x.at)} 决定`):L(`${Who} decided`,`${who}决定的`);
-  const g=groundOf(dir),thin=g.k==="none"||g.k==="assumed";   // the same reading as the card's flag and the board check
-  const evSum=rests.sup.length?`${evIconHTML(g.ico,"ev-ico")}<span>${esc(g.txt)}</span><span class="dv-cnt">· ${esc(L(`${rests.sup.length} source${rests.sup.length>1?"s":""}`,`${rests.sup.length} 个来源`))}</span>`
-    :`${evIconHTML("none","ev-ico")}<span>${esc(L("Nothing behind it yet","还没有依据"))}</span>`;
-  const ctrN=rests.ctr.length?`<span class="dv-cnt" style="color:var(--danger)">· ${esc(L(`${rests.ctr.length} counter${rests.ctr.length>1?"s":""}`,`${rests.ctr.length} 条反对`))}</span>`:"";
-  const wl=weakLegs(dir),wkN=wl.length?`<span class="dv-cnt">· ${esc(L(`${wl.length} claim${wl.length>1?"s":""} unbacked`,`${wl.length} 个论点没依据`))}</span>`:"";
-  const evOpen=decEvOpen.has(dir.id),dr=decDrift(claim,dir);
-  const chgN=dr.changed.size+dr.gone.length?`<span class="dv-cnt dv-chg-n">· ${esc(L(`${dr.changed.size+dr.gone.length} changed since`,`${dr.changed.size+dr.gone.length} 条决定后改过`))}</span>`:"";
-  const goneH=dr.gone.length?`<p class="dv-sub calm">${L("Was behind it when you decided","决定时的依据，现在不在了")}</p><ul class="dv-list">${dr.gone.map(g=>`<li>${g.deleted?`<span class="dv-row ev-k-none old" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Deleted","已删除"))}</span></span>`:`<button type="button" class="dv-row ev-k-none old" data-dv-go="${esc(g.id)}" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Unlinked","已断开"))}</span></button>`}</li>`).join("")}</ul>`:"";
-  const ev=`<div class="dv-sec"><span class="dv-k">${L("Rests on","依据")}</span><details class="dv-ev${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary>${evSum}${ctrN}${wkN}${chgN}${ic("chev","ico dv-tw")}</summary>
-    ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e,{chg:dr.changed.has(e.id)})).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag evidence beside it or its claim.","把证据拖到它或它的论点旁边。"))}</p>`}
-    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反对它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}${goneH}</details></div>`;
-  const why=`<div class="dv-sec"><span class="dv-k">${L("Why this one","为什么选它")}</span><textarea class="dv-why" rows="1" data-dv-why="${esc(dir.id)}" placeholder="${esc(L("One line is enough.","一句话就够。"))}" aria-label="${esc(L("Why this one","为什么选它"))}">${esc(dir.whyYes||"")}</textarea></div>`;
-  const signsH=fresh.length&&!reopenSigns(dir).length&&!dir.premortem?.state?"":decSignsHTML(dir);
-  const aside=x.aside.length?`<div class="dv-sec"><span class="dv-k">${L("Set aside","搁置的")}</span><div class="dv-aside">${x.aside.map(a=>`<div class="dv-al"><span class="chip">${esc(a.letter||"")}</span><button type="button" class="dv-at" data-dv-go="${esc(a.id)}" title="${esc(a.title||"")}">${esc(clip(a.title||titleOf(a),60))}</button><textarea class="dv-why" rows="1" data-dv-whynot="${esc(a.id)}" placeholder="${esc(L("Why not this one?","为什么不选它？"))}" aria-label="${esc(L(`Why not ${a.letter||"this one"}`,`为什么不选 ${a.letter||"它"}`))}">${esc(a.whyNot||"")}</textarea></div>`).join("")}</div></div>`:"";
-  let sinceH="";
-  if(since.length){
-    const kept=dir.held?`<p class="dv-kept">${esc(L(`You kept it ${decWhen(dir.held.t)}`,`你在 ${decWhen(dir.held.t)} 保留了它`))}${dir.held.why?`: <q>${esc(dir.held.why)}</q>`:""}</p>`:"";
-    const ctr=fresh.some(s=>s.rel==="conflicts");
-    const holdOpen=decHoldOpen.has(dir.id);
-    const acts=fresh.length?(holdOpen?`<div class="dv-hold"><textarea class="dv-why" rows="2" data-dv-heldwhy="${esc(dir.id)}" placeholder="${esc(L("What makes it still hold? (optional)","为什么它仍然成立？（可不填）"))}"></textarea><div class="dv-acts"><button type="button" class="dv-act" data-dv-hold-cancel="${esc(dir.id)}">${L("Cancel","取消")}</button><button type="button" class="dv-act primary" data-dv-hold-save="${esc(dir.id)}">${L("Keep the decision","保留决定")}</button></div></div>`
-      :`<div class="dv-acts"><button type="button" class="dv-act" data-dv-reopen="${esc(claim.id)}">${L("Reopen the choice","重新选择")}</button><button type="button" class="dv-act primary" data-dv-hold="${esc(dir.id)}">${L(`Keep ${dir.letter||"it"}`,`维持 ${dir.letter||"原决定"}`)}</button></div>`):"";
-    const rows=`<ul class="dv-list">${since.map(s=>decRowHTML(s.e,{rel:s.rel,t:s.t,old:!s.fresh})).join("")}</ul>`;
-    sinceH=fresh.length?`<div class="dv-since${ctr?" ctr":""}"><span class="dv-k">${L("New since you decided","决定之后新增")}</span>${rows}${decRecheckHTML(dir,fresh)}${kept}${acts}</div>`
-      :`<details class="dv-since calm dv-ev" data-dv-ev="s:${esc(dir.id)}"${decEvOpen.has("s:"+dir.id)?" open":""}><summary><span>${esc(L(`Since you decided · ${since.length} weighed`,`决定之后 · 已权衡 ${since.length} 条`))}</span>${ic("chev","ico dv-tw")}</summary>${rows}</details>${kept?`<div class="dv-sec" style="margin-top:6px">${kept}</div>`:""}`;
+/* the sources named in one line when they are few and their names short; otherwise how many and how strong */
+function decBasisText(sup,g){
+  const n=sup.length;if(!n)return L("nothing behind it yet","还没有依据");
+  const zh=uiLang()==="zh",max=zh?14:28,names=sup.map(e=>String(titleOf(e)||"").replace(/\s+/g," ").trim());
+  if(n<=3&&names.every(t=>t&&t.length<=max)){
+    const list=n===1?names[0]:names.slice(0,-1).join(zh?"、":", ")+(zh?"与":" and ")+names.at(-1);
+    return L(`based on ${list}`,`依据${list}`);
   }
+  return L(`based on ${n} source${n>1?"s":""}: ${g.txt.charAt(0).toLowerCase()+g.txt.slice(1)}`,`依据 ${n} 个来源，${g.txt}`);
+}
+/* when the decision was kept after new evidence, in the same words as the button that kept it */
+function decKeptText(dir){const t=dir.held?.t,lt=dir.letter||"",w=decWhen(t),day=t&&new Date().toDateString()===new Date(t).toDateString();
+  return lt?L(`Kept ${lt} ${day?"at":"on"} ${w}`,`${w} 确认维持 ${lt}`):L(`Kept ${day?"at":"on"} ${w}`,`${w} 确认维持原决定`)}
+/* what needs the person first: evidence kept after the decision, what it changes, and the two ways on */
+function decAlertHTML(x){
+  const {claim,dir,fresh}=x,lt=dir.letter||"";
+  const rels=new Set(fresh.map(s=>s.rel)),ctr=rels.has("conflicts"),mixed=rels.size>1,one=fresh.length===1?fresh[0].e:null;
+  const body=one?String(one.text||"").replace(/\s+/g," ").trim():"",named=!!(one&&body&&body!==titleOf(one));
+  const t=named?clip(titleOf(one),28):"";
+  const head=ctr?(named?L(`“${t}” counters ${lt||"this decision"}`,`「${t}」与${lt?`方案 ${lt} `:"这个决定"}冲突`):L(`New evidence counters ${lt||"this decision"}`,`新证据与${lt?`方案 ${lt} `:"这个决定"}冲突`))
+    :!mixed&&rels.has("supports")?L(`New evidence supports ${lt||"this decision"}`,`新证据支持${lt?`方案 ${lt}`:"这个决定"}`)
+    :lt?L(`New since you chose ${lt}`,`选定 ${lt} 之后有新证据`):L("New since you decided","决定之后有新证据");
+  const ev=one?`<button type="button" class="dv-alert-ev" data-dv-go="${esc(one.id)}" title="${esc(titleOf(one))}">${esc(named?clip(body,180):clip(titleOf(one),120))}</button>`
+    :`<ul class="dv-list">${[...fresh].sort((p,q)=>(q.rel==="conflicts")-(p.rel==="conflicts")).map(s=>decRowHTML(s.e,{rel:mixed?s.rel:null,ctr:mixed&&s.rel==="conflicts"})).join("")}</ul>`;
+  const kept=dir.held?`<p class="dv-kept">${esc(decKeptText(dir))}${dir.held.why?`: <q>${esc(dir.held.why)}</q>`:""}</p>`:"";
+  const keep=lt?L(`Keep ${lt}`,`维持 ${lt}`):L("Keep it","维持原决定");
+  const acts=decHoldOpen.has(dir.id)?`<div class="dv-hold"><textarea class="dv-why" rows="2" data-dv-heldwhy="${esc(dir.id)}" placeholder="${esc(lt?L(`Why keep ${lt}? (optional)`,`为什么维持 ${lt}？（可不填）`):L("What makes it still hold? (optional)","为什么它仍然成立？（可不填）"))}"></textarea><div class="dv-acts"><button type="button" class="dv-act" data-dv-hold-cancel="${esc(dir.id)}">${L("Cancel","取消")}</button><button type="button" class="dv-act primary" data-dv-hold-save="${esc(dir.id)}">${keep}</button></div></div>`
+    :`<div class="dv-acts"><button type="button" class="dv-act" data-dv-reopen="${esc(claim.id)}">${L("Choose again","重新选择")}</button><button type="button" class="dv-act primary" data-dv-hold="${esc(dir.id)}">${keep}</button></div>`;
+  return `<div class="dv-since dv-alert${ctr?" ctr":""}"><p class="dv-alert-h">${esc(head)}</p>${ev}${decRecheckHTML(dir,fresh)}${kept}${acts}</div>`;
+}
+function decCardHTML(x,i,solo=false){
+  const {claim,dir,rests,since,fresh}=x;
+  const who=dir.adoptedBy&&dir.adoptedBy!=="you"?(AGENTS[dir.adoptedBy]?.name||dir.adoptedBy):"";
+  const sameDay=x.at&&new Date().toDateString()===new Date(x.at).toDateString(),when=x.at?decWhen(x.at):"";
+  const meta=who?(when?L(`${who} chose ${sameDay?"at":"on"} ${when}`,`${who} 在 ${when} 选定`):L(`${who} chose`,`${who} 选定`))
+    :(when?L(`Chosen ${sameDay?"at":"on"} ${when}`,`${when} 选定`):L("Chosen","已选定"));
+  const round=(claim.round||1)>1?L(`Round ${claim.round}. `,`第 ${claim.round} 轮，`):"";
+  const g=groundOf(dir),thin=g.k==="none"||g.k==="assumed";   // the same reading as the card's flag and the board check
+  const wl=weakLegs(dir),evOpen=decEvOpen.has(dir.id),dr=decDrift(claim,dir),chg=dr.changed.size+dr.gone.length;
+  /* what else is worth knowing about the grounds, said once in words, not as a row of counts */
+  const ctrN=rests.ctr.filter(e=>!fresh.some(f=>f.e.id===e.id)).length;   // a counter already leading the decision is not said twice
+  const flags=[ctrN?`<span class="dv-flag-ctr">${esc(L(`${ctrN} source${ctrN>1?"s":""} against it`,`${ctrN} 条反对它`))}</span>`:"",
+    wl.length?esc(L(`${wl.length} claim${wl.length>1?"s":""} unbacked`,`${wl.length} 个论点还没依据`)):"",
+    chg?`<span class="dv-chg-n">${esc(L(`${chg} changed since`,`${chg} 条决定后改过`))}</span>`:""].filter(Boolean);
+  const flagsH=flags.length?`<span class="dv-flags">${flags.join(L("; ","，"))}${L(".","。")}</span>`:"";
+  const goneH=dr.gone.length?`<p class="dv-sub calm">${L("Was behind it when you decided","决定时的依据，现在不在了")}</p><ul class="dv-list">${dr.gone.map(g=>`<li>${g.deleted?`<span class="dv-row ev-k-none old" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Deleted","已删除"))}</span></span>`:`<button type="button" class="dv-row ev-k-none old" data-dv-go="${esc(g.id)}" title="${esc(g.title)}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(g.title,80))}</span><span class="dv-chg">${esc(L("Unlinked","已断开"))}</span></button>`}</li>`).join("")}</ul>`:"";
+  const ev=`<details class="dv-ev dv-basis${thin?" thin":""}" data-dv-ev="${esc(dir.id)}"${evOpen?" open":""}><summary><span class="dv-bt"><span class="dv-meta">${esc(round+meta)}</span>${esc(L(", ","，")+decBasisText(rests.sup,g)+L(".","。"))}${flagsH}</span>${ic("chev","ico dv-tw")}</summary>
+    ${rests.sup.length?`<ul class="dv-list">${rests.sup.map(e=>decRowHTML(e,{chg:dr.changed.has(e.id)})).join("")}</ul>`:`<p class="dv-kept">${esc(L("Drag evidence beside it or its claim.","把证据拖到它或它的论点旁边。"))}</p>`}
+    ${rests.ctr.length?`<p class="dv-sub">${L("Counters it","反对它的")}</p><ul class="dv-list">${rests.ctr.map(e=>decRowHTML(e,{ctr:true})).join("")}</ul>`:""}${wl.length?`<p class="dv-sub">${L("Leans on, with nothing behind them","依赖的论点，还没有依据")}</p><ul class="dv-list">${wl.map(c=>`<li><button type="button" class="dv-row ev-k-none" data-dv-go="${esc(c.id)}" title="${esc(titleOf(c))}">${evIconHTML("none","ev-ico")}<span class="dv-rt">${esc(clip(titleOf(c),80))}</span></button></li>`).join("")}</ul>`:""}${goneH}</details>`;
+  const why=`<textarea class="dv-why dv-why-main" rows="1" data-dv-why="${esc(dir.id)}" placeholder="${esc(L("Why this one? One line is enough.","为什么选它？一句话就够。"))}" aria-label="${esc(L("Why this one","为什么选它"))}">${esc(dir.whyYes||"")}</textarea>`;
+  const signsH=decSignsHTML(dir);
+  const aside=x.aside.length?`<div class="dv-sec dv-alts"><span class="dv-k">${L("Alternatives","备选方案")}</span><div class="dv-aside">${x.aside.map(a=>`<div class="dv-al"><span class="chip">${esc(a.letter||"")}</span><button type="button" class="dv-at" data-dv-go="${esc(a.id)}" title="${esc(a.title||"")}">${esc(clip(a.title||titleOf(a),60))}</button><textarea class="dv-why" rows="1" data-dv-whynot="${esc(a.id)}" placeholder="${esc(L("Why not this one?","为什么不选它？"))}" aria-label="${esc(L(`Why not ${a.letter||"this one"}`,`为什么不选 ${a.letter||"它"}`))}">${esc(a.whyNot||"")}</textarea></div>`).join("")}</div></div>`:"";
+  /* new evidence leads the decision; what was already weighed folds away below */
+  const alertH=fresh.length?decAlertHTML(x):"";
+  const old=since.filter(s=>!s.fresh);
+  const calmH=old.length?`<details class="dv-since calm dv-ev" data-dv-ev="s:${esc(dir.id)}"${decEvOpen.has("s:"+dir.id)?" open":""}><summary><span>${esc(L(`${old.length} weighed since you decided`,`决定之后已权衡 ${old.length} 条`))}</span>${ic("chev","ico dv-tw")}</summary><ul class="dv-list">${old.map(s=>decRowHTML(s.e,{rel:s.rel,t:s.t,old:true})).join("")}</ul></details>${dir.held&&!fresh.length?`<div class="dv-sec" style="margin-top:6px"><p class="dv-kept">${esc(decKeptText(dir))}${dir.held.why?`: <q>${esc(dir.held.why)}</q>`:""}</p></div>`:""}`:"";
   /* the real-world test's result, recorded on the direction; a failed one offers the two ways on (paths work) */
   const failed=dir.outcome?.result==="failed";
-  const res=dir.outcome?.result?`<div class="dv-sec"><span class="dv-k">${L("Test result","测试结果")}</span><p class="dv-kept" style="margin:0">${esc(dir.outcome.note||(failed?L("Failed","未通过"):L("Passed","通过")))}</p>${failed&&!fresh.length?`<div class="dv-acts"><button type="button" class="dv-act" data-dv-round="${esc(claim.id)}">${L("New round","新一轮")}</button><button type="button" class="dv-act primary" data-dv-reopen="${esc(claim.id)}">${L("Reopen the choice","重新选择")}</button></div>`:""}</div>`:"";
-  return `<article class="dv-dec" data-dv-dec="${esc(dir.id)}" style="--i:${i}">
-    <button type="button" class="dv-q" data-dv-go="${esc(claim.id)}" title="${esc(L("The claim this decides","这个决定回答的论点"))}">${(claim.round||1)>1?`<b class="dv-round">${esc(L(`Round ${claim.round}`,`第 ${claim.round} 轮`))}</b> `:""}${esc(clip(claim.text||claim.title||"",200))}</button>
-    <button type="button" class="dv-chose" data-dv-go="${esc(dir.id)}"><span class="chip${lin(dir)?" pg-"+lin(dir):""}">${esc(dir.letter||"")}</span><span class="dv-ct">${esc(dir.title||titleOf(dir))}</span>${x.st?`<span class="dv-st ${x.st}">${esc(L(...DEC_ST[x.st]))}</span>`:""}</button>
-    <p class="dv-meta">${esc(meta)}</p>${fresh.length?sinceH:""}${typeof decReviewHTML==="function"?decReviewHTML(dir,{acts:!fresh.length}):""}${why}${ev}${signsH}${res}${aside}${fresh.length?"":sinceH}${decHistoryHTML(claim,dir)}</article>`;
+  const res=dir.outcome?.result?`<div class="dv-sec"><span class="dv-k">${L("Test result","测试结果")}</span><p class="dv-kept" style="margin:0">${esc(dir.outcome.note||(failed?L("Failed","未通过"):L("Passed","通过")))}</p>${failed&&!fresh.length?`<div class="dv-acts"><button type="button" class="dv-act" data-dv-round="${esc(claim.id)}">${L("New round","新一轮")}</button><button type="button" class="dv-act primary" data-dv-reopen="${esc(claim.id)}">${L("Choose again","重新选择")}</button></div>`:""}</div>`:"";
+  /* a status word only where nothing above already says it */
+  const st=x.st&&!(alertH&&(x.st==="ctr"||x.st==="new"))?`<span class="dv-st ${x.st}">${esc(L(...DEC_ST[x.st]))}</span>`:"";
+  return `<article class="dv-dec${solo?" solo":""}${alertH?" has-alert":""}" data-dv-dec="${esc(dir.id)}" style="--i:${i}">${alertH}
+    ${alertH?`<span class="dv-k dv-cur">${L("Current choice","当前方案")}</span>`:""}<button type="button" class="dv-chose" data-dv-go="${esc(dir.id)}" title="${esc(clip(claim.text||claim.title||"",200))}"><span class="chip${lin(dir)?" pg-"+lin(dir):""}">${esc(dir.letter||"")}</span><span class="dv-ct">${esc(dir.title||titleOf(dir))}</span>${st}</button>
+    ${why}${ev}${typeof decReviewHTML==="function"?decReviewHTML(dir,{acts:!fresh.length}):""}${signsH}${res}${aside}${calmH}${decHistoryHTML(claim,dir)}</article>`;
 }
 /* Earlier choices: shown only once the choice has changed at least once (a reopen), newest first, folded. A hold or a
    test result on the current choice is already in the card above, so it is not repeated here. */
@@ -25168,11 +25222,12 @@ function decHistoryHTML(claim,dir){
     const what=e.act==="adopt"||e.act==="outcome"?`<span class="chip">${esc(e.letter||"")}</span><span class="dv-ht">${esc(clip(e.title||"",60))}</span>`:e.act==="reopen"?`<span class="dv-ht">${esc(L(`left ${e.letter||""}`,`离开 ${e.letter||""}`))}</span>`:`<span class="chip">${esc(e.letter||"")}</span>`;
     const why=e.act==="adopt"?decWhyThen(rec,e):e.act==="hold"?e.held:e.act==="outcome"?e.note:"";
     return `<li class="dv-hr"><button type="button" class="dv-ht-at" data-dv-time-at="${e.t}" title="${esc(L("See the board at this moment","看这一刻的画板"))}"><time>${esc(decWhen(e.t))}</time></button><span class="dv-ha">${esc(act)}</span>${what}${why?`<q class="dv-hq">${esc(clip(why,140))}</q>`:""}</li>`};
-  return `<details class="dv-since calm dv-ev dv-hist" data-dv-ev="${esc(key)}"${decEvOpen.has(key)?" open":""}><summary><span>${esc(L(`Earlier choices · ${past.length}`,`之前的选择 · ${past.length}`))}</span>${ic("chev","ico dv-tw")}</summary><ul class="dv-hl">${past.map(row).join("")}</ul></details>`;
+  return `<details class="dv-since calm dv-ev dv-hist" data-dv-ev="${esc(key)}"${decEvOpen.has(key)?" open":""}><summary><span>${esc(L(`Earlier choices (${past.length})`,`之前的选择（${past.length}）`))}</span>${ic("chev","ico dv-tw")}</summary><ul class="dv-hl">${past.map(row).join("")}</ul></details>`;
 }
 /* "Reopen if": the signs kept on the decision, each editable in place; a hit names the evidence and takes you to it */
 function decSignsHTML(dir){
   const signs=reopenSigns(dir),pm=dir.premortem?.state,since=dir.held?.t||0;
+  if(!signs.length&&!pm&&!decSignAdd.has(dir.id))return "";   // an empty field is noise; one can be added from the panel's menu
   const byTip=s=>s.by==="you"?"":s.engine==="model"?L("Critic wrote this from a pre-mortem: how this decision could fail","Critic 做事前验尸时写的：这个决定可能怎么失败"):L("Read off the board: a card the decision rests on, or a reason you set an option aside","从画板读出：决定依据的卡片，或你搁置其他方向的理由");
   const rows=signs.map(sg=>{
     const hits=liveHits(sg,since),h=hits.find(x=>!x.maybe)||hits[0],e=h&&byId(h.e);
@@ -25180,7 +25235,7 @@ function decSignsHTML(dir){
     return `<li class="dv-sign${e?(h.maybe?" maybe":" hit"):""}"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Reopen sign","重开条件"))}">${esc(sg.text)}</textarea>${sg.by!=="you"?`<span class="dv-by" title="${esc(byTip(sg))}">${sg.engine==="model"?"Critic":L("Board","画板")}</span>`:""}<button type="button" class="dv-sx" data-dv-sign-x="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Remove this sign","删掉这一条"))}" title="${esc(L("Remove","删掉"))}">${ic("x")}</button>${hit}</li>`}).join("");
   const wait=pm?`<p class="dv-kept dv-pm"><span class="dv-pm-d" aria-hidden="true"></span>${esc(L("Critic is imagining how this could fail…","Critic 正在设想它会怎么失败…"))}</p>`:"";
   const add=signs.length<REOPEN_MAX&&!pm?`<li class="dv-sign add"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign-new="${esc(dir.id)}" placeholder="${esc(signs.length?L("Add another sign","再加一条"):L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))}" aria-label="${esc(L("Add a reopen sign","加一条重开条件"))}"></textarea></li>`:"";
-  return `<div class="dv-sec dv-ri"><span class="dv-k" title="${esc(L("Signs that would make this decision worth a second look. New evidence is checked against them; the decision never changes on its own.","出现这些情况，就值得重新看这个决定。新证据会和它们比对；决定不会自己改变。"))}">${L("Reopen if","出现这些就重开")}</span>${wait}<ul class="dv-signs">${rows}${add}</ul></div>`;
+  return `<div class="dv-sec dv-ri"><span class="dv-k" title="${esc(L("Signs that would make this decision worth a second look. New evidence is checked against them; the decision never changes on its own.","出现这些情况，就值得重新看这个决定。新证据会和它们比对；决定不会自己改变。"))}">${L("Reopen if","重开条件")}</span>${wait}<ul class="dv-signs">${rows}${add}</ul></div>`;
 }
 function decSaveSign(dir,sid,val){
   if(!dir)return;val=clip(String(val||"").replace(/\s+/g," ").trim(),200);
@@ -25359,9 +25414,11 @@ function renderDecisions(){
   /* what you do with the decisions once they are made (look back, copy, save) sits behind one labelled menu, so the
      panel header carries the title and Close only and nothing competes with a decision still in question */
   if(!decided.length)decMoreOpen=false;
-  const more=decided.length?`<div class="dv-more"><button type="button" class="dv-x" data-dv-more aria-haspopup="menu" aria-expanded="${decMoreOpen}" aria-label="${esc(L("More","更多"))}" title="${esc(L("More","更多"))}">${ic("more")}</button><div class="dv-menu" role="menu"${decMoreOpen?"":" hidden"}>${mi("data-dv-time","clock",L("Look back","回看"),L("Look back: the board as it was at each decision","回看：每个决定那一刻画板的样子"))}${mi("data-dv-memo","copy",L("Copy as a memo","复制为纪要"),L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}${mi("data-dv-adr","archive",L("Save as decision records (MADR)","保存为决定记录（MADR）"),L("Save as decision records (MADR)","保存为决定记录（MADR）"))}${mi("data-dv-page","down",L("Save as a read-only page","保存为只读网页"),L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}</div></div>`:"";
+  /* an empty "Reopen if" is not shown; adding the first sign starts from this menu */
+  const signFor=decided.filter(x=>!reopenSigns(x.dir).length&&!x.dir.premortem?.state&&!decSignAdd.has(x.dir.id));
+  const more=decided.length?`<div class="dv-more"><button type="button" class="dv-x" data-dv-more aria-haspopup="menu" aria-expanded="${decMoreOpen}" aria-label="${esc(L("More","更多"))}" title="${esc(L("More","更多"))}">${ic("more")}</button><div class="dv-menu" role="menu"${decMoreOpen?"":" hidden"}>${mi("data-dv-time","clock",L("Look back","回看"),L("Look back: the board as it was at each decision","回看：每个决定那一刻画板的样子"))}${mi("data-dv-memo","copy",L("Copy as a memo","复制为纪要"),L("Copy as a memo: every decision, why, what it rests on, what you set aside","复制为纪要：每个决定、理由、依据和搁置的选项"))}${mi("data-dv-adr","archive",L("Save as decision records (MADR)","保存为决定记录（MADR）"),L("Save as decision records (MADR)","保存为决定记录（MADR）"))}${mi("data-dv-page","down",L("Save as a read-only page","保存为只读网页"),L("Save as a read-only page to send your team","保存为只读网页，发给团队"))}${signFor.length?`<span class="dv-msep" role="separator"></span>`+signFor.map(x=>mi(`data-dv-sign-add="${esc(x.dir.id)}"`,"plus",decided.length===1?L("Add a reopen sign","添加重开条件"):L(`Add a reopen sign to ${x.dir.letter||""}`,`为方案 ${x.dir.letter||""} 添加重开条件`),L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))).join(""):""}</div></div>`:"";
   pane.innerHTML=`<header class="dv-head"><div class="dv-t"><b>${L("Decisions","决定")}</b></div>${more}<button type="button" class="dv-x" data-dv-close aria-label="${esc(L("Close","关闭"))}" title="${esc(L("Close (Esc)","关闭（Esc）"))}">${ic("x")}</button></header>
-    <div class="dv-body${decided.length===1&&!open.length?" one":""}">${decided.map(decCardHTML).join("")}${empty}${openH}</div>`;
+    <div class="dv-body${decided.length===1&&!open.length?" one":""}">${decided.map((x,i)=>decCardHTML(x,i,decided.length===1&&!open.length)).join("")}${empty}${openH}</div>`;
 }
 function openDecisions(force,{focusWhy=null}={}){
   const next=force===undefined?!decOpen:!!force,pane=$("decPanel");if(!pane)return;
@@ -25405,7 +25462,8 @@ function decGo(id){
     const setMore=on=>{decMoreOpen=on;const m=qs(".dv-menu",pane),b=qs("[data-dv-more]",pane);if(m)m.hidden=!on;b?.setAttribute("aria-expanded",String(on))};
     const tg=e.target.closest("[data-dv-more]");if(tg){setMore(!decMoreOpen);if(decMoreOpen)qs(".dv-mi",pane)?.focus({preventScroll:true});return}
     if(decMoreOpen)setMore(false);   // a pick, or a click anywhere else in the panel, closes the menu
-    const t=e.target.closest("[data-dv-time],[data-dv-time-at],[data-dv-memo],[data-dv-adr],[data-dv-page],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
+    const t=e.target.closest("[data-dv-time],[data-dv-time-at],[data-dv-memo],[data-dv-adr],[data-dv-page],[data-dv-sign-add],[data-dv-close],[data-dv-go],[data-dv-hold],[data-dv-hold-save],[data-dv-hold-cancel],[data-dv-reopen],[data-dv-round],[data-dv-sign-x]");if(!t)return;
+    if(t.dataset.dvSignAdd){const id=t.dataset.dvSignAdd;decSignAdd.add(id);renderDecisions();requestAnimationFrame(()=>{const ta=qs(`[data-dv-sign-new="${id}"]`,pane);if(ta){ta.scrollIntoView({block:"nearest"});ta.focus()}});return}
     if(t.dataset.dvSignX){const [did,sid]=t.dataset.dvSignX.split(":");decSaveSign(byId(did),sid,"");renderDecisions();toast(L("Sign removed","已删掉这一条"),{undo:true});return}
     if(t.hasAttribute("data-dv-time"))return tvEnter();
     if(t.dataset.dvTimeAt)return tvEnter(+t.dataset.dvTimeAt);
@@ -25420,14 +25478,17 @@ function decGo(id){
     if(t.dataset.dvReopen)return reopenDecision(byId(t.dataset.dvReopen));
     if(t.dataset.dvRound)return newRound(byId(t.dataset.dvRound));
   });
+  /* a click outside the menu closes it, wherever it lands */
+  document.addEventListener("pointerdown",e=>{if(!decMoreOpen||e.target.closest?.(".dv-more"))return;decMoreOpen=false;const m=pane&&qs(".dv-menu",pane),b=pane&&qs("[data-dv-more]",pane);if(m)m.hidden=true;b?.setAttribute("aria-expanded","false")},true);
   pane?.addEventListener("toggle",e=>{const d=e.target.closest?.("[data-dv-ev]");if(!d)return;if(d.open)decEvOpen.add(d.dataset.dvEv);else decEvOpen.delete(d.dataset.dvEv)},true);
   const fieldOf=ta=>ta.dataset.dvWhy?[byId(ta.dataset.dvWhy),"whyYes"]:ta.dataset.dvWhynot?[byId(ta.dataset.dvWhynot),"whyNot"]:null;
   pane?.addEventListener("focusout",e=>{const ta=e.target;if(!ta.matches?.("textarea"))return;const f=fieldOf(ta);if(f)decSaveText(f[0],f[1],ta.value);
     if(ta.dataset.dvSign){const [did,sid]=ta.dataset.dvSign.split(":");decSaveSign(byId(did),sid,ta.value)}
-    if(ta.dataset.dvSignNew){decSaveSign(byId(ta.dataset.dvSignNew),null,ta.value)}
+    if(ta.dataset.dvSignNew){decSaveSign(byId(ta.dataset.dvSignNew),null,ta.value);decSignAdd.delete(ta.dataset.dvSignNew)}
     setTimeout(()=>{if(!pane.contains(document.activeElement)||!document.activeElement.matches("textarea"))renderDecisions()},0)});
   pane?.addEventListener("keydown",e=>{const ta=e.target;
-    if(e.key==="Escape"){e.stopPropagation();if(ta.matches?.("textarea")){const f=fieldOf(ta);if(f)ta.value=f[0]?.[f[1]]||"";
+    if(e.key==="Escape"){e.stopPropagation();if(decMoreOpen){decMoreOpen=false;const m=qs(".dv-menu",pane),b=qs("[data-dv-more]",pane);if(m)m.hidden=true;b?.setAttribute("aria-expanded","false");b?.focus();return}
+      if(ta.matches?.("textarea")){const f=fieldOf(ta);if(f)ta.value=f[0]?.[f[1]]||"";
       if(ta.dataset.dvSign){const [did,sid]=ta.dataset.dvSign.split(":");ta.value=reopenSigns(byId(did)).find(s=>s.id===sid)?.text||ta.value}
       if(ta.dataset.dvSignNew)ta.value="";ta.blur();return}openDecisions(false);btn?.focus();return}
     if(ta.matches?.("textarea")&&e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(ta.dataset.dvHeldwhy){qs(`[data-dv-hold-save="${ta.dataset.dvHeldwhy}"]`,pane)?.click();return}ta.blur()}});

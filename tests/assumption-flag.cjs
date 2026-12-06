@@ -90,7 +90,7 @@ async function hoverFlag(p, id) { await p.locator(`.card[data-id="${id}"] .dir-f
     await p.keyboard.press('Escape'); await p.evaluate(() => openDecisions(true)); await p.waitForTimeout(450);
     await p.evaluate(() => document.querySelector('.dv-ev:not(.dv-since)')?.setAttribute('open', '')); await p.waitForTimeout(200);
     const dv = await p.evaluate(() => { const s = document.querySelector('.dv-ev:not(.dv-since)'); return { txt: s?.querySelector('summary')?.textContent, thin: s?.classList.contains('thin') }; });
-    check('the decision view says the same words for what it rests on', /Rests on proposals/.test(dv.txt) && /1 source/.test(dv.txt) && dv.thin, JSON.stringify(dv));
+    check('the decision view says the same words for what it rests on', /rests on proposals/i.test(dv.txt) && /1 source/.test(dv.txt) && dv.thin, JSON.stringify(dv));
     await p.evaluate(r => focusNodes([byId(r.b), byId(r.a), byId(r.claim)], .85, 0), p.ids); await p.waitForTimeout(500);
     await hoverFlag(p, B); await shot(p, 'light-en-1-flag-and-decision-view');
     await p.mouse.move(900, 860); await p.evaluate(() => openDecisions(false)); await p.waitForTimeout(400);

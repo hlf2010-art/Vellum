@@ -177,7 +177,7 @@ let KEEN_MODE = 'ok', WIKI_MODE = 'ok'; const keenQs = [], wikiQs = [];
   check('the steps line speaks the conversation\'s language, though the UI is English', r.summary === 'Scout 查了 3 条资料' && r.steps[0].tag === '搜了 2 次 · 3 条资料 · Keenable' && /^查公开资料：/.test(r.task) && r.head?.text === 'Scout 查了 3 条资料', JSON.stringify({ s: r.summary, tag: r.steps[0].tag, task: r.task, head: r.head }));
   check('once done, the steps line shows who helped: no tick, no stopwatch, no block', r.head && !r.head.tick && r.head.faces === 1 && !/\d\.\ds/.test(r.head.text) && /rgba\(0, 0, 0, 0\)|transparent/.test(r.head.fill) && r.head.said === '已完成: ', JSON.stringify(r.head));
   check('the step keeps what Scout searched, not a second copy of the findings', /^搜索词：\n- AI writing assistant real-time error interruption\n- users react AI assistant interrupting generation$/.test(r.steps[0].out), r.steps[0].out);
-  check('the quick replies are in Chinese on a Chinese conversation, though the UI is English', r.chips.join() === '把这些资料钉到看板上' && r.panelChips.join() === '把这些资料钉到看板上', JSON.stringify({ chips: r.chips, panel: r.panelChips }));
+  check('the quick replies are in Chinese on a Chinese conversation, though the UI is English', r.chips.join() === '把这些资料钉到画板上' && r.panelChips.join() === '把这些资料钉到画板上', JSON.stringify({ chips: r.chips, panel: r.panelChips }));
   /* citations render as index chips linked to their source (number-chips.cjs checks the look) */
   check('the citations and sources render in the bubble', r.cites.some(c => /^1 https:\/\/\S*grammarly/.test(c)) && /Grammarly real-time suggestions/.test(r.bubble), JSON.stringify(r.cites) + ' ' + r.bubble.slice(0, 300));
   if (SHOTS) {
@@ -192,9 +192,9 @@ let KEEN_MODE = 'ok', WIKI_MODE = 'ok'; const keenQs = [], wikiQs = [];
   }
   {
     const n0 = await p.evaluate(() => board.nodes.filter(n => n.type === 'source').length);
-    await p.evaluate(() => { const bt = [...document.querySelectorAll('[data-cp-chip]')].find(x => x.dataset.cpChip === '把这些资料钉到看板上'); bt && bt.click(); });
+    await p.evaluate(() => { const bt = [...document.querySelectorAll('[data-cp-chip]')].find(x => x.dataset.cpChip === '把这些资料钉到画板上'); bt && bt.click(); });
     await p.waitForTimeout(500);
-    const pin = await p.evaluate(n0 => { const s = board.nodes.filter(n => n.type === 'source').slice(n0); return { n: s.length, weights: [...new Set(s.map(n => n.weight))].join(), urls: s.map(n => n.path).join(' '), asked: board.copilot.filter(m => m.role === 'user' && /钉到看板/.test(m.text || '')).length }; }, n0);
+    const pin = await p.evaluate(n0 => { const s = board.nodes.filter(n => n.type === 'source').slice(n0); return { n: s.length, weights: [...new Set(s.map(n => n.weight))].join(), urls: s.map(n => n.path).join(' '), asked: board.copilot.filter(m => m.role === 'user' && /钉到画板/.test(m.text || '')).length }; }, n0);
     check('the chip pins the cited sources as Reported cards, without asking Copilot', pin.n === 3 && pin.weights === 'reported' && /director-ai/.test(pin.urls) && pin.asked === 0, JSON.stringify(pin));
   }
   {
@@ -269,7 +269,7 @@ let KEEN_MODE = 'ok', WIKI_MODE = 'ok'; const keenQs = [], wikiQs = [];
   await setup(); r = await ask('调研一下竞品，再给我几个方向');
   const synth = calls.filter(x => x.kind === 'synth').at(-1);
   check('desk research with another member: Scout searches, Strategist works, the answer is told to keep the citations', r.steps.some(s => s.to === 'scout' && s.kind === 'desk' && s.status === 'done') && r.steps.some(s => s.to === 'muse') && !!synth && /Scout's findings come from public sources numbered \[1\]-\[3\]/.test(synth.sys) && /Grammarly/.test(synth.sys), JSON.stringify(r.steps.map(s => s.to + ':' + s.kind)));
-  check('the sources Scout found go under the crew\'s answer, ready to pin', /\*\*资料来源\*\*/.test(r.text) && r.chips[0] === '把这些资料钉到看板上' && r.sources === 3, JSON.stringify({ chips: r.chips, tail: r.text.slice(-200) }));
+  check('the sources Scout found go under the crew\'s answer, ready to pin', /\*\*资料来源\*\*/.test(r.text) && r.chips[0] === '把这些资料钉到画板上' && r.sources === 3, JSON.stringify({ chips: r.chips, tail: r.text.slice(-200) }));
 
   /* ---------------- 9. Stop */
   HANG_ANSWER = true; await setup();

@@ -11316,7 +11316,7 @@ function crewBubHTML(who){
     if(!q)return head+(where?`<div class="cb-sub">${esc(c.engine==="local"?L("Nothing leaves this computer","数据不离开这台电脑"):where)}</div>`:"");
     const low=q.left/q.lim<.2;
     return head+`<div class="cb-lim"><div class="r"><span>${L("Cloud calls today","今日云端调用")}</span><small>${esc(L(`${q.left} of ${q.lim} left`,`还剩 ${q.left}/${q.lim}`))}</small></div><div class="cb-bar${q.left<=0?" out":low?" low":""}"><b style="width:${(q.left/q.lim*100).toFixed(1)}%"></b></div></div>`
-      +(low?`<div class="cb-sub" style="margin-top:10px">${esc(studioState.status==="ready"?L("After that the crew keeps working on the local model.","用完后小组改用本地模型继续工作。"):L("After that the crew falls back to board checks.","用完后小组只做看板检查。"))}</div>`:"");
+      +(low?`<div class="cb-sub" style="margin-top:10px">${esc(studioState.status==="ready"?L("After that the crew keeps working on the local model.","用完后小组改用本地模型继续工作。"):L("After that the crew falls back to board checks.","用完后小组只做画板检查。"))}</div>`:"");
   }
   const a=AGENTS[who];if(!a)return "";const st=crewState[who],drafts=crewDrafts(who);
   const hd=`<div class="cb-hd"><span class="mk">${a.mk}</span>${esc(a.name)}<small>${st?.busy?L("Working","进行中"):drafts.length?L("Ready","已完成"):L("Free","空闲")}</small></div>`;
@@ -15037,7 +15037,7 @@ ${found.map((x,i)=>`[${i+1}] ${x.title}: ${x.text}`).join("\n")}`;
   const note=dropped?`\n\n${L(`(Left out ${dropped} statement${dropped>1?"s":""} the sources don't support.)`,`（已删去 ${dropped} 句资料不支持的内容。）`)}`:"";
   return {text:`${kept.join(" ")}${note}\n\n**${L("Sources","资料来源")}**\n${list}`,sources:found.length,dropped,found};
 }
-const PIN_SOURCES_CHIP=lang=>lang?(lang==="zh"?"把这些资料钉到看板上":"Pin these sources to the board"):L("Pin these sources to the board","把这些资料钉到看板上");
+const PIN_SOURCES_CHIP=lang=>lang?(lang==="zh"?"把这些资料钉到画板上":"Pin these sources to the board"):L("Pin these sources to the board","把这些资料钉到画板上");
 /* Pin the sources a fact answer cited as Source cards (Reported), so they can be wired to the work. */
 function pinFactSources(found){
   if(!found?.length)return toast(L("No sources to pin.","没有可钉的资料。"));
@@ -15048,7 +15048,7 @@ function pinFactSources(found){
   });
   log("scout",`Pinned ${made.length} source${made.length>1?"s":""} from a fact answer: ${made.map(n=>esc(n.title)).join(", ")}`,made[0].id);
   sel=made.map(n=>n.id);renderAll();persist();follow(made);
-  toast(L(`Pinned ${made.length} source${made.length>1?"s":""} to the board.`,`已把 ${made.length} 条资料钉到看板上。`));
+  toast(L(`Pinned ${made.length} source${made.length>1?"s":""} to the board.`,`已把 ${made.length} 条资料钉到画板上。`));
 }
 /* ── Desk research (Mars, 2026-12-07) ───────────────────────────────────────
    Failing case: on a board weighing how an AI writing tool should step in on errors, "你是否有做过桌面调研?" went to
@@ -15218,7 +15218,7 @@ function deskCompose(r){
   return parts.join("\n\n");
 }
 const SEARCH_SETUP_CHIP=lang=>lang==="zh"?"设置网络搜索":"Set up web search";
-const isPinChip=c=>c===PIN_SOURCES_CHIP("en")||c===PIN_SOURCES_CHIP("zh");
+const isPinChip=c=>c===PIN_SOURCES_CHIP("en")||c===PIN_SOURCES_CHIP("zh")||c==="把这些资料钉到看板上";   // the 7 Dec wording, still on saved replies
 const isSearchSetupChip=c=>c===SEARCH_SETUP_CHIP("en")||c===SEARCH_SETUP_CHIP("zh");
 /* the whole desk research turn: plan, search, answer. step (a Copilot trace step) shows each stage as it happens.
    Returns null when there is nothing public to look up, so Scout reads the board instead. */
@@ -26069,7 +26069,7 @@ function decisionRecords(){
   const line=t=>String(t||"").replace(/\s+/g," ").trim(),full=e=>line(e.title||e.text||titleOf(e)),lt=d=>d.letter?d.letter+" · ":"";
   const wt=e=>e.weight&&WEIGHTS[e.weight]?T(` (${weightLabel(e.weight)})`,`（${weightLabel(e.weight)}）`):"",fromOf=e=>e.prov?.from?` · ${line(e.prov.from)}`:"";
   const iso=t=>{const d=new Date(t||NOW());return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
-  const link=madrBoardLink(),today=iso(NOW()),boardName=line(board.title)||T("Untitled board","未命名看板");
+  const link=madrBoardLink(),today=iso(NOW()),boardName=line(board.title)||T("Untitled board","未命名画板");
   const st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")};
   const list=[...decided].sort((a,b)=>(a.at||0)-(b.at||0));
   return list.map((x,i)=>{
@@ -26079,7 +26079,7 @@ function decisionRecords(){
     const o=["---","status: accepted",`date: ${iso(x.at)}`,`decision-makers: ${madrYaml(who)}`];
     if(consulted.length)o.push(`consulted: ${consulted.map(madrYaml).join(", ")}`);
     o.push("---","",`# ${full(dir)}`,"");
-    o.push(`> ${T(`Snapshot from the board “${boardName}”, exported ${today}. What this decision rests on, its reopen signs and the crew’s re-checks stay live on the board`,`快照，来自看板「${boardName}」，导出于 ${today}。这个决定的依据、重开条件和成员复核都在看板上持续更新`)}${link?T(`: ${link}`,`：${link}`):T(".","。")}`,"");
+    o.push(`> ${T(`Snapshot from the board “${boardName}”, exported ${today}. What this decision rests on, its reopen signs and the crew’s re-checks stay live on the board`,`快照，来自画板「${boardName}」，导出于 ${today}。这个决定的依据、重开条件和成员复核都在画板上持续更新`)}${link?T(`: ${link}`,`：${link}`):T(".","。")}`,"");
     o.push(`## ${H("ctx")}`,"",line(claim.text||claim.title||titleOf(claim)),"");
     o.push(`## ${H("opts")}`,"");for(const d of opts)o.push(`* ${lt(d)}${full(d)}`);o.push("");
     o.push(`## ${H("out")}`,"",T(`Chosen option: “${lt(dir)}${full(dir)}”, because ${line(dir.whyYes)||"(no reason written)"}`,`选择：「${lt(dir)}${full(dir)}」，因为${line(dir.whyYes)||"（未写理由）"}`),"");
@@ -26094,7 +26094,7 @@ function decisionRecords(){
     if(dir.held?.why)o.push(`* ${T("Still holds","仍然成立")}${T(": ","：")}${line(dir.held.why)}`);
     const signs=typeof reopenSigns==="function"?reopenSigns(dir):[];
     if(signs.length){o.push(`* ${T("Reopen if","出现这些就重开")}`);for(const s of signs)o.push(`  * ${line(s.text)}`)}
-    if(st[x.st])o.push(`* ${T("On the board at export","导出时看板上的状态")}${T(": ","：")}${st[x.st]}`);
+    if(st[x.st])o.push(`* ${T("On the board at export","导出时画板上的状态")}${T(": ","：")}${st[x.st]}`);
     return {name:`${madrSlug(dir.title||dir.text,i+1)}.md`,md:o.join("\n")+"\n"};
   });
 }

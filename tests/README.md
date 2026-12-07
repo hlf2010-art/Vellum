@@ -34,6 +34,12 @@ node tests/ci.cjs --shard 2/4           # one quarter, as CI runs it
 node tests/ci.cjs --only relations,decision-view
 ```
 
+Every suite must fail when it throws: a run that stops early records "the run finished" as a failed check instead of printing "all N checks passed" with exit 0 (27 suites used to do that).
+
+## A redraw on a big board
+
+`tests/render-scale.cjs` builds a 400-card board with 20 decisions and checks that a full redraw reads no decision's context per card (it used to read it about 1,200 times, and 13,800 times on coming back to the board), that what each decision counts as new is exactly what the plain per-card reading gives, and that the redraw stays well under a second. It also opens a stored board with a relation type this build doesn't know: it redraws without an error, the relation reads as related, its stored type is left alone, and the map and Copilot's context still render.
+
 ## Copilot routing gate
 
 `tests/copilot-routing-eval.cjs` sends 40 real asks on 7 golden boards through `sendCopilotMessage` with a stub model and checks who Copilot calls (Scout, Strategist, Wright, Critic or nobody), plus 5 fault cases (no model, a worker that times out, a failed synthesis, card text telling the AI to delete cards, model output rewriting a decision). In CI it runs with `--gate`, a ratchet against `copilot-routing-baseline.json`: it fails when a case that passed before now fails, when any hard case fails (@mentions, "just answer yourself", out of scope, small talk), or when an edge case stops being honest. Baseline 2026-12-03: 25 of 40 routed right, hard 7 of 7, edges 5 of 5. After a router change that fixes cases, record them with `--update-baseline`, so the score can only go up.

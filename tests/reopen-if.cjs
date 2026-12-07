@@ -143,6 +143,9 @@ function serve() {
     check('Chinese label', await p.evaluate(() => document.querySelector('.dv-ri .dv-k')?.textContent === '重开条件'));
     await p.evaluate(() => { store.set('.lang', 'en'); });
     check('no page errors', !errs.length, errs.join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(`\n${results.length - failures}/${results.length} passed`); process.exit(failures ? 1 : 0);
 })();

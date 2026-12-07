@@ -163,6 +163,9 @@ const draft = (p, t, at = { x: 120, y: 140 }) => p.evaluate(([t, at]) => { check
         await p.context().close();
       }
     }
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally {
     await browser.close(); srv.close();
   }

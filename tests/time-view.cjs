@@ -154,6 +154,9 @@ const STORY = () => {
       }
     }
     check('no page errors', errs.length === 0, errs.join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(failures ? `\n${failures} failed` : `\nall ${results.length} passed`);
   process.exit(failures ? 1 : 0);

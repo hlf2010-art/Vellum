@@ -172,6 +172,9 @@ const reset = p => p.evaluate(() => { ringClose(true); closeCardMenu(); if (focu
     await d.mouse.click(r[0], r[1], { button: 'right' }); await d.waitForTimeout(250);
     check('desktop: right-click opens the list, not the ring', await d.evaluate(() => !document.getElementById('cardMenu').hidden && document.getElementById('ring').hidden));
     await c.close();
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await browser.close(); srv.close(); }
   console.log(results.join('\n')); console.log(`\n${results.length - failures}/${results.length} passed`); process.exit(failures ? 1 : 0);
 })();

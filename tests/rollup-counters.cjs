@@ -52,6 +52,9 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.evaluate(() => { board = sampleShowcase(); renderAll(); }); await p.waitForTimeout(300);
     check('the sample decision still rests on its six sources', await p.evaluate(() => decisionList().decided[0].rests.sup.length === 6 && /Mostly observed/.test(groundOf(decisionList().decided[0].dir).txt)));
     check('no page errors', !errs.length, errs.join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(`\n${results.length - failures}/${results.length} passed`); process.exit(failures ? 1 : 0);
 })();

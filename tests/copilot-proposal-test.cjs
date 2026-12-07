@@ -112,6 +112,9 @@ const EN = 'Three directions, each with a test it could fail.\n```proposals\n' +
       check(`${tag}: no page errors`, p.errors.length === 0, p.errors.join(' | '));
       await p.context().close();
     }
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await browser.close(); srv.close(); }
   console.log(results.join('\n'));
   console.log(`\n${results.length - failures}/${results.length} passed`);

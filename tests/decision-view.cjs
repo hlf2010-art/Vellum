@@ -105,6 +105,9 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.click('#findPanel [data-fdec]'); await p.waitForTimeout(1500);
     check('a click opens that board, selects the direction and opens its record', await p.evaluate(o => board.id === o && decOpen && document.querySelectorAll('.dv-dec').length === 1 && byId(sel[0])?.title === 'One paid tier at $12', other));
     check('no page errors', !errs.length, errs.join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(`\n${results.length - failures}/${results.length} passed`); process.exit(failures ? 1 : 0);
 })();

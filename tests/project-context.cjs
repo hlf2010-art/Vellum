@@ -228,6 +228,9 @@ async function run(b, base, { lang, theme }) {
     check('diff: only the changed words are marked', cl.d === 'Launch in week <del>16</del> <ins>8</ins>' && cl.e.includes('<del>16</del>') && cl.e.includes('<ins>8</ins>') && !cl.e.includes('<del>第'), JSON.stringify(cl));
     const mc = await p.evaluate(() => pcCheckModel([{ type: 'launch', week: 8, quote: '第 8 周想看看操作流程' }, { type: 'launch', week: 9, quote: '正式上线也提前到第 8 周' }, { type: 'demo', week: 8, quote: '不存在的话' }], '第 8 周想看看操作流程，用模拟数据就行。正式上线也提前到第 8 周'));
     check('model guard: a vague line stays unclear, a week not in its quote and a made-up quote are dropped', mc.ok.length === 1 && mc.ok[0].type === 'open' && mc.probs.length === 2, JSON.stringify(mc));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(`\n${results.length - failures}/${results.length} passed`); process.exit(failures ? 1 : 0);
 })();

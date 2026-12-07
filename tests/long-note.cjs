@@ -102,6 +102,9 @@ const TEXT = {
     const r = await card(p, id);
     check('reduced motion: it changes at once, no glide', r.long && !r.morph && r.w === 360, JSON.stringify(r));
     await p.context().close();
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await browser.close(); srv.close(); }
   console.log(results.join('\n'));
   console.log(failures ? `${failures} failed` : 'all passed');

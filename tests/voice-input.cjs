@@ -173,6 +173,9 @@ function cer(ref, hyp) {
       check('reduced motion: the bars stand still, nothing breathes', s.rec && s.still && s.anim === 'none', JSON.stringify(s));
       await p.context().close();
     }
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally {
     await browser.close(); srv.kill();
   }

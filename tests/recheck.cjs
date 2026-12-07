@@ -274,6 +274,9 @@ function serve() {
     check('with AI models off, a counter you drew yourself gets no note restating it', pins.length === 0 && requests.length === 0, JSON.stringify({ pins: pins.map(x => x.note), n: requests.length }));
 
     check('no page errors', !errs.length, errs.join(' | '));
+  } catch (e) {
+    /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */
+    check('the run finished', false, String(e && e.stack || e).split('\n').slice(0, 3).join(' '));
   } finally { await b.close(); srv.close(); }
   console.log(results.join('\n')); console.log(`\n${results.length - failures}/${results.length} passed`); process.exit(failures ? 1 : 0);
 })();

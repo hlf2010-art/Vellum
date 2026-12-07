@@ -1630,7 +1630,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       const p = await ctx.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
       await p.goto(base + '/Vellum-Lumen.html?welcome=1'); await p.waitForTimeout(2600);
       const w = await p.evaluate(() => ({ open: dlg.open, txt: dlg.innerText, s: cam.s, far: world.classList.contains('far'), tray: [...document.querySelectorAll('.pbar')].filter(e => e.style.visibility !== 'hidden').length }));
-      check('first run: a welcome says what Vellum is and offers Start a board or Explore the sample', w.open && /Start a board/.test(w.txt) && /Explore the sample/.test(w.txt) && /Think an idea through/.test(w.txt) && !/Double-click/.test(w.txt), w.txt.slice(0, 160));
+      check('first run: a welcome says what Vellum is and offers Start a board or Explore the sample', w.open && /Start a board/.test(w.txt) && /Explore the sample/.test(w.txt) && /A space for thoughts to become something/.test(w.txt) && !/Double-click/.test(w.txt), w.txt.slice(0, 160));
       check('first run: the sample opens on its first lane at a readable zoom (not label-only), with no draft tray waiting', w.s >= 0.6 && !w.far && w.tray === 0, JSON.stringify(w));
       await p.click('[data-welcome="sample"]'); await p.waitForTimeout(300);
       const tw = await p.evaluate(() => new Promise(r => setTimeout(() => r({ at: tourAt, t: document.querySelector('.tour-t')?.textContent || '' }), 600)));

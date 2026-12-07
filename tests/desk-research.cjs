@@ -150,7 +150,8 @@ let KEEN_MODE = 'ok', WIKI_MODE = 'ok'; const keenQs = [], wikiQs = [];
       const panelChips = [...document.querySelectorAll('#copilotPanel .cp-chips [data-cp-chip]')].map(x => x.dataset.cpChip);
       return { text: String(m.text || ''), chips: m.chips || [], panelChips, stance: m.stance || '', route: m.route || '', sources: (m.factSources || []).length,
         steps: (m.trace?.steps || []).map(s => ({ to: s.to, kind: s.kind || '', status: s.status, tag: s.contextTag || '', out: String(s.output || '') })), summary: m.trace?.summary || '',
-        bubble: document.querySelector(`[data-cp-msg-id="${m.id}"]`)?.innerText || '' };
+        bubble: document.querySelector(`[data-cp-msg-id="${m.id}"]`)?.innerText || '',
+        cites: [...document.querySelectorAll(`[data-cp-msg-id="${m.id}"] .cp-bubble a.cp-cite`)].map(c => c.textContent + ' ' + c.getAttribute('href')) };
     });
   }
 
@@ -171,7 +172,8 @@ let KEEN_MODE = 'ok', WIKI_MODE = 'ok'; const keenQs = [], wikiQs = [];
   check('the reply ends without a question or an offer', !/[?？]\s*$/.test(r.text.split('**资料来源**')[0].trim()) && !/要不要我|需要我/.test(r.text));
   check('the trace says what Scout searched and found', /Scout looked up 3 sources/.test(r.summary) && /2 searches · 3 sources · Keenable/.test(r.steps[0].tag), JSON.stringify({ s: r.summary, tag: r.steps[0].tag }));
   check('the quick replies are in Chinese on a Chinese conversation, though the UI is English', r.chips.join() === '把这些资料钉到看板上' && r.panelChips.join() === '把这些资料钉到看板上', JSON.stringify({ chips: r.chips, panel: r.panelChips }));
-  check('the citations and sources render in the bubble', /\[1\]/.test(r.bubble) && /Grammarly real-time suggestions/.test(r.bubble), r.bubble.slice(0, 300));
+  /* citations render as index chips linked to their source (number-chips.cjs checks the look) */
+  check('the citations and sources render in the bubble', r.cites.some(c => /^1 https:\/\/\S*grammarly/.test(c)) && /Grammarly real-time suggestions/.test(r.bubble), JSON.stringify(r.cites) + ' ' + r.bubble.slice(0, 300));
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
     for (const theme of ['light', 'dark']) { await p.evaluate(th => setThemePref(th), theme); await p.waitForTimeout(400); await p.locator('#copilotPanel').screenshot({ path: path.join(SHOTS, `${theme}-zh-desk-answer.png`) }); }

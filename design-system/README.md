@@ -217,6 +217,7 @@ One grammar, from Emil Kowalski's animation rules (and the LottieFiles motion sk
 | --- | --- |
 | `Card` | Every object on the board, in 17 kinds, with selected, loading, error, lock and crew-proposal states. |
 | `LineageChip` | The A–D letter that ties a card or wire to a direction. |
+| `IndexChip` | A number in a sequence: numbered lists and sources in a Copilot reply, its `[n]` citations, the message queue. The `LineageChip` shape, neutral: 18px, `radius-chip`, a 1px ring in `num-ring` (`label-3` at 72%), numeral 10.5px/650 in `label-2`, tabular. A citation is the same chip at 16px, links to its source and lights it on hover; a number with no source stays text. Bullets are a 4px `label-3` dot on the same column, so list text starts at one edge. |
 | `EvidenceWeight` | The source label: Observed, Reported, Estimate, Proposal, Illustration; and Scout's dashed suggestion. |
 | `CrewMark` | A crew member's glyph on its pastel identity plate. |
 | `Button` | Decisions: primary (`act`), secondary, ghost, danger; sizes sm/md/lg, loading and icon-only. |
@@ -253,6 +254,9 @@ One grammar, from Emil Kowalski's animation rules (and the LottieFiles motion sk
 | `Tooltip` · `Kbd` · `Tag` | Label plus shortcut · a keycap · a small filled label. |
 | `Progress` · `ProgressRing` · `Skeleton` | Work with a known end · compact progress · content on its way. |
 | `EmptyState` · `InlineAlert` | What goes here and what to do next · a message tied to one place. |
+
+## What changed on 7 Dec
+- **IndexChip.** Plain `1.` `2.` `3.` and `[1]` in Copilot replies are now one quiet chip (Mars, 7 Dec). Lists keep the number they were written with, so a list that resumes after a paragraph says 3. Sources show the title, with the host under it in `label-3`. Links in replies are the text colour with a faint underline instead of browser blue. The message queue uses the same chip, and the one that runs next is inked darker instead of green.
 
 ## What changed on 27 Nov
 

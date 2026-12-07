@@ -11,7 +11,7 @@
 const { spawnSync } = require('child_process'), fs = require('fs'), path = require('path');
 const DIR = __dirname;
 /* not suites: live evals (need a model), shared fixtures, and screenshot-only scripts */
-const SKIP = new Set(['ci', 'model-eval', 'critic-eval', 'recheck-eval', 'align-eval', 'copilot-colleague-eval', 'project-context-live', 'eval-boards', 'recheck-shots', 'attention-score', 'attention-cases']);
+const SKIP = new Set(['ci', 'model-eval', 'critic-eval', 'recheck-eval', 'align-eval', 'copilot-colleague-eval', 'desk-research-eval', 'project-context-live', 'eval-boards', 'recheck-shots', 'attention-score', 'attention-cases']);
 const args = process.argv.slice(2), arg = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] || true : null; };
 let suites = fs.readdirSync(DIR).filter(f => f.endsWith('.cjs')).map(f => f.slice(0, -4)).filter(n => !SKIP.has(n)).sort();
 if (arg('only')) { const want = String(arg('only')).split(','); suites = suites.filter(s => want.includes(s)); }

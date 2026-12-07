@@ -11211,7 +11211,11 @@ function connSummary(){
   return {engine,dot,mode:L(`Using ${name}`,`正在使用${name}`)+(model?` · ${model}`:""),issue,tone};
 }
 /* A language picked in Settings is saved and wins; until then the app follows the system language. */
-function uiLang(){return store.get(".lang",systemLang.v||(systemLang.v=systemLang()))==="zh"?"zh":"en"}
+/* chips are words the person sends as their own, so they follow the language the person writes in, not the UI's:
+   inLang runs a synchronous helper (copilotStarterChips) in that language */
+var langOverride=null;
+function uiLang(){return langOverride||(store.get(".lang",systemLang.v||(systemLang.v=systemLang()))==="zh"?"zh":"en")}
+function inLang(lang,fn){const prev=langOverride;langOverride=lang==="zh"?"zh":"en";try{return fn()}finally{langOverride=prev}}
 function L(en,zh){return keyText(uiLang()==="zh"?zh:en)}
 /* the same, for code where a local L (a card's lineage letter) hides it */
 function Lang(en,zh){return L(en,zh)}
@@ -13049,6 +13053,8 @@ function parseAIJson(raw){
   try{return JSON.parse(s)}catch{}
   const obj=s.match(/(\{[\s\S]*\}|\[[\s\S]*\])/);
   if(obj)try{return JSON.parse(obj[1])}catch{}
+  /* two slips small models make: a doubled quote before a key (""search": …) and a comma before a closing bracket */
+  try{return JSON.parse((obj?obj[1]:s).replace(/""(\w+)"\s*:/g,'"$1":').replace(/,(\s*[}\]])/g,"$1"))}catch{}
   throw new Error("Invalid JSON from model");
 }
 async function nodeImageDataURL(n,maxEdge=896){
@@ -13109,6 +13115,9 @@ const isLocalBase=u=>/^https?:\/\/(?:localhost|127(?:\.\d{1,3}){3}|0\.0\.0\.0|\[
 /* Running out of time is not the designer pressing Stop: only the caller's signal ends in an AbortError. */
 function aiTimeoutError(ms){const e=new Error(L(`The model didn't finish within ${Math.round(ms/1000)} s`,`模型在 ${Math.round(ms/1000)} 秒内没有完成`));e.name="TimeoutError";e.reason=e.message;return e}
 const cutNote=(why,ms)=>"\n\n_"+(why==="time"?L(`Cut off: the model didn't finish within ${Math.round(ms/1000)} s.`,`未完成：模型在 ${Math.round(ms/1000)} 秒内没有写完。`):L("Cut off: the reply reached its length limit.","未完成：回复达到了长度上限。"))+"_";
+/* a thinking model's thoughts are not the answer: <think> (Qwen, DeepSeek) and <thought> (Gemma 4 behind Gemini's
+   OpenAI-style endpoint, which once filled a desk research answer with its own notes); one still open is hidden too */
+const stripThoughts=t=>String(t||"").replace(/<(think|thought)>[\s\S]*?<\/\1>/gi,"").replace(/^[\s\S]*?<\/(?:think|thought)>/i,"").replace(/<(?:think|thought)>[\s\S]*$/i,"");
 async function readChatStream(res,ctrl,{json,onText,timedOut=()=>false,timeoutMs=0}){
   const reader=res.body?.getReader();
   if(!reader)throw new Error("No response stream");
@@ -13124,7 +13133,7 @@ async function readChatStream(res,ctrl,{json,onText,timedOut=()=>false,timeoutMs
       ctrl.abort();
       return;
     }
-    onText?.({text:full,delta:d});
+    onText?.({text:/<\/?(?:think|thought)>/i.test(full)?stripThoughts(full).trimStart():full,delta:d});
   };
   const consumeLine=ln=>{
     const line=ln.trim();if(!line.startsWith("data:"))return;
@@ -13144,7 +13153,7 @@ async function readChatStream(res,ctrl,{json,onText,timedOut=()=>false,timeoutMs
   if(!loopStopped&&cut!=="time"&&buf.trim())consumeLine(buf);
   // a thinking model's thoughts are not the answer (llama.cpp normally sends them apart, as reasoning_content)
   const withFinish=e=>Object.assign(e,{finish});
-  const clean=trimRepetitionLoop(full).text.replace(/<think>[\s\S]*?<\/think>/gi,"").replace(/^[\s\S]*?<\/think>/i,"").trim();
+  const clean=stripThoughts(trimRepetitionLoop(full).text).trim();
   if(!clean){if(finish!=="length")throw withFinish(new Error("Empty model response"));const e=aiFailError(L("The model used its whole token budget before answering","模型在作答前用完了 token 预算"));e.budget=true;throw withFinish(e)}
   if(json){try{return parseAIJson(clean)}catch(e){if(cut==="length")throw withFinish(new Error(L("The model's reply hit its length limit before it finished","模型的回复在写完前达到了长度上限")));throw withFinish(e)}}
   if(!cut)return clean;
@@ -14826,9 +14835,9 @@ function keenableError(status,code){
   const m={401:L(`Keenable rejected the API key (HTTP 401)`,`Keenable 拒绝了 API 密钥（HTTP 401）`),402:L(`Keenable has no credits left (HTTP 402)`,`Keenable 额度用尽（HTTP 402）`),403:L(`Keenable refused the key (HTTP 403)`,`Keenable 拒绝了该密钥（HTTP 403）`),429:L(`Keenable is rate limited (HTTP 429)`,`Keenable 被限流（HTTP 429）`)}[status];
   return aiFailError(m||L(`Keenable returned HTTP ${status}${code?" ("+code+")":""}`,`Keenable 返回 HTTP ${status}${code?"（"+code+"）":""}`));
 }
-async function keenableSearch(q,{maxResults=3,cfg=searchCfg}={}){
+async function keenableSearch(q,{maxResults=3,cfg=searchCfg,snippet=700}={}){
   let r;
-  try{r=await fetch("https://api.keenable.ai/v1/search",{method:"POST",signal:timeoutSignal(15000),headers:{"Content-Type":"application/json","X-API-Key":String(cfg.key||"").trim()},body:JSON.stringify({query:q,mode:cfg.mode==="realtime"?"realtime":"pro",max_results:maxResults,snippet_max_length:700,exclude_domains:GAME_DB_SITES})})}
+  try{r=await fetch("https://api.keenable.ai/v1/search",{method:"POST",signal:timeoutSignal(15000),headers:{"Content-Type":"application/json","X-API-Key":String(cfg.key||"").trim()},body:JSON.stringify({query:q,mode:cfg.mode==="realtime"?"realtime":"pro",max_results:maxResults,snippet_max_length:snippet,exclude_domains:GAME_DB_SITES})})}
   catch(e){throw aiFailError(L("Keenable is unreachable","无法连接 Keenable"))}
   if(!r.ok){let code="";try{code=(await r.json()).code||""}catch{};throw keenableError(r.status,code)}
   const d=await r.json();
@@ -14952,6 +14961,7 @@ function factCheck(answer,sources){
 }
 async function factAnswer(question,{signal}={}){
   const q=String(question).replace(/^(?:fact|facts|事实)\s*[:：]\s*/i,"").trim(),lang=textLang(q);
+  const L=(en,zh)=>talkLang(q)==="zh"?zh:en; // the reply is in the language of the question, whatever the UI
   const {found,why}=await factSources(q,lang);
   const list=found.map((x,i)=>`${i+1}. [${x.title}](${x.url})${x.via==="Keenable"&&hostOf(x.url)?` · ${hostOf(x.url)}`:""}`).join("\n");
   if(!found.length)return {text:L(`Scout couldn't find sources for this${why?` (${why})`:""}, so I won't answer from memory. Try rephrasing, or add a source card.`,`Scout 没找到相关资料${why?`（${why}）`:""}，所以我不会凭记忆回答。可以换个说法，或者添加一张资料卡。`),sources:0};
@@ -14971,7 +14981,7 @@ ${found.map((x,i)=>`[${i+1}] ${x.title}: ${x.text}`).join("\n")}`;
   const note=dropped?`\n\n${L(`(Left out ${dropped} statement${dropped>1?"s":""} the sources don't support.)`,`（已删去 ${dropped} 句资料不支持的内容。）`)}`:"";
   return {text:`${kept.join(" ")}${note}\n\n**${L("Sources","资料来源")}**\n${list}`,sources:found.length,dropped,found};
 }
-const PIN_SOURCES_CHIP=()=>L("Pin these sources to the board","把这些资料钉到看板上");
+const PIN_SOURCES_CHIP=lang=>lang?(lang==="zh"?"把这些资料钉到看板上":"Pin these sources to the board"):L("Pin these sources to the board","把这些资料钉到看板上");
 /* Pin the sources a fact answer cited as Source cards (Reported), so they can be wired to the work. */
 function pinFactSources(found){
   if(!found?.length)return toast(L("No sources to pin.","没有可钉的资料。"));
@@ -14983,6 +14993,205 @@ function pinFactSources(found){
   log("scout",`Pinned ${made.length} source${made.length>1?"s":""} from a fact answer: ${made.map(n=>esc(n.title)).join(", ")}`,made[0].id);
   sel=made.map(n=>n.id);renderAll();persist();follow(made);
   toast(L(`Pinned ${made.length} source${made.length>1?"s":""} to the board.`,`已把 ${made.length} 条资料钉到看板上。`));
+}
+/* ── Desk research (Mars, 2026-12-07) ───────────────────────────────────────
+   Failing case: on a board weighing how an AI writing tool should step in on errors, "你是否有做过桌面调研?" went to
+   Scout, who read only the board, said it had done no desk research and told the designer to research competitors by
+   hand. It also lumped what public sources could settle (have competitors built real-time interruption, what users say
+   about it) with what only the designer's own users can (how often they hit the problem, how much interruption they
+   accept). Now a question public sources can settle is looked up first:
+   1. Scout splits the ask: up to 3 desk questions, each with a search query, and up to 2 field questions that need
+      interviews or a test. A model plans; with no model the query comes from the question or the board's topic.
+   2. It searches: Keenable when the designer set a key, otherwise Wikipedia, and says when that is all it had.
+   3. It answers only from what it found, every line citing its source. A line that cites nothing, or names a number or
+      a name its source doesn't give, is dropped (factCheck). With no model it quotes the sources.
+   Nothing found means it says so and never answers from memory. The sources can be pinned as Reported cards.
+   tests/desk-research.cjs holds the failing case and the rest. */
+const DESK_RE=/\b(?:desk research|secondary research|look (?:it|this|that|them) up|search (?:the web|online|the internet)|google (?:it|this)|competitors?|competition|competitive (?:landscape|analysis)|rivals?|incumbents?|market (?:size|share|leaders?|research|data)|(?:the|this|that) market|industry|existing (?:products?|tools?|apps?|solutions?|services?)|(?:similar|comparable) (?:products?|tools?|apps?|companies|startups|services)|other (?:products|tools|apps|companies|startups) (?:do|that|like)|alternatives? to|prior art|state of the art|benchmarks?|case stud(?:y|ies)|best practices?|has anyone|have others|anyone else|who else|already (?:exists?|built|doing|done)|what do (?:other|others|competitors|users|people) (?:do|say|think)|(?:user|customer|app store) reviews|reviewers|complain(?:ts?)? about|published (?:data|research|studies)|studies (?:show|say|on|about)|research (?:shows|says)|papers? (?:on|about)|statistics|survey data|how common|what (?:percent|percentage|share) of)\b|桌面调研|案头调研|二手资料|二手调研|公开资料|网上(?:查|搜|找)|上网(?:查|搜)|搜一下|查一下|搜搜看|竞品|竞争对手|市场(?:规模|份额|数据|上|调研)|行业|业内|业界|同类(?:产品|工具|应用)|类似(?:的)?(?:产品|工具|应用|方案|功能)|现有(?:的)?(?:产品|工具|方案|应用)|其他(?:产品|公司|团队|工具|应用)|别人(?:是)?怎么(?:做|处理)的|有没有人做过|有人做过|已经有人|案例|最佳实践|用户评价|评测|口碑|差评|研究表明|论文|统计数据|数据显示|报告显示/i;
+const DESK_MAYBE_RE=/\b(?:research|evidence|data|sources?|cite)\b|调研|证据|数据|依据|参考资料|来源/i;
+// about the board's own cards: Scout reads the board for these, as before
+const DESK_BOARD_RE=/\b(?:this|that|these|those|our|my|the) (?:card|cards|note|notes|sources?|board|evidence|interviews?)\b|on (?:the|this) board|这张卡|这些卡|卡片(?:里|上)|看板上|画板上|这些资料|我们的(?:资料|访谈|卡片)/i;
+/* "explicit": the ask names something only public sources hold (competitors, the market, desk research);
+   "maybe": it asks for research or evidence in general, so Scout plans and may find nothing public to look up. */
+function deskAsk(text){
+  const t=String(text||"");
+  if(DESK_RE.test(t))return "explicit";
+  if(DESK_MAYBE_RE.test(t)&&!DESK_BOARD_RE.test(t))return "maybe";
+  return "";
+}
+/* the language a person writes in: Chinese when Chinese characters outnumber Latin words */
+function talkLang(t){const s=String(t||""),zh=(s.match(/[一-鿿]/g)||[]).length,en=(s.match(/[A-Za-z]{2,}/g)||[]).length;return zh&&zh>=en?"zh":"en"}
+function cpTalkLang(){const u=[...(board?.copilot||[])].reverse().find(m=>m.role==="user"&&m.text);return u?talkLang(u.text):uiLang()}
+const DESK_STOP=new Set("what which with that this from have does into about their there they them than then when where your users user tools tool apps also more most much many some such only just like".split(" "));
+function deskOnTopic(it,q){
+  const hay=`${it.title} ${it.text}`.toLowerCase();
+  if(textLang(q)==="zh"){const s=String(q).replace(/[^一-鿿]/g,""),g=new Set();for(let i=0;i<s.length-1;i++)g.add(s.slice(i,i+2));if(!g.size)return true;let n=0;for(const x of g)if(hay.includes(x))n++;return n>=Math.min(2,g.size)}
+  const words=[...new Set(String(q).toLowerCase().split(/[^a-z0-9]+/).filter(w=>w.length>3&&!DESK_STOP.has(w)))];
+  if(!words.length)return true;
+  return words.filter(w=>hay.includes(w)).length>=Math.min(2,words.length);
+}
+/* what the board is about, in a few lines, so the plan researches the open question rather than the words of the ask */
+function deskBoardBrief(ctx){
+  const ink=board.nodes.filter(n=>n.status==="ink"&&!n.archived&&!n.tombstone);
+  const pick=dedupeNodes([...(ctx||[]),...ink.filter(n=>n.type==="idea"),...ink.filter(n=>n.type==="direction"),...ink.filter(n=>["source","note","notepad","synthesis"].includes(n.type))]).slice(0,10);
+  return pick.map(n=>{const body=String(fullTextOf(n)||n.text||"").replace(/\s+/g," ").trim(),t=titleOf(n)||"";return `- ${n.type==="direction"&&n.letter?"Direction "+n.letter:n.type}: ${clip(t,70)}${body&&body!==t?": "+clip(body,120):""}`}).join("\n");
+}
+/* with no plan: search the question itself, or the board's topic when the ask is only "did you do desk research?" */
+function deskFallbackQuery(text,ctx){
+  const t=String(text||"");
+  const rest=t.replace(new RegExp(DESK_RE.source,"gi")," ").replace(/\b(?:did|do|does|you|we|i|any|some|the|a|an|for|on|of|about|please|can|could|have|has|done|look|into|find|what|is|are|there|it)\b/gi," ").replace(/你|我们|我|是否|有没有|有|做过|做|过|一下|帮我|请|吗|呢|的|了|吧|调研|看看|找找/g," ").replace(/[^\p{L}\p{N}\s-]/gu," ").replace(/\s+/g," ").trim();
+  const ok=textLang(rest)==="zh"?rest.replace(/\s/g,"").length>=4:rest.split(" ").filter(w=>w.length>2).length>=2;
+  const adoptedClaim=Object.keys(board.adopted||{}).map(byId).find(Boolean);
+  const top=ctx?.[0]||adoptedClaim||board.nodes.filter(n=>n.type==="idea"&&n.status==="ink"&&!n.archived).at(-1);
+  const topic=(top?String(top.title||titleOf(top)||"").trim():"")||board.title||"";
+  const rival=/competitor|alternative|similar|existing|rival|竞品|竞争对手|同类|类似|现有|别人/i.test(t)?(textLang(topic)==="zh"?" 竞品":" competitors"):"";
+  const search=clip(ok?rest:`${topic}${rival}`,90).trim();
+  /* the answer is asked about the topic, not about "did you do desk research?" */
+  return search?{q:ok?String(text).trim():talkLang(text)==="zh"?`公开资料里关于「${search}」有什么？`:`What do public sources say about “${search}”?`,search}:null;
+}
+function deskPlanProblems(v){
+  const d=Array.isArray(v?.desk)?v.desk:null,f=Array.isArray(v?.field)?v.field:[];
+  if(!d)return ['reply with {"desk": [...], "field": [...]}'];
+  const out=[];
+  if(d.length>3)out.push("write at most 3 desk questions");
+  d.forEach((x,i)=>{if(!String(x?.q||"").trim())out.push(`desk ${i+1} needs a "q"`);const s=String(x?.search||"").trim();if(!s)out.push(`desk ${i+1} needs a "search"`);else if(s.split(/\s+/).length>12)out.push(`desk ${i+1}: "search" must be under 12 words`)});
+  if(f.length>2)out.push("write at most 2 field questions");
+  return out;
+}
+async function deskPlan(text,{ctx,hist,signal}){
+  const lang=talkLang(text);
+  const sys=`You are Scout, the crew's researcher. The designer asked something. Before anyone answers, split it into what public sources could settle and what only the designer's own users could.
+Reply with JSON only: {"desk":[{"q":"...","search":"..."}],"field":[{"q":"...","how":"..."}]}
+- desk: up to 3 questions public sources can answer: competitors and existing products, what they do, what users say about them in public, published studies or numbers. "search" is a web search query of 3 to 8 words, in English unless the topic belongs to one country.
+- field: up to 2 questions the designer's choice depends on that only interviews or a test with their own users can answer, such as how often their users hit the problem or what they would accept. "how" is the cheapest way to find out, under 12 words. If the question depends on none, write "field": [].
+- Research the open question on the board. Skip what the board already answers. Do not answer anything yourself.
+- If nothing can be looked up in public, write "desk": [].
+Write every "q" and "how" in ${lang==="zh"?"Simplified Chinese":"English"}.`;
+  const talk=(hist||[]).slice(-2).map(h=>`${h.role==="user"?"designer":"Copilot"}: ${clip(String(h.content||"").replace(/\s+/g," "),360)}`).join("\n");
+  const prompt=`The designer asked: "${clip(text,300)}"\n${talk?`Conversation just before (newest last):\n${talk}\n`:""}The board "${board.title||"Untitled"}":\n${deskBoardBrief(ctx)||"(empty)"}`;
+  const res=await askAI({system:sys,prompt,json:true,maxTokens:600,stance:"fact",signal,memoryMode:"none",quiet:true,small:{system:sys,prompt},check:deskPlanProblems},()=>null);
+  const v=res?.live?res.v:null;
+  if(!v||deskPlanProblems(v).some(p=>/^reply with/.test(p)))return null;
+  const clean=s=>String(s||"").replace(/\s+/g," ").trim();
+  return {desk:(v.desk||[]).map(x=>({q:clip(clean(x?.q),160),search:clip(clean(x?.search),90)})).filter(x=>x.q&&x.search).slice(0,3),
+    field:(Array.isArray(v.field)?v.field:[]).map(x=>({q:clip(clean(x?.q),160),how:clip(clean(x?.how),90)})).filter(x=>x.q).slice(0,2),live:true};
+}
+async function deskSearch(items,{signal}={}){
+  const found=[],seen=new Set();let why="",reached=false;
+  const stop=()=>{if(signal?.aborted){const e=new Error("stopped");e.name="AbortError";throw e}};
+  const take=(got,it,via)=>{let n=0;for(const x of got){const k=(x.url||x.title).toLowerCase();if(seen.has(k))continue;if(via==="Wikipedia"&&!deskOnTopic(x,it.search))continue;seen.add(k);found.push({...x,q:it.q,query:it.search,via});if(++n>=2||found.length>=6)break}};
+  if(keenableOn()){
+    const res=await Promise.all(items.map(it=>keenableSearch(it.search,{maxResults:3,snippet:1500}).then(got=>({it,got}),e=>({it,e}))));stop();
+    for(const r of res){if(r.e){if(!why)why=failReason("Keenable",r.e);continue}reached=true;take(r.got,r.it,"Keenable")}
+  }
+  if(!found.length){
+    const res=await Promise.all(items.map(it=>wikiLookup(it.search,textLang(it.search)).then(got=>({it,got}),e=>({it,e}))));stop();
+    for(const r of res){if(r.e)continue;reached=true;take(r.got,r.it,"Wikipedia")}
+  }
+  return {found,why,reached};
+}
+/* one finding per line; a line keeps only what its cited source says ("[1, 2]" and "【1】" count as citations).
+   "Not in these sources: …" (or "the sources don't say") needs no citation: it is kept apart as notIn. */
+const DESK_NOTIN_RE=/^(?:not in (?:these|the) sources|资料里没有|资料中没有)\s*[:：]\s*/i,DESK_DONTSAY_RE=/\s*[:：-]?\s*(?:the )?sources? (?:don'?t|do not|doesn'?t|does not) say\.?|\s*[:：]?\s*资料(?:里|中)?没有(?:说|写|提到)(?:明)?。?/i;
+function deskCheck(answer,sources){
+  const lines=String(answer||"").replace(/[【\[]\s*(\d+(?:\s*[,，、]\s*\d+)+)\s*[】\]]/g,(m,ns)=>ns.split(/\s*[,，、]\s*/).map(n=>`[${n}]`).join("")).replace(/【\s*(\d+)\s*】/g,"[$1]")
+    .split("\n").filter(l=>!/^\s*(?:#+\s.*|\*\*[^*]+\*\*\s*[:：]?)\s*$/.test(l)).map(l=>l.replace(/^\s*(?:[-*•]\s+|\d+[.)、]\s*)/,"").trim()).filter(Boolean);
+  const kept=[],notIn=[];let dropped=0;
+  for(const ln of lines){
+    if(/^(?:sources?|资料来源|questions?|问题)\s*[:：]?$/i.test(ln))continue;
+    const bare=ln.replace(/\s*\[\d+\]/g,"").trim();
+    if(DESK_NOTIN_RE.test(bare)){notIn.push(...bare.replace(DESK_NOTIN_RE,"").split(/\s*[;；]\s*/).map(x=>x.replace(/[.。]$/,"").trim()).filter(Boolean));continue}
+    if(DESK_DONTSAY_RE.test(bare)){const q=bare.replace(DESK_DONTSAY_RE,"").replace(/^(?:the sources don'?t say|资料没有说)\s*/i,"").trim();if(q)notIn.push(q.replace(/[.。]$/,""));continue}
+    /* a line is one finding from the source it cites at its end: a sentence inside it without its own number is
+       checked against that source ("Augment. Lab" once split a finding in two and lost its first half) */
+    const cites=[...new Set((ln.match(/\[\d+\]/g)||[]))].join("");
+    if(!cites){dropped++;continue}
+    const out=[];
+    for(const s of ln.split(/(?<=[.!?])\s+(?=\S)|(?<=[。！？])\s*(?=\S)/).map(x=>x.trim()).filter(Boolean)){
+      if(/^(?:\[\d+\])+[.。]?$/.test(s)){out.push(s);continue}
+      const probe=/\[\d+\]/.test(s)?s:s.replace(/([.!?。！？]?)\s*$/,` ${cites}$1`);
+      if(factCheck(probe,sources).kept.length)out.push(s);else dropped++;
+    }
+    const line=out.join(" ").trim();
+    if(line&&!/^(?:\[\d+\])+[.。]?$/.test(line))kept.push(/\[\d+\]/.test(line)?line:`${line} ${cites}`);
+  }
+  return {kept:kept.slice(0,6),dropped,notIn:[...new Set(notIn)].slice(0,3)};
+}
+async function deskAnswer(text,plan,found,{signal,lang}){
+  const qs=plan.desk.length?plan.desk.map(d=>d.q):[text];
+  /* source by source: asked to judge each question as a whole, models (Gemini 3.5 Flash-Lite in Chinese) called
+     relevant design guides and studies "not in the sources" because none named a whole market's products */
+  const sys=`You are Scout. The designer wants to know:
+${qs.map((q,i)=>`${i+1}. ${q}`).join("\n")}
+Rules:
+1. Go through the numbered sources one by one. For each source that says something relevant to these questions, even to part of one, write one short finding on its own line starting with "- ", ending with the source number in brackets, like [2]. Skip a source with nothing relevant.
+2. Use only what the sources say. Never fill a gap from memory. Copy names, numbers and dates exactly as the sources give them.
+3. Say what kind of source it is when it matters (a study, a design guide, a product page, a review). Never present one source as what a whole market does.
+4. Up to 5 findings, most useful first. If a question gets no finding at all, end with one line: ${lang==="zh"?"\"- 资料里没有：<问题>\"":"\"- Not in these sources: <question>\""}
+5. No headings, no advice, no follow-up question. ${langLine(lang)}
+Sources:
+${found.map((x,i)=>`[${i+1}] ${x.title}${hostOf(x.url)?` (${hostOf(x.url)})`:""}: ${clip(x.text,1200)}`).join("\n")}`;
+  const res=await askAI({system:sys,prompt:text,maxTokens:800,stance:"fact",signal,memoryMode:"none",quiet:true},()=>null);
+  let kept=[],dropped=0,notIn=[];
+  if(res?.live&&res.v)({kept,dropped,notIn}=deskCheck(String(res.v),found));
+  const live=!!(kept.length||notIn.length);
+  // no model, or nothing it said held up: quote the sources, which can't be wrong about what they say
+  if(!live){const firsts=[];for(const q of [...new Set(found.map(x=>x.q))]){const i=found.findIndex(x=>x.q===q);if(i>=0&&firsts.length<3)firsts.push(i)}
+    /* a snippet can start mid-sentence: quote its first whole sentence */
+    const first=t=>{const ss=String(t).split(/(?<=[.!?])\s+|(?<=[。！？])/).map(x=>x.trim()).filter(Boolean);return ss.find(x=>x.length>=30&&!/^[a-z,;:)]/.test(x))||ss[0]||t};
+    kept=(firsts.length?firsts:[0]).map(i=>`${clip(first(found[i].text),240)} [${i+1}]`)}
+  return {kept,dropped,notIn,live,engine:res?.engine||"",why:live?"":(res?.live?L("nothing it said held up against the sources","它说的内容和资料对不上"):res?.why||"")};
+}
+/* the reply, in the language the person asked in */
+function deskCompose(r){
+  const T=(en,zh)=>r.lang==="zh"?zh:en,parts=[];
+  if(r.found.length){
+    if(!r.live)parts.push(r.modelWhy?T(`*The model didn't sum these up this time (${r.modelWhy}), so here are the sources' own words.*`,`*模型这次没有归纳（${r.modelWhy}），下面是资料原文。*`):T("*No model summed these up, so here are the sources' own words.*","*没有模型归纳，下面是资料原文。*"));
+    const notIn=(r.notIn||[]).join(T("; ","；"));
+    const body=r.kept.length?r.kept.map(x=>`- ${x}`).join("\n")+(notIn?`\n- ${T("Not in these sources: ","资料里没有：")}${notIn}`:"")
+      :T(`None of the ${r.found.length} sources Scout found answers ${notIn?`this: ${notIn}`:"this"}.`,`Scout 找到的 ${r.found.length} 条资料都没有回答${notIn?`：${notIn}`:"这个问题"}。`);
+    parts.push(`**${T("What public sources say","公开资料怎么说")}**\n${body}${r.dropped?`\n\n*${T(`Left out ${r.dropped} statement${r.dropped>1?"s":""} the sources don't support.`,`已删去 ${r.dropped} 句资料不支持的内容。`)}*`:""}`);
+  }else{
+    const qs=r.queries.slice(0,3).map(q=>T(`“${q}”`,`「${q}」`)).join(T(", ","、"));
+    parts.push(r.reached?T(`Scout searched ${qs} and found nothing that answers this, so I won't answer from memory.`,`Scout 搜了${qs}，没找到能回答这个问题的资料，所以我不凭记忆回答。`)
+      :T(`Scout couldn't reach ${keenableOn()?"Keenable or Wikipedia":"Wikipedia"}${r.why?` (${r.why})`:""}, so nothing was looked up. I won't answer from memory.`,`Scout 连不上${keenableOn()?" Keenable 和维基百科":"维基百科"}${r.why?`（${r.why}）`:""}，什么都没查到，所以我不凭记忆回答。`));
+    if(!keenableOn())parts.push(T("Only Wikipedia is set up, and it rarely covers products or market data. With a Keenable key, Scout searches the whole web.","目前只接了维基百科，它很少收录产品和市场数据。填上 Keenable 密钥后，Scout 可以搜全网。"));
+  }
+  if(r.field.length)parts.push(`**${T("Only your users can tell you","只有你的用户能告诉你")}**\n${r.field.map(f=>`- ${f.q}${f.how?T(` (${f.how})`,`（${f.how}）`):""}`).join("\n")}`);
+  if(r.found.length)parts.push(`**${T("Sources","资料来源")}**\n${r.found.map((x,i)=>`${i+1}. [${x.title}](${x.url})${x.via==="Keenable"?(hostOf(x.url)?` · ${hostOf(x.url)}`:""):` · ${T("Wikipedia","维基百科")}`}`).join("\n")}`);
+  return parts.join("\n\n");
+}
+const SEARCH_SETUP_CHIP=lang=>lang==="zh"?"设置网络搜索":"Set up web search";
+const isPinChip=c=>c===PIN_SOURCES_CHIP("en")||c===PIN_SOURCES_CHIP("zh");
+const isSearchSetupChip=c=>c===SEARCH_SETUP_CHIP("en")||c===SEARCH_SETUP_CHIP("zh");
+/* the whole desk research turn: plan, search, answer. step (a Copilot trace step) shows each stage as it happens.
+   Returns null when there is nothing public to look up, so Scout reads the board instead. */
+async function deskResearch(text,{ctx=[],hist=[],signal,mode="explicit",step=null,aiMsg=null}={}){
+  const lang=talkLang(text);
+  const show=(out,tag)=>{if(!step)return;if(out!=null)step.output=out;if(tag!=null)step.contextTag=tag;if(aiMsg)paintCopilotTrace(aiMsg)};
+  show(L("Working out what can be looked up…","正在拆分哪些能公开查到…"));
+  /* a plan that can't be read is asked for once more: the whole turn rests on it */
+  let plan=modelExpected()?await deskPlan(text,{ctx,hist,signal})||await deskPlan(text,{ctx,hist,signal}):null;
+  if(!plan){if(mode!=="explicit")return null;const fb=deskFallbackQuery(text,ctx);if(!fb)return null;plan={desk:[fb],field:[],live:false}}
+  if(!plan.desk.length)return null;
+  const queries=plan.desk.map(d=>d.search);
+  show(L(`Searching ${queries.map(q=>`“${q}”`).join(", ")}…`,`正在搜索${queries.map(q=>`「${q}」`).join("、")}…`));
+  const {found,why,reached}=await deskSearch(plan.desk,{signal});
+  const via=found.some(x=>x.via==="Keenable")?"Keenable":L("Wikipedia","维基百科");
+  show(null,found.length?L(`${queries.length} search${queries.length>1?"es":""} · ${found.length} source${found.length>1?"s":""} · ${via}`,`搜了 ${queries.length} 次 · ${found.length} 条资料 · ${via}`):L(`${queries.length} search${queries.length>1?"es":""} · nothing relevant`,`搜了 ${queries.length} 次 · 没有相关资料`));
+  let ans={kept:[],dropped:0,live:false};
+  if(found.length){show(L(`Reading ${found.length} source${found.length>1?"s":""}…`,`正在读 ${found.length} 条资料…`));ans=await deskAnswer(text,plan,found,{signal,lang})}
+  const r={lang,plan,found,kept:ans.kept,dropped:ans.dropped,notIn:ans.notIn||[],live:ans.live,modelWhy:found.length&&modelExpected()?ans.why||"":"",field:plan.field,queries,reached,why};
+  r.text=deskCompose(r);
+  show(found.length?(r.kept.map(x=>`- ${x}`).join("\n")||L("None of the sources answers this.","资料都没有回答这个问题。")):(reached?L("Found nothing that answers this.","没找到能回答的资料。"):L("Couldn't reach a search provider.","连不上搜索服务。")));
+  return r;
+}
+/* what the person sees after a desk research turn: the answer, and a chip to pin what it cited */
+function deskFinish(aiMsg,r){
+  aiMsg.text=r.text;aiMsg.stance="desk";aiMsg.factSources=r.found;
+  aiMsg.chips=[...(r.found.length?[PIN_SOURCES_CHIP(r.lang)]:[]),...(!r.found.length&&!keenableOn()?[SEARCH_SETUP_CHIP(r.lang)]:[])];
+  aiMsg.proposals=[];aiMsg.actions=[];
+  if(aiMsg.trace)aiMsg.trace.summary=r.found.length?L(`Scout looked up ${r.found.length} source${r.found.length>1?"s":""}`,`Scout 查了 ${r.found.length} 条资料`):L("Scout searched, found nothing","Scout 搜过了，没有找到");
 }
 async function fork(idea,count=3,brief="",{ask=true}={}){
   if(!idea)return toast(L("Select an idea or note to fork.","请先选中一个想法或便签再发散。"));
@@ -19052,7 +19261,8 @@ function isValidCopilotChip(c){
    still gathering is not what is useful once a direction is adopted. Visual and web-search suggestions appear only when a
    visual card is selected; they used to be offered on every board. Each is a short question or request, sent as your
    message when clicked, never a hidden action. */
-function copilotStarterChips(){
+function copilotStarterChips(){return inLang(cpTalkLang(),copilotStarterChipsNow)}
+function copilotStarterChipsNow(){
   const ctx=ctxNodes(),sketches=groups().size,st=boardStage(),stage=st.stage;
   if(ctx.some(n=>n.type==="image"||n.type==="frame"))return [L("Examine this image","分析这张图片"),L("Suggest 2 directions from this","据此提出 2 个方向"),L("Generate sharper variations","生成更鲜明的变体")];
   if(ctx.length){
@@ -19969,7 +20179,7 @@ function cpTeammateTidy(m,{push,holding,askRec,live,subSteps,ask=""}){
     const r=choosing?cpStripPicks(m.text):{text:m.text,stripped:false};if(r.stripped&&r.text){m.text=r.text;m.picked=true}
     m.proposals=(m.proposals||[]).map(pr=>{if(pr&&typeof pr==="object"){delete pr.recommended;delete pr.recommend}return pr});
     const dirs=(m.proposals||[]).filter(pr=>proposalKind(pr)==="direction").length;
-    if(dirs>=2||r.stripped||m.decision){m.flat=true;if(!m.decision){const ask=L("What do you think?","你怎么看？");m.chips=[ask,...(m.chips||[]).filter(c=>c!==ask)].slice(0,3)}}
+    if(dirs>=2||r.stripped||m.decision){m.flat=true;if(!m.decision){const q=inLang(ask?talkLang(ask):uiLang(),()=>L("What do you think?","你怎么看？"));m.chips=[q,...(m.chips||[]).filter(c=>c!==q)].slice(0,3)}}
   }
   const silent=[...new Set((subSteps||[]).filter(s=>s.status==="error").map(s=>traceActorInfo(s.to).name))];
   if(silent.length)m.text=`${String(m.text||"").trim()}\n\n_${L(`${silent.join(" and ")} didn't answer this time, so nothing from ${silent.length>1?"them":"that step"} is in this answer.`,`${silent.join("、")} 这次没有作答，这条回答里不含${silent.length>1?"他们":"这一步"}的内容。`)}_`;
@@ -20129,6 +20339,15 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
   const push=(!isCasual&&!skipDelegate)?cpPushback(text,ctx):null,holding=!!push&&!push.evidence.length;
   const askRec=cpAsksForRecommendation(text);
   const subSteps=noModel||holding?[]:forced?planCopilotDelegation(text,ctx,copilotMode,forced):(skipDelegate||isCasual)?[]:planCopilotDelegation(text,ctx,copilotMode);
+  /* a question public sources can settle is looked up first (deskResearch): Scout's step searches, and a named one
+     (competitors, the market, desk research) gets Scout even when no keyword called it */
+  const factOn=!skipDelegate&&!isCasual&&factStance(text);
+  const desk=factOn||skipDelegate||isCasual||holding||(forced&&forced!=="scout")?"":deskAsk(text);
+  if(desk&&!noModel){
+    let sc=subSteps.find(s=>s.to==="scout"&&!s.handoff);
+    if(!sc&&desk==="explicit"){sc={id:"st-"+uid(),from:"copilot",to:"scout",handoff:false,status:"pending",ms:0,output:"",contextTag:""};subSteps.unshift(sc)}
+    if(sc){sc.kind="desk";sc.desk=desk;sc.task=L(`Look up what public sources say about: “${clip(text,90)}”`,`查公开资料：“${clip(text,90)}”`)}
+  }
   const styleTurn=isCasual?null:cpStyleTurn(text,{work:subSteps.length>0});
   if(push){aiMsg.stance=holding?"hold":"update";aiMsg.heldFrom=push.prevAi.id;if(!holding)aiMsg.evidence=push.evidence.map(e=>e.title)}
   /* Linear's "instant feedback": a task is acknowledged at once, by rules, saying who does what */
@@ -20143,11 +20362,18 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
     if(el)unveilSet(el,shown,{scroller:$("cpMsgs"),render:t=>mdCopilot(t,{streaming:true})+(pb.hasPendingUi?`<div class="cp-ui-building" data-uv-skip><span>${L("Drawing the diagram…","正在画图示…")}</span></div>`:'')});
   };
   let cpTask=null;
-  const factOn=!skipDelegate&&!isCasual&&factStance(text);
   try{
     if(factOn){
       const fa=await factAnswer(text,{signal:ac.signal});
-      aiMsg.text=fa.text;aiMsg.stance="fact";aiMsg.factSources=fa.found||[];aiMsg.chips=fa.sources?[PIN_SOURCES_CHIP()]:[];
+      aiMsg.text=fa.text;aiMsg.stance="fact";aiMsg.factSources=fa.found||[];aiMsg.chips=fa.sources?[PIN_SOURCES_CHIP(talkLang(text))]:[];
+    }else if(desk==="explicit"&&noModel&&!forced){
+      const st={id:"st-"+uid(),from:"copilot",to:"scout",handoff:false,status:"running",ms:0,output:"",contextTag:"",kind:"desk",task:L(`Look up what public sources say about: “${clip(text,90)}”`,`查公开资料：“${clip(text,90)}”`)};
+      aiMsg.trace={open:false,totalMs:0,docsActivated:[],steps:[st]};paintCopilotTrace(aiMsg);
+      const t0=performance.now(),r=await deskResearch(text,{ctx,signal:ac.signal,step:st,aiMsg});
+      st.status="done";st.ms=aiMsg.trace.totalMs=Math.max(10,Math.round(performance.now()-t0));
+      if(left())throw boardGone();
+      if(r){deskFinish(aiMsg,r);aiMsg.route=L("Built-in rules","内置规则")}
+      else{const loc=copilotLocalReply(text,ctx);aiMsg.text=offlineLead("")+loc.text;aiMsg.chips=loc.chips;aiMsg.route=L("Built-in rules","内置规则")}
     }else if(skipDelegate){
       const loc=copilotLocalReply(text,ctx);
       aiMsg.text=loc.text;aiMsg.visuals=loc.visuals||[];aiMsg.proposals=loc.proposals;aiMsg.chips=loc.chips;aiMsg.actions=loc.actions||[];
@@ -20172,6 +20398,12 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
           if(prior&&prior.status!=="done"){step.status="skipped";step.output=L(`Nothing to review: ${traceActorInfo(prior.to).name} didn't answer.`,`没有可复核的内容：${traceActorInfo(prior.to).name} 没有作答。`);paintCopilotTrace(aiMsg);continue}
           const scoped=step.kind==="revise"?scopeSubAgentContext(step.to,text,ctx,null):scopeSubAgentContext(step.to,text,ctx,prior);
           scoped.docNames.forEach(d=>{if(!aiMsg.trace.docsActivated.includes(d))aiMsg.trace.docsActivated.push(d)});
+          if(step.kind==="desk"){
+            const t0=performance.now();step.status="running";paintCopilotTrace(aiMsg);
+            const r=await deskResearch(text,{ctx,hist,signal:ac.signal,mode:step.desk,step,aiMsg});
+            if(r){step.deskOut=r;step.status="done";step.ms=Math.max(10,Math.round(performance.now()-t0));step.output=r.found.length?`${r.kept.map(x=>`- ${x}`).join("\n")}\n\n${r.found.map((x,i)=>`[${i+1}] ${x.title}`).join("\n")}`:r.text;paintCopilotTrace(aiMsg);continue}
+            step.kind="";step.output="";step.contextTag="";step.task=`Gather relevant evidence & source weight for: “${clip(text,90)}”`;
+          }
           await runCopilotSubStep(step,scoped,aiMsg,ac.signal);
           if(step.kind==="revise"||(!step.handoff&&step.status==="done"))crew.revs.push(cpBody(step.output));
           if(!(step.handoff&&step.to==="critic"&&step.status==="done"&&prior&&prior.status==="done"))continue;
@@ -20199,10 +20431,14 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
         paintCopilotTrace(aiMsg);
         cpTask.update({phase:L("Writing the synthesis","撰写综合结论"),pct:subSteps.length/(subSteps.length+1)*100,of:`${subSteps.length+1}/${subSteps.length+1}`});cpTask.step("cp:answer");
       }
+      /* Scout's research was the whole job: its answer is the reply, citations and all, with no retelling */
+      const deskStep=subSteps.find(s=>s.deskOut),deskOnly=!!deskStep&&subSteps.every(s=>s===deskStep);
+      if(deskOnly)deskFinish(aiMsg,deskStep.deskOut);
+      else{
       const imgNodes=isCasual?[]:ctx.filter(n=>n.type==="image"||n.type==="frame");
       const selectedText=ctx.length?wallText(ctx,{docCap:2200,shortCap:280,totalCap:4200}):"(none selected)";
       const answered=subSteps.filter(s=>s.status==="done"),silent=subSteps.filter(s=>s.status==="error");
-      const traceSummaryBlock=subSteps.length?`\n[Sub-Agent Reports]\n${answered.map(s=>`- ${traceActorInfo(s.from).name} → ${traceActorInfo(s.to).name}${s.handoff?" (Review)":s.kind==="revise"?" (Revision)":""}: ${s.output}`).join("\n")||"(none answered)"}\n${silent.length?`${[...new Set(silent.map(s=>traceActorInfo(s.to).name))].join(", ")} did not answer this time. Do not invent what they would have said.\n`:""}Synthesize these sub-agent findings cleanly without repeating raw card text.${aiMsg.decision?`\nThe crew did not settle one point: "${aiMsg.decision.objection}". Give each side in one flat sentence. Do not pick a side and do not say which you prefer: a decision card with the options follows your answer.`:""}`:"";
+      const traceSummaryBlock=subSteps.length?`\n[Sub-Agent Reports]\n${answered.map(s=>`- ${traceActorInfo(s.from).name} → ${traceActorInfo(s.to).name}${s.handoff?" (Review)":s.kind==="revise"?" (Revision)":""}: ${s.output}`).join("\n")||"(none answered)"}\n${silent.length?`${[...new Set(silent.map(s=>traceActorInfo(s.to).name))].join(", ")} did not answer this time. Do not invent what they would have said.\n`:""}Synthesize these sub-agent findings cleanly without repeating raw card text.${deskStep?.deskOut?.found?.length?`\nScout's findings come from public sources numbered [1]-[${deskStep.deskOut.found.length}]. Keep the number when you use one. State no product, market fact or number that Scout's findings do not give.`:""}${aiMsg.decision?`\nThe crew did not settle one point: "${aiMsg.decision.objection}". Give each side in one flat sentence. Do not pick a side and do not say which you prefer: a decision card with the options follows your answer.`:""}`:"";
       /* the designer decides: options come flat unless they ask for a pick; pushback moves Copilot only with new evidence */
       const teammateBlock=isCasual?"":`\n\nA SMART TEAMMATE, NOT THE DECIDER:\n- Turn the designer's ask, even a wild one, into concrete steps. Where it matters, say the pros, cons and risks plainly and kindly, with the card each rests on.\n- ${askRec?"The designer asked for your recommendation: pick exactly one option by its title, starting with \"I'd go with …\" (in Chinese: \"我会选…\"), even when the evidence is thin; say why in one line and name its main risk. Do not answer that it is too early to choose. It stays their call.":"Never decide for the designer and never say which option you would pick. Lay options out flat, each with its upside, downside and risk. Do not mark any option as recommended."}${push?(holding?`\n- PUSHBACK WITHOUT NEW EVIDENCE: the designer disagrees with your last answer but gave no new reason and no new card. Do not change your view, do not apologise and do not say they are right. In 2-4 sentences: acknowledge their view in their words, restate the card or reason your view rests on, say what would change your mind (a specific card, number or test), and say it is their call.`:`\n- PUSHBACK WITH NEW EVIDENCE: the designer disagrees and brought something new: ${push.evidence.map(e=>`"${e.title}"`).join("; ")}. Re-check your last answer against it. If it changes your view, say so plainly and name which of these changed it; if not, say why not. Their call either way.`):""}\n- Never replace a direction the designer adopted; you may question it, with evidence and a fix.\n- Tone: a smart colleague who is easy to work with. Warm and brief, plain words, no lecturing, no stiff or formal phrasing.`;
       if(!isCasual&&ctx[0])await ctxEnsureEmbeddings(visibleNodes().filter(x=>x.status==="ink"),{signal:ac.signal});
@@ -20260,6 +20496,12 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
       if(!isCasual)cpTeammateTidy(aiMsg,{push,holding,askRec,live:cpDone||aiMsg.route!==L("Built-in rules","内置规则"),subSteps,ask:text});
       if(!isCasual){cpAttentionTidy(aiMsg,{ask:text,delegated:subSteps.some(s=>s.to==="wright")||/^(?:please\s+)?(?:write|draft|make|put|add|turn|build|create|plan)\b|^(?:帮我|给我)?(?:写|做|画|列|把|整理|规划)/i.test(text)});
         const learned=cpStyleLearn(styleTurn);if(learned)aiMsg.proposals=[...(aiMsg.proposals||[]),learned]}
+      /* the crew used what Scout found: the sources it cites go under the answer, ready to pin */
+      const dr=deskStep?.deskOut;
+      if(dr?.found?.length&&aiMsg.text&&!/\*\*(?:Sources|资料来源)\*\*/.test(aiMsg.text)){const T=(en,zh)=>dr.lang==="zh"?zh:en;
+        aiMsg.text=`${String(aiMsg.text).trim()}\n\n**${T("Sources","资料来源")}**\n${dr.found.map((x,i)=>`${i+1}. [${x.title}](${x.url})${x.via==="Keenable"?(hostOf(x.url)?` · ${hostOf(x.url)}`:""):` · ${T("Wikipedia","维基百科")}`}`).join("\n")}`;
+        aiMsg.factSources=dr.found;aiMsg.chips=[PIN_SOURCES_CHIP(dr.lang),...(aiMsg.chips||[]).filter(c=>!isPinChip(c))].slice(0,3)}
+      }
     }
   }catch(e){
     if(e?.name==="AbortError"||left()){
@@ -21049,7 +21291,8 @@ function initCopilot(){
     const mb=e.target.closest("[data-cp-mode]");if(mb){copilotMode=mb.dataset.cpMode;renderCopilot();return}
     const ch=e.target.closest("[data-cp-chip]");if(ch){
       const lastAi=[...(board.copilot||[])].reverse().find(m=>m.role==="ai");
-      if(ch.dataset.cpChip===PIN_SOURCES_CHIP()&&lastAi?.factSources?.length){pinFactSources(lastAi.factSources);return}
+      if(isPinChip(ch.dataset.cpChip)&&lastAi?.factSources?.length){pinFactSources(lastAi.factSources);return}
+      if(isSearchSetupChip(ch.dataset.cpChip)){openSearchDialog();return}
       sendCopilotMessage(ch.dataset.cpChip);return}
     const um=e.target.closest("[data-cp-ui-mode]");if(um){const idx=+um.dataset.cpUi,m=(board.copilot||[]).find(x=>x.id===um.dataset.cpMsg),v=m?.visuals?.[idx];if(v){v._mode=um.dataset.cpUiMode;const box=um.closest(".cp-ui");if(box)box.outerHTML=renderCopilotVisual(v,m.id,idx);persist()}return}
     const us=e.target.closest("[data-cp-ui-sel]");if(us){const idx=+us.dataset.cpUi,m=(board.copilot||[]).find(x=>x.id===us.dataset.cpMsg),v=m?.visuals?.[idx];if(v){v._sel=+us.dataset.cpUiSel;const box=us.closest(".cp-ui");if(box)box.outerHTML=renderCopilotVisual(v,m.id,idx);persist()}return}

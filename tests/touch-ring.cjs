@@ -21,7 +21,7 @@ async function open(browser, base, { theme = 'light', lang = 'en', w = 1180, h =
   await c.route(/^https?:\/\/(?!127\.0\.0\.1:\d+\/Vellum)/, r => r.abort());
   await c.addInitScript(l => { try { localStorage.setItem('vellum-lumen.v1.lang', JSON.stringify(l)); } catch { } }, lang);
   const p = await c.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
-  await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2400);
+  await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2400); await p.waitForFunction(() => !camAnim, null, { timeout: 10000 }); // the opening shot has landed
   p.cdp = await c.newCDPSession(p);
   p.shot = async name => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   await p.evaluate(() => { const a = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); const r = wall.getBoundingClientRect(); cam.s = .9; cam.x = r.width * .45 - (a.x + nodeW(a) / 2) * cam.s; cam.y = r.height / 2 - (a.y + nodeH(a) / 2) * cam.s; paintCam(); select([]); });
@@ -167,7 +167,7 @@ const reset = p => p.evaluate(() => { ringClose(true); closeCardMenu(); if (focu
     /* the desktop keeps its list: a right-click with a mouse never opens the ring */
     const c = await browser.newContext({ viewport: { width: 1280, height: 820 } });
     await c.route(/^https?:\/\/(?!127\.0\.0\.1:\d+\/Vellum)/, r => r.abort());
-    const d = await c.newPage(); await d.goto(base + '/Vellum-Lumen.html'); await d.waitForTimeout(2400);
+    const d = await c.newPage(); await d.goto(base + '/Vellum-Lumen.html'); await d.waitForTimeout(2400); await d.waitForFunction(() => !camAnim, null, { timeout: 10000 });
     const r = await d.evaluate(() => { const a = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); const r = nodeEl(a.id).getBoundingClientRect(); return [r.x + 40, r.y + 40]; });
     await d.mouse.click(r[0], r[1], { button: 'right' }); await d.waitForTimeout(250);
     check('desktop: right-click opens the list, not the ring', await d.evaluate(() => !document.getElementById('cardMenu').hidden && document.getElementById('ring').hidden));

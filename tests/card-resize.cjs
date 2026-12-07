@@ -87,7 +87,7 @@ async function dragEdge(p, id, side, dx) {
       check('R2c the planet under it follows the new height and stays snapped', b.x === before.b.x && b.y === s.y + s.h + 12 && await bonded(p, 'r2'), JSON.stringify({ s, b }));
       check('R2d the card is shorter now that its text has room', s.h <= before.s.h, `${before.s.h} -> ${s.h}`);
       await p.waitForTimeout(900);
-      const saved = await p.evaluate(() => JSON.parse(localStorage.getItem('vellum-lumen.v1.board.rsz')).nodes.find(n => n.id === 'star').gw);
+      const saved = await p.evaluate(() => store.get('.board.rsz', null).nodes.find(n => n.id === 'star').gw);
       check('R2e the width is saved with the board', saved === s.w, String(saved));
     }
     // R3. narrowing from the left edge keeps the right edge; the card stops at its minimum

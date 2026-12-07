@@ -42,7 +42,7 @@ async function open(b, base, { theme = 'light', lang = 'en' } = {}) {
   const c = await b.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme, deviceScaleFactor: SHOTS ? 2 : 1 });
   await c.route('http://127.0.0.1:59631/**', r => r.abort()); await c.route(/wikipedia|wikimedia|keenable|openverse/, r => r.abort());
   const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(String(e).split('\n')[0]));
-  await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2000);
+  await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2000); await p.waitForFunction(() => !camAnim, null, { timeout: 10000 }); // the opening shot has landed
   if (lang === 'zh') { await p.evaluate(() => store.set('.lang', 'zh')); await p.reload(); await p.waitForTimeout(2000); }
   await p.evaluate(t => { store.set('.theme', t); document.documentElement.dataset.theme = t; }, theme);
   await p.evaluate(url => { apiCfg = { enabled: true, baseUrl: url + '/v1', model: 'smoke', key: 'smoke' }; renderCrew(); }, base);

@@ -6092,14 +6092,19 @@ const DEMO=(()=>{let q=null;try{q=new URLSearchParams(location.search)}catch{}co
 const NOAI=!!DEMO&&!DEMO.record;
 const KEY="vellum-lumen.v1";
 const demoMem=new Map();
+/* Boards live in IndexedDB once it has been read at start (see "where boards live", beside idb()); every other key
+   stays in localStorage. Where there is no database, boards stay in localStorage as they always were. */
+const BOARD_P=".board.",HEAD_P=".head.";
+let boardsInDb=false,boardDb=null;
+const boardMem=new Map(),boardHead=new Map(),boardGen=new Map(),boardLast=new Map(),headSeen=new Map();
 const store=DEMO?{
   get(k,f){return demoMem.has(k)?JSON.parse(demoMem.get(k)):f},
   set(k,v){demoMem.set(k,JSON.stringify(v));return true},
   del(k){demoMem.delete(k)},
 }:{
-  get(k,f){try{const v=localStorage.getItem(KEY+k);return v?JSON.parse(v):f}catch{return f}},
-  set(k,v){try{localStorage.setItem(KEY+k,JSON.stringify(v));return true}catch{return false}},
-  del(k){try{localStorage.removeItem(KEY+k)}catch{}},
+  get(k,f){if(boardsInDb&&k.startsWith(BOARD_P))return boardGet(k.slice(BOARD_P.length),f);let v=f;try{const s=localStorage.getItem(KEY+k);v=s?JSON.parse(s):f}catch{}return boardsInDb&&k===".list"?listWithAll(v):v},
+  set(k,v){if(boardsInDb&&k.startsWith(BOARD_P))return boardSet(k.slice(BOARD_P.length),v);try{localStorage.setItem(KEY+k,JSON.stringify(v));return true}catch{return false}},
+  del(k){if(boardsInDb&&k.startsWith(BOARD_P)){boardDel(k.slice(BOARD_P.length));return}try{localStorage.removeItem(KEY+k)}catch{}},
 };
 const pictureShapes=store.get(".pictureShapes",{});   // media key → "w/h"; kept beside the boards, never in them, so a backup never sees a change nobody made
 const pictureShape=k=>k&&/^\d+\/\d+$/.test(pictureShapes[k]||"")?pictureShapes[k]:"";
@@ -6122,21 +6127,29 @@ function persist(){
   clearTimeout(saveT);
   saveT=setTimeout(()=>{
     if(zoneGlide){persist();return} /* save the layout once zones have finished gliding */
-    if(goneElsewhere()&&!keepAsRecovered())return;
+    if(goneElsewhere()){forgetBoard(board.id);if(!keepAsRecovered())return}
+    /* another window saved this board and its version is still on its way from the database: take it in first */
+    if(boardBehind(board.id)){const id=board.id;refreshBoard(id).then(()=>{if(board?.id===id)persist()});return}
     mergeBeforeSave();recordChanges();board.updated=NOW();stampRev();if(typeof pcScanSoon==="function")pcScanSoon();
     const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
-    const lsOk=store.set(".board."+board.id,slim);noteWrite(lsOk);
+    const kept=keepBoard(slim);noteWrite(kept.ok);
     /* "Saved" only from this save's own results, never from the last one's */
-    storageOk=lsOk;
-    /* a full disk aborts the transaction and a blocked database throws: either way nothing was kept */
-    /* queued now, in order with any delete that follows; a blocked database throws at once */
-    let idbP;try{idbP=putBoardIdb?.(slim)}catch{idbP=false}
-    Promise.resolve(idbP).catch(()=>false).then(ok=>{idbBoardOk=!!ok;storageOk=lsOk||!!ok;if(!storageOk)warnNotSaved();if($("saveNote"))$("saveNote").textContent=storageOk?"Saved":"Session only"});
+    storageOk=kept.ok;
+    kept.done.then(ok=>{idbBoardOk=!!ok;storageOk=!!ok;if(!storageOk)warnNotSaved();if($("saveNote"))$("saveNote").textContent=storageOk?"Saved":"Session only"});
     const list=store.get(".list",[]).filter(b=>b.id!==board.id);list.unshift({id:board.id,title:board.title,updated:board.updated});
     store.set(".list",list);store.set(".active",board.id);syncCopilotContext?.();
     scheduleBackup?.();
   },250);
   if(typeof scheduleChecks==="function")scheduleChecks();
+}
+/* One save of a board. ok: this window kept it; done: whether it reached storage. With the database in use, the board
+   goes there (and to localStorage only if the database refuses it); without one, to localStorage, with the database
+   tried as well, as before. */
+function keepBoard(slim){
+  const ok=store.set(BOARD_P+slim.id,slim);
+  if(boardsInDb)return {ok,done:ok?(boardLast.get(slim.id)||Promise.resolve(true)):Promise.resolve(false)};
+  let p;try{p=putBoardIdb?.(slim)}catch{p=false}
+  return {ok,done:Promise.resolve(p).catch(()=>false).then(x=>ok||!!x)};
 }
 /* Neither this browser's storage nor its database took the save (private window, full disk, blocked site data):
    say so once per session, with the way out, instead of letting a reload lose the board. */
@@ -19406,7 +19419,7 @@ async function saveBoardQuiet(b){
   const out=cur&&Array.isArray(cur.nodes)?normBoard(cur):b;
   if(out!==b)mergeTalk(base,b,out);
   out.updated=NOW();stampRev(out);const slim={...out,nodes:out.nodes.map(({_h,...n})=>n)};
-  store.set(".board."+out.id,slim);putBoardIdb?.(slim)?.catch?.(()=>{});
+  keepBoard(slim);
 }
 function copilotEmptyHTML(){
   /* the title says it all: this conversation belongs to this board, and nothing else reads it */
@@ -21830,13 +21843,121 @@ function demoIdb(){
     t.objectStore=sn=>({put(v,k){stores[sn].set(k,v);done()},delete(k){stores[sn].delete(k);done()},get(k){const q={result:stores[sn].get(k)??null,onsuccess:null,onerror:null};setTimeout(()=>q.onsuccess?.(),0);done();return q}});
     return t}};
 }
-function idb(){if(idbP)return idbP;if(DEMO)return idbP=Promise.resolve(demoIdb());idbP=new Promise(res=>{try{const r=indexedDB.open("vellum",2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("blobs"))db.createObjectStore("blobs");if(!db.objectStoreNames.contains("boards"))db.createObjectStore("boards")};r.onsuccess=()=>res(r.result);r.onerror=()=>res(null)}catch{res(null)}});return idbP}
+/* a newer version opening the database (another tab after an update) asks this one to let go; boards then fall back to
+   localStorage until the next start */
+function idb(){if(idbP)return idbP;if(DEMO)return idbP=Promise.resolve(demoIdb());const p=idbP=new Promise(res=>{try{const r=indexedDB.open("vellum",2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("blobs"))db.createObjectStore("blobs");if(!db.objectStoreNames.contains("boards"))db.createObjectStore("boards")};r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{try{db.close()}catch{}if(idbP===p)idbP=null;if(boardDb===db)boardDb=null};res(db)};r.onerror=()=>res(null)}catch{res(null)}});return idbP}
 async function putBlob(k,b){const d=await idb();if(!d)return false;return new Promise(r=>{try{const t=d.transaction("blobs","readwrite");t.objectStore("blobs").put(b,k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)}catch{r(false)}})}
 async function getBlob(k){const d=await idb();if(!d)return null;return new Promise(r=>{try{const q=d.transaction("blobs").objectStore("blobs").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch{r(null)}})}
 async function delBlob(k){if(!k)return false;const d=await idb();if(!d)return false;return new Promise(r=>{try{const tx=d.transaction("blobs","readwrite");tx.objectStore("blobs").delete(k);tx.oncomplete=()=>r(true);tx.onerror=tx.onabort=()=>r(false)}catch{r(false)}})}
-async function putBoardIdb(b){const d=await idb();if(!d||!b?.id||!d.objectStoreNames.contains("boards"))return false;return new Promise(r=>{try{const t=d.transaction("boards","readwrite");t.objectStore("boards").put(b,b.id);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch{r(false)}})}
+async function putBoardIdb(b,key=b?.id){const d=await idb();if(!d||!key||!d.objectStoreNames.contains("boards"))return false;return new Promise(r=>{try{const t=d.transaction("boards","readwrite");t.objectStore("boards").put(b,key);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch{r(false)}})}
 async function getBoardIdb(id){const d=await idb();if(!d||!id||!d.objectStoreNames.contains("boards"))return null;return new Promise(r=>{try{const q=d.transaction("boards").objectStore("boards").get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch{r(null)}})}
 async function delBoardIdb(id){const d=await idb();if(!d||!id||!d.objectStoreNames.contains("boards"))return false;return new Promise(r=>{try{const t=d.transaction("boards","readwrite");t.objectStore("boards").delete(id);t.oncomplete=()=>r(true);t.onerror=()=>r(false)}catch{r(false)}})}
+async function allBoardsIdb(){const d=await idb();if(!d||!d.objectStoreNames.contains("boards"))return null;return new Promise(r=>{try{const st=d.transaction("boards").objectStore("boards"),ks=st.getAllKeys(),vs=st.getAll();vs.onsuccess=()=>r(ks.result.map((k,i)=>[k,vs.result[i]]));vs.onerror=ks.onerror=()=>r(null)}catch{r(null)}})}
+/* ── where boards live ──────────────────────────────────────────────────────────────────────────────────────
+   A board is kept in IndexedDB, which has no 5 MB ceiling. localStorage keeps only the list of boards, which one is
+   open, and settings. (Boards used to live in localStorage with the database as a second copy, so once localStorage
+   was full a new board was kept only in the database and went missing from the list, without a word.)
+   boardMem is this window's copy of every board as JSON text, read from the database when the page opens, so reading a
+   board is still synchronous and still gives a fresh object, as localStorage did. A save updates the copy at once and
+   opens its database write in the same moment, so writes and deletes land in the order they were made. When a write
+   lands, .head.<id> in localStorage takes {rev, updated}: other windows hear of it through their storage event, read
+   the board from the database and merge it, as they did with localStorage. A write the database refuses goes to
+   localStorage instead, and the next start moves it back in.
+   Moving in: at start, a board still in localStorage is written to the database and read back, and its old copy is
+   removed only when what was read back matches; a board the list lost is put back on it. */
+const boardSig=h=>h?(h.rev||"")+"@"+(h.updated||0):"";
+const headOf=id=>{const h=store.get(HEAD_P+id,null);return h&&typeof h==="object"?h:null};
+/* a board deleted in another window: this window's copy goes too, even when the news came late */
+function forgetBoard(id){boardMem.delete(id);boardHead.delete(id)}
+function memPut(id,b){boardMem.set(id,JSON.stringify(b));boardHead.set(id,{rev:b.rev||null,updated:b.updated||0,title:b.title||""})}
+/* the list as stored, plus any board the database holds that it does not show and was not deleted: with localStorage
+   full the list could not be written, and the board went out of sight */
+function listWithAll(list){
+  if(!Array.isArray(list))return list;
+  const on=new Set(list.map(x=>x?.id));let add=[...boardMem.keys()].filter(id=>!on.has(id));
+  if(!add.length)return list;
+  let gone=new Set();try{gone=new Set((JSON.parse(localStorage.getItem(KEY+".deleted"))||[]).map(d=>d?.id))}catch{}
+  add=add.filter(id=>!gone.has(id)).map(id=>{const h=boardHead.get(id)||{};return {id,title:h.title||"",updated:h.updated||0}});
+  return add.length?[...list,...add].sort((a,b)=>(b?.updated||0)-(a?.updated||0)):list;
+}
+function boardGet(id,f){
+  const s=boardMem.get(id);let ls=null;try{ls=localStorage.getItem(KEY+BOARD_P+id)}catch{}
+  /* a copy still in localStorage (not moved in yet, refused by the database, or saved by an older version) counts
+     when it is at least as new */
+  if(ls){try{const l=JSON.parse(ls);if(s===undefined)return l;const m=JSON.parse(s);return (l?.updated||0)>=(m?.updated||0)?l:m}catch{}}
+  if(s===undefined)return f;
+  try{return JSON.parse(s)}catch{return f}
+}
+function boardSet(id,v){
+  let s;try{s=JSON.stringify(v)}catch{return false}
+  if(typeof s!=="string")return false;
+  const head={rev:v?.rev||null,updated:v?.updated||0};
+  boardMem.set(id,s);boardHead.set(id,{...head,title:v?.title||""});boardGen.set(id,(boardGen.get(id)||0)+1);
+  const p=boardPut(id,v,s).then(ok=>{
+    if(ok){try{localStorage.removeItem(KEY+BOARD_P+id)}catch{}try{localStorage.setItem(KEY+HEAD_P+id,JSON.stringify(head))}catch{}return true}
+    try{localStorage.setItem(KEY+BOARD_P+id,s);return true}catch{return false}
+  });
+  boardLast.set(id,p);return true;
+}
+function boardPut(id,v,s){return new Promise(r=>{const d=boardDb;if(!d){r(false);return}
+  try{const t=d.transaction("boards","readwrite"),st=t.objectStore("boards");try{st.put(v,id)}catch{st.put(JSON.parse(s),id)}t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch{r(false)}})}
+function boardDel(id){
+  boardMem.delete(id);boardHead.delete(id);boardGen.set(id,(boardGen.get(id)||0)+1);
+  try{localStorage.removeItem(KEY+BOARD_P+id)}catch{}try{localStorage.removeItem(KEY+HEAD_P+id)}catch{}
+  boardLast.set(id,new Promise(r=>{const d=boardDb;if(!d){r(false);return}try{const t=d.transaction("boards","readwrite");t.objectStore("boards").delete(id);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch{r(false)}}));
+}
+/* Another window saved a board: read it from the database. A save made here after the read was asked for comes later
+   in the database too, so the read never replaces it here. */
+function refreshBoard(id){
+  if(!boardsInDb)return Promise.resolve(false);
+  const sig=boardSig(headOf(id)),gen=boardGen.get(id)||0;
+  return getBoardIdb(id).then(b=>{
+    if(sig)headSeen.set(id,sig);
+    if((boardGen.get(id)||0)!==gen||!b||!Array.isArray(b.nodes))return false;
+    memPut(id,b);return true;
+  }).catch(()=>false);
+}
+/* this board's newest save, as the head says, is from another window and not yet read here */
+function boardBehind(id){
+  if(!boardsInDb||DEMO||!id)return false;
+  const h=headOf(id);if(!h)return false;
+  const sig=boardSig(h);if(sig===headSeen.get(id))return false;
+  const m=boardHead.get(id);if(m&&m.rev===h.rev&&(m.updated||0)>=(h.updated||0))return false;
+  if(board?.id===id&&h.rev&&(board.revs||[]).includes(h.rev)&&(h.updated||0)<=(board.updated||0))return false; // one of this window's saves, or one it has merged
+  return true;
+}
+/* at start, before the first board is shown */
+async function openBoards(){
+  if(DEMO||boardsInDb)return;
+  /* a database that never answers (an old WebKit bug) must not keep the board from opening: boards then stay in
+     localStorage for this session */
+  const late=new Promise(r=>setTimeout(()=>r(null),4000));
+  const d=await Promise.race([idb(),late]);
+  if(!d||!d.objectStoreNames?.contains?.("boards"))return;
+  const all=await Promise.race([allBoardsIdb(),late]);
+  if(!Array.isArray(all))return;
+  for(const [id,b] of all)if(typeof id==="string"&&b&&typeof b==="object"&&Array.isArray(b.nodes))memPut(id,b);
+  boardDb=d;boardsInDb=true;
+  await moveBoardsIn();
+  /* a board the list lost goes back on it (listWithAll shows it meanwhile, even where the list cannot be written) */
+  try{const raw=JSON.parse(localStorage.getItem(KEY+".list"))||[],l=store.get(".list",[]);if(Array.isArray(l)&&l.length!==raw.length)store.set(".list",l)}catch{}
+}
+async function moveBoardsIn(){
+  const pre=KEY+BOARD_P,keys=[];
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.startsWith(pre))keys.push(k)}}catch{return}
+  for(const k of keys){
+    const id=k.slice(pre.length);let b=null;try{b=JSON.parse(localStorage.getItem(k))}catch{}
+    if(!b||typeof b!=="object"||!Array.isArray(b.nodes))continue; // unreadable: left where it is
+    const text=JSON.stringify(b),have=boardMem.get(id);let m=null;try{m=have?JSON.parse(have):null}catch{}
+    /* the database's copy is the same or newer: this one is an older save of it, which every save used to overwrite */
+    if(have!==text&&(!m||(b.updated||0)>=(m.updated||0))){
+      const ok=await boardPut(id,b,text)&&await getBoardIdb(id).then(back=>!!back&&JSON.stringify(back)===text).catch(()=>false);
+      if(!ok)continue; // stays in localStorage, and is read from there
+      memPut(id,b);
+    }
+    try{localStorage.removeItem(k)}catch{}
+  }
+}
 async function downloadAttachment(n){
   if(!n)return toast("No attachment available.");
   let url=n.media?mediaSrc(n.media):"",revoke=false;
@@ -23656,13 +23777,14 @@ function systemSettingsDialog(){
   });
   qs("[data-export]",d).onclick=()=>{d.close();exportCurrentBoard()};
 }
+/* the save that cannot wait (leaving the board): it cannot read another window's version from the database first, so
+   in the rare case one is still on its way, that window merges this save in when it sees it */
 function persistNow(){if(tv)return;
-  clearTimeout(saveT);if(goneElsewhere()&&!keepAsRecovered())return;finishZoneGlide();mergeBeforeSave();board.updated=NOW();stampRev();
+  clearTimeout(saveT);if(goneElsewhere()){forgetBoard(board.id);if(!keepAsRecovered())return}finishZoneGlide();mergeBeforeSave();board.updated=NOW();stampRev();
   const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
-  const lsOk=store.set(".board."+board.id,slim);noteWrite(lsOk);
-  storageOk=lsOk;
-  let idbP;try{idbP=putBoardIdb?.(slim)}catch{idbP=false}
-  Promise.resolve(idbP).catch(()=>false).then(ok=>{idbBoardOk=!!ok;storageOk=lsOk||!!ok});
+  const kept=keepBoard(slim);noteWrite(kept.ok);
+  storageOk=kept.ok;
+  kept.done.then(ok=>{idbBoardOk=!!ok;storageOk=!!ok});
   const list=store.get(".list",[]).filter(b=>b.id!==board.id);list.unshift({id:board.id,title:board.title,updated:board.updated});
   store.set(".list",list);store.set(".active",board.id);
 }
@@ -23961,25 +24083,43 @@ function keepAsRecovered(){
   toast(L(`This board was deleted in another window. Your changes here were kept as “${clip(board.title,40)}”.`,`这块画板已在另一个窗口里删除，你在这里的改动另存为“${clip(board.title,40)}”。`),{ms:7000});
   return true;
 }
-addEventListener("storage",e=>{
-  if(!DEMO&&board&&e.key===KEY+".board."+board.id&&!e.newValue&&goneElsewhere()){
-    runLeaveHooks();clearTimeout(saveT);
-    if(keepAsRecovered()){renderAll();renderCopilot?.();persist();return}
-    toast(L("This board was deleted in another window.","这块画板已在另一个窗口里删除。"),{ms:6000});
-    const next=store.get(".list",[]).find(b=>b.id!==board.id);
-    if(next)switchBoard(next.id,{save:false});
-    else{board=blank("");sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;syncHistoryBtns();renderAll();renderCopilot?.();persist()}
-    return;
-  }
-  if(DEMO||!board||e.key!==KEY+".board."+board.id||!e.newValue)return;
-  /* what is stored now, not the event's own value: that may already have been overwritten */
-  const nb=store.get(".board."+board.id,null);
+/* another window's save of the open board: what is stored now, not the event's own value (that may already have been
+   overwritten), merged in if this window has not seen it */
+function takeStoredBoard(){
+  if(DEMO||!board)return;
+  const nb=store.get(BOARD_P+board.id,null);
   if(!nb||!Array.isArray(nb.nodes)||nb.id!==board.id||confirmWrite(nb)||!unseen(nb))return;
   clearTimeout(saveT);
   const r=mergeFrom(nb);
   sel=sel.filter(byId);undoStack=[];redoStack=[];syncHistoryBtns();renderAll();restoreMedia();renderCopilot?.();
   if(r.changed)persist(); // the merged board is saved, so the other window picks up this window's changes in turn
   mergedToast(r);
+}
+/* the open board was deleted in another window (its key and its head can both say so: handled once) */
+let goneSeen=null;
+function boardGoneHere(){
+  if(goneSeen===board.id)return;goneSeen=board.id;
+  runLeaveHooks();clearTimeout(saveT);
+  if(keepAsRecovered()){renderAll();renderCopilot?.();persist();return}
+  toast(L("This board was deleted in another window.","这块画板已在另一个窗口里删除。"),{ms:6000});
+  const next=store.get(".list",[]).find(b=>b.id!==board.id);
+  if(next)switchBoard(next.id,{save:false});
+  else{board=blank("");sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;syncHistoryBtns();renderAll();renderCopilot?.();persist()}
+}
+/* a board's own key (localStorage, or an older version) or its head (the database) changed in another window */
+addEventListener("storage",e=>{
+  if(DEMO||!e.key)return;
+  const id=e.key.startsWith(KEY+BOARD_P)?e.key.slice((KEY+BOARD_P).length):e.key.startsWith(KEY+HEAD_P)?e.key.slice((KEY+HEAD_P).length):null;
+  if(id==null)return;
+  if(!e.newValue){
+    /* without a tombstone it was only moved into the database */
+    if(!store.get(".deleted",[]).some(d=>d.id===id))return;
+    forgetBoard(id);
+    if(board&&board.id===id)boardGoneHere();
+    return;
+  }
+  if(boardsInDb&&e.key.startsWith(KEY+HEAD_P)){refreshBoard(id).then(()=>{if(board&&board.id===id)takeStoredBoard()});return}
+  if(board&&board.id===id)takeStoredBoard();
 });
 /* work in flight that changed the board provisionally (Try again lifts the old drafts out) restores it here, before
    the board is saved and left */
@@ -27351,7 +27491,7 @@ document.addEventListener("click",e=>{if(!e.target.closest?.("[data-tour-again]"
 /* doing the step for real counts as finishing it */
 addEventListener("dblclick",e=>{if(tourOn()&&TOUR_STEPS[tourAt].k==="sticky"&&wall.contains(e.target))setTimeout(tourNext,350)},true);
 addEventListener("keydown",e=>{if(!tourOn()||e.key!=="Escape")return;const t=e.target;if(dlg.open||(typeof palOpen!=="undefined"&&palOpen)||t?.isContentEditable||/^(INPUT|TEXTAREA)$/.test(t?.tagName))return;endTour()},true);
-function boot(){
+async function boot(){
   // the board never scrolls; focus moving to an off-screen control must not shift it under the floating UI
   for(const el of [wall,$("app")])el.addEventListener("scroll",()=>{if(el.scrollLeft||el.scrollTop){el.scrollLeft=0;el.scrollTop=0}});
   {const m=qs(".project .app");if(m)m.innerHTML=MARK}
@@ -27359,7 +27499,9 @@ function boot(){
 function syncMarginEdges(){const m=document.getElementById("margin"),b=m&&m.querySelector(".m-body");if(!b)return;m.classList.toggle("is-scrolled",b.scrollTop>2);m.classList.toggle("has-more",b.scrollTop+b.clientHeight<b.scrollHeight-2)}
 document.addEventListener("scroll",e=>{if(e.target&&e.target.classList&&e.target.classList.contains("m-body"))syncMarginEdges()},true);
 try{new MutationObserver(()=>requestAnimationFrame(syncMarginEdges)).observe(document.getElementById("margin"),{childList:true,subtree:true})}catch(e){}
-applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";loadBoard();renderAll();markSaved();syncHistoryBtns();setTimeout(()=>{try{greetReturn()}catch{}},1600);
+applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";
+  try{await openBoards()}catch(e){console.warn("boards",e)} // boards are read from the database before the first one is shown
+  loadBoard();renderAll();markSaved();syncHistoryBtns();setTimeout(()=>{try{greetReturn()}catch{}},1600);
   document.fonts?.ready?.then(()=>{renderNodes();drawWires();placeBars();placeMargin()});
   const firstRun=!store.get(".seen",false);
   if(store.get(".palUses",0)>=3)$("line")?.classList.add("pal-learned");

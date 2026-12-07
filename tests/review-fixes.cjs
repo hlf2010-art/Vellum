@@ -141,7 +141,7 @@ const check = (name, ok, detail) => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${n
   });
   check('deleting the last board opens a blank board, not an old sample', p16b.id !== 'modwork' && p16b.cards === 0, JSON.stringify(p16b));
   /* a board only IndexedDB holds is reopened, not replaced by the sample */
-  const bigId = await p.evaluate(async () => { board = { ...blank('Big board') }; board.nodes.push(node('note', { text: 'kept' }, { x: 0, y: 0 })); persistNow(); await new Promise(r => setTimeout(r, 300)); store.del('.board.' + board.id); return board.id });
+  const bigId = await p.evaluate(async () => { board = { ...blank('Big board') }; board.nodes.push(node('note', { text: 'kept' }, { x: 0, y: 0 })); persistNow(); await new Promise(r => setTimeout(r, 300)); localStorage.removeItem(KEY + '.board.' + board.id); return board.id });
   await p.reload(); await W(2500);
   const p16c = await p.evaluate(id => ({ id: board.id, active: store.get('.active', null), want: id }), bigId);
   check('a board kept only in IndexedDB reopens on start', p16c.id === bigId && p16c.active === bigId, JSON.stringify(p16c));

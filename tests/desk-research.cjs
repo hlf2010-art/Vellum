@@ -151,6 +151,9 @@ let KEEN_MODE = 'ok', WIKI_MODE = 'ok'; const keenQs = [], wikiQs = [];
       return { text: String(m.text || ''), chips: m.chips || [], panelChips, stance: m.stance || '', route: m.route || '', sources: (m.factSources || []).length,
         steps: (m.trace?.steps || []).map(s => ({ to: s.to, kind: s.kind || '', status: s.status, tag: s.contextTag || '', out: String(s.output || '') })), summary: m.trace?.summary || '',
         bubble: document.querySelector(`[data-cp-msg-id="${m.id}"]`)?.innerText || '',
+        head: (() => { const h = document.querySelector(`[data-cp-msg-id="${m.id}"] .cp-trace-head`); if (!h) return null; const c = h.cloneNode(true); c.querySelectorAll('.sr').forEach(x => x.remove());
+          return { text: c.textContent.replace(/\s+/g, ' ').trim(), tick: !!h.querySelector('.vstep-i'), faces: h.querySelectorAll('.mk').length, fill: getComputedStyle(h.closest('.cp-trace')).backgroundColor, said: h.querySelector('.sr')?.textContent || '' }; })(),
+        task: (m.trace?.steps || [])[0]?.task || '',
         cites: [...document.querySelectorAll(`[data-cp-msg-id="${m.id}"] .cp-bubble a.cp-cite`)].map(c => c.textContent + ' ' + c.getAttribute('href')) };
     });
   }
@@ -170,13 +173,21 @@ let KEEN_MODE = 'ok', WIKI_MODE = 'ok'; const keenQs = [], wikiQs = [];
   check('it no longer says it did no research or hands the research back', !/没有.{0,6}(?:做过|进行过).{0,4}桌面调研|手动|Stub answer/.test(r.text), r.text);
   check('Scout\'s answer is the reply: no retelling by Copilot', !calls.some(x => x.kind === 'synth') && r.stance === 'desk', calls.map(x => x.kind).join());
   check('the reply ends without a question or an offer', !/[?？]\s*$/.test(r.text.split('**资料来源**')[0].trim()) && !/要不要我|需要我/.test(r.text));
-  check('the trace says what Scout searched and found', /Scout looked up 3 sources/.test(r.summary) && /2 searches · 3 sources · Keenable/.test(r.steps[0].tag), JSON.stringify({ s: r.summary, tag: r.steps[0].tag }));
+  /* Mars 2026-12-07 on the screenshot: the steps line was English in a Chinese reply, with a tick, a stopwatch and a grey block */
+  check('the steps line speaks the conversation\'s language, though the UI is English', r.summary === 'Scout 查了 3 条资料' && r.steps[0].tag === '搜了 2 次 · 3 条资料 · Keenable' && /^查公开资料：/.test(r.task) && r.head?.text === 'Scout 查了 3 条资料', JSON.stringify({ s: r.summary, tag: r.steps[0].tag, task: r.task, head: r.head }));
+  check('once done, the steps line shows who helped: no tick, no stopwatch, no block', r.head && !r.head.tick && r.head.faces === 1 && !/\d\.\ds/.test(r.head.text) && /rgba\(0, 0, 0, 0\)|transparent/.test(r.head.fill) && r.head.said === '已完成: ', JSON.stringify(r.head));
+  check('the step keeps what Scout searched, not a second copy of the findings', /^搜索词：\n- AI writing assistant real-time error interruption\n- users react AI assistant interrupting generation$/.test(r.steps[0].out), r.steps[0].out);
   check('the quick replies are in Chinese on a Chinese conversation, though the UI is English', r.chips.join() === '把这些资料钉到看板上' && r.panelChips.join() === '把这些资料钉到看板上', JSON.stringify({ chips: r.chips, panel: r.panelChips }));
   /* citations render as index chips linked to their source (number-chips.cjs checks the look) */
   check('the citations and sources render in the bubble', r.cites.some(c => /^1 https:\/\/\S*grammarly/.test(c)) && /Grammarly real-time suggestions/.test(r.bubble), JSON.stringify(r.cites) + ' ' + r.bubble.slice(0, 300));
   if (SHOTS) {
     fs.mkdirSync(SHOTS, { recursive: true });
     for (const theme of ['light', 'dark']) { await p.evaluate(th => setThemePref(th), theme); await p.waitForTimeout(400); await p.locator('#copilotPanel').screenshot({ path: path.join(SHOTS, `${theme}-zh-desk-answer.png`) }); }
+    /* the steps behind the answer, opened */
+    await p.locator('.cp-trace-head').last().click(); await p.waitForTimeout(250);
+    await p.evaluate(() => { const t = [...document.querySelectorAll('.cp-trace')].pop(); t.closest('.cp-msg')?.previousElementSibling?.scrollIntoView({ block: 'start' }); });
+    for (const theme of ['light', 'dark']) { await p.evaluate(th => setThemePref(th), theme); await p.waitForTimeout(400); await p.locator('#copilotPanel').screenshot({ path: path.join(SHOTS, `${theme}-zh-desk-trace-open.png`) }); }
+    await p.locator('.cp-trace-head').last().click(); await p.waitForTimeout(150);
     await p.evaluate(() => setThemePref('light'));
   }
   {
@@ -236,7 +247,7 @@ let KEEN_MODE = 'ok', WIKI_MODE = 'ok'; const keenQs = [], wikiQs = [];
   await p.evaluate(() => setThemePref('light'));
   await setup({ zh: true, ui: 'zh' }); PLAN = PLAN_ZH; ANSWER = ANSWER_ZH;
   r = await ask('Have any competitors built real-time interruption for AI writing errors?');
-  check('an English question in a Chinese UI gets English labels and chips', /What public sources say/.test(r.text) && r.chips.join() === 'Pin these sources to the board', r.text.slice(0, 200));
+  check('an English question in a Chinese UI gets English labels and chips', /What public sources say/.test(r.text) && r.chips.join() === 'Pin these sources to the board' && /^Scout looked up \d sources?$/.test(r.head?.text || '') && /^Look up what public sources say/.test(r.task) && /^Searched for:\n- /.test(r.steps[0]?.out || ''), JSON.stringify({ t: r.text.slice(0, 120), head: r.head, task: r.task, out: r.steps[0]?.out }));
 
   /* ---------------- 7. what stays on the board */
   await setup();

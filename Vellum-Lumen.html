@@ -1970,19 +1970,18 @@ th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--label)}
 .cp-act-list{display:flex;flex-direction:column;gap:3px;padding-left:4px}
 .cp-act-row{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--label)}
 .cp-act-dot{width:4px;height:4px;border-radius:50%;corner-shape:round;background:var(--pg,var(--bloom));flex:none}
-.cp-trace{width:100%;border-radius:var(--radius-md);background:var(--card-2);box-shadow:none;overflow:hidden}
-.cp-trace-head{width:100%;display:flex;align-items:center;gap:8px;padding:7px 10px;border:0;background:transparent;color:var(--label-2);font:550 12px/1.2 var(--ui);text-align:left;cursor:pointer;transition:background var(--d-quick),color var(--d-quick)}
-.cp-trace-head:hover{background:var(--hover);color:var(--label)}
+.cp-trace{width:100%;border-radius:0;background:none;box-shadow:none}
+.cp-trace-head{width:auto;max-width:100%;display:inline-flex;align-items:center;gap:9px;padding:3px 0;border:0;background:transparent;color:var(--label-2);font:500 12px/1.3 var(--ui);text-align:left;cursor:pointer;transition:color var(--d-quick)}
+.cp-trace-head:hover,.cp-trace-head:hover .cp-trace-chev{color:var(--label)}
 .cp-trace-dot{width:6px;height:6px;border-radius:50%;corner-shape:round;flex:none;background:var(--B-fill)}
 .cp-trace-dot.live{background:var(--A-fill);box-shadow:0 0 7px var(--A);animation:beat 1.1s ease-in-out infinite}
 .cp-trace-mks{display:inline-flex;align-items:center;flex:none}
-.cp-trace-mks .mk{width:17px;height:17px;font-size:9px;margin-left:-4px;box-shadow:0 0 0 1.5px var(--card-2)}
+.cp-trace-mks .mk{width:17px;height:17px;font-size:9px;margin-left:-4px;box-shadow:0 0 0 1.5px var(--card)}
 .cp-trace-mks .mk:first-child{margin-left:0}
-.cp-trace-lbl{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cp-trace-stat{font:500 11px/1 var(--mono);color:var(--label-3);flex:none}
-.cp-trace-chev{width:12px;height:12px;color:var(--label-3);flex:none;transition:transform .2s var(--snappy)}
+.cp-trace-lbl{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-trace-chev{width:12px;height:12px;margin-left:-4px;color:var(--label-3);flex:none;transition:transform .2s var(--snappy)}
 .cp-trace.open .cp-trace-chev{transform:rotate(180deg)}
-.cp-trace-body{display:grid;gap:9px;padding:8px 10px 10px;border-top:0;background:color-mix(in srgb,var(--card) 55%,transparent)}
+.cp-trace-body{display:grid;gap:9px;padding:6px 0 4px;border-top:0;background:none}
 .cp-trace:not(.open) .cp-trace-body{display:none}
 .cp-trace-step{position:relative;padding-left:11px;border-left:1.5px solid var(--hair-2);display:grid;gap:4px}
 .cp-trace-step.handoff{border-left-color:color-mix(in srgb,var(--A) 65%,var(--hair-2))}
@@ -1990,8 +1989,8 @@ th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--label)}
 .cp-trace-top{display:flex;align-items:center;justify-content:space-between;gap:6px;font:600 11px/1.2 var(--ui);color:var(--label)}
 .cp-trace-route{display:inline-flex;align-items:center;gap:5px;min-width:0}
 .cp-trace-route .mk{width:16px;height:16px;font-size:8px}
-.cp-trace-tag{font:500 10px/1 var(--mono);color:var(--label-3)}
-.cp-trace-ctx{font:500 11px/1.3 var(--mono);color:var(--label-3)}
+.cp-trace-tag{font:500 10.5px/1 var(--ui);font-variant-numeric:tabular-nums;color:var(--label-3)}
+.cp-trace-ctx{font:500 11px/1.3 var(--ui);font-variant-numeric:tabular-nums;color:var(--label-3)}
 .cp-trace-task{font:500 12px/1.4 var(--ui);color:var(--label-2);background:var(--card-2);padding:5px 8px;border-radius:var(--radius-xs);box-shadow:none}
 .cp-trace-out{font:430 12px/1.45 var(--ui);color:var(--label);padding:2px 2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .cp-ui-stack{display:grid;gap:8px;width:100%;max-width:96%}
@@ -15216,7 +15215,7 @@ const isSearchSetupChip=c=>c===SEARCH_SETUP_CHIP("en")||c===SEARCH_SETUP_CHIP("z
 /* the whole desk research turn: plan, search, answer. step (a Copilot trace step) shows each stage as it happens.
    Returns null when there is nothing public to look up, so Scout reads the board instead. */
 async function deskResearch(text,{ctx=[],hist=[],signal,mode="explicit",step=null,aiMsg=null}={}){
-  const lang=talkLang(text);
+  const lang=talkLang(text),L=(en,zh)=>lang==="zh"?zh:en;
   const show=(out,tag)=>{if(!step)return;if(out!=null)step.output=out;if(tag!=null)step.contextTag=tag;if(aiMsg)paintCopilotTrace(aiMsg)};
   show(L("Working out what can be looked up…","正在拆分哪些能公开查到…"));
   /* a plan that can't be read is asked for once more: the whole turn rests on it */
@@ -15240,7 +15239,11 @@ function deskFinish(aiMsg,r){
   aiMsg.text=r.text;aiMsg.stance="desk";aiMsg.factSources=r.found;
   aiMsg.chips=[...(r.found.length?[PIN_SOURCES_CHIP(r.lang)]:[]),...(!r.found.length&&!keenableOn()?[SEARCH_SETUP_CHIP(r.lang)]:[])];
   aiMsg.proposals=[];aiMsg.actions=[];
+  const L=(en,zh)=>r.lang==="zh"?zh:en;
   if(aiMsg.trace)aiMsg.trace.summary=r.found.length?L(`Scout looked up ${r.found.length} source${r.found.length>1?"s":""}`,`Scout 查了 ${r.found.length} 条资料`):L("Scout searched, found nothing","Scout 搜过了，没有找到");
+  /* the reply is Scout's findings, so the step doesn't repeat them: it keeps what was searched, the one thing the reply doesn't show */
+  const st=aiMsg.trace?.steps?.find(s=>s.kind==="desk");
+  if(st&&r.queries?.length)st.output=`${L("Searched for:","搜索词：")}\n${r.queries.map(q=>`- ${q}`).join("\n")}`;
 }
 async function fork(idea,count=3,brief="",{ask=true}={}){
   if(!idea)return toast(L("Select an idea or note to fork.","请先选中一个想法或便签再发散。"));
@@ -19600,7 +19603,9 @@ function traceActorInfo(k){
   const a=AGENTS[k];
   return a?{name:a.name,mk:a.mk}:{name:String(k||"Agent"),mk:"·"};
 }
-function renderCopilotTrace(m){
+/* the steps line belongs to the reply, so it speaks the reply's language (m.lang), not the UI's */
+function renderCopilotTrace(m){return m?.lang?inLang(m.lang,()=>renderCopilotTraceNow(m)):renderCopilotTraceNow(m)}
+function renderCopilotTraceNow(m){
   const tr=m?.trace;
   if(!tr||!Array.isArray(tr.steps)||!tr.steps.length)return "";
   const live=tr.steps.some(s=>s.status==="running"),doneCnt=tr.steps.filter(s=>s.status==="done").length;
@@ -19612,7 +19617,9 @@ function renderCopilotTrace(m){
   /* four states, as Linear has them: working, waiting for you, done, error */
   const headLbl=live&&active?L(`${traceActorInfo(active.to).name} is working (${doneCnt+1} of ${tr.steps.length})…`,`${traceActorInfo(active.to).name} 正在处理（${doneCnt+1}/${tr.steps.length}）…`)
     :(tr.summary||L(`Asked ${names} (${doneCnt} step${doneCnt>1?"s":""})`,`请 ${names} 帮忙（${doneCnt} 步）`))+(errCnt?L(` · ${errCnt} didn't answer`,` · ${errCnt} 步没有作答`):"");
-  const stat=tr.totalMs?`${(tr.totalMs/1000).toFixed(1)}s`:tr.ctxLabel||"";
+  /* once it's done the answer is right below, so a tick says nothing: the helpers' faces are enough.
+     Time stays on each step inside. Working, stopped and error keep their mark. */
+  const headState=live?"run":errCnt?"fail":tr.steps.some(x=>x.status==="skipped")?"stop":"done";
   const body=tr.steps.map(s=>{
     const fa=traceActorInfo(s.from),ta=traceActorInfo(s.to);
     const ms=s.ms?`${(s.ms/1000).toFixed(1)}s`:(s.status==="running"?L("working…","处理中…"):"");
@@ -19626,10 +19633,9 @@ function renderCopilotTrace(m){
   }).join("");
   return `<div class="cp-trace${tr.open?" open":""}" data-cp-trace-wrap="${m.id}">
     <button type="button" class="cp-trace-head" data-cp-trace="${m.id}" aria-expanded="${!!tr.open}">
-      ${STEP_ICON[live?"run":errCnt?"fail":tr.steps.some(x=>x.status==="skipped")?"stop":"done"]}
+      ${headState!=="done"||!mks?STEP_ICON[headState]:`<span class="sr">${esc(L(STEP_SAY.done[0],STEP_SAY.done[1]))}: </span>`}
       ${mks?`<span class="cp-trace-mks">${mks}</span>`:""}
       <span class="cp-trace-lbl">${esc(headLbl)}</span>
-      ${stat?`<span class="cp-trace-stat">${esc(stat)}</span>`:""}
       <svg class="cp-trace-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
     </button>
     <div class="cp-trace-body">${body}</div>
@@ -20328,7 +20334,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
   const ctx=Array.isArray(ctxOverride)?ctxOverride.map(byId).filter(Boolean):ctxNodes();
   board.copilot=board.copilot||[];cpRemember(board.copilot);
   const userMsg={id:uid(),role:"user",text,t:NOW(),...(forced?{to:forced}:{}),ctxIds:ctx.slice(0,3).map(n=>n.id),extCtx:mcpActiveItems().map(x=>({provider:x.provider,title:x.title}))};
-  const aiMsg={id:uid(),role:"ai",agent:forced||null,text:"",visuals:[],proposals:[],chips:[],streaming:true,t:NOW()};
+  const aiMsg={id:uid(),role:"ai",agent:forced||null,text:"",visuals:[],proposals:[],chips:[],streaming:true,t:NOW(),lang:talkLang(text)};
   board.copilot.push(...(opts.again?[]:[userMsg]),aiMsg);
   if(board.copilot.length>300)coldPush(board.id,"copilot",board.copilot.splice(0,board.copilot.length-300));
   renderCopilot();
@@ -20395,7 +20401,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
   if(desk&&!noModel){
     let sc=subSteps.find(s=>s.to==="scout"&&!s.handoff);
     if(!sc&&desk==="explicit"){sc={id:"st-"+uid(),from:"copilot",to:"scout",handoff:false,status:"pending",ms:0,output:"",contextTag:""};subSteps.unshift(sc)}
-    if(sc){sc.kind="desk";sc.desk=desk;sc.task=L(`Look up what public sources say about: “${clip(text,90)}”`,`查公开资料：“${clip(text,90)}”`)}
+    if(sc){sc.kind="desk";sc.desk=desk;sc.task=inLang(talkLang(text),()=>L(`Look up what public sources say about: “${clip(text,90)}”`,`查公开资料：“${clip(text,90)}”`))}
   }
   const styleTurn=isCasual?null:cpStyleTurn(text,{work:subSteps.length>0});
   if(push){aiMsg.stance=holding?"hold":"update";aiMsg.heldFrom=push.prevAi.id;if(!holding)aiMsg.evidence=push.evidence.map(e=>e.title)}
@@ -20416,7 +20422,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
       const fa=await factAnswer(text,{signal:ac.signal});
       aiMsg.text=fa.text;aiMsg.stance="fact";aiMsg.factSources=fa.found||[];aiMsg.chips=fa.sources?[PIN_SOURCES_CHIP(talkLang(text))]:[];
     }else if(desk==="explicit"&&noModel&&!forced){
-      const st={id:"st-"+uid(),from:"copilot",to:"scout",handoff:false,status:"running",ms:0,output:"",contextTag:"",kind:"desk",task:L(`Look up what public sources say about: “${clip(text,90)}”`,`查公开资料：“${clip(text,90)}”`)};
+      const st={id:"st-"+uid(),from:"copilot",to:"scout",handoff:false,status:"running",ms:0,output:"",contextTag:"",kind:"desk",task:inLang(talkLang(text),()=>L(`Look up what public sources say about: “${clip(text,90)}”`,`查公开资料：“${clip(text,90)}”`))};
       aiMsg.trace={open:false,totalMs:0,docsActivated:[],steps:[st]};paintCopilotTrace(aiMsg);
       const t0=performance.now(),r=await deskResearch(text,{ctx,signal:ac.signal,step:st,aiMsg});
       st.status="done";st.ms=aiMsg.trace.totalMs=Math.max(10,Math.round(performance.now()-t0));

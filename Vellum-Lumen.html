@@ -141,9 +141,11 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .bay-1 .bay-zone,.bay-3 .bay-zone{background:var(--zone-2)}
 /* the lane title sits just above its cards and grows upward when zoomed out, so no empty band opens under it */
 .bay-head{position:absolute;left:62px;right:62px;bottom:calc(100% - 304px);display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1.5px solid var(--zone-rule)}
-.bay-ico{width:calc(44px * max(1, var(--inv-s,1) * .8));height:calc(44px * max(1, var(--inv-s,1) * .8));flex:none;display:grid;place-items:center;border-radius:var(--radius-media);background:var(--card);color:var(--label-2);box-shadow:0 0 0 1px var(--zone-edge)}
-.bay-ico .ico{width:calc(24px * max(1, var(--inv-s,1) * .8));height:calc(24px * max(1, var(--inv-s,1) * .8));stroke-width:1.6}
-.bay-head h2{margin:0;font:650 calc(44px * max(1, var(--inv-s,1) * .8))/1 var(--ui);flex:none;letter-spacing:-.04em;color:var(--label)}
+.bay-ico{width:calc(36px * max(1, var(--inv-s,1) * .8));height:calc(36px * max(1, var(--inv-s,1) * .8));flex:none;display:grid;place-items:center;border-radius:var(--radius-media);background:var(--card);color:var(--label-2);box-shadow:0 0 0 1px var(--zone-edge)}
+.bay-ico .ico{width:calc(20px * max(1, var(--inv-s,1) * .8));height:calc(20px * max(1, var(--inv-s,1) * .8));stroke-width:1.6}
+/* a lane name is a place, not the content: it names the zone and recedes behind the cards (review 12-06 B: at 44px/650 it was
+   the heaviest thing on the board) */
+.bay-head h2{margin:0;font:600 calc(32px * max(1, var(--inv-s,1) * .8))/1 var(--ui);flex:none;letter-spacing:-.03em;color:var(--label-2)}
 .bay-head .bay-lock{margin-left:auto;flex:none}
 /* the way into an empty lane */
 .bay-start{position:absolute;left:62px;top:360px;width:max-content;max-width:600px;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;gap:16px;align-items:stretch;padding:30px 32px;border-radius:var(--radius-sheet);
@@ -3110,7 +3112,7 @@ dialog.sheet:focus{outline:none}
   .m-head{padding:14px 18px 8px}.m-intro{padding:4px 18px 14px}.m-sec{padding:14px 18px}.m-sec.half{grid-column:1/-1}.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.seg button{padding:0 10px}.m-foot{padding:8px 14px 12px}.m-write{padding-left:12px}
   .m-title{font-size:21px}.m-title.is-note{font-size:19px}
   .sh-choices{grid-template-columns:1fr}
-  .bay-head h2{font-size:28px}
+  .bay-head h2{font-size:24px}
   .pbar{left:50%!important;top:auto!important;bottom:var(--line-clear,calc(84px + env(safe-area-inset-bottom,0px)));transform:translateX(-50%);width:min(340px,calc(100% - 16px))}.pbar-tail,.pbar-brace{display:none}
   .strip{left:50%!important;transform:translateX(-50%);top:auto!important;bottom:var(--line-clear,calc(84px + env(safe-area-inset-bottom,0px)));max-width:calc(100% - 16px);overflow-x:auto}
   .s-title .mono{display:none}.s-body{padding:66px 8px 8px}.transport{bottom:10px}
@@ -4406,11 +4408,11 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
 /* A Snapshot is painted in its lineage colour, so its far-zoom label is white like the rest of its text. */
 .card.print>.far-lbl b,.card.print>.far-lbl .far-st{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.2)}
 /* lanes: the name stays readable from far out; the line under it and the lock fade with the cards' detail */
-.bay-head h2{font-size:max(calc(44px * max(1, var(--inv-s,1) * .8)), calc(24px * var(--far-s,1)))}
+.bay-head h2{font-size:max(calc(32px * max(1, var(--inv-s,1) * .8)), calc(24px * var(--far-s,1)))}
 #world.lod-t .bay-head :is(p,.bay-lock){transition:opacity .18s var(--ease-out) .1s}
 #world.far .bay-head :is(p,.bay-lock){opacity:0;transition:opacity .12s var(--ease-out)}
 #world.far .bay-head .bay-lock{pointer-events:none}
-@media (max-width:640px){.bay-head h2{font-size:max(28px, calc(18px * var(--far-s,1)))}}
+@media (max-width:640px){.bay-head h2{font-size:max(24px, calc(18px * var(--far-s,1)))}}
 @media (prefers-reduced-motion:reduce){.card.inking,.card.inking *{animation:none}}
 /* composer: one calm row; the route shows once there is something to route */
 .line-sub{display:none}
@@ -27350,14 +27352,13 @@ function showWelcome(){
 /* ── First-run walkthrough: one step at a time, each pointing at what it explains. Never blocks the board:
    the spotlight is a feathered shadow with no hit area, and every step can be done for real or skipped. */
 const TOUR_STEPS=[
-  {k:"lanes",t:["Four stages, left to right","四个阶段，从左到右"],b:["Evidence backs a claim, a claim branches into directions, and the direction you adopt becomes a decision. Move between stages any time.","证据撑起论点，论点分出方向，你采纳的方向成为决定。随时可以来回走。"],
-   rect:()=>{const hs=qsa(".bay-head").map(e=>e.getBoundingClientRect()).filter(r=>r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight);if(!hs.length)return null;return {l:Math.max(8,Math.min(...hs.map(r=>r.left))),t:Math.min(...hs.map(r=>r.top)),r:Math.min(innerWidth-8,Math.max(...hs.map(r=>r.right))),b:Math.max(...hs.map(r=>r.bottom))}}},
+  /* no lanes step: Start anywhere. The lanes explain themselves by their names; the first thing taught is writing (review 12-06 B) */
   {k:"sticky",t:["Double-click for a sticky","双击，新建便签"],b:["Try it on any empty spot. Write whatever is on your mind.","在任意空白处试一下，想到什么写什么。"],
    /* a blank board already holds an empty card ready for typing: point at it instead of teaching a gesture first */
    tw:["Just start typing","直接打字就行"],bw:["Enter puts it on the board. After that, double-click any empty spot for another.","回车放上画板。之后在任意空白处双击，再写一张。"],
    rect:()=>{if(blankInviteOn()){const r=$("blankWrite")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null}const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true}:null}},
   /* the board's grammar, in the words the cards use: evidence, claim, direction, decision; snaps and lines are the only relations */
-  {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That says it supports, counters or refines it. Cards that only sit close count for nothing.","表示支持、反对或细化它。只是放得近，不算数。"],
+  {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That relates them. Cards that only sit close count for nothing.","这样它们就有了关系。只是放得近，不算数。"],
    rect:()=>{const e=board?.edges?.find(e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b));if(!e)return null;
      const rs=[nodeEl(e.a),nodeEl(e.b)].map(x=>x.getBoundingClientRect());const r={l:Math.min(...rs.map(r=>r.left)),t:Math.min(...rs.map(r=>r.top)),r:Math.max(...rs.map(r=>r.right)),b:Math.max(...rs.map(r=>r.bottom))};
      /* the whole pair on screen; part of it only once the glide below has had its go */
@@ -27370,7 +27371,9 @@ const TOUR_STEPS=[
        .sort((p,q)=>Math.hypot((p.b.x0+p.b.x1)/2-c.x,(p.b.y0+p.b.y1)/2-c.y)-Math.hypot((q.b.x0+q.b.x1)/2-c.x,(q.b.y0+q.b.y1)/2-c.y));
      if(!pairs.length)return false;focusNodes(pairs[0].ns,cam.s,calm()?0:650);return true}},
   /* no decisions step: a new board has nothing decided, and the Adopted stamp is taught by the first adoption's toast */
-  {k:"crew",t:["Your crew","你的 AI 成员"],b:["Scout, Strategist, Wright and Critic help at each step. Without an AI model they use simple built-in rules, and say so.","Scout、Strategist、Wright 和 Critic 在每一步协助你。没连 AI 模型时，它们只用简单的内置规则，并会说明。"],
+  {k:"crew",t:["Your crew","你的 AI 成员"],b:["Scout, Strategist, Wright and Critic help at each step.","Scout、Strategist、Wright 和 Critic 在每一步协助你。"],
+   /* with no model the pill only says Connect AI, so the step says what that gets you */
+   tn:["Connect AI when you want help","需要帮手时，连接 AI"],bn:["Then Scout, Strategist, Wright and Critic join in. Until then the board still checks itself, and says so.","连上后，Scout、Strategist、Wright 和 Critic 会加入。在那之前，画板仍会自己检查，并会说明。"],
    rect:()=>{const r=$("crewSetBtn")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom,pill:true}:null}}
 ];
 let tourAt=-1,tourBrought=-1,tourTick=0,tourSpotPt=null,tourDirty=false,tourRels=0;
@@ -27391,7 +27394,7 @@ function startTour({force=false}={}){
   if(!force&&store.get(".tourDone",false))return;
   let root=$("tour");
   if(!root){root=document.createElement("div");root.id="tour";root.innerHTML=`<div class="tour-hole" aria-hidden="true"></div><div class="tour-card" role="dialog" aria-live="polite"></div>`;document.body.appendChild(root)}
-  tourAt=lanesHidden()?1:0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
+  tourAt=0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
   paintTour(true);clearInterval(tourTick);tourTick=setInterval(()=>paintTour(),200);
 }
 function endTour(){
@@ -27414,7 +27417,7 @@ function paintTour(fresh){
   if(st.k==="snap"){if(fresh)tourRels=rels();else if(rels()>tourRels){tourNext();return}}
   if(fresh){
     const n=TOUR_STEPS.length,last=tourAt===n-1;
-    const w=st.tw&&blankInviteOn(),tt=w?st.tw:st.t,tb=w?st.bw:st.b;
+    const w=st.tw&&blankInviteOn(),nm=st.tn&&$("crewSetBtn")?.classList.contains("nomk"),tt=w?st.tw:nm?st.tn:st.t,tb=w?st.bw:nm?st.bn:st.b;
     card.innerHTML=`<p class="tour-t">${esc(L(tt[0],tt[1]))}</p><p class="tour-b">${esc(L(tb[0],tb[1]))}</p>
       <div class="tour-foot"><span class="tour-dots" aria-label="${esc(L(`Step ${tourAt+1} of ${n}`,`第 ${tourAt+1} 步，共 ${n} 步`))}">${TOUR_STEPS.map((_,i)=>`<i${i===tourAt?' class="on"':""}></i>`).join("")}</span><span class="sp"></span>
       ${last?"":`<button type="button" class="sh-btn" data-tour="skip">${L("Skip","跳过")}</button>`}<button type="button" class="sh-btn solid" data-tour="next">${last?L("Done","完成"):L("Next","下一步")}</button></div>`;

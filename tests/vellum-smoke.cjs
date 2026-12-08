@@ -1634,7 +1634,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('first run: the sample opens on its first lane at a readable zoom (not label-only), with no draft tray waiting', w.s >= 0.6 && !w.far && w.tray === 0, JSON.stringify(w));
       await p.click('[data-welcome="sample"]'); await p.waitForTimeout(300);
       const tw = await p.evaluate(() => new Promise(r => setTimeout(() => r({ at: tourAt, t: document.querySelector('.tour-t')?.textContent || '' }), 600)));
-      check('the sample starts the walkthrough on its first step, the four stages', tw.at === 0 && /Four stages/.test(tw.t), JSON.stringify(tw));
+      check('the sample starts the walkthrough on writing, not on the four lanes (start anywhere)', tw.at === 0 && !/Four stages/.test(tw.t) && /sticky|typing/i.test(tw.t), JSON.stringify(tw));
       await p.evaluate(() => endTour());
       const g = await p.evaluate(() => board.nodes.filter(n => n.type === 'group').map(n => n.title).join(' | '));
       check('the sample has no lane-wide groups repeating the lane names (the lanes are the zones), and none uses Diverge / Make / Release', !/^\d\d · (Gather|Explore|Prototype|Snapshot) · /m.test(g.split(' | ').join('\n')) && !/Diverge|Make ·|Release/.test(g), g);

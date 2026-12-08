@@ -1991,7 +1991,9 @@ th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--label)}
 .cp-trace-route .mk{width:16px;height:16px;font-size:8px}
 .cp-trace-tag{font:500 10.5px/1 var(--ui);font-variant-numeric:tabular-nums;color:var(--label-3)}
 .cp-trace-ctx{font:500 11px/1.3 var(--ui);font-variant-numeric:tabular-nums;color:var(--label-3)}
-.cp-trace-task{font:500 12px/1.4 var(--ui);color:var(--label-2);background:var(--card-2);padding:5px 8px;border-radius:var(--radius-xs);box-shadow:none}
+.cp-trace-task{font:500 12px/1.4 var(--ui);color:var(--label-2)}
+.em-cjk{font-style:normal;color:var(--label-2)}
+.card .note-tag.dflt:not(:has([contenteditable="true"])),.card .card-k.nk-empty:not(:has([contenteditable="true"])){display:none}
 .cp-trace-out{font:430 12px/1.45 var(--ui);color:var(--label);padding:2px 2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .cp-ui-stack{display:grid;gap:8px;width:100%;max-width:96%}
 .cp-ui{position:relative;padding:11px 12px;border-radius:var(--radius-media);background:var(--card-2);box-shadow:0 0 0 .5px var(--hair-2),0 4px 14px rgba(0,0,0,.04);display:grid;gap:9px;min-width:0}
@@ -4953,6 +4955,8 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 #line.palette :is(.pal-hint,#narr,#lineQueue,.line-hint){display:none!important}
 #line.pal-learned:not(.palette) .pal-hint{opacity:0;transition:opacity var(--d-quick),color var(--d-quick)}
 #line.pal-learned:not(.palette) .line-row:hover~.pal-hint{opacity:1}
+#line.pal-covered:not(.palette) .pal-hint{opacity:0;transition:opacity var(--d-quick),color var(--d-quick)}
+#line.pal-covered:not(.palette) .line-row:hover~.pal-hint{opacity:1}
 .pal-foot{display:none}
 #palScrim{position:fixed;inset:0;z-index:68;background:var(--veil-soft)}
 #palScrim[hidden]{display:none}
@@ -8582,8 +8586,15 @@ function flushCamAux(){
   if(camAuxRaf){cancelAnimationFrame(camAuxRaf);camAuxRaf=0}
   paintRailView();placeMargin();placeBars();placeAdvPop?.();placeSpotPop?.();placeAdvStream?.();placeCursors();placeStrip();placeWirePop?.();paintMap();paintEdges();
 }
+/* the ⌘K hint steps aside when a card sits under it (it covered card text; 7 Dec review); hover still brings it back */
+let palHintRaf=0;
+function palHintCheck(){if(palHintRaf)return;palHintRaf=requestAnimationFrame(()=>{palHintRaf=0;const line=$("line"),h=line?.querySelector(".pal-hint");if(!h||line.classList.contains("palette"))return;
+  const r=h.getBoundingClientRect();if(!r.width){line.classList.remove("pal-covered");return}
+  const cr=$("copilotPanel"),cpR=cr&&!cr.hidden?cr.getBoundingClientRect():null;
+  const hit=[...$("nodes").children].some(el=>{const b=el.getBoundingClientRect();return b.right>r.left-6&&b.left<r.right+6&&b.bottom>r.top-6&&b.top<r.bottom+6});
+  line.classList.toggle("pal-covered",hit||!!(cpR&&cpR.left<r.right+8))})}
 function paintCam(fast=false){
-  wall.classList.add("hover-off");
+  wall.classList.add("hover-off");palHintCheck();
   if(board?.freeform&&!$("blankInvite")?.hidden)blankWriteZoom();
   /* last resort: a bad camera (from an old save, or any future bug) heals to the saved one or a default view */
   if(!camOk(cam))cam=camOk(board.cam)?{...board.cam}:{x:0,y:0,s:.7};
@@ -9059,7 +9070,9 @@ function cardBody(n){
   const thumbBadge=f=>f?`<span class="badge">${ic(f.icon)}${esc(f.id==="link"?Lang("Link","链接"):f.label)}</span>`:"";
   switch(n.type){
   case"note":{const defNoteTag=uiLang()==="zh"?"便签":"Sticky",tagTxt=esc(n.tag||defNoteTag),tagTitle=esc(uiLang()==="zh"?"点击编辑便签标签":"Click to edit tag");
-    const noteHead=sk?head(`${byline(n)}<span class="note-tag"><span>${tagTxt}</span></span>`):`<div class="card-k">${byline(n)}<span class="note-tag" data-a="edit-tag" title="${tagTitle}"><span data-edit="tag" spellcheck="false">${tagTxt}</span></span><span class="sp"></span></div>`;
+    /* a sticky is plainly a sticky: the default "Sticky" word only shows while you write a tag (7 Dec review) */
+    const by=byline(n),dflt=!n.tag;
+    const noteHead=sk?head(`${by}${dflt?"":`<span class="note-tag"><span>${tagTxt}</span></span>`}`):`<div class="card-k${dflt&&!by?" nk-empty":""}">${by}<span class="note-tag${dflt?" dflt":""}" data-a="edit-tag" title="${tagTitle}"><span data-edit="tag" spellcheck="false">${tagTxt}</span></span><span class="sp"></span></div>`;
     return `<div class="in">${sk?"":'<span class="note-grain" aria-hidden="true"></span><span class="note-grip" aria-hidden="true"></span>'}${noteHead}
     <h4 data-edit="text">${esc(n.text)}</h4>${sk?sketchActs(n):foot(n.weight?weightHTML(n.weight,false,n):"",fR(threadCount(n)))}</div>`;}
   case"notepad":{const defPadTag=uiLang()==="zh"?"记事本":"Notepad",padTag=esc(n.tag||(n.dug?(uiLang()==="zh"?"来自调研":"From research"):"")||formatTagOf(n)||defPadTag),padTitle=esc(uiLang()==="zh"?"点击编辑记事本标签":"Click to edit tag");
@@ -9613,7 +9626,7 @@ function deleteSynPoint(n,i){
   checkpoint();const [removed]=n.points.splice(i,1);n.updated=NOW();renderAll();persist();
   toast(removed?`Removed “${clip(removed,32)}”`:"Removed point",{undo:true});
 }
-const mdLite=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,"$1<i>$2</i>");
+const mdLite=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,(m,a,x)=>`${a}<i${/[\u3000-\u9fff\uff00-\uffef]/.test(x)?' class="em-cjk"':""}>${x}</i>`);
 function mdInline(s,refs=null){
   const parts=String(s??"").split(/(`[^`]+`)/g);
   return parts.map((p,i)=>{
@@ -9621,7 +9634,7 @@ function mdInline(s,refs=null){
     const h=esc(p)
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,`<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>`)
       .replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")
-      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,"$1<em>$2</em>");
+      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,(m,a,x)=>`${a}<em${/[\u3000-\u9fff\uff00-\uffef]/.test(x)?' class="em-cjk"':""}>${x}</em>`);   // Chinese has no italic: the browser only slants it (7 Dec review)
     return refs?mdCites(h,refs):h;
   }).join("");
 }
@@ -12394,7 +12407,7 @@ function markUnsourced(){
     else if(based&&n.noBasis){delete n.noBasis;if(n.wBy?.who==="rules"&&n.weight==="proposed"){delete n.weight;delete n.wBy}}
   }
 }
-function renderAll(){if(DEMO)renderDemoCue();markUnsourced();splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
+function renderAll(){palHintCheck();if(DEMO)renderDemoCue();markUnsourced();splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
   litCache=null;renderBays();renderNodes();drawWires();renderRail();renderCrew();renderMargin();renderSelbar();renderBars();renderLineCtx();renderWirePop?.();syncHistoryBtns?.();syncCopilotBoard?.();if(typeof renderDecisions==="function")renderDecisions();if(typeof renderPctx==="function")renderPctx();
   $("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+appBrand();
   const archCount=board.nodes.filter(n=>!n.tombstone&&n.archived).length;
@@ -15233,8 +15246,8 @@ async function deskResearch(text,{ctx=[],hist=[],signal,mode="explicit",step=nul
   const queries=plan.desk.map(d=>d.search);
   show(L(`Searching ${queries.map(q=>`“${q}”`).join(", ")}…`,`正在搜索${queries.map(q=>`「${q}」`).join("、")}…`));
   const {found,why,reached}=await deskSearch(plan.desk,{signal});
-  const via=found.some(x=>x.via==="Keenable")?"Keenable":L("Wikipedia","维基百科");
-  show(null,found.length?L(`${queries.length} search${queries.length>1?"es":""} · ${found.length} source${found.length>1?"s":""} · ${via}`,`搜了 ${queries.length} 次 · ${found.length} 条资料 · ${via}`):L(`${queries.length} search${queries.length>1?"es":""} · nothing relevant`,`搜了 ${queries.length} 次 · 没有相关资料`));
+  const via=found.some(x=>x.via==="Keenable")?"":L(" · Wikipedia"," · 维基百科");   // a provider's brand name told the person nothing (7 Dec review); Wikipedia does
+  show(null,found.length?L(`${queries.length} search${queries.length>1?"es":""} · ${found.length} source${found.length>1?"s":""}${via}`,`搜了 ${queries.length} 次 · ${found.length} 条资料${via}`):L(`${queries.length} search${queries.length>1?"es":""} · nothing relevant`,`搜了 ${queries.length} 次 · 没有相关资料`));
   let ans={kept:[],dropped:0,live:false};
   if(found.length){show(L(`Reading ${found.length} source${found.length>1?"s":""}…`,`正在读 ${found.length} 条资料…`));ans=await deskAnswer(text,plan,found,{signal,lang})}
   const r={lang,plan,found,kept:ans.kept,dropped:ans.dropped,notIn:ans.notIn||[],live:ans.live,modelWhy:found.length&&modelExpected()?ans.why||"":"",field:plan.field,queries,reached,why};
@@ -18996,7 +19009,7 @@ let cpTarget=null; /* the crew member the designer is addressing in the panel: s
 let copilotOpen=false,copilotMode="auto",copilotAbort=null,copilotStreaming=false,cpCloseTimer=0,cpPeekTimer=0,cpAskNow="";
 const cpKey=id=>"cp-"+id;
 function clearCopilotPeek(){clearTimeout(cpPeekTimer);$("copilotBtn")?.classList.remove("is-peek")}
-function openCopilot(open,focusNode=null){
+function openCopilot(open,focusNode=null){setTimeout(palHintCheck,400);
   hideTip();clearCopilotPeek();
   copilotOpen=typeof open==="boolean"?open:!copilotOpen;
   const p=$("copilotPanel"),btn=$("copilotBtn");if(!p)return;
@@ -19628,12 +19641,12 @@ function renderCopilotTraceNow(m){
   const headState=live?"run":errCnt?"fail":tr.steps.some(x=>x.status==="skipped")?"stop":"done";
   const body=tr.steps.map(s=>{
     const fa=traceActorInfo(s.from),ta=traceActorInfo(s.to);
-    const ms=s.ms?`${(s.ms/1000).toFixed(1)}s`:(s.status==="running"?L("working…","处理中…"):"");
+    const ms=s.status==="running"?L("working…","处理中…"):"";   // a finished step's time ("0.0s") said nothing (7 Dec review)
     const st=s.status==="running"?"run":s.status==="done"?"done":s.status==="skipped"||s.status==="stopped"?"stop":s.status==="error"||s.status==="failed"?"fail":"wait";
     return `<div class="cp-trace-step${s.handoff?" handoff":""}${s.status==="running"?" live":""}" data-s="${st}">
-      <div class="cp-trace-top"><span class="cp-trace-route">${STEP_ICON[st]}<span class="sr">${esc(L(STEP_SAY[st][0],STEP_SAY[st][1]))}: </span><span class="mk">${fa.mk}</span><span>${esc(fa.name)} → ${esc(ta.name)}${s.handoff?L(" (review)","（复核）"):s.kind==="revise"?L(" (revision)","（修改）"):""}</span></span><span class="cp-trace-tag">${esc(ms)}</span></div>
+      <div class="cp-trace-top"><span class="cp-trace-route">${st==="done"?"":STEP_ICON[st]}<span class="sr">${esc(L(STEP_SAY[st][0],STEP_SAY[st][1]))}: </span><span class="mk">${ta.mk}</span><span>${esc(ta.name)}${s.handoff?L(" · review","（复核）"):s.kind==="revise"?L(" · revision","（修改）"):""}</span></span><span class="cp-trace-tag">${esc(ms)}</span></div>
       ${s.contextTag?`<div class="cp-trace-ctx">${esc(s.contextTag)}</div>`:""}
-      ${s.task?`<div class="cp-trace-task">${esc(s.task)}</div>`:""}
+      ${s.task&&!(s.kind==="desk")?`<div class="cp-trace-task">${esc(s.task)}</div>`:""}
       ${s.output?`<div class="cp-trace-out">${mdLite(s.output)}</div>`:""}
     </div>`;
   }).join("");
@@ -19756,6 +19769,19 @@ function isCasualCopilotTurn(raw){
   return /^(?:hey|hi|hello|yo|sup|what'?s?\s*up|whats?\s*up|how\s+are\s+you|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you|thx|ok|okay|k|kk|cool|nice|great|awesome|no|nope|nah|not\s+yet|nothing|never\s*mind|nvm|yes|yep|yeah|yup|sure|got\s+it|gotcha|all\s+good|sounds\s+good|嗨|你好|哈喽|早|谢谢|好的|好|行|嗯|不用|没有|没|不)\b[\s!,.?manbrobuddythere]*$/i.test(t);
 }
 const cardCount=n=>L(`${n} kept card${n===1?"":"s"}`,`${n} 张已保留的卡片`);
+/* the evidence count says what it counts: "24 cards (7 observed, 2 reported)" read as a sum that doesn't add up */
+const evidenceCount=t=>{const n=t.observed+t.reported+(t.proposed||0);return !n?L("None of them is evidence yet.","其中还没有证据。"):L(`${n} of them evidence: ${t.observed} observed, ${t.reported} reported${t.proposed?`, ${t.proposed} proposed`:""}.`,`其中 ${n} 张是证据：实测 ${t.observed}，转述 ${t.reported}${t.proposed?`，设想 ${t.proposed}`:""}。`)};
+/* with no model, "which direction holds up?" gets what the board says about each one, never a pick (7 Dec review) */
+function noModelDirections(q){
+  if(!/\b(which|compare|pick|choose|best|better|stronger|strongest|vs|versus|hold(?:s)? up)\b|哪个|哪一个|比较|对比|选哪|更好|站得住/i.test(q))return null;
+  const ds=board.nodes.filter(n=>n.type==="direction"&&!n.tombstone&&!n.archived);if(ds.length<2)return null;
+  const state=d=>board.adopted[d.idea]===d.id?L("adopted","已采纳"):setAsideFor(d)?L("set aside","已搁置"):d.status==="sketch"?L("draft","草稿"):L("open","未定");
+  const rows=ds.slice(0,6).map(d=>{const g=groundOf(d),res=d.outcome?.result;
+    return `- **${d.letter?d.letter+" · ":""}${clip(titleOf(d),60)}**${L(": ","：")}${state(d)}${L(", ","，")}${g.txt.toLowerCase?.()===g.txt?g.txt:g.txt.charAt(0).toLowerCase()+g.txt.slice(1)}${g.sup.length?L(` (${g.sup.length} source${g.sup.length===1?"":"s"})`,`（${g.sup.length} 个来源）`):""}${res?L(`, test ${res}`,`，测试结果：${res}`):""}`});
+  const same=new Set(ds.map(d=>d.idea)).size===1&&new Set(ds.map(d=>groundOf(d).sup.length)).size===1;
+  return L("Without a model I can't weigh them for you. What the board shows about each:","没有模型，我没法替你权衡。画板上每个方向的情况：")+"\n\n"+rows.join("\n")
+    +(same?"\n\n"+L("They all stand on the same claim and evidence, so the evidence alone doesn't separate them.","它们都建立在同一个论点和同一组证据上，单看证据分不出高下。"):"");
+}
 /* Next moves read off the board's own state, for answers given without a model. */
 function boardNextMoves(f){
   const out=[],vis=visibleNodes(),ink=vis.filter(n=>n.status==="ink");
@@ -19858,10 +19884,12 @@ function copilotLocalReply(text,ctx){
     const kw=searchQuery(text)||topicOf(f?.text||board.title||"design reference");
     reply=`Scout can pull public reference imagery so our discussion is anchored in real examples rather than memory.`;
     proposals.push({kind:"search",title:"Web reference search",query:kw});
+  }else if(noModelDirections(String(text||""))){
+    reply=noModelDirections(String(text||""));
   }else if(/\b(direction|fork|option|plan|next|suggest|idea|compare|tradeoff|versus|vs)\b/.test(q)||copilotMode==="plan"){
     /* Without a model, only say what the board itself shows: no invented directions. */
     const moves=boardNextMoves(f);
-    reply=L(`${cardCount(all.length)} on the board (${t.observed} observed, ${t.reported} reported, ${t.proposed} proposed).`,`画板上有 ${cardCount(all.length)}（实测 ${t.observed}，转述 ${t.reported}，设想 ${t.proposed}）。`)+(moves.length?L(" From what is on it, the next moves are:","从现有内容看，下一步可以：")+`\n\n${moves.map((m,i)=>`${i+1}. ${m}`).join("\n")}`:"");
+    reply=L(`${cardCount(all.length)} on the board. `,`画板上有 ${cardCount(all.length)}，`)+evidenceCount(t)+(moves.length?L(" From what is on it, the next moves are:","从现有内容看，下一步可以：")+`\n\n${moves.map((m,i)=>`${i+1}. ${m}`).join("\n")}`:"");
     visuals=buildCopilotBoardVisuals(all,t,f,q);
   }else if(f){
     const ft=titleOf(f),ends=/[?？!！。.…]$/.test(ft);   // a title that ends a sentence needs no colon after it
@@ -19870,7 +19898,7 @@ function copilotLocalReply(text,ctx){
   }else{
     const sk=board.nodes.filter(n=>n.status==="sketch");
     const drifted=board.nodes.filter(n=>n.type==="proof"&&driftOf(n).moved.length);
-    reply=L(`On **${board.title||"this board"}**: ${cardCount(all.length)} (${t.observed} observed, ${t.reported} reported)${sk.length?` and ${sk.length} draft${sk.length===1?"":"s"} waiting for you`:""}.`,`**${board.title||"这块画板"}**上有 ${cardCount(all.length)}（实测 ${t.observed}，转述 ${t.reported}）${sk.length?`，还有 ${sk.length} 张草稿等你决定`:""}。`)
+    reply=L(`On **${board.title||"this board"}**: ${cardCount(all.length)}${sk.length?` and ${sk.length} draft${sk.length===1?"":"s"} waiting for you`:""}. `,`**${board.title||"这块画板"}**上有 ${cardCount(all.length)}${sk.length?`，还有 ${sk.length} 张草稿等你决定`:""}；`)+evidenceCount(t)
       +(drifted.length?L(` **${titleOf(drifted[0])}** came from a card that has changed since.`,`**${titleOf(drifted[0])}** 的来源卡片后来改过。`):"");
     visuals=buildCopilotBoardVisuals(all,t,f,q);
   }
@@ -19887,6 +19915,9 @@ function cpDecisionNewsLine(){
 }
 function offlineLead(why){
   const w=why||noModelWhy();
+  /* say it once (design review 7 Dec): "No AI model answered. No AI model is connected." read as the same line twice */
+  if(w===L("No AI model is connected","尚未连接 AI 模型"))return L(`**No AI model answered:** none is connected. Here is only what ${appBrand()} can read off the board itself:\n\n`,`**没有 AI 模型作答：**还没有连接模型。以下只是${zhBrand()}能从画板上直接读出的内容：\n\n`);
+  if(w===L("No AI model answered","没有 AI 模型响应"))return L(`**No AI model answered.** Here is only what ${appBrand()} can read off the board itself:\n\n`,`**没有 AI 模型作答。**以下只是${zhBrand()}能从画板上直接读出的内容：\n\n`);
   return L(`**No AI model answered.** ${w}. Here is only what ${appBrand()} can read off the board itself:\n\n`,`**没有 AI 模型作答。**${w}。以下只是${zhBrand()}能从画板上直接读出的内容：\n\n`);
 }
 /* ── Copilot as a teammate (Mars, 2026-11-30) ─────────────────────────────
@@ -23603,7 +23634,10 @@ function boardsDialog(){toggleBoardsPop()}
 function systemSettingsDialog(){
   const theme=store.get(".theme",null)||"auto";
   const opt=(t,l)=>`<button type="button" data-th="${t}" aria-pressed="${theme===t}"><i class="sw ${t}"></i>${l}</button>`;
-  const readyMcps=MCP_PROVIDERS.filter(mp=>mcpProvReady(mp.id)).map(mp=>mp.name);
+  /* "Configured" only for what the person set up or used: GitHub's public read and Notebook's default command are ready
+     out of the box, and a fresh install said "Configured: GitHub, Google Notebook" (7 Dec review) */
+  const setUp=mp=>{const c=mcpCfg[mp.id]||{};return !!(c.token||c.url&&c.url!==mp.url||c.command&&c.command!==mp.command||mcpDiscoveredTools[mp.id]?.length||mcpBoardCtx().some(x=>x.provider===mp.id))};
+  const readyMcps=MCP_PROVIDERS.filter(mp=>mcpProvReady(mp.id)&&setUp(mp)).map(mp=>mp.name);
   const mcpSub=readyMcps.length?L(`Configured: ${readyMcps.join(", ")}`,`已配置：${readyMcps.join("、")}`):L("GitHub, Notion, Figma and more","GitHub、Notion、Figma 等");
   dlg.className="sheet sys-sheet";
   dlg.innerHTML=`<header class="sh-head">
@@ -27201,7 +27235,9 @@ function openingShot(animate=true){
   const focus=["claim","A","B","C","proof","q","fr"],vis=visibleNodes();
   const phone=innerWidth<=640;
   const ns=board.id==="modwork"?vis.filter(n=>(phone?["idea","direction"]:["idea","direction","proof","question","frame"]).includes(n.type)):vis;
-  if(!ns.length){cam={x:0,y:0,s:.85};flyTo(camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),0);return}
+  if(!ns.length){   // an empty board opens at 100%, so the first thought reads at its real size (was 74%, ~10px type; 7 Dec review)
+    const f=camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),zs=phone?f.s:1,cx=(innerWidth/2-f.x)/f.s,cy=(innerHeight/2-f.y)/f.s;
+    cam={x:0,y:0,s:.85};flyTo({...f,s:zs,x:innerWidth/2-cx*zs,y:innerHeight/2-cy*zs},0);return}
   // The sample opens on its first lane at a zoom you can read (the whole board was 34%, below the label-only zoom),
   // which also keeps its waiting draft tray off screen until you get there.
   const sample=board.id==="showcase"&&!phone;

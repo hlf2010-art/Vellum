@@ -70,7 +70,10 @@ async function open(browser, base, theme = 'light') {
       check('the snap makes one relation, yours, "related" (never read as agreement)', es.length === 1 && es[0].rel === 'related' && es[0].by === 'you' && es[0].via === 'snap', JSON.stringify(es));
       const look = await p.evaluate(id => ({ clasp: !!document.querySelector(`#relLayer .clasp:not(.gone)[data-clasp="${id}"]`), line: !!document.querySelector(`#wires .w-hit[data-edge="${id}"]`), pick: !$('relPick').hidden, opts: [...document.querySelectorAll('#relPick [data-relpick]')].map(b => b.dataset.relpick).join(',') }), es[0].id);
       check('a snapped relation shows as a clasp on the seam, not a line', look.clasp && !look.line, JSON.stringify(look));
-      check('a quick type picker offers related / supports / counters / refines', look.pick && look.opts === 'related,supports,conflicts,extends', JSON.stringify(look));
+      check('two materials snapped together stay quietly "related": no type picker pops up (only a judgment end asks)', !look.pick, JSON.stringify(look));
+      await p.evaluate(id => openRelPick(id), es[0].id); await p.waitForTimeout(200);
+      const opts = await p.evaluate(() => [...document.querySelectorAll('#relPick [data-relpick]')].map(b => b.dataset.relpick).join(','));
+      check('the quick type picker offers related / supports / counters / refines', opts === 'related,supports,conflicts,extends', opts);
       await p.keyboard.press('2'); await p.waitForTimeout(250);
       es = await p.edges();
       check('pressing 2 in the picker marks it "supports"', es[0].rel === 'supports', JSON.stringify(es));

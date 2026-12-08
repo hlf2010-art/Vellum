@@ -3700,6 +3700,9 @@ body.snap-skip #wall{cursor:copy}
 #app>.map,#app>.top-tools{transition:opacity .25s var(--ease),translate .35s var(--smooth)}
 #app.dv-on>.map,#app.dv-on>.top-tools{opacity:0;pointer-events:none;translate:-10px 0}
 .dec-panel.dv-enter,.dec-panel.dv-closing{opacity:0;transform:translateX(-22px) scale(.98)}
+.dec-panel.at-card.dv-enter,.dec-panel.at-card.dv-closing{transform:translateX(-12px) scale(.98)}
+.dec-panel.at-card.from-r{transform-origin:100% 0}
+.dec-panel.at-card.from-r.dv-enter,.dec-panel.at-card.from-r.dv-closing{transform:translateX(12px) scale(.98)}
 .dec-panel.dv-closing{pointer-events:none}
 .dv-head{display:flex;align-items:flex-start;gap:10px;padding:18px 14px 12px 20px}
 .dv-head .dv-t{flex:1;min-width:0;display:grid;gap:4px}
@@ -11038,8 +11041,12 @@ function snapOnDrop(g){
   const torn=[...(g.torn||[])].filter(id=>{const e=board.edges.find(x=>x.id===id);return e&&!isBonded(e)});
   return {made,torn};
 }
+/* A snap is quiet: it records "related" and asks for a type only when the type can change a judgment's ground, i.e. one
+   end is a judgment (idea, direction, synthesis, question). Two notes snapped together just stay related; the clasp
+   opens the relation if the person wants to say more (design review 12-06 C). */
+function relPickIfJudgment(e){if(e&&(isJudgment(byId(e.a))||isJudgment(byId(e.b))))openRelPick(e.id)}
 function afterSnapDrop(res){
-  if(res.made)openRelPick(res.made.id);
+  if(res.made)relPickIfJudgment(res.made);
   else if(res.torn.length){
     const id=res.torn[0],e=board.edges.find(x=>x.id===id);
     toast(res.torn.length===1?L("Still related, now shown as a line","关系还在，已显示为连线"):L(`${res.torn.length} relations kept, now shown as lines`,`${res.torn.length} 条关系保留，已显示为连线`),
@@ -23245,7 +23252,7 @@ async function goToDecision(bid,did){
   if(typeof palOpen!=="undefined"&&palOpen)closePalette();else setOmniMode("cmd",{focus:false,silent:true});
   findQuery="";const inp=$("findIn");if(inp)inp.value="";
   if(bid&&bid!==board.id){await switchBoard(bid);await wait(calm()?0:350)}
-  const n=byId(did);if(!n)return;select([n.id],{menus:false});focusNodes([n],1,calm()?0:420);openDecisions(true,{dir:n.id});
+  const n=byId(did);if(!n)return;select([n.id],{menus:false});focusNodes([n],1,calm()?0:420);await wait(calm()?0:430);openDecisions(true,{dir:n.id});
 }
 function findAwayHTML(away,q){
   return `<div class="find-sec">${L("Put away","收起来的")}</div><div class="find-list" role="listbox" aria-label="${L("Put away","收起来的")}">${away.map(n=>`<button type="button" class="find-item away" role="option" aria-selected="false" data-faway="${esc(n.id)}">
@@ -26198,20 +26205,38 @@ function decPick(){
   for(const id of sel||[]){const n=byId(id);const d=decided.find(x=>x.dir.id===id||x.claim.id===id||(n?.type==="direction"&&x.claim.id===n.idea));if(d)return d.dir.id}
   return decided[0].dir.id;
 }
+/* The record opens beside the card whose stamp opened it, so the eye travels a few pixels, not across the screen
+   (design review 12-06 E). Right of the card when there is room, else left; if neither fits (or the card is off
+   screen, or a phone), it keeps its home at the top left. */
+function placeDecPanel(){
+  const pane=$("decPanel");if(!pane)return;
+  pane.classList.remove("at-card","from-r");pane.style.left=pane.style.top=pane.style.maxHeight="";
+  const el=decFocus&&nodeEl(decFocus);if(!el||innerWidth<=640)return;
+  const r=el.getBoundingClientRect(),w=pane.offsetWidth,gap=16,top0=64;
+  const cp=$("copilotPanel"),maxR=(copilotOpen&&cp&&!cp.hidden?cp.getBoundingClientRect().left:innerWidth)-gap;
+  if(r.bottom<top0||r.top>innerHeight-40||r.right<0||r.left>maxR)return;
+  let x=null,fromR=false;
+  if(r.right+gap+w<=maxR)x=r.right+gap;else if(r.left-gap-w>=gap){x=r.left-gap-w;fromR=true}
+  if(x==null)return;
+  const y=Math.max(top0,Math.min(Math.round(r.top),innerHeight-gap-Math.min(pane.offsetHeight||360,innerHeight-top0-gap)));
+  pane.style.left=Math.round(x)+"px";pane.style.top=y+"px";pane.style.maxHeight=`calc(100% - ${y}px - ${gap}px - env(safe-area-inset-bottom,0px))`;
+  pane.classList.add("at-card");pane.classList.toggle("from-r",fromR);
+}
+addEventListener("resize",()=>{if(typeof decOpen!=="undefined"&&decOpen){placeDecPanel();$("app")?.classList.toggle("dv-on",!!pcOpen||!$("decPanel").classList.contains("at-card"))}});
 function openDecisions(force,{focusWhy=null,dir=null}={}){
   let next=force===undefined?!decOpen:!!force;const pane=$("decPanel");if(!pane)return;
   if(next){const id=dir||(focusWhy&&byId(focusWhy)?focusWhy:null)||decPick();
     if(!id){if(force===undefined)toast(L("Nothing decided yet. Adopt a direction and its record opens from the card.","还没有决定。采纳一个方向后，从卡片上打开它的记录。"));return}
     if(decOpen&&id===decFocus&&!focusWhy&&force===undefined)next=false;
-    else if(decOpen&&id!==decFocus){decFocus=id;pane._sig="";renderDecisions();requestAnimationFrame(()=>pane.focus({preventScroll:true}));return}
+    else if(decOpen&&id!==decFocus){decFocus=id;pane._sig="";renderDecisions();placeDecPanel();requestAnimationFrame(()=>pane.focus({preventScroll:true}));return}
     else decFocus=id}
   if(next===decOpen&&!focusWhy)return;
   if(next&&pcOpen)pcSetOpen(false);
-  decOpen=next;$("app")?.classList.toggle("dv-on",decOpen);
-  if(decOpen){pane.hidden=false;if(!calm()){pane.classList.add("dv-enter");requestAnimationFrame(()=>requestAnimationFrame(()=>pane.classList.remove("dv-enter")))}renderDecisions();sfx?.("pop");
+  decOpen=next;
+  if(decOpen){pane.hidden=false;renderDecisions();placeDecPanel();$("app")?.classList.toggle("dv-on",!pane.classList.contains("at-card"));if(!calm()){pane.classList.add("dv-enter");requestAnimationFrame(()=>requestAnimationFrame(()=>pane.classList.remove("dv-enter")))}sfx?.("pop");
     if(focusWhy)requestAnimationFrame(()=>{const t=qs(`[data-dv-why="${focusWhy}"]`,pane);if(t){t.closest(".dv-dec")?.scrollIntoView({block:"nearest"});t.focus()}});
     else requestAnimationFrame(()=>pane.focus({preventScroll:true}))}
-  else{if(calm()){pane.hidden=true}else{pane.classList.add("dv-closing");setTimeout(()=>{if(!decOpen){pane.hidden=true}pane.classList.remove("dv-closing")},240)}}
+  else{$("app")?.classList.toggle("dv-on",!!pcOpen);if(calm()){pane.hidden=true}else{pane.classList.add("dv-closing");setTimeout(()=>{if(!decOpen){pane.hidden=true}pane.classList.remove("dv-closing")},240)}}
   renderDecBtn();
 }
 function decSaveText(n,f,val){
@@ -28074,7 +28099,7 @@ function digBringBack(r,target,quote,{pos=null,side="",cp=true}={}){
   for(const id of [f.id,target.id]){const el=nodeEl(id);if(el&&!calm()){el.classList.remove("bond-pulse");void el.offsetWidth;el.classList.add("bond-pulse");setTimeout(()=>el.classList.remove("bond-pulse"),700)}}
   select([f.id],{menus:false});
   if(!visible(f)||!visible({x:f.x+nodeW(f),y:f.y+nodeH(f)}))focusNodes([target,f],.9);
-  requestAnimationFrame(()=>{startEdit(f.id,"title");if(e)openRelPick(e.id)});
+  requestAnimationFrame(()=>{startEdit(f.id,"title");if(e)relPickIfJudgment(e)});
   return f;
 }
 function digDropBack(g){

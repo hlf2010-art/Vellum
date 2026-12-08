@@ -143,7 +143,7 @@ async function open(browser, base) {
       const dx2 = (t.x + t.w + 12) - c2.x, dy2 = t.y - c2.y;
       await p.drag(g2.x + g2.w / 2, g2.y + g2.h / 2, g2.x + g2.w / 2 + dx2, g2.y + g2.h / 2 + dy2, 20);
       s = await p.state();
-      check('a sticky with words snaps and offers the relation type', s.edges.length === 1 && s.relPick && s.focusInWriting, JSON.stringify(s));
+      check('a sticky with words snaps to another note quietly: related, no type picker, the caret stays', s.edges.length === 1 && !s.relPick && s.focusInWriting, JSON.stringify(s));
       check('S4 no page errors', !p.errors.length, p.errors.join(' | '));
       await p.context().close();
     }

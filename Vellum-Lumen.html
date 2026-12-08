@@ -1199,6 +1199,10 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .sp-mini.danger:hover{color:var(--D);background:color-mix(in srgb,var(--D) 18%,transparent);box-shadow:none}
 .sp-hdr-acts{display:inline-flex;align-items:center;gap:6px;flex:none}
 .sp-hint{padding:8px 10px;border-radius:var(--radius-sm);background:var(--hover);font:450 11px/1.4 var(--ui);color:var(--label-3)}
+/* with no model the pill opens Connection; the crew (its built-in checks, what it may do) is one row away */
+.sp-crewlink{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -6px;padding:9px 6px;border-top:1px solid var(--hair);border-radius:0;font:550 13px/1.2 var(--ui);color:var(--label-2);text-align:left}
+.sp-crewlink:hover{color:var(--label)}
+.sp-crewlink .ico{width:12px;height:12px;transform:rotate(-90deg);color:var(--label-3)}
 .sp-hint code{font:500 11px/1.2 var(--mono);color:var(--label-2)}
 .sp-foot{display:flex;align-items:center;gap:6px;padding-top:8px;border-top:0}
 .sp-foot button{flex:1;height:28px;padding:0 8px;border-radius:var(--radius-xs);display:inline-flex;align-items:center;justify-content:center;gap:5px;font:540 12px/1 var(--ui);color:var(--label-2);background:transparent;transition:background var(--d-quick),color var(--d-quick),transform var(--d-press)}
@@ -11394,7 +11398,8 @@ function renderCrew(){
   /* A ring only says a member is working: a turning arc. With no model the crew can't work, so its faces step aside and
      the pill becomes the one way to connect one ("Connect AI"); a click opens the connection, not the crew. */
   const C=2*Math.PI*16,turn=-(performance.now()%1600);
-  const noModel=!mode.live&&!mode.busy;
+  /* faces stay while the crew has something on (a member at work on built-in rules, or a thought waiting for you) */
+  const noModel=!mode.live&&!mode.busy&&!Object.values(crewState).some(x=>x?.busy)&&(!quiet||quiet.k==="nomodel");
   const marks=noModel?"":Object.values(AGENTS).map(a=>{const st=crewMarkState(a.key);
     const ring=st==="busy"?`<svg class="ring" viewBox="0 0 36 36" style="animation-delay:${turn}ms"><circle class="tr" cx="18" cy="18" r="16"/><circle class="ar" cx="18" cy="18" r="16" stroke-dasharray="${(C*.28).toFixed(2)} ${C.toFixed(2)}"/></svg>`:"";
     return `<span class="hub-mk${st?" rg "+st:""}" data-mk="${a.key}" aria-hidden="true"><span class="mk">${a.mk}</span>${ring}</span>`}).join("");
@@ -11759,6 +11764,7 @@ function renderStudioPop(){
       </div>
     </div>
     ${stReady&&!models.length?`<div class="sp-hint">${L("Relaunch","重新启动")} <code>Start Local Model.command</code> ${L("to switch models.","以切换本地模型。")}</div>`:""}
+    ${$("crewSetBtn")?.classList.contains("nomk")?`<button type="button" class="sp-crewlink" data-sp="crew"><span>${L("Crew and what it may do","成员和它们能做什么")}</span>${ic("chev","ico")}</button>`:""}
 `;
 }
 function toggleStudioPopover(force){
@@ -23566,6 +23572,7 @@ $("studioPop")?.addEventListener("click",async e=>{
   if(act==="autonomy"){toggleStudioPopover(false);openAutonomyDialog();return}
   if(act==="adv-auto"){toggleAdvisorAuto();return}
   if(act==="memory"){toggleStudioPopover(false);memoryDialog();return}
+  if(act==="crew"){toggleStudioPopover(false);toggleCrewPop(true);return}
   if(act==="copilot"){toggleStudioPopover(false);openCopilot(true)}
 });
 $("crew").addEventListener("pointerover",e=>{const b=e.target.closest("[data-agent]");if(b)showAgentTip(b.dataset.agent,b)});

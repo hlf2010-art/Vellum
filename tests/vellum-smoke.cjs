@@ -1003,7 +1003,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       const run = (acts, extra = {}) => p.evaluate(([a, x]) => { const r = dispatchCanvasActions(a, { by: 'critic', ...x }); return { created: r.createdNodes.map(n => ({ id: n.id, status: n.status })), proposed: r.proposed.length, skipped: r.skipped.length, locked: r.skipped.filter(s => s.locked).length }; }, [acts, extra]);
       let r = await run([{ action: 'create', cardType: 'note', title: 'Asked', text: 'arrives as a draft' }]);
       check('by default, agent cards arrive as drafts', r.created.length === 1 && r.created[0].status === 'sketch', JSON.stringify(r));
-      await p.click('#crewSetBtn'); await p.waitForTimeout(300);
+      await p.evaluate(() => toggleCrewPop(true)); await p.waitForTimeout(300);   // AI is off here, so the pill itself opens Connection
       await p.click('#crewPop [data-crew-custom]'); await p.waitForTimeout(400);
       check('a custom setup reads as plain grouped sentences', await p.evaluate(() => { const s = autonomy; setAutonomy({ create: 'direct', link: 'direct', edit: 'direct', delete: 'suggest' }); const txt = autonomyPlain(); autonomy = s; return txt === 'Custom. Does directly: create, link and edit your cards. Asks first: delete your cards.'; }));
       check('Customize shows a segmented control per action', await p.evaluate(() => document.querySelectorAll('dialog[open] .sp-seg').length === 4));

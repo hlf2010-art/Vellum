@@ -4470,7 +4470,7 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .crew-hub .hub-mks+*{margin-left:12px}
 .hub-mk.rg{margin:0 8px}
 .hub-mk.rg:first-child{margin-left:2px}
-/* ring: the member's own hue; a turning arc while it works, a closed ring while its drafts wait for you.
+/* ring: the member's own hue; a turning arc while it works (drafts waiting are said by the "N drafts" pill only).
    A halo, not an outline (Mars, 2026-12-03): a 2px ring with a 2px gap, in the same ink as the icon. A gap wider than
    the stroke made the ring look detached; a ring flush on the plate reads as the plate's own border or a selection. */
 .hub-mk .ring{position:absolute;left:50%;top:50%;width:36px;height:36px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;overflow:visible}
@@ -4478,7 +4478,6 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .hub-mk .ring .tr{stroke:oklch(.48 .085 var(--h) / .16)}
 .hub-mk .ring .ar{stroke:oklch(.48 .085 var(--h));stroke-linecap:round}
 .hub-mk.busy .ring{animation:ringTurn 1.6s linear infinite}
-.hub-mk.ready .ring .tr{stroke:transparent}
 @keyframes ringTurn{to{transform:translate(-50%,-50%) rotate(270deg)}}
 @media (prefers-reduced-motion:reduce){.hub-mk.busy .ring{animation:none}.hub-mk,.crew-hub:hover .hub-mk{transition:none}}
 /* identity: a neutral plate and an icon in one hue per member (Mars, 2026-12-02: colour stays on the line, the plate
@@ -4531,6 +4530,10 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .crew-hub .hub-l{white-space:nowrap;color:var(--label-2)}
 .crew-hub .cm-chev{width:12px;height:12px;color:var(--label-3);transition:transform var(--d-quick)}
 .crew-hub .hub-mks+.cm-chev{margin-left:3px}
+/* no model: no faces, one plain call to connect; the pill keeps its 13px rhythm on both sides */
+.crew-hub.nomk{padding-left:15px}
+.crew-hub.nomk .hub-mks{display:none}.crew-hub.nomk .hub-mks+*{margin-left:0}
+.crew-hub.nomk .hub-l{color:var(--label)}
 .crew-hub[aria-expanded="true"] .cm-chev{transform:rotate(180deg)}
 /* the hover bubble: its tail points at the member (or the model) it speaks for */
 .crew-bub{position:fixed;z-index:var(--z-tooltip);width:288px;padding:14px 14px 12px;border-radius:calc(16px*var(--sq,1));background:var(--pill);box-shadow:0 18px 48px -16px rgba(11,12,14,.18),0 2px 6px rgba(11,12,14,.04);color:var(--label);font:500 13px/1.4 var(--ui);
@@ -4591,6 +4594,8 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .part-b[aria-checked="true"]{color:var(--label);background:var(--card);box-shadow:0 1px 2px rgba(11,12,14,.05),0 3px 10px -4px rgba(11,12,14,.1)}
 .part-b[aria-checked="true"] .part-l{grid-template-columns:1fr}
 .part-b[aria-checked="true"] .part-l>span{opacity:1;padding-left:6px;transition:opacity .3s .12s,padding .24s var(--ease-out)}
+.part-b[aria-checked="true"] .part-l>span{box-sizing:content-box;width:var(--part-lw,auto)}
+.part-l-m{position:absolute;visibility:hidden;white-space:nowrap;font:600 12.5px/1 var(--ui);letter-spacing:-.005em;pointer-events:none}
 .part-b[data-part="never"][aria-checked="true"] .ico{color:#6B5BD6}
 .part-b[data-part="matters"][aria-checked="true"] .ico{color:#2F6FE4}
 .part-b[data-part="often"][aria-checked="true"] .ico{color:#0E9A6C}
@@ -5185,7 +5190,7 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
   .project{min-width:0}.project .nm{min-width:0}
   .project .nm b{display:block;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dec-btn .dec-l{display:none}
-  .crew-hub .hub-l{display:none}
+  .crew-hub:not(.nomk) .hub-l{display:none}
   .crew-hub .hub-mk:nth-child(n+3){display:none}
   .part-b .part-l{display:none}
 }
@@ -6522,6 +6527,11 @@ function paintPart(){
   for(const b of el.children){const k=b.dataset.part,on=k===crewSpeak;b.setAttribute("aria-checked",String(on));b.tabIndex=on?0:-1;
     b.querySelector(".part-l>span").textContent=L(...SPEAK_LABEL[k]);
     const tip=partTip(k)+(!live&&k!=="never"?" · "+L("No AI model connected: board checks only","未连接 AI 模型：只做画板检查"):"");b.title=tip;b.setAttribute("aria-label",tip)}
+  /* the chosen name gets the room of the longest one, so switching level never changes the pill's width (review 12-07) */
+  const lang=uiLang();if(el.dataset.lwLang!==lang){const m=document.createElement("span");m.className="part-l-m";el.appendChild(m);
+    const w=Math.max(...SPEAK_LEVELS.map(k=>{m.textContent=L(...SPEAK_LABEL[k]);return m.getBoundingClientRect().width}));m.remove();
+    if(w>0){el.style.setProperty("--part-lw",Math.ceil(w)+"px");el.dataset.lwLang=lang}
+    if(!paintPart._f&&document.fonts?.ready){paintPart._f=1;document.fonts.ready.then(()=>{delete el.dataset.lwLang;paintPart()})}}
   document.body.classList.toggle("is-focus",crewSpeak==="never");
 }
 
@@ -11308,7 +11318,8 @@ function aiSource(){
 }
 /* ── crew marks: state, cloud quota and the hover bubble ───────────────────────────── */
 function crewDrafts(k){return board.nodes.filter(n=>n.status==="sketch"&&n.by===k)}
-function crewMarkState(k){return crewState[k]?.busy?"busy":crewDrafts(k).length?"ready":""}
+/* Only work in progress shows on a mark. Drafts waiting are said once, by the "N drafts" pill beside it (design review 12-07). */
+function crewMarkState(k){return crewState[k]?.busy?"busy":""}
 /* the Cloud API's daily calls, only when there is a limit to count and the cloud is in use */
 function cloudQuota(){if(aiPref==="local"||!hasApi()||!apiRoutable())return null;const lim=cloudDailyLimit();if(lim==null)return null;return {lim,left:Math.min(lim,cloudLeft())}}
 function cloudResetText(){
@@ -11371,19 +11382,21 @@ function renderCrew(){
   const setTip=`${L("Crew, model and settings","成员、模型与设置")} · ${L("Acts","动手")}: ${autonomyCustom?L("Custom","自定义"):L(ACT_LABEL[crewAct][0],ACT_LABEL[crewAct][1])}${quiet?" · "+quiet.tip:""}`;
   /* One entry for the crew, the model connection and settings. At rest it shows the crew's marks; it says what is
      wrong only when something is ("No AI connected", "Out of credits"), and nothing about where the model runs. */
-  /* A ring only says what a member is doing: a turning arc while it works, a closed ring while its drafts wait. */
+  /* A ring only says a member is working: a turning arc. With no model the crew can't work, so its faces step aside and
+     the pill becomes the one way to connect one ("Connect AI"); a click opens the connection, not the crew. */
   const C=2*Math.PI*16,turn=-(performance.now()%1600);
-  const marks=Object.values(AGENTS).map(a=>{const st=crewMarkState(a.key);
-    const ring=st==="busy"?`<svg class="ring" viewBox="0 0 36 36" style="animation-delay:${turn}ms"><circle class="tr" cx="18" cy="18" r="16"/><circle class="ar" cx="18" cy="18" r="16" stroke-dasharray="${(C*.28).toFixed(2)} ${C.toFixed(2)}"/></svg>`
-      :st==="ready"?`<svg class="ring" viewBox="0 0 36 36"><circle class="tr" cx="18" cy="18" r="16"/><circle class="ar" cx="18" cy="18" r="16"/></svg>`:"";
+  const noModel=!mode.live&&!mode.busy;
+  const marks=noModel?"":Object.values(AGENTS).map(a=>{const st=crewMarkState(a.key);
+    const ring=st==="busy"?`<svg class="ring" viewBox="0 0 36 36" style="animation-delay:${turn}ms"><circle class="tr" cx="18" cy="18" r="16"/><circle class="ar" cx="18" cy="18" r="16" stroke-dasharray="${(C*.28).toFixed(2)} ${C.toFixed(2)}"/></svg>`:"";
     return `<span class="hub-mk${st?" rg "+st:""}" data-mk="${a.key}" aria-hidden="true"><span class="mk">${a.mk}</span>${ring}</span>`}).join("");
   const anyBusy=Object.values(crewState).some(x=>x?.busy);
   /* Cloud calls are never shown at rest; only a small ring and the count once under 20% are left. */
   const q=cloudQuota(),qLow=q&&q.left/q.lim<.2,qc=2*Math.PI*6.5;
   const qHTML=qLow?`<span class="hub-q${q.left<=0?" out":""}" data-crew-zone="model"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6.5"/><circle class="ar" cx="8" cy="8" r="6.5" stroke-dasharray="${(qc*q.left/q.lim).toFixed(2)} ${qc.toFixed(2)}"/></svg>${q.left}</span>`:"";
   const qTip=qLow?" · "+cloudBudgetLine():"";
-  const hubCls=`crew-hub${mode.live?" live":" off"}${quiet?" quiet-"+quiet.k:""}${anyBusy?" busy":""}`,hubExp=String(typeof crewPopOpen!=="undefined"&&crewPopOpen),hubLbl=setTip+(mode.live?"":" · "+modeLbl)+qTip;
-  const tail=`${mode.live?"":`<span class="hub-l" data-crew-zone="model">${esc(modeLbl)}</span>`}${qHTML}${ic("chev","ico cm-chev")}`;
+  const hubCls=`crew-hub${mode.live?" live":" off"}${noModel?" nomk":""}${quiet?" quiet-"+quiet.k:""}${anyBusy?" busy":""}`,hubExp=String(typeof crewPopOpen!=="undefined"&&crewPopOpen),hubLbl=setTip+(mode.live?"":" · "+modeLbl)+qTip;
+  const plain=noModel&&!hasApi()&&aiPref!=="local";   // nothing set up yet: say what to do, not what is missing
+  const tail=`${mode.live?"":`<span class="hub-l" data-crew-zone="model">${esc(plain?L("Connect AI","连接 AI"):modeLbl)}</span>`}${qHTML}${ic("chev","ico cm-chev")}`;
   /* Update the button in place. Rebuilding it on every render (opening the crew panel renders it) dropped keyboard focus
      and restarted the hover spread from rest, so the icons jumped on each click (Mars, 2026-12-04). A mark is only
      touched where its ring changes; otherwise only its class moves, and CSS animates that. */
@@ -23483,7 +23496,9 @@ document.addEventListener("click",e=>{
 /* arrow keys move along the switch, like any radio group */
 $("partSw").addEventListener("keydown",e=>{const i=SPEAK_LEVELS.indexOf(crewSpeak);let j=null;if(e.key==="ArrowRight"||e.key==="ArrowDown")j=Math.min(2,i+1);else if(e.key==="ArrowLeft"||e.key==="ArrowUp")j=Math.max(0,i-1);if(j===null||j===i)return;e.preventDefault();setSpeak(SPEAK_LEVELS[j]);$("partSw").querySelector(`[data-part="${SPEAK_LEVELS[j]}"]`)?.focus()});
 $("crew").addEventListener("click",e=>{
-  if(e.target.closest("#crewSetBtn")){if(studioPopOpen){toggleStudioPopover(false);return}if(agentPopKey){toggleAgentPop(null);return}toggleCrewPop();return}
+  if(e.target.closest("#crewSetBtn")){if(studioPopOpen){toggleStudioPopover(false);return}if(agentPopKey){toggleAgentPop(null);return}
+    if(e.target.closest("#crewSetBtn.nomk")){if(crewPopOpen)toggleCrewPop(false);toggleStudioPopover(true);return}
+    toggleCrewPop();return}
 });
 $("routeWrap")?.addEventListener("click",e=>{
   const rt=e.target.closest("#route");
@@ -23548,7 +23563,7 @@ $("crew").addEventListener("pointerover",e=>{const b=e.target.closest("[data-age
 $("crew").addEventListener("pointerout",e=>{if(!e.relatedTarget||!e.relatedTarget.closest?.("[data-agent]"))hideTip()});
 document.addEventListener("pointerdown",e=>{
   if(!e.target.closest?.("[data-agent]"))hideTip();
-  if(studioPopOpen&&!e.target.closest?.("#studioPop")&&!e.target.closest?.("#crewModeBtn"))toggleStudioPopover(false);
+  if(studioPopOpen&&!e.target.closest?.("#studioPop")&&!e.target.closest?.("#crewModeBtn")&&!e.target.closest?.("#crewSetBtn.nomk"))toggleStudioPopover(false);
   if(reviewPopOpen&&!e.target.closest?.("#reviewPop")&&!e.target.closest?.("#reviewBtn"))toggleReviewPop(false);
   if(catchUpOpen&&!e.target.closest?.("#catchUp")&&!e.target.closest?.("#partSw")&&!e.target.closest?.("#advPop")&&!e.target.closest?.(".adv-pin")&&!e.target.closest?.("#nodes"))toggleCatchUp(false);
   if(crewPopOpen&&!e.target.closest?.("#crewPop")&&!e.target.closest?.("#crewSetBtn")&&!e.target.closest?.("dialog"))toggleCrewPop(false);

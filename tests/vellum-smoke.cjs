@@ -1640,7 +1640,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('the sample has no lane-wide groups repeating the lane names (the lanes are the zones), and none uses Diverge / Make / Release', !/^\d\d · (Gather|Explore|Prototype|Snapshot) · /m.test(g.split(' | ').join('\n')) && !/Diverge|Make ·|Release/.test(g), g);
       check('the /claim command is described with the same words', await p.evaluate(() => /Add an idea to Explore/.test(JSON.stringify(CMDS))));
       const pill = () => p.evaluate(() => ({ t: aiSource().label, c: aiSource().cls || '', entry: document.querySelector('#crewSetBtn .hub-l')?.textContent || '' }));
-      check('no key: the entry and its model row say "No AI connected", not "Offline"', (await pill()).t === 'No AI connected' && (await pill()).entry === 'No AI connected', JSON.stringify(await pill()));
+      check('no key: the entry asks to "Connect AI" and the model row says "No AI connected", not "Offline"', (await pill()).t === 'No AI connected' && (await pill()).entry === 'Connect AI', JSON.stringify(await pill()));
       await p.evaluate(() => { studioPopOpen = true; renderStudioPop(); }); await p.waitForTimeout(200);
       const ms = await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')].find(e => /Media Studio/.test(e.innerText)); return { txt: r.innerText, tip: r.querySelector('.sp-svc-sub')?.title || '' }; });
       check('Media Studio says what it is and what it needs, and never sends a Mac user to "your Windows PC"', !/Windows/.test(ms.txt + ms.tip) && /GPU PC/.test(ms.txt) && /NVIDIA GPU/.test(ms.tip), JSON.stringify(ms));

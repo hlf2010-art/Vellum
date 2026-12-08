@@ -55,7 +55,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       /* the top bar says each thing once */
       const tb = await p.evaluate(() => { const sw = document.querySelector('#partSw .part-b[aria-checked="true"] .part-l>span'); toggleCrewPop(true); const pop = $('crewPop').innerText; toggleCrewPop(false);
         return { chip: document.querySelector('#crewSetBtn .hub-l')?.textContent.trim(), row: aiSource().label, setDot: !!document.querySelector('#crewSetBtn .conn-dot'), swDot: sw ? getComputedStyle(sw, '::after').display : 'none', pop: /No AI model/.test(pop), seatGlow: !!document.querySelector('.seat.waiting'), seatLabel: document.querySelector('.seat[data-agent="muse"]').getAttribute('aria-label') }; });
-      check('"No AI connected" is said once, on the one entry (and the model row in Settings)', tb.chip === 'No AI connected' && tb.row === 'No AI connected' && !tb.setDot && tb.swDot === 'none' && !tb.pop, JSON.stringify(tb));
+      check('no model is said once: the one entry asks to Connect AI (the model row in Settings says No AI connected)', tb.chip === 'Connect AI' && tb.row === 'No AI connected' && !tb.setDot && tb.swDot === 'none' && !tb.pop, JSON.stringify(tb));
       check('a waiting draft is shown by "1 draft", not also by a glowing seat (the seat still says so to screen readers)', !tb.seatGlow && /waiting for you/.test(tb.seatLabel), JSON.stringify(tb));
       check('light: no page errors', !errs.length, errs.join(' | '));
       await c.close();

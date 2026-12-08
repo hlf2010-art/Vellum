@@ -60,7 +60,8 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       check('one maker sits in the bottom row, right before the time', place.filter(x => !x.grp).length >= 18 && place.filter(x => !x.grp).every(x => x.foot && x.ok), JSON.stringify(place.filter(x => !x.grp && !(x.foot && x.ok))));
       check('a group of contributors sits in the bottom row with no time', place.filter(x => x.grp).length >= 2 && place.filter(x => x.grp).every(x => x.foot && x.ok), JSON.stringify(place.filter(x => x.grp && !(x.foot && x.ok))));
 
-      // the crew avatars are the marks on the top-bar entry
+      // the crew avatars are the marks on the top-bar entry (shown once a model is connected; with none the pill says Connect AI)
+      await p.evaluate(() => { studioState.status = 'ready'; studioState.model = 'mlx/Qwen'; renderCrew(); });
       const same = await p.evaluate(() => ['scout', 'muse', 'wright', 'critic'].every(k => {
         const seat = document.querySelector(`#crewSetBtn [data-mk="${k}"] .mk svg`), m = document.querySelector(`#nodes [data-by="${k}"] .mk svg`);
         return !m || (seat && seat.outerHTML === m.outerHTML && getComputedStyle(seat.closest('.mk')).getPropertyValue('--orb-ink') === getComputedStyle(m.closest('.mk')).getPropertyValue('--orb-ink'));

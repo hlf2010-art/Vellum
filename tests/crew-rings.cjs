@@ -35,7 +35,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const gaps = await p.evaluate(() => { const r = [...document.querySelectorAll('#crewSetBtn .hub-mk')].map(e => e.getBoundingClientRect()); return r.slice(1).map((b, i) => b.left - r[i].right); });
     check('C2 marks do not overlap at rest', gaps.every(g => g >= 0), JSON.stringify(gaps));
 
-    // C3. an idle member has no ring; a working one has a turning ring; drafts waiting give a closed ring
+    // C3. only a working member has a ring (a turning arc)
     const ringOf = k => p.evaluate(k => { const m = document.querySelector(`#crewSetBtn [data-mk="${k}"]`); return { ring: !!m.querySelector('.ring'), cls: m.className }; }, k);
     const idle = await p.evaluate(() => Object.keys(AGENTS).find(k => !crewState[k].busy && !crewDrafts(k).length));
     check('C3a an idle member has no ring', idle && !(await ringOf(idle)).ring);
@@ -43,7 +43,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     const busy = await ringOf(idle);
     check('C3b a working member has a ring', busy.ring && /busy/.test(busy.cls), busy.cls);
     const withDraft = await p.evaluate(() => Object.keys(AGENTS).find(k => crewDrafts(k).length && !crewState[k].busy));
-    if (withDraft) { const r = await ringOf(withDraft); check('C3c a member with drafts waiting has a closed ring', r.ring && /ready/.test(r.cls), r.cls); }
+    if (withDraft) { const r = await ringOf(withDraft); check('C3c drafts waiting add no ring (the drafts pill says it once)', !r.ring && !/ready/.test(r.cls), r.cls); }
 
     // C4. a working member's ring never touches its neighbours (the marks are updated in place, so the room opens with a glide)
     await p.waitForTimeout(600);

@@ -141,9 +141,11 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 .bay-1 .bay-zone,.bay-3 .bay-zone{background:var(--zone-2)}
 /* the lane title sits just above its cards and grows upward when zoomed out, so no empty band opens under it */
 .bay-head{position:absolute;left:62px;right:62px;bottom:calc(100% - 304px);display:flex;align-items:center;gap:14px;padding-bottom:22px;border-bottom:1.5px solid var(--zone-rule)}
-.bay-ico{width:calc(44px * max(1, var(--inv-s,1) * .8));height:calc(44px * max(1, var(--inv-s,1) * .8));flex:none;display:grid;place-items:center;border-radius:var(--radius-media);background:var(--card);color:var(--label-2);box-shadow:0 0 0 1px var(--zone-edge)}
-.bay-ico .ico{width:calc(24px * max(1, var(--inv-s,1) * .8));height:calc(24px * max(1, var(--inv-s,1) * .8));stroke-width:1.6}
-.bay-head h2{margin:0;font:650 calc(44px * max(1, var(--inv-s,1) * .8))/1 var(--ui);flex:none;letter-spacing:-.04em;color:var(--label)}
+.bay-ico{width:calc(36px * max(1, var(--inv-s,1) * .8));height:calc(36px * max(1, var(--inv-s,1) * .8));flex:none;display:grid;place-items:center;border-radius:var(--radius-media);background:var(--card);color:var(--label-2);box-shadow:0 0 0 1px var(--zone-edge)}
+.bay-ico .ico{width:calc(20px * max(1, var(--inv-s,1) * .8));height:calc(20px * max(1, var(--inv-s,1) * .8));stroke-width:1.6}
+/* a lane name is a place, not the content: it names the zone and recedes behind the cards (review 12-06 B: at 44px/650 it was
+   the heaviest thing on the board) */
+.bay-head h2{margin:0;font:600 calc(32px * max(1, var(--inv-s,1) * .8))/1 var(--ui);flex:none;letter-spacing:-.03em;color:var(--label-2)}
 .bay-head .bay-lock{margin-left:auto;flex:none}
 /* the way into an empty lane */
 .bay-start{position:absolute;left:62px;top:360px;width:max-content;max-width:600px;box-sizing:border-box;pointer-events:auto;display:flex;flex-direction:column;gap:16px;align-items:stretch;padding:30px 32px;border-radius:var(--radius-sheet);
@@ -326,7 +328,8 @@ body.is-inking,body.is-inking *{-webkit-user-select:none;user-select:none}
 .thumb.ready .link-fallback{opacity:0;transition:opacity .2s}
 .card .crop,.card .crop i{display:none}
 .card.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--focus) 68%,transparent),0 0 0 5.5px color-mix(in srgb,var(--focus) 12%,transparent),var(--card-shadow-up)}
-.card[class*="pg-"].sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--pg) 88%,transparent),0 0 0 5.5px color-mix(in srgb,var(--pg) 16%,transparent),var(--card-shadow-up)}
+/* selection is one neutral ring on every card; a direction's own colour stays on its letter and stamp (7 Dec review:
+   selecting A drew an amber ring while adopted B wore a blue one, two states in one look) */
 .card.hit{box-shadow:0 0 0 2px var(--focus),0 0 0 5.5px color-mix(in srgb,var(--focus) 14%,transparent),var(--card-shadow-up)}
 .card.lit{box-shadow:0 0 0 1px color-mix(in srgb,var(--light) 60%,transparent),0 0 34px -4px var(--bloom),var(--card-shadow)}
 .card.reading{box-shadow:0 0 0 1px var(--light),0 0 44px -2px var(--bloom),var(--card-shadow-up)}
@@ -560,8 +563,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .card.closed{opacity:.58;filter:saturate(.35)}
 #wall:not(.hover-off) .card.closed:hover{opacity:1;filter:none}
 .idea .round{color:var(--label-3)}
-.card.adopted{box-shadow:0 0 0 1.5px var(--pg),0 0 40px -10px color-mix(in srgb,var(--pg) 60%,transparent),var(--card-shadow)}
-.card.adopted.sel{box-shadow:0 0 0 2px var(--pg),0 0 0 5.5px color-mix(in srgb,var(--pg) 18%,transparent),0 0 40px -8px color-mix(in srgb,var(--pg) 55%,transparent),var(--card-shadow-up)}
+/* adopted is said once, by the stamp (and its letter): no ring, so a ring always means selected */
 .stamp{display:inline-flex;align-items:center;gap:5px;font:600 12px/1 var(--ui);color:var(--pg)}
 .stamp::before{content:"";width:7px;height:7px;border-radius:50%;corner-shape:round;background:var(--pg);box-shadow:0 0 8px var(--pg)}
 .stamp.slam{animation:pop var(--t-bouncy) var(--bouncy) both}
@@ -1032,7 +1034,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .bp-act{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border-radius:var(--radius-sm);text-align:left;font:540 13px/1.2 var(--ui);color:var(--label-2);transition:background var(--d-quick),color var(--d-quick)}
 .bp-act:hover{background:var(--hover);color:var(--label)}
 .bp-act .ico{width:14px;height:14px;flex:none}
-.bp-act kbd{margin-left:auto;font:500 11px/1 var(--mono);color:var(--label-3)}
+.bp-act kbd{margin-left:auto;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--radius-chip);font:550 11px/1 var(--ui);letter-spacing:0;color:var(--label-2);background:var(--hover);box-shadow:inset 0 0 0 .5px var(--hair-2),inset 0 -1px 0 var(--hair-2)}
 .bp-act.danger{color:#E0245E}
 .bp-act.danger:hover{background:color-mix(in srgb,#E0245E 12%,transparent)}
 .bp-act.danger.sure{font-weight:620;background:color-mix(in srgb,#E0245E 14%,transparent)}
@@ -1197,6 +1199,10 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .sp-mini.danger:hover{color:var(--D);background:color-mix(in srgb,var(--D) 18%,transparent);box-shadow:none}
 .sp-hdr-acts{display:inline-flex;align-items:center;gap:6px;flex:none}
 .sp-hint{padding:8px 10px;border-radius:var(--radius-sm);background:var(--hover);font:450 11px/1.4 var(--ui);color:var(--label-3)}
+/* with no model the pill opens Connection; the crew (its built-in checks, what it may do) is one row away */
+.sp-crewlink{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 -6px;padding:9px 6px;border-top:1px solid var(--hair);border-radius:0;font:550 13px/1.2 var(--ui);color:var(--label-2);text-align:left}
+.sp-crewlink:hover{color:var(--label)}
+.sp-crewlink .ico{width:12px;height:12px;transform:rotate(-90deg);color:var(--label-3)}
 .sp-hint code{font:500 11px/1.2 var(--mono);color:var(--label-2)}
 .sp-foot{display:flex;align-items:center;gap:6px;padding-top:8px;border-top:0}
 .sp-foot button{flex:1;height:28px;padding:0 8px;border-radius:var(--radius-xs);display:inline-flex;align-items:center;justify-content:center;gap:5px;font:540 12px/1 var(--ui);color:var(--label-2);background:transparent;transition:background var(--d-quick),color var(--d-quick),transform var(--d-press)}
@@ -1451,7 +1457,8 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .card-menu button.danger{color:var(--danger-ink)}
 .card-menu button.danger .ico{color:var(--danger-ink)}
 .card-menu button.danger:hover{background:color-mix(in srgb,var(--danger) 12%,transparent)}
-.card-menu kbd{margin-left:auto;font:500 11px/1 var(--mono);color:var(--label-3)}
+/* one keycap everywhere: the ⌘K palette's (7 Dec review: menus had mono text, glyph boxes and pills side by side) */
+.card-menu kbd{margin-left:auto;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--radius-chip);font:550 11px/1 var(--ui);letter-spacing:0;color:var(--label-2);background:var(--hover);box-shadow:inset 0 0 0 .5px var(--hair-2),inset 0 -1px 0 var(--hair-2)}
 .cm-sep{height:.5px;background:transparent;margin:4px 6px}
 
 /* the ring: press and hold on a tablet. Eight fixed places round the finger, each a 48 px bubble with its name
@@ -1991,7 +1998,9 @@ th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--label)}
 .cp-trace-route .mk{width:16px;height:16px;font-size:8px}
 .cp-trace-tag{font:500 10.5px/1 var(--ui);font-variant-numeric:tabular-nums;color:var(--label-3)}
 .cp-trace-ctx{font:500 11px/1.3 var(--ui);font-variant-numeric:tabular-nums;color:var(--label-3)}
-.cp-trace-task{font:500 12px/1.4 var(--ui);color:var(--label-2);background:var(--card-2);padding:5px 8px;border-radius:var(--radius-xs);box-shadow:none}
+.cp-trace-task{font:500 12px/1.4 var(--ui);color:var(--label-2)}
+.em-cjk{font-style:normal;color:var(--label-2)}
+.card .note-tag.dflt:not(:has([contenteditable="true"])),.card .card-k.nk-empty:not(:has([contenteditable="true"])){display:none}
 .cp-trace-out{font:430 12px/1.45 var(--ui);color:var(--label);padding:2px 2px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .cp-ui-stack{display:grid;gap:8px;width:100%;max-width:96%}
 .cp-ui{position:relative;padding:11px 12px;border-radius:var(--radius-media);background:var(--card-2);box-shadow:0 0 0 .5px var(--hair-2),0 4px 14px rgba(0,0,0,.04);display:grid;gap:9px;min-width:0}
@@ -3107,7 +3116,7 @@ dialog.sheet:focus{outline:none}
   .m-head{padding:14px 18px 8px}.m-intro{padding:4px 18px 14px}.m-sec{padding:14px 18px}.m-sec.half{grid-column:1/-1}.seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.seg button{padding:0 10px}.m-foot{padding:8px 14px 12px}.m-write{padding-left:12px}
   .m-title{font-size:21px}.m-title.is-note{font-size:19px}
   .sh-choices{grid-template-columns:1fr}
-  .bay-head h2{font-size:28px}
+  .bay-head h2{font-size:24px}
   .pbar{left:50%!important;top:auto!important;bottom:var(--line-clear,calc(84px + env(safe-area-inset-bottom,0px)));transform:translateX(-50%);width:min(340px,calc(100% - 16px))}.pbar-tail,.pbar-brace{display:none}
   .strip{left:50%!important;transform:translateX(-50%);top:auto!important;bottom:var(--line-clear,calc(84px + env(safe-area-inset-bottom,0px)));max-width:calc(100% - 16px);overflow-x:auto}
   .s-title .mono{display:none}.s-body{padding:66px 8px 8px}.transport{bottom:10px}
@@ -3697,6 +3706,9 @@ body.snap-skip #wall{cursor:copy}
 #app>.map,#app>.top-tools{transition:opacity .25s var(--ease),translate .35s var(--smooth)}
 #app.dv-on>.map,#app.dv-on>.top-tools{opacity:0;pointer-events:none;translate:-10px 0}
 .dec-panel.dv-enter,.dec-panel.dv-closing{opacity:0;transform:translateX(-22px) scale(.98)}
+.dec-panel.at-card.dv-enter,.dec-panel.at-card.dv-closing{transform:translateX(-12px) scale(.98)}
+.dec-panel.at-card.from-r{transform-origin:100% 0}
+.dec-panel.at-card.from-r.dv-enter,.dec-panel.at-card.from-r.dv-closing{transform:translateX(12px) scale(.98)}
 .dec-panel.dv-closing{pointer-events:none}
 .dv-head{display:flex;align-items:flex-start;gap:10px;padding:18px 14px 12px 20px}
 .dv-head .dv-t{flex:1;min-width:0;display:grid;gap:4px}
@@ -4400,11 +4412,11 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
 /* A Snapshot is painted in its lineage colour, so its far-zoom label is white like the rest of its text. */
 .card.print>.far-lbl b,.card.print>.far-lbl .far-st{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.2)}
 /* lanes: the name stays readable from far out; the line under it and the lock fade with the cards' detail */
-.bay-head h2{font-size:max(calc(44px * max(1, var(--inv-s,1) * .8)), calc(24px * var(--far-s,1)))}
+.bay-head h2{font-size:max(calc(32px * max(1, var(--inv-s,1) * .8)), calc(24px * var(--far-s,1)))}
 #world.lod-t .bay-head :is(p,.bay-lock){transition:opacity .18s var(--ease-out) .1s}
 #world.far .bay-head :is(p,.bay-lock){opacity:0;transition:opacity .12s var(--ease-out)}
 #world.far .bay-head .bay-lock{pointer-events:none}
-@media (max-width:640px){.bay-head h2{font-size:max(28px, calc(18px * var(--far-s,1)))}}
+@media (max-width:640px){.bay-head h2{font-size:max(24px, calc(18px * var(--far-s,1)))}}
 @media (prefers-reduced-motion:reduce){.card.inking,.card.inking *{animation:none}}
 /* composer: one calm row; the route shows once there is something to route */
 .line-sub{display:none}
@@ -4467,7 +4479,7 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .crew-hub .hub-mks+*{margin-left:12px}
 .hub-mk.rg{margin:0 8px}
 .hub-mk.rg:first-child{margin-left:2px}
-/* ring: the member's own hue; a turning arc while it works, a closed ring while its drafts wait for you.
+/* ring: the member's own hue; a turning arc while it works (drafts waiting are said by the "N drafts" pill only).
    A halo, not an outline (Mars, 2026-12-03): a 2px ring with a 2px gap, in the same ink as the icon. A gap wider than
    the stroke made the ring look detached; a ring flush on the plate reads as the plate's own border or a selection. */
 .hub-mk .ring{position:absolute;left:50%;top:50%;width:36px;height:36px;transform:translate(-50%,-50%) rotate(-90deg);pointer-events:none;overflow:visible}
@@ -4475,7 +4487,6 @@ header.top .part-b[aria-checked="true"] .part-l>span{padding-left:7px}
 .hub-mk .ring .tr{stroke:oklch(.48 .085 var(--h) / .16)}
 .hub-mk .ring .ar{stroke:oklch(.48 .085 var(--h));stroke-linecap:round}
 .hub-mk.busy .ring{animation:ringTurn 1.6s linear infinite}
-.hub-mk.ready .ring .tr{stroke:transparent}
 @keyframes ringTurn{to{transform:translate(-50%,-50%) rotate(270deg)}}
 @media (prefers-reduced-motion:reduce){.hub-mk.busy .ring{animation:none}.hub-mk,.crew-hub:hover .hub-mk{transition:none}}
 /* identity: a neutral plate and an icon in one hue per member (Mars, 2026-12-02: colour stays on the line, the plate
@@ -4528,6 +4539,10 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .crew-hub .hub-l{white-space:nowrap;color:var(--label-2)}
 .crew-hub .cm-chev{width:12px;height:12px;color:var(--label-3);transition:transform var(--d-quick)}
 .crew-hub .hub-mks+.cm-chev{margin-left:3px}
+/* no model: no faces, one plain call to connect; the pill keeps its 13px rhythm on both sides */
+.crew-hub.nomk{padding-left:15px}
+.crew-hub.nomk .hub-mks{display:none}.crew-hub.nomk .hub-mks+*{margin-left:0}
+.crew-hub.nomk .hub-l{color:var(--label)}
 .crew-hub[aria-expanded="true"] .cm-chev{transform:rotate(180deg)}
 /* the hover bubble: its tail points at the member (or the model) it speaks for */
 .crew-bub{position:fixed;z-index:var(--z-tooltip);width:288px;padding:14px 14px 12px;border-radius:calc(16px*var(--sq,1));background:var(--pill);box-shadow:0 18px 48px -16px rgba(11,12,14,.18),0 2px 6px rgba(11,12,14,.04);color:var(--label);font:500 13px/1.4 var(--ui);
@@ -4588,6 +4603,8 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .part-b[aria-checked="true"]{color:var(--label);background:var(--card);box-shadow:0 1px 2px rgba(11,12,14,.05),0 3px 10px -4px rgba(11,12,14,.1)}
 .part-b[aria-checked="true"] .part-l{grid-template-columns:1fr}
 .part-b[aria-checked="true"] .part-l>span{opacity:1;padding-left:6px;transition:opacity .3s .12s,padding .24s var(--ease-out)}
+.part-b[aria-checked="true"] .part-l>span{box-sizing:content-box;width:var(--part-lw,auto)}
+.part-l-m{position:absolute;visibility:hidden;white-space:nowrap;font:600 12.5px/1 var(--ui);letter-spacing:-.005em;pointer-events:none}
 .part-b[data-part="never"][aria-checked="true"] .ico{color:#6B5BD6}
 .part-b[data-part="matters"][aria-checked="true"] .ico{color:#2F6FE4}
 .part-b[data-part="often"][aria-checked="true"] .ico{color:#0E9A6C}
@@ -4953,6 +4970,8 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 #line.palette :is(.pal-hint,#narr,#lineQueue,.line-hint){display:none!important}
 #line.pal-learned:not(.palette) .pal-hint{opacity:0;transition:opacity var(--d-quick),color var(--d-quick)}
 #line.pal-learned:not(.palette) .line-row:hover~.pal-hint{opacity:1}
+#line.pal-covered:not(.palette) .pal-hint{opacity:0;transition:opacity var(--d-quick),color var(--d-quick)}
+#line.pal-covered:not(.palette) .line-row:hover~.pal-hint{opacity:1}
 .pal-foot{display:none}
 #palScrim{position:fixed;inset:0;z-index:68;background:var(--veil-soft)}
 #palScrim[hidden]{display:none}
@@ -5065,7 +5084,7 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 #selbar .sb-more{right:4px}
 #selbar .sb-menu button{justify-content:flex-start;width:100%;height:32px;padding:0 10px;gap:10px;font:500 13px/1 var(--ui);color:var(--label)}
 #selbar .sb-menu button .ico{color:var(--label-2)}
-#selbar .sb-menu kbd{margin-left:auto;font:500 12px/1 var(--ui);color:var(--label-3)}
+#selbar .sb-menu kbd{margin-left:auto;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--radius-chip);font:550 11px/1 var(--ui);letter-spacing:0;color:var(--label-2);background:var(--hover);box-shadow:inset 0 0 0 .5px var(--hair-2),inset 0 -1px 0 var(--hair-2)}
 /* ── Thinking: the one answering breathes, one quiet line says what it is doing. One rhythm everywhere: --breath. ── */
 :root{--breath:2.4s}
 .cp-caret{display:none!important}
@@ -5180,7 +5199,7 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
   .project{min-width:0}.project .nm{min-width:0}
   .project .nm b{display:block;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .dec-btn .dec-l{display:none}
-  .crew-hub .hub-l{display:none}
+  .crew-hub:not(.nomk) .hub-l{display:none}
   .crew-hub .hub-mk:nth-child(n+3){display:none}
   .part-b .part-l{display:none}
 }
@@ -6517,6 +6536,11 @@ function paintPart(){
   for(const b of el.children){const k=b.dataset.part,on=k===crewSpeak;b.setAttribute("aria-checked",String(on));b.tabIndex=on?0:-1;
     b.querySelector(".part-l>span").textContent=L(...SPEAK_LABEL[k]);
     const tip=partTip(k)+(!live&&k!=="never"?" · "+L("No AI model connected: board checks only","未连接 AI 模型：只做画板检查"):"");b.title=tip;b.setAttribute("aria-label",tip)}
+  /* the chosen name gets the room of the longest one, so switching level never changes the pill's width (review 12-07) */
+  const lang=uiLang();if(el.dataset.lwLang!==lang){const m=document.createElement("span");m.className="part-l-m";el.appendChild(m);
+    const w=Math.max(...SPEAK_LEVELS.map(k=>{m.textContent=L(...SPEAK_LABEL[k]);return m.getBoundingClientRect().width}));m.remove();
+    if(w>0){el.style.setProperty("--part-lw",Math.ceil(w)+"px");el.dataset.lwLang=lang}
+    if(!paintPart._f&&document.fonts?.ready){paintPart._f=1;document.fonts.ready.then(()=>{delete el.dataset.lwLang;paintPart()})}}
   document.body.classList.toggle("is-focus",crewSpeak==="never");
 }
 
@@ -8582,8 +8606,15 @@ function flushCamAux(){
   if(camAuxRaf){cancelAnimationFrame(camAuxRaf);camAuxRaf=0}
   paintRailView();placeMargin();placeBars();placeAdvPop?.();placeSpotPop?.();placeAdvStream?.();placeCursors();placeStrip();placeWirePop?.();paintMap();paintEdges();
 }
+/* the ⌘K hint steps aside when a card sits under it (it covered card text; 7 Dec review); hover still brings it back */
+let palHintRaf=0;
+function palHintCheck(){if(palHintRaf)return;palHintRaf=requestAnimationFrame(()=>{palHintRaf=0;const line=$("line"),h=line?.querySelector(".pal-hint");if(!h||line.classList.contains("palette"))return;
+  const r=h.getBoundingClientRect();if(!r.width){line.classList.remove("pal-covered");return}
+  const cr=$("copilotPanel"),cpR=cr&&!cr.hidden?cr.getBoundingClientRect():null;
+  const hit=[...$("nodes").children].some(el=>{const b=el.getBoundingClientRect();return b.right>r.left-6&&b.left<r.right+6&&b.bottom>r.top-6&&b.top<r.bottom+6});
+  line.classList.toggle("pal-covered",hit||!!(cpR&&cpR.left<r.right+8))})}
 function paintCam(fast=false){
-  wall.classList.add("hover-off");
+  wall.classList.add("hover-off");palHintCheck();
   if(board?.freeform&&!$("blankInvite")?.hidden)blankWriteZoom();
   /* last resort: a bad camera (from an old save, or any future bug) heals to the saved one or a default view */
   if(!camOk(cam))cam=camOk(board.cam)?{...board.cam}:{x:0,y:0,s:.7};
@@ -9059,7 +9090,9 @@ function cardBody(n){
   const thumbBadge=f=>f?`<span class="badge">${ic(f.icon)}${esc(f.id==="link"?Lang("Link","链接"):f.label)}</span>`:"";
   switch(n.type){
   case"note":{const defNoteTag=uiLang()==="zh"?"便签":"Sticky",tagTxt=esc(n.tag||defNoteTag),tagTitle=esc(uiLang()==="zh"?"点击编辑便签标签":"Click to edit tag");
-    const noteHead=sk?head(`${byline(n)}<span class="note-tag"><span>${tagTxt}</span></span>`):`<div class="card-k">${byline(n)}<span class="note-tag" data-a="edit-tag" title="${tagTitle}"><span data-edit="tag" spellcheck="false">${tagTxt}</span></span><span class="sp"></span></div>`;
+    /* a sticky is plainly a sticky: the default "Sticky" word only shows while you write a tag (7 Dec review) */
+    const by=byline(n),dflt=!n.tag;
+    const noteHead=sk?head(`${by}${dflt?"":`<span class="note-tag"><span>${tagTxt}</span></span>`}`):`<div class="card-k${dflt&&!by?" nk-empty":""}">${by}<span class="note-tag${dflt?" dflt":""}" data-a="edit-tag" title="${tagTitle}"><span data-edit="tag" spellcheck="false">${tagTxt}</span></span><span class="sp"></span></div>`;
     return `<div class="in">${sk?"":'<span class="note-grain" aria-hidden="true"></span><span class="note-grip" aria-hidden="true"></span>'}${noteHead}
     <h4 data-edit="text">${esc(n.text)}</h4>${sk?sketchActs(n):foot(n.weight?weightHTML(n.weight,false,n):"",fR(threadCount(n)))}</div>`;}
   case"notepad":{const defPadTag=uiLang()==="zh"?"记事本":"Notepad",padTag=esc(n.tag||(n.dug?(uiLang()==="zh"?"来自调研":"From research"):"")||formatTagOf(n)||defPadTag),padTitle=esc(uiLang()==="zh"?"点击编辑记事本标签":"Click to edit tag");
@@ -9613,7 +9646,7 @@ function deleteSynPoint(n,i){
   checkpoint();const [removed]=n.points.splice(i,1);n.updated=NOW();renderAll();persist();
   toast(removed?`Removed “${clip(removed,32)}”`:"Removed point",{undo:true});
 }
-const mdLite=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,"$1<i>$2</i>");
+const mdLite=s=>esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>").replace(/(^|[^*])\*([^*\s][^*]*?)\*(?!\*)/g,(m,a,x)=>`${a}<i${/[\u3000-\u9fff\uff00-\uffef]/.test(x)?' class="em-cjk"':""}>${x}</i>`);
 function mdInline(s,refs=null){
   const parts=String(s??"").split(/(`[^`]+`)/g);
   return parts.map((p,i)=>{
@@ -9621,7 +9654,7 @@ function mdInline(s,refs=null){
     const h=esc(p)
       .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,`<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>`)
       .replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")
-      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,"$1<em>$2</em>");
+      .replace(/(^|[^*])\*([^*\n]+?)\*(?!\*)/g,(m,a,x)=>`${a}<em${/[\u3000-\u9fff\uff00-\uffef]/.test(x)?' class="em-cjk"':""}>${x}</em>`);   // Chinese has no italic: the browser only slants it (7 Dec review)
     return refs?mdCites(h,refs):h;
   }).join("");
 }
@@ -11014,8 +11047,12 @@ function snapOnDrop(g){
   const torn=[...(g.torn||[])].filter(id=>{const e=board.edges.find(x=>x.id===id);return e&&!isBonded(e)});
   return {made,torn};
 }
+/* A snap is quiet: it records "related" and asks for a type only when the type can change a judgment's ground, i.e. one
+   end is a judgment (idea, direction, synthesis, question). Two notes snapped together just stay related; the clasp
+   opens the relation if the person wants to say more (design review 12-06 C). */
+function relPickIfJudgment(e){if(e&&(isJudgment(byId(e.a))||isJudgment(byId(e.b))))openRelPick(e.id)}
 function afterSnapDrop(res){
-  if(res.made)openRelPick(res.made.id);
+  if(res.made)relPickIfJudgment(res.made);
   else if(res.torn.length){
     const id=res.torn[0],e=board.edges.find(x=>x.id===id);
     toast(res.torn.length===1?L("Still related, now shown as a line","关系还在，已显示为连线"):L(`${res.torn.length} relations kept, now shown as lines`,`${res.torn.length} 条关系保留，已显示为连线`),
@@ -11294,7 +11331,8 @@ function aiSource(){
 }
 /* ── crew marks: state, cloud quota and the hover bubble ───────────────────────────── */
 function crewDrafts(k){return board.nodes.filter(n=>n.status==="sketch"&&n.by===k)}
-function crewMarkState(k){return crewState[k]?.busy?"busy":crewDrafts(k).length?"ready":""}
+/* Only work in progress shows on a mark. Drafts waiting are said once, by the "N drafts" pill beside it (design review 12-07). */
+function crewMarkState(k){return crewState[k]?.busy?"busy":""}
 /* the Cloud API's daily calls, only when there is a limit to count and the cloud is in use */
 function cloudQuota(){if(aiPref==="local"||!hasApi()||!apiRoutable())return null;const lim=cloudDailyLimit();if(lim==null)return null;return {lim,left:Math.min(lim,cloudLeft())}}
 function cloudResetText(){
@@ -11316,7 +11354,7 @@ function crewBubHTML(who){
     if(!q)return head+(where?`<div class="cb-sub">${esc(c.engine==="local"?L("Nothing leaves this computer","数据不离开这台电脑"):where)}</div>`:"");
     const low=q.left/q.lim<.2;
     return head+`<div class="cb-lim"><div class="r"><span>${L("Cloud calls today","今日云端调用")}</span><small>${esc(L(`${q.left} of ${q.lim} left`,`还剩 ${q.left}/${q.lim}`))}</small></div><div class="cb-bar${q.left<=0?" out":low?" low":""}"><b style="width:${(q.left/q.lim*100).toFixed(1)}%"></b></div></div>`
-      +(low?`<div class="cb-sub" style="margin-top:10px">${esc(studioState.status==="ready"?L("After that the crew keeps working on the local model.","用完后小组改用本地模型继续工作。"):L("After that the crew falls back to board checks.","用完后小组只做看板检查。"))}</div>`:"");
+      +(low?`<div class="cb-sub" style="margin-top:10px">${esc(studioState.status==="ready"?L("After that the crew keeps working on the local model.","用完后小组改用本地模型继续工作。"):L("After that the crew falls back to board checks.","用完后小组只做画板检查。"))}</div>`:"");
   }
   const a=AGENTS[who];if(!a)return "";const st=crewState[who],drafts=crewDrafts(who);
   const hd=`<div class="cb-hd"><span class="mk">${a.mk}</span>${esc(a.name)}<small>${st?.busy?L("Working","进行中"):drafts.length?L("Ready","已完成"):L("Free","空闲")}</small></div>`;
@@ -11357,19 +11395,22 @@ function renderCrew(){
   const setTip=`${L("Crew, model and settings","成员、模型与设置")} · ${L("Acts","动手")}: ${autonomyCustom?L("Custom","自定义"):L(ACT_LABEL[crewAct][0],ACT_LABEL[crewAct][1])}${quiet?" · "+quiet.tip:""}`;
   /* One entry for the crew, the model connection and settings. At rest it shows the crew's marks; it says what is
      wrong only when something is ("No AI connected", "Out of credits"), and nothing about where the model runs. */
-  /* A ring only says what a member is doing: a turning arc while it works, a closed ring while its drafts wait. */
+  /* A ring only says a member is working: a turning arc. With no model the crew can't work, so its faces step aside and
+     the pill becomes the one way to connect one ("Connect AI"); a click opens the connection, not the crew. */
   const C=2*Math.PI*16,turn=-(performance.now()%1600);
-  const marks=Object.values(AGENTS).map(a=>{const st=crewMarkState(a.key);
-    const ring=st==="busy"?`<svg class="ring" viewBox="0 0 36 36" style="animation-delay:${turn}ms"><circle class="tr" cx="18" cy="18" r="16"/><circle class="ar" cx="18" cy="18" r="16" stroke-dasharray="${(C*.28).toFixed(2)} ${C.toFixed(2)}"/></svg>`
-      :st==="ready"?`<svg class="ring" viewBox="0 0 36 36"><circle class="tr" cx="18" cy="18" r="16"/><circle class="ar" cx="18" cy="18" r="16"/></svg>`:"";
+  /* faces stay while the crew has something on (a member at work on built-in rules, or a thought waiting for you) */
+  const noModel=!mode.live&&!mode.busy&&!Object.values(crewState).some(x=>x?.busy)&&(!quiet||quiet.k==="nomodel");
+  const marks=noModel?"":Object.values(AGENTS).map(a=>{const st=crewMarkState(a.key);
+    const ring=st==="busy"?`<svg class="ring" viewBox="0 0 36 36" style="animation-delay:${turn}ms"><circle class="tr" cx="18" cy="18" r="16"/><circle class="ar" cx="18" cy="18" r="16" stroke-dasharray="${(C*.28).toFixed(2)} ${C.toFixed(2)}"/></svg>`:"";
     return `<span class="hub-mk${st?" rg "+st:""}" data-mk="${a.key}" aria-hidden="true"><span class="mk">${a.mk}</span>${ring}</span>`}).join("");
   const anyBusy=Object.values(crewState).some(x=>x?.busy);
   /* Cloud calls are never shown at rest; only a small ring and the count once under 20% are left. */
   const q=cloudQuota(),qLow=q&&q.left/q.lim<.2,qc=2*Math.PI*6.5;
   const qHTML=qLow?`<span class="hub-q${q.left<=0?" out":""}" data-crew-zone="model"><svg viewBox="0 0 16 16" aria-hidden="true"><circle class="tr" cx="8" cy="8" r="6.5"/><circle class="ar" cx="8" cy="8" r="6.5" stroke-dasharray="${(qc*q.left/q.lim).toFixed(2)} ${qc.toFixed(2)}"/></svg>${q.left}</span>`:"";
   const qTip=qLow?" · "+cloudBudgetLine():"";
-  const hubCls=`crew-hub${mode.live?" live":" off"}${quiet?" quiet-"+quiet.k:""}${anyBusy?" busy":""}`,hubExp=String(typeof crewPopOpen!=="undefined"&&crewPopOpen),hubLbl=setTip+(mode.live?"":" · "+modeLbl)+qTip;
-  const tail=`${mode.live?"":`<span class="hub-l" data-crew-zone="model">${esc(modeLbl)}</span>`}${qHTML}${ic("chev","ico cm-chev")}`;
+  const hubCls=`crew-hub${mode.live?" live":" off"}${noModel?" nomk":""}${quiet?" quiet-"+quiet.k:""}${anyBusy?" busy":""}`,hubExp=String(typeof crewPopOpen!=="undefined"&&crewPopOpen),hubLbl=setTip+(mode.live?"":" · "+modeLbl)+qTip;
+  const plain=noModel&&!hasApi()&&aiPref!=="local";   // nothing set up yet: say what to do, not what is missing
+  const tail=`${mode.live?"":`<span class="hub-l" data-crew-zone="model">${esc(plain?L("Connect AI","连接 AI"):modeLbl)}</span>`}${qHTML}${ic("chev","ico cm-chev")}`;
   /* Update the button in place. Rebuilding it on every render (opening the crew panel renders it) dropped keyboard focus
      and restarted the hover spread from rest, so the icons jumped on each click (Mars, 2026-12-04). A mark is only
      touched where its ring changes; otherwise only its class moves, and CSS animates that. */
@@ -11723,6 +11764,7 @@ function renderStudioPop(){
       </div>
     </div>
     ${stReady&&!models.length?`<div class="sp-hint">${L("Relaunch","重新启动")} <code>Start Local Model.command</code> ${L("to switch models.","以切换本地模型。")}</div>`:""}
+    ${$("crewSetBtn")?.classList.contains("nomk")?`<button type="button" class="sp-crewlink" data-sp="crew"><span>${L("Crew and what it may do","成员和它们能做什么")}</span>${ic("chev","ico")}</button>`:""}
 `;
 }
 function toggleStudioPopover(force){
@@ -12394,7 +12436,7 @@ function markUnsourced(){
     else if(based&&n.noBasis){delete n.noBasis;if(n.wBy?.who==="rules"&&n.weight==="proposed"){delete n.weight;delete n.wBy}}
   }
 }
-function renderAll(){if(DEMO)renderDemoCue();markUnsourced();splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
+function renderAll(){palHintCheck();if(DEMO)renderDemoCue();markUnsourced();splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
   litCache=null;renderBays();renderNodes();drawWires();renderRail();renderCrew();renderMargin();renderSelbar();renderBars();renderLineCtx();renderWirePop?.();syncHistoryBtns?.();syncCopilotBoard?.();if(typeof renderDecisions==="function")renderDecisions();if(typeof renderPctx==="function")renderPctx();
   $("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+appBrand();
   const archCount=board.nodes.filter(n=>!n.tombstone&&n.archived).length;
@@ -15037,7 +15079,7 @@ ${found.map((x,i)=>`[${i+1}] ${x.title}: ${x.text}`).join("\n")}`;
   const note=dropped?`\n\n${L(`(Left out ${dropped} statement${dropped>1?"s":""} the sources don't support.)`,`（已删去 ${dropped} 句资料不支持的内容。）`)}`:"";
   return {text:`${kept.join(" ")}${note}\n\n**${L("Sources","资料来源")}**\n${list}`,sources:found.length,dropped,found};
 }
-const PIN_SOURCES_CHIP=lang=>lang?(lang==="zh"?"把这些资料钉到看板上":"Pin these sources to the board"):L("Pin these sources to the board","把这些资料钉到看板上");
+const PIN_SOURCES_CHIP=lang=>lang?(lang==="zh"?"把这些资料钉到画板上":"Pin these sources to the board"):L("Pin these sources to the board","把这些资料钉到画板上");
 /* Pin the sources a fact answer cited as Source cards (Reported), so they can be wired to the work. */
 function pinFactSources(found){
   if(!found?.length)return toast(L("No sources to pin.","没有可钉的资料。"));
@@ -15048,7 +15090,7 @@ function pinFactSources(found){
   });
   log("scout",`Pinned ${made.length} source${made.length>1?"s":""} from a fact answer: ${made.map(n=>esc(n.title)).join(", ")}`,made[0].id);
   sel=made.map(n=>n.id);renderAll();persist();follow(made);
-  toast(L(`Pinned ${made.length} source${made.length>1?"s":""} to the board.`,`已把 ${made.length} 条资料钉到看板上。`));
+  toast(L(`Pinned ${made.length} source${made.length>1?"s":""} to the board.`,`已把 ${made.length} 条资料钉到画板上。`));
 }
 /* ── Desk research (Mars, 2026-12-07) ───────────────────────────────────────
    Failing case: on a board weighing how an AI writing tool should step in on errors, "你是否有做过桌面调研?" went to
@@ -15218,7 +15260,7 @@ function deskCompose(r){
   return parts.join("\n\n");
 }
 const SEARCH_SETUP_CHIP=lang=>lang==="zh"?"设置网络搜索":"Set up web search";
-const isPinChip=c=>c===PIN_SOURCES_CHIP("en")||c===PIN_SOURCES_CHIP("zh");
+const isPinChip=c=>c===PIN_SOURCES_CHIP("en")||c===PIN_SOURCES_CHIP("zh")||c==="把这些资料钉到看板上";   // the 7 Dec wording, still on saved replies
 const isSearchSetupChip=c=>c===SEARCH_SETUP_CHIP("en")||c===SEARCH_SETUP_CHIP("zh");
 /* the whole desk research turn: plan, search, answer. step (a Copilot trace step) shows each stage as it happens.
    Returns null when there is nothing public to look up, so Scout reads the board instead. */
@@ -15233,8 +15275,8 @@ async function deskResearch(text,{ctx=[],hist=[],signal,mode="explicit",step=nul
   const queries=plan.desk.map(d=>d.search);
   show(L(`Searching ${queries.map(q=>`“${q}”`).join(", ")}…`,`正在搜索${queries.map(q=>`「${q}」`).join("、")}…`));
   const {found,why,reached}=await deskSearch(plan.desk,{signal});
-  const via=found.some(x=>x.via==="Keenable")?"Keenable":L("Wikipedia","维基百科");
-  show(null,found.length?L(`${queries.length} search${queries.length>1?"es":""} · ${found.length} source${found.length>1?"s":""} · ${via}`,`搜了 ${queries.length} 次 · ${found.length} 条资料 · ${via}`):L(`${queries.length} search${queries.length>1?"es":""} · nothing relevant`,`搜了 ${queries.length} 次 · 没有相关资料`));
+  const via=found.some(x=>x.via==="Keenable")?"":L(" · Wikipedia"," · 维基百科");   // a provider's brand name told the person nothing (7 Dec review); Wikipedia does
+  show(null,found.length?L(`${queries.length} search${queries.length>1?"es":""} · ${found.length} source${found.length>1?"s":""}${via}`,`搜了 ${queries.length} 次 · ${found.length} 条资料${via}`):L(`${queries.length} search${queries.length>1?"es":""} · nothing relevant`,`搜了 ${queries.length} 次 · 没有相关资料`));
   let ans={kept:[],dropped:0,live:false};
   if(found.length){show(L(`Reading ${found.length} source${found.length>1?"s":""}…`,`正在读 ${found.length} 条资料…`));ans=await deskAnswer(text,plan,found,{signal,lang})}
   const r={lang,plan,found,kept:ans.kept,dropped:ans.dropped,notIn:ans.notIn||[],live:ans.live,modelWhy:found.length&&modelExpected()?ans.why||"":"",field:plan.field,queries,reached,why};
@@ -16350,14 +16392,14 @@ function renderStrip(){
     {const lg=noteLong(n),tip=lg?L("Sticky layout","便签排版"):L("Long note layout","长文排版");h+=`<button type="button" class="ico-btn" data-k="note-form" data-tip="${tip}" aria-label="${tip}" aria-pressed="${lg}">${ic(lg?"note":"notepad")}</button>`}
   } else if(n.type==="notepad"){
     h+=`<button type="button" data-k="edit-tag" data-tip="${L("Edit tag","编辑标签")}">${ic("tag")}<span>${esc(n.tag||(uiLang()==="zh"?"记事本":"Notepad"))}</span></button>`;
-    h+=`<button type="button" data-k="fork" data-tip="${L("Explore directions","探索方向")}">${ic("sparkles")}<span>${L("Explore","探索")}</span></button>`;
+    h+=`<button type="button" data-k="fork" data-tip="${L("Explore directions","探索方向")}">${ic("sparkles")}<span>${L("Directions","方向")}</span></button>`;
   } else if(["image","frame","recording","proof"].includes(n.type)){
     h+=`<button type="button" data-k="look" data-tip="${L("View · Space","查看 · 空格")}">${ic(n.type==="recording"?"play":"eye")}<span>${L(n.type==="recording"?"Play":"View","查看")}</span></button>`;
     if(n.type==="image"||n.type==="frame"){
       h+=`<button type="button" data-k="reverse-prompt" data-tip="${L("Read the prompt from the picture","从画面反推提示词")}">${ic("sparkles")}<span>${esc(n.plPack?L("Prompt Pack","提示词包"):L("Reverse","反推"))}</span></button>`;
     }
   } else if(["synthesis","idea"].includes(n.type)){
-    h+=`<button type="button" data-k="fork" data-tip="${L("Explore directions","探索方向")}">${ic("sparkles")}<span>${L("Explore","探索")}</span></button>`;
+    h+=`<button type="button" data-k="fork" data-tip="${L("Explore directions","探索方向")}">${ic("sparkles")}<span>${L("Directions","方向")}</span></button>`;
   } else if(n.type==="list"){
     h+=`<button type="button" data-k="kanban" data-tip="${L("Turn into a kanban","转为看板")}">${ic("kanban")}<span>${L("Kanban","看板")}</span></button>`;
   } else if(n.type==="kanban"){
@@ -16365,7 +16407,10 @@ function renderStrip(){
   } else if(n.type==="treemap"){
     h+=`<button type="button" data-k="tm-dirs" data-tip="${L("Turn into directions","生成方向")}">${ic("sparkles")}<span>${L("Directions","方向")}</span></button>`;
   } else if(n.type==="direction"){
-    h+=`<button type="button" data-k="look" data-tip="${L("Preview · Space","预览 · 空格")}">${ic("eye")}<span>${L("Preview","预览")}</span></button>`;
+    /* the person's next move on it, not a preview that Space already gives (7 Dec review) */
+    const ad=board.adopted[n.idea]===n.id;
+    h+=ad?`<button type="button" data-k="result" data-tip="${L(n.outcome?"Change the test result":"Record a test result","记录测试结果")}">${ic("check")}<span>${L("Result","结果")}</span></button>`
+      :`<button type="button" data-k="adopt" data-tip="${L("Adopt this direction","采纳这个方向")}">${ic("check")}<span>${L("Adopt","采纳")}</span></button>`;
   }
   h+=`<span class="vsep"></span>`;
   h+=`<button type="button" class="ico-btn" data-k="copilot" data-tip="${L("Ask Copilot","问问 Copilot")}" aria-label="${L("Ask Copilot","问问 Copilot")}">${ic("ask")}</button>`;
@@ -16398,7 +16443,12 @@ function placeStrip(){
   const midX=(a.x+b.x)/2;
   const x=clamp(midX-sw/2,minX,maxX);
   const fitsTop=a.y-sh-10>=68;
-  const y=fitsTop?a.y-sh-10:Math.min(b.y+10,innerHeight-sh-18);
+  /* above the card unless that covers a neighbour's text and below doesn't (7 Dec review: it hid the evidence line of
+     the card above); the overlap counted is area, so a sliver of a gap edge doesn't flip it */
+  const me=nodeEl(n.id),over=y0=>{let t=0;for(const el of $("nodes").children){if(el===me||el.hidden)continue;const r=el.getBoundingClientRect();
+    const w=Math.min(r.right,x+sw)-Math.max(r.left,x),h=Math.min(r.bottom,y0+sh)-Math.max(r.top,y0);if(w>0&&h>0)t+=w*h}return t};
+  const yTop=a.y-sh-10,yBot=Math.min(b.y+10,innerHeight-sh-18);
+  const y=fitsTop&&!(over(yTop)>0&&over(yBot)<over(yTop)&&b.y+10+sh<innerHeight-18)?yTop:yBot;
   s.style.left=Math.round(x)+"px";s.style.top=Math.round(y)+"px";
 }
 function fullCardMenuActs(n){
@@ -16428,7 +16478,7 @@ let cardMenuOpen=false;
 function openCardMenu(n,x,y){
   const cm=$("cardMenu");if(!cm||!n)return;
   const acts=fullCardMenuActs(n);
-  const head=`<div class="cm-head"><b>${esc(titleOf(n))}</b><span class="chip">${esc(cardWord(n))}</span></div>`;
+  const head=`<div class="cm-head"><b>${esc(titleOf(n))}</b><span class="chip">${esc(n.type==="direction"&&n.status!=="sketch"?ebWord(n):cardWord(n))}</span></div>`;   // "A · … Direction A" said the letter twice
   const items=acts.map(a=>{
     if(a.sep)return `<div class="cm-sep"></div>`;
     return `<button type="button" data-cm="${a.k}" class="${a.cls||""}"><span class="cm-lbl">${a.ic?ic(a.ic):""}<span>${esc(a.label)}</span></span>${a.key?`<kbd>${a.key}</kbd>`:""}</button>`;
@@ -18996,7 +19046,7 @@ let cpTarget=null; /* the crew member the designer is addressing in the panel: s
 let copilotOpen=false,copilotMode="auto",copilotAbort=null,copilotStreaming=false,cpCloseTimer=0,cpPeekTimer=0,cpAskNow="";
 const cpKey=id=>"cp-"+id;
 function clearCopilotPeek(){clearTimeout(cpPeekTimer);$("copilotBtn")?.classList.remove("is-peek")}
-function openCopilot(open,focusNode=null){
+function openCopilot(open,focusNode=null){setTimeout(palHintCheck,400);
   hideTip();clearCopilotPeek();
   copilotOpen=typeof open==="boolean"?open:!copilotOpen;
   const p=$("copilotPanel"),btn=$("copilotBtn");if(!p)return;
@@ -19628,12 +19678,12 @@ function renderCopilotTraceNow(m){
   const headState=live?"run":errCnt?"fail":tr.steps.some(x=>x.status==="skipped")?"stop":"done";
   const body=tr.steps.map(s=>{
     const fa=traceActorInfo(s.from),ta=traceActorInfo(s.to);
-    const ms=s.ms?`${(s.ms/1000).toFixed(1)}s`:(s.status==="running"?L("working…","处理中…"):"");
+    const ms=s.status==="running"?L("working…","处理中…"):"";   // a finished step's time ("0.0s") said nothing (7 Dec review)
     const st=s.status==="running"?"run":s.status==="done"?"done":s.status==="skipped"||s.status==="stopped"?"stop":s.status==="error"||s.status==="failed"?"fail":"wait";
     return `<div class="cp-trace-step${s.handoff?" handoff":""}${s.status==="running"?" live":""}" data-s="${st}">
-      <div class="cp-trace-top"><span class="cp-trace-route">${STEP_ICON[st]}<span class="sr">${esc(L(STEP_SAY[st][0],STEP_SAY[st][1]))}: </span><span class="mk">${fa.mk}</span><span>${esc(fa.name)} → ${esc(ta.name)}${s.handoff?L(" (review)","（复核）"):s.kind==="revise"?L(" (revision)","（修改）"):""}</span></span><span class="cp-trace-tag">${esc(ms)}</span></div>
+      <div class="cp-trace-top"><span class="cp-trace-route">${st==="done"?"":STEP_ICON[st]}<span class="sr">${esc(L(STEP_SAY[st][0],STEP_SAY[st][1]))}: </span><span class="mk">${ta.mk}</span><span>${esc(ta.name)}${s.handoff?L(" · review","（复核）"):s.kind==="revise"?L(" · revision","（修改）"):""}</span></span><span class="cp-trace-tag">${esc(ms)}</span></div>
       ${s.contextTag?`<div class="cp-trace-ctx">${esc(s.contextTag)}</div>`:""}
-      ${s.task?`<div class="cp-trace-task">${esc(s.task)}</div>`:""}
+      ${s.task&&!(s.kind==="desk")?`<div class="cp-trace-task">${esc(s.task)}</div>`:""}
       ${s.output?`<div class="cp-trace-out">${mdLite(s.output)}</div>`:""}
     </div>`;
   }).join("");
@@ -19756,6 +19806,19 @@ function isCasualCopilotTurn(raw){
   return /^(?:hey|hi|hello|yo|sup|what'?s?\s*up|whats?\s*up|how\s+are\s+you|good\s+(?:morning|afternoon|evening)|thanks|thank\s+you|thx|ok|okay|k|kk|cool|nice|great|awesome|no|nope|nah|not\s+yet|nothing|never\s*mind|nvm|yes|yep|yeah|yup|sure|got\s+it|gotcha|all\s+good|sounds\s+good|嗨|你好|哈喽|早|谢谢|好的|好|行|嗯|不用|没有|没|不)\b[\s!,.?manbrobuddythere]*$/i.test(t);
 }
 const cardCount=n=>L(`${n} kept card${n===1?"":"s"}`,`${n} 张已保留的卡片`);
+/* the evidence count says what it counts: "24 cards (7 observed, 2 reported)" read as a sum that doesn't add up */
+const evidenceCount=t=>{const n=t.observed+t.reported+(t.proposed||0);return !n?L("None of them is evidence yet.","其中还没有证据。"):L(`${n} of them evidence: ${t.observed} observed, ${t.reported} reported${t.proposed?`, ${t.proposed} proposed`:""}.`,`其中 ${n} 张是证据：实测 ${t.observed}，转述 ${t.reported}${t.proposed?`，设想 ${t.proposed}`:""}。`)};
+/* with no model, "which direction holds up?" gets what the board says about each one, never a pick (7 Dec review) */
+function noModelDirections(q){
+  if(!/\b(which|compare|pick|choose|best|better|stronger|strongest|vs|versus|hold(?:s)? up)\b|哪个|哪一个|比较|对比|选哪|更好|站得住/i.test(q))return null;
+  const ds=board.nodes.filter(n=>n.type==="direction"&&!n.tombstone&&!n.archived);if(ds.length<2)return null;
+  const state=d=>board.adopted[d.idea]===d.id?L("adopted","已采纳"):setAsideFor(d)?L("set aside","已搁置"):d.status==="sketch"?L("draft","草稿"):L("open","未定");
+  const rows=ds.slice(0,6).map(d=>{const g=groundOf(d),res=d.outcome?.result;
+    return `- **${d.letter?d.letter+" · ":""}${clip(titleOf(d),60)}**${L(": ","：")}${state(d)}${L(", ","，")}${g.txt.toLowerCase?.()===g.txt?g.txt:g.txt.charAt(0).toLowerCase()+g.txt.slice(1)}${g.sup.length?L(` (${g.sup.length} source${g.sup.length===1?"":"s"})`,`（${g.sup.length} 个来源）`):""}${res?L(`, test ${res}`,`，测试结果：${res}`):""}`});
+  const same=new Set(ds.map(d=>d.idea)).size===1&&new Set(ds.map(d=>groundOf(d).sup.length)).size===1;
+  return L("Without a model I can't weigh them for you. What the board shows about each:","没有模型，我没法替你权衡。画板上每个方向的情况：")+"\n\n"+rows.join("\n")
+    +(same?"\n\n"+L("They all stand on the same claim and evidence, so the evidence alone doesn't separate them.","它们都建立在同一个论点和同一组证据上，单看证据分不出高下。"):"");
+}
 /* Next moves read off the board's own state, for answers given without a model. */
 function boardNextMoves(f){
   const out=[],vis=visibleNodes(),ink=vis.filter(n=>n.status==="ink");
@@ -19858,10 +19921,12 @@ function copilotLocalReply(text,ctx){
     const kw=searchQuery(text)||topicOf(f?.text||board.title||"design reference");
     reply=`Scout can pull public reference imagery so our discussion is anchored in real examples rather than memory.`;
     proposals.push({kind:"search",title:"Web reference search",query:kw});
+  }else if(noModelDirections(String(text||""))){
+    reply=noModelDirections(String(text||""));
   }else if(/\b(direction|fork|option|plan|next|suggest|idea|compare|tradeoff|versus|vs)\b/.test(q)||copilotMode==="plan"){
     /* Without a model, only say what the board itself shows: no invented directions. */
     const moves=boardNextMoves(f);
-    reply=L(`${cardCount(all.length)} on the board (${t.observed} observed, ${t.reported} reported, ${t.proposed} proposed).`,`画板上有 ${cardCount(all.length)}（实测 ${t.observed}，转述 ${t.reported}，设想 ${t.proposed}）。`)+(moves.length?L(" From what is on it, the next moves are:","从现有内容看，下一步可以：")+`\n\n${moves.map((m,i)=>`${i+1}. ${m}`).join("\n")}`:"");
+    reply=L(`${cardCount(all.length)} on the board. `,`画板上有 ${cardCount(all.length)}，`)+evidenceCount(t)+(moves.length?L(" From what is on it, the next moves are:","从现有内容看，下一步可以：")+`\n\n${moves.map((m,i)=>`${i+1}. ${m}`).join("\n")}`:"");
     visuals=buildCopilotBoardVisuals(all,t,f,q);
   }else if(f){
     const ft=titleOf(f),ends=/[?？!！。.…]$/.test(ft);   // a title that ends a sentence needs no colon after it
@@ -19870,7 +19935,7 @@ function copilotLocalReply(text,ctx){
   }else{
     const sk=board.nodes.filter(n=>n.status==="sketch");
     const drifted=board.nodes.filter(n=>n.type==="proof"&&driftOf(n).moved.length);
-    reply=L(`On **${board.title||"this board"}**: ${cardCount(all.length)} (${t.observed} observed, ${t.reported} reported)${sk.length?` and ${sk.length} draft${sk.length===1?"":"s"} waiting for you`:""}.`,`**${board.title||"这块画板"}**上有 ${cardCount(all.length)}（实测 ${t.observed}，转述 ${t.reported}）${sk.length?`，还有 ${sk.length} 张草稿等你决定`:""}。`)
+    reply=L(`On **${board.title||"this board"}**: ${cardCount(all.length)}${sk.length?` and ${sk.length} draft${sk.length===1?"":"s"} waiting for you`:""}. `,`**${board.title||"这块画板"}**上有 ${cardCount(all.length)}${sk.length?`，还有 ${sk.length} 张草稿等你决定`:""}；`)+evidenceCount(t)
       +(drifted.length?L(` **${titleOf(drifted[0])}** came from a card that has changed since.`,`**${titleOf(drifted[0])}** 的来源卡片后来改过。`):"");
     visuals=buildCopilotBoardVisuals(all,t,f,q);
   }
@@ -19887,6 +19952,9 @@ function cpDecisionNewsLine(){
 }
 function offlineLead(why){
   const w=why||noModelWhy();
+  /* say it once (design review 7 Dec): "No AI model answered. No AI model is connected." read as the same line twice */
+  if(w===L("No AI model is connected","尚未连接 AI 模型"))return L(`**No AI model answered:** none is connected. Here is only what ${appBrand()} can read off the board itself:\n\n`,`**没有 AI 模型作答：**还没有连接模型。以下只是${zhBrand()}能从画板上直接读出的内容：\n\n`);
+  if(w===L("No AI model answered","没有 AI 模型响应"))return L(`**No AI model answered.** Here is only what ${appBrand()} can read off the board itself:\n\n`,`**没有 AI 模型作答。**以下只是${zhBrand()}能从画板上直接读出的内容：\n\n`);
   return L(`**No AI model answered.** ${w}. Here is only what ${appBrand()} can read off the board itself:\n\n`,`**没有 AI 模型作答。**${w}。以下只是${zhBrand()}能从画板上直接读出的内容：\n\n`);
 }
 /* ── Copilot as a teammate (Mars, 2026-11-30) ─────────────────────────────
@@ -23192,7 +23260,7 @@ async function goToDecision(bid,did){
   if(typeof palOpen!=="undefined"&&palOpen)closePalette();else setOmniMode("cmd",{focus:false,silent:true});
   findQuery="";const inp=$("findIn");if(inp)inp.value="";
   if(bid&&bid!==board.id){await switchBoard(bid);await wait(calm()?0:350)}
-  const n=byId(did);if(!n)return;select([n.id],{menus:false});focusNodes([n],1,calm()?0:420);openDecisions(true,{dir:n.id});
+  const n=byId(did);if(!n)return;select([n.id],{menus:false});focusNodes([n],1,calm()?0:420);await wait(calm()?0:430);openDecisions(true,{dir:n.id});
 }
 function findAwayHTML(away,q){
   return `<div class="find-sec">${L("Put away","收起来的")}</div><div class="find-list" role="listbox" aria-label="${L("Put away","收起来的")}">${away.map(n=>`<button type="button" class="find-item away" role="option" aria-selected="false" data-faway="${esc(n.id)}">
@@ -23443,7 +23511,9 @@ document.addEventListener("click",e=>{
 /* arrow keys move along the switch, like any radio group */
 $("partSw").addEventListener("keydown",e=>{const i=SPEAK_LEVELS.indexOf(crewSpeak);let j=null;if(e.key==="ArrowRight"||e.key==="ArrowDown")j=Math.min(2,i+1);else if(e.key==="ArrowLeft"||e.key==="ArrowUp")j=Math.max(0,i-1);if(j===null||j===i)return;e.preventDefault();setSpeak(SPEAK_LEVELS[j]);$("partSw").querySelector(`[data-part="${SPEAK_LEVELS[j]}"]`)?.focus()});
 $("crew").addEventListener("click",e=>{
-  if(e.target.closest("#crewSetBtn")){if(studioPopOpen){toggleStudioPopover(false);return}if(agentPopKey){toggleAgentPop(null);return}toggleCrewPop();return}
+  if(e.target.closest("#crewSetBtn")){if(studioPopOpen){toggleStudioPopover(false);return}if(agentPopKey){toggleAgentPop(null);return}
+    if(e.target.closest("#crewSetBtn.nomk")){if(crewPopOpen)toggleCrewPop(false);toggleStudioPopover(true);return}
+    toggleCrewPop();return}
 });
 $("routeWrap")?.addEventListener("click",e=>{
   const rt=e.target.closest("#route");
@@ -23502,13 +23572,14 @@ $("studioPop")?.addEventListener("click",async e=>{
   if(act==="autonomy"){toggleStudioPopover(false);openAutonomyDialog();return}
   if(act==="adv-auto"){toggleAdvisorAuto();return}
   if(act==="memory"){toggleStudioPopover(false);memoryDialog();return}
+  if(act==="crew"){toggleStudioPopover(false);toggleCrewPop(true);return}
   if(act==="copilot"){toggleStudioPopover(false);openCopilot(true)}
 });
 $("crew").addEventListener("pointerover",e=>{const b=e.target.closest("[data-agent]");if(b)showAgentTip(b.dataset.agent,b)});
 $("crew").addEventListener("pointerout",e=>{if(!e.relatedTarget||!e.relatedTarget.closest?.("[data-agent]"))hideTip()});
 document.addEventListener("pointerdown",e=>{
   if(!e.target.closest?.("[data-agent]"))hideTip();
-  if(studioPopOpen&&!e.target.closest?.("#studioPop")&&!e.target.closest?.("#crewModeBtn"))toggleStudioPopover(false);
+  if(studioPopOpen&&!e.target.closest?.("#studioPop")&&!e.target.closest?.("#crewModeBtn")&&!e.target.closest?.("#crewSetBtn.nomk"))toggleStudioPopover(false);
   if(reviewPopOpen&&!e.target.closest?.("#reviewPop")&&!e.target.closest?.("#reviewBtn"))toggleReviewPop(false);
   if(catchUpOpen&&!e.target.closest?.("#catchUp")&&!e.target.closest?.("#partSw")&&!e.target.closest?.("#advPop")&&!e.target.closest?.(".adv-pin")&&!e.target.closest?.("#nodes"))toggleCatchUp(false);
   if(crewPopOpen&&!e.target.closest?.("#crewPop")&&!e.target.closest?.("#crewSetBtn")&&!e.target.closest?.("dialog"))toggleCrewPop(false);
@@ -23603,7 +23674,10 @@ function boardsDialog(){toggleBoardsPop()}
 function systemSettingsDialog(){
   const theme=store.get(".theme",null)||"auto";
   const opt=(t,l)=>`<button type="button" data-th="${t}" aria-pressed="${theme===t}"><i class="sw ${t}"></i>${l}</button>`;
-  const readyMcps=MCP_PROVIDERS.filter(mp=>mcpProvReady(mp.id)).map(mp=>mp.name);
+  /* "Configured" only for what the person set up or used: GitHub's public read and Notebook's default command are ready
+     out of the box, and a fresh install said "Configured: GitHub, Google Notebook" (7 Dec review) */
+  const setUp=mp=>{const c=mcpCfg[mp.id]||{};return !!(c.token||c.url&&c.url!==mp.url||c.command&&c.command!==mp.command||mcpDiscoveredTools[mp.id]?.length||mcpBoardCtx().some(x=>x.provider===mp.id))};
+  const readyMcps=MCP_PROVIDERS.filter(mp=>mcpProvReady(mp.id)&&setUp(mp)).map(mp=>mp.name);
   const mcpSub=readyMcps.length?L(`Configured: ${readyMcps.join(", ")}`,`已配置：${readyMcps.join("、")}`):L("GitHub, Notion, Figma and more","GitHub、Notion、Figma 等");
   dlg.className="sheet sys-sheet";
   dlg.innerHTML=`<header class="sh-head">
@@ -26069,7 +26143,7 @@ function decisionRecords(){
   const line=t=>String(t||"").replace(/\s+/g," ").trim(),full=e=>line(e.title||e.text||titleOf(e)),lt=d=>d.letter?d.letter+" · ":"";
   const wt=e=>e.weight&&WEIGHTS[e.weight]?T(` (${weightLabel(e.weight)})`,`（${weightLabel(e.weight)}）`):"",fromOf=e=>e.prov?.from?` · ${line(e.prov.from)}`:"";
   const iso=t=>{const d=new Date(t||NOW());return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
-  const link=madrBoardLink(),today=iso(NOW()),boardName=line(board.title)||T("Untitled board","未命名看板");
+  const link=madrBoardLink(),today=iso(NOW()),boardName=line(board.title)||T("Untitled board","未命名画板");
   const st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")};
   const list=[...decided].sort((a,b)=>(a.at||0)-(b.at||0));
   return list.map((x,i)=>{
@@ -26079,7 +26153,7 @@ function decisionRecords(){
     const o=["---","status: accepted",`date: ${iso(x.at)}`,`decision-makers: ${madrYaml(who)}`];
     if(consulted.length)o.push(`consulted: ${consulted.map(madrYaml).join(", ")}`);
     o.push("---","",`# ${full(dir)}`,"");
-    o.push(`> ${T(`Snapshot from the board “${boardName}”, exported ${today}. What this decision rests on, its reopen signs and the crew’s re-checks stay live on the board`,`快照，来自看板「${boardName}」，导出于 ${today}。这个决定的依据、重开条件和成员复核都在看板上持续更新`)}${link?T(`: ${link}`,`：${link}`):T(".","。")}`,"");
+    o.push(`> ${T(`Snapshot from the board “${boardName}”, exported ${today}. What this decision rests on, its reopen signs and the crew’s re-checks stay live on the board`,`快照，来自画板「${boardName}」，导出于 ${today}。这个决定的依据、重开条件和成员复核都在画板上持续更新`)}${link?T(`: ${link}`,`：${link}`):T(".","。")}`,"");
     o.push(`## ${H("ctx")}`,"",line(claim.text||claim.title||titleOf(claim)),"");
     o.push(`## ${H("opts")}`,"");for(const d of opts)o.push(`* ${lt(d)}${full(d)}`);o.push("");
     o.push(`## ${H("out")}`,"",T(`Chosen option: “${lt(dir)}${full(dir)}”, because ${line(dir.whyYes)||"(no reason written)"}`,`选择：「${lt(dir)}${full(dir)}」，因为${line(dir.whyYes)||"（未写理由）"}`),"");
@@ -26094,7 +26168,7 @@ function decisionRecords(){
     if(dir.held?.why)o.push(`* ${T("Still holds","仍然成立")}${T(": ","：")}${line(dir.held.why)}`);
     const signs=typeof reopenSigns==="function"?reopenSigns(dir):[];
     if(signs.length){o.push(`* ${T("Reopen if","出现这些就重开")}`);for(const s of signs)o.push(`  * ${line(s.text)}`)}
-    if(st[x.st])o.push(`* ${T("On the board at export","导出时看板上的状态")}${T(": ","：")}${st[x.st]}`);
+    if(st[x.st])o.push(`* ${T("On the board at export","导出时画板上的状态")}${T(": ","：")}${st[x.st]}`);
     return {name:`${madrSlug(dir.title||dir.text,i+1)}.md`,md:o.join("\n")+"\n"};
   });
 }
@@ -26140,20 +26214,38 @@ function decPick(){
   for(const id of sel||[]){const n=byId(id);const d=decided.find(x=>x.dir.id===id||x.claim.id===id||(n?.type==="direction"&&x.claim.id===n.idea));if(d)return d.dir.id}
   return decided[0].dir.id;
 }
+/* The record opens beside the card whose stamp opened it, so the eye travels a few pixels, not across the screen
+   (design review 12-06 E). Right of the card when there is room, else left; if neither fits (or the card is off
+   screen, or a phone), it keeps its home at the top left. */
+function placeDecPanel(){
+  const pane=$("decPanel");if(!pane)return;
+  pane.classList.remove("at-card","from-r");pane.style.left=pane.style.top=pane.style.maxHeight="";
+  const el=decFocus&&nodeEl(decFocus);if(!el||innerWidth<=640)return;
+  const r=el.getBoundingClientRect(),w=pane.offsetWidth,gap=16,top0=64;
+  const cp=$("copilotPanel"),maxR=(copilotOpen&&cp&&!cp.hidden?cp.getBoundingClientRect().left:innerWidth)-gap;
+  if(r.bottom<top0||r.top>innerHeight-40||r.right<0||r.left>maxR)return;
+  let x=null,fromR=false;
+  if(r.right+gap+w<=maxR)x=r.right+gap;else if(r.left-gap-w>=gap){x=r.left-gap-w;fromR=true}
+  if(x==null)return;
+  const y=Math.max(top0,Math.min(Math.round(r.top),innerHeight-gap-Math.min(pane.offsetHeight||360,innerHeight-top0-gap)));
+  pane.style.left=Math.round(x)+"px";pane.style.top=y+"px";pane.style.maxHeight=`calc(100% - ${y}px - ${gap}px - env(safe-area-inset-bottom,0px))`;
+  pane.classList.add("at-card");pane.classList.toggle("from-r",fromR);
+}
+addEventListener("resize",()=>{if(typeof decOpen!=="undefined"&&decOpen){placeDecPanel();$("app")?.classList.toggle("dv-on",!!pcOpen||!$("decPanel").classList.contains("at-card"))}});
 function openDecisions(force,{focusWhy=null,dir=null}={}){
   let next=force===undefined?!decOpen:!!force;const pane=$("decPanel");if(!pane)return;
   if(next){const id=dir||(focusWhy&&byId(focusWhy)?focusWhy:null)||decPick();
     if(!id){if(force===undefined)toast(L("Nothing decided yet. Adopt a direction and its record opens from the card.","还没有决定。采纳一个方向后，从卡片上打开它的记录。"));return}
     if(decOpen&&id===decFocus&&!focusWhy&&force===undefined)next=false;
-    else if(decOpen&&id!==decFocus){decFocus=id;pane._sig="";renderDecisions();requestAnimationFrame(()=>pane.focus({preventScroll:true}));return}
+    else if(decOpen&&id!==decFocus){decFocus=id;pane._sig="";renderDecisions();placeDecPanel();requestAnimationFrame(()=>pane.focus({preventScroll:true}));return}
     else decFocus=id}
   if(next===decOpen&&!focusWhy)return;
   if(next&&pcOpen)pcSetOpen(false);
-  decOpen=next;$("app")?.classList.toggle("dv-on",decOpen);
-  if(decOpen){pane.hidden=false;if(!calm()){pane.classList.add("dv-enter");requestAnimationFrame(()=>requestAnimationFrame(()=>pane.classList.remove("dv-enter")))}renderDecisions();sfx?.("pop");
+  decOpen=next;
+  if(decOpen){pane.hidden=false;renderDecisions();placeDecPanel();$("app")?.classList.toggle("dv-on",!pane.classList.contains("at-card"));if(!calm()){pane.classList.add("dv-enter");requestAnimationFrame(()=>requestAnimationFrame(()=>pane.classList.remove("dv-enter")))}sfx?.("pop");
     if(focusWhy)requestAnimationFrame(()=>{const t=qs(`[data-dv-why="${focusWhy}"]`,pane);if(t){t.closest(".dv-dec")?.scrollIntoView({block:"nearest"});t.focus()}});
     else requestAnimationFrame(()=>pane.focus({preventScroll:true}))}
-  else{if(calm()){pane.hidden=true}else{pane.classList.add("dv-closing");setTimeout(()=>{if(!decOpen){pane.hidden=true}pane.classList.remove("dv-closing")},240)}}
+  else{$("app")?.classList.toggle("dv-on",!!pcOpen);if(calm()){pane.hidden=true}else{pane.classList.add("dv-closing");setTimeout(()=>{if(!decOpen){pane.hidden=true}pane.classList.remove("dv-closing")},240)}}
   renderDecBtn();
 }
 function decSaveText(n,f,val){
@@ -26757,7 +26849,9 @@ function pcChangeHTML(c,{hist=false}={}){
    a decision rested on is said by a toast and marks that decision; the panel holds the rest. */
 function renderPcBtn({items,open,unseen,reading,weighty=false}){
   const b=$("pcBtn");if(!b)return;
-  const show=!DEMO&&!!board&&(items.length||pctx().changes.length||reading||board.nodes.some(isMaterial));
+  /* only once there is something in it: an icon that opened onto an empty panel, even on the sample brief, read as broken
+     while the feature is paused (7 Dec review) */
+  const show=!DEMO&&!!board&&!!(items.length||pctx().changes.length||reading);
   b.hidden=!show;if(!show)return;
   const dot=!reading&&(open.length>0||weighty);   // only what needs you: an unclear line, a crew suggestion, or an update a decision or another line runs into; plain updates stay quiet
   const say=reading?L("reading new material","正在读新材料"):unseen?L(`${unseen} update${unseen>1?"s":""}`,`${unseen} 处更新`):open.length?(open.some(c=>c.kind==="propose")?L(`${open.length} to check`,`${open.length} 处待确认`):L(`${open.length} unclear`,`${open.length} 句待定`)):"";
@@ -27201,7 +27295,9 @@ function openingShot(animate=true){
   const focus=["claim","A","B","C","proof","q","fr"],vis=visibleNodes();
   const phone=innerWidth<=640;
   const ns=board.id==="modwork"?vis.filter(n=>(phone?["idea","direction"]:["idea","direction","proof","question","frame"]).includes(n.type)):vis;
-  if(!ns.length){cam={x:0,y:0,s:.85};flyTo(camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),0);return}
+  if(!ns.length){   // an empty board opens at 100%, so the first thought reads at its real size (was 74%, ~10px type; 7 Dec review)
+    const f=camFor({x0:0,y0:-120,x1:zoneX(1)+240,y1:820},.85),zs=phone?f.s:1,cx=(innerWidth/2-f.x)/f.s,cy=(innerHeight/2-f.y)/f.s;
+    cam={x:0,y:0,s:.85};flyTo({...f,s:zs,x:innerWidth/2-cx*zs,y:innerHeight/2-cy*zs},0);return}
   // The sample opens on its first lane at a zoom you can read (the whole board was 34%, below the label-only zoom),
   // which also keeps its waiting draft tray off screen until you get there.
   const sample=board.id==="showcase"&&!phone;
@@ -27263,14 +27359,13 @@ function showWelcome(){
 /* ── First-run walkthrough: one step at a time, each pointing at what it explains. Never blocks the board:
    the spotlight is a feathered shadow with no hit area, and every step can be done for real or skipped. */
 const TOUR_STEPS=[
-  {k:"lanes",t:["Four stages, left to right","四个阶段，从左到右"],b:["Evidence backs a claim, a claim branches into directions, and the direction you adopt becomes a decision. Move between stages any time.","证据撑起论点，论点分出方向，你采纳的方向成为决定。随时可以来回走。"],
-   rect:()=>{const hs=qsa(".bay-head").map(e=>e.getBoundingClientRect()).filter(r=>r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight);if(!hs.length)return null;return {l:Math.max(8,Math.min(...hs.map(r=>r.left))),t:Math.min(...hs.map(r=>r.top)),r:Math.min(innerWidth-8,Math.max(...hs.map(r=>r.right))),b:Math.max(...hs.map(r=>r.bottom))}}},
+  /* no lanes step: Start anywhere. The lanes explain themselves by their names; the first thing taught is writing (review 12-06 B) */
   {k:"sticky",t:["Double-click for a sticky","双击，新建便签"],b:["Try it on any empty spot. Write whatever is on your mind.","在任意空白处试一下，想到什么写什么。"],
    /* a blank board already holds an empty card ready for typing: point at it instead of teaching a gesture first */
    tw:["Just start typing","直接打字就行"],bw:["Enter puts it on the board. After that, double-click any empty spot for another.","回车放上画板。之后在任意空白处双击，再写一张。"],
    rect:()=>{if(blankInviteOn()){const r=$("blankWrite")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null}const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true}:null}},
   /* the board's grammar, in the words the cards use: evidence, claim, direction, decision; snaps and lines are the only relations */
-  {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That says it supports, counters or refines it. Cards that only sit close count for nothing.","表示支持、反对或细化它。只是放得近，不算数。"],
+  {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That relates them. Cards that only sit close count for nothing.","这样它们就有了关系。只是放得近，不算数。"],
    rect:()=>{const e=board?.edges?.find(e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b));if(!e)return null;
      const rs=[nodeEl(e.a),nodeEl(e.b)].map(x=>x.getBoundingClientRect());const r={l:Math.min(...rs.map(r=>r.left)),t:Math.min(...rs.map(r=>r.top)),r:Math.max(...rs.map(r=>r.right)),b:Math.max(...rs.map(r=>r.bottom))};
      /* the whole pair on screen; part of it only once the glide below has had its go */
@@ -27283,7 +27378,9 @@ const TOUR_STEPS=[
        .sort((p,q)=>Math.hypot((p.b.x0+p.b.x1)/2-c.x,(p.b.y0+p.b.y1)/2-c.y)-Math.hypot((q.b.x0+q.b.x1)/2-c.x,(q.b.y0+q.b.y1)/2-c.y));
      if(!pairs.length)return false;focusNodes(pairs[0].ns,cam.s,calm()?0:650);return true}},
   /* no decisions step: a new board has nothing decided, and the Adopted stamp is taught by the first adoption's toast */
-  {k:"crew",t:["Your crew","你的 AI 成员"],b:["Scout, Strategist, Wright and Critic help at each step. Without an AI model they use simple built-in rules, and say so.","Scout、Strategist、Wright 和 Critic 在每一步协助你。没连 AI 模型时，它们只用简单的内置规则，并会说明。"],
+  {k:"crew",t:["Your crew","你的 AI 成员"],b:["Scout, Strategist, Wright and Critic help at each step.","Scout、Strategist、Wright 和 Critic 在每一步协助你。"],
+   /* with no model the pill only says Connect AI, so the step says what that gets you */
+   tn:["Connect AI when you want help","需要帮手时，连接 AI"],bn:["Then Scout, Strategist, Wright and Critic join in. Until then the board still checks itself, and says so.","连上后，Scout、Strategist、Wright 和 Critic 会加入。在那之前，画板仍会自己检查，并会说明。"],
    rect:()=>{const r=$("crewSetBtn")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom,pill:true}:null}}
 ];
 let tourAt=-1,tourBrought=-1,tourTick=0,tourSpotPt=null,tourDirty=false,tourRels=0;
@@ -27304,7 +27401,7 @@ function startTour({force=false}={}){
   if(!force&&store.get(".tourDone",false))return;
   let root=$("tour");
   if(!root){root=document.createElement("div");root.id="tour";root.innerHTML=`<div class="tour-hole" aria-hidden="true"></div><div class="tour-card" role="dialog" aria-live="polite"></div>`;document.body.appendChild(root)}
-  tourAt=lanesHidden()?1:0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
+  tourAt=0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
   paintTour(true);clearInterval(tourTick);tourTick=setInterval(()=>paintTour(),200);
 }
 function endTour(){
@@ -27327,7 +27424,7 @@ function paintTour(fresh){
   if(st.k==="snap"){if(fresh)tourRels=rels();else if(rels()>tourRels){tourNext();return}}
   if(fresh){
     const n=TOUR_STEPS.length,last=tourAt===n-1;
-    const w=st.tw&&blankInviteOn(),tt=w?st.tw:st.t,tb=w?st.bw:st.b;
+    const w=st.tw&&blankInviteOn(),nm=st.tn&&$("crewSetBtn")?.classList.contains("nomk"),tt=w?st.tw:nm?st.tn:st.t,tb=w?st.bw:nm?st.bn:st.b;
     card.innerHTML=`<p class="tour-t">${esc(L(tt[0],tt[1]))}</p><p class="tour-b">${esc(L(tb[0],tb[1]))}</p>
       <div class="tour-foot"><span class="tour-dots" aria-label="${esc(L(`Step ${tourAt+1} of ${n}`,`第 ${tourAt+1} 步，共 ${n} 步`))}">${TOUR_STEPS.map((_,i)=>`<i${i===tourAt?' class="on"':""}></i>`).join("")}</span><span class="sp"></span>
       ${last?"":`<button type="button" class="sh-btn" data-tour="skip">${L("Skip","跳过")}</button>`}<button type="button" class="sh-btn solid" data-tour="next">${last?L("Done","完成"):L("Next","下一步")}</button></div>`;
@@ -28012,7 +28109,7 @@ function digBringBack(r,target,quote,{pos=null,side="",cp=true}={}){
   for(const id of [f.id,target.id]){const el=nodeEl(id);if(el&&!calm()){el.classList.remove("bond-pulse");void el.offsetWidth;el.classList.add("bond-pulse");setTimeout(()=>el.classList.remove("bond-pulse"),700)}}
   select([f.id],{menus:false});
   if(!visible(f)||!visible({x:f.x+nodeW(f),y:f.y+nodeH(f)}))focusNodes([target,f],.9);
-  requestAnimationFrame(()=>{startEdit(f.id,"title");if(e)openRelPick(e.id)});
+  requestAnimationFrame(()=>{startEdit(f.id,"title");if(e)relPickIfJudgment(e)});
   return f;
 }
 function digDropBack(g){

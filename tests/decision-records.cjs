@@ -66,7 +66,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('a decision with no reason says so instead of inventing one', /Chosen option: “A · 用 Qwen 9B”, because \(no reason written\)/.test(inner), inner);
     /* Chinese */
     const zh = await p.evaluate(() => { store.set('.lang', 'zh'); const r = decisionRecords(); store.set('.lang', 'en'); return r[0].md; });
-    check('in Chinese the headings are Chinese and the front matter keys stay standard', /^---\nstatus: accepted\n/.test(zh) && /## 背景与问题/.test(zh) && /## 决定结果\n\n选择：「B · Launch at \$12 with a yearly plan」，因为Founders/.test(zh) && /\* 代价：Churn survey/.test(zh) && /> 快照，来自看板「Pricing bet」/.test(zh), zh);
+    check('in Chinese the headings are Chinese and the front matter keys stay standard', /^---\nstatus: accepted\n/.test(zh) && /## 背景与问题/.test(zh) && /## 决定结果\n\n选择：「B · Launch at \$12 with a yearly plan」，因为Founders/.test(zh) && /\* 代价：Churn survey/.test(zh) && /> 快照，来自画板「Pricing bet」/.test(zh), zh);
     /* the link back opens that board */
     await p.evaluate(() => { persistNow(); board = blank('Another board'); renderAll(); persistNow(); });
     await p.goto(base + '/Vellum-Lumen.html?board=' + encodeURIComponent(ids.board)); await p.waitForTimeout(2500);

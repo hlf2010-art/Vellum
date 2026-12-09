@@ -1003,7 +1003,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       const run = (acts, extra = {}) => p.evaluate(([a, x]) => { const r = dispatchCanvasActions(a, { by: 'critic', ...x }); return { created: r.createdNodes.map(n => ({ id: n.id, status: n.status })), proposed: r.proposed.length, skipped: r.skipped.length, locked: r.skipped.filter(s => s.locked).length }; }, [acts, extra]);
       let r = await run([{ action: 'create', cardType: 'note', title: 'Asked', text: 'arrives as a draft' }]);
       check('by default, agent cards arrive as drafts', r.created.length === 1 && r.created[0].status === 'sketch', JSON.stringify(r));
-      await p.click('#crewSetBtn'); await p.waitForTimeout(300);
+      await p.evaluate(() => toggleCrewPop(true)); await p.waitForTimeout(300);   // AI is off here, so the pill itself opens Connection
       await p.click('#crewPop [data-crew-custom]'); await p.waitForTimeout(400);
       check('a custom setup reads as plain grouped sentences', await p.evaluate(() => { const s = autonomy; setAutonomy({ create: 'direct', link: 'direct', edit: 'direct', delete: 'suggest' }); const txt = autonomyPlain(); autonomy = s; return txt === 'Custom. Does directly: create, link and edit your cards. Asks first: delete your cards.'; }));
       check('Customize shows a segmented control per action', await p.evaluate(() => document.querySelectorAll('dialog[open] .sp-seg').length === 4));
@@ -1634,13 +1634,13 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       check('first run: the sample opens on its first lane at a readable zoom (not label-only), with no draft tray waiting', w.s >= 0.6 && !w.far && w.tray === 0, JSON.stringify(w));
       await p.click('[data-welcome="sample"]'); await p.waitForTimeout(300);
       const tw = await p.evaluate(() => new Promise(r => setTimeout(() => r({ at: tourAt, t: document.querySelector('.tour-t')?.textContent || '' }), 600)));
-      check('the sample starts the walkthrough on its first step, the four stages', tw.at === 0 && /Four stages/.test(tw.t), JSON.stringify(tw));
+      check('the sample starts the walkthrough on writing, not on the four lanes (start anywhere)', tw.at === 0 && !/Four stages/.test(tw.t) && /sticky|typing/i.test(tw.t), JSON.stringify(tw));
       await p.evaluate(() => endTour());
       const g = await p.evaluate(() => board.nodes.filter(n => n.type === 'group').map(n => n.title).join(' | '));
       check('the sample has no lane-wide groups repeating the lane names (the lanes are the zones), and none uses Diverge / Make / Release', !/^\d\d · (Gather|Explore|Prototype|Snapshot) · /m.test(g.split(' | ').join('\n')) && !/Diverge|Make ·|Release/.test(g), g);
       check('the /claim command is described with the same words', await p.evaluate(() => /Add an idea to Explore/.test(JSON.stringify(CMDS))));
       const pill = () => p.evaluate(() => ({ t: aiSource().label, c: aiSource().cls || '', entry: document.querySelector('#crewSetBtn .hub-l')?.textContent || '' }));
-      check('no key: the entry and its model row say "No AI connected", not "Offline"', (await pill()).t === 'No AI connected' && (await pill()).entry === 'No AI connected', JSON.stringify(await pill()));
+      check('no key: the entry asks to "Connect AI" and the model row says "No AI connected", not "Offline"', (await pill()).t === 'No AI connected' && (await pill()).entry === 'Connect AI', JSON.stringify(await pill()));
       await p.evaluate(() => { studioPopOpen = true; renderStudioPop(); }); await p.waitForTimeout(200);
       const ms = await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')].find(e => /Media Studio/.test(e.innerText)); return { txt: r.innerText, tip: r.querySelector('.sp-svc-sub')?.title || '' }; });
       check('Media Studio says what it is and what it needs, and never sends a Mac user to "your Windows PC"', !/Windows/.test(ms.txt + ms.tip) && /GPU PC/.test(ms.txt) && /NVIDIA GPU/.test(ms.tip), JSON.stringify(ms));

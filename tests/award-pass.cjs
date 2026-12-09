@@ -35,7 +35,7 @@ async function open(browser, url, { theme = 'light', lang = 'en' } = {}) {
       check(`[${tag}] the sample has a snapped pair to show`, pair >= 1, String(pair));
       const lnk = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'link'); return !!nodeEl(n.id)?.querySelector('iframe') });
       check(`[${tag}] the sample's link card embeds no live page`, !lnk);
-      await p.evaluate(() => { store.set('.tourDone', false); startTour({ force: true }); tourNext(); tourNext() }); await p.waitForTimeout(1800);
+      await p.evaluate(() => { store.set('.tourDone', false); startTour({ force: true }); tourNext() }); await p.waitForTimeout(1800);
       const t = await p.evaluate(() => { const e = board.edges.find(e => isRelEdge(e) && isBonded(e)), h = document.querySelector('.tour-hole').getBoundingClientRect(), op = getComputedStyle(document.querySelector('.tour-hole')).opacity;
         const rs = [nodeEl(e.a), nodeEl(e.b)].map(x => x.getBoundingClientRect()), card = document.querySelector('.tour-card').getBoundingClientRect();
         const inside = rs.every(r => r.left >= h.left - 1 && r.right <= h.right + 1 && r.top >= h.top - 1 && r.bottom <= h.bottom + 1);
@@ -76,12 +76,16 @@ async function open(browser, url, { theme = 'light', lang = 'en' } = {}) {
       await p.context().close();
     }
     const p = await open(browser, base);
+    /* look at empty board: the hint also steps aside while a card sits under it (review 12-06 L) */
+    const clear = () => p.evaluate(async () => { cam.x += 2000; paintCam(); await new Promise(r => setTimeout(r, 120)); });
     const hintOp = () => p.evaluate(() => getComputedStyle(document.querySelector('.pal-hint')).opacity);
-    check('the ⌘K hint shows to begin with', (await hintOp()) === '1');
+    check('a card under the ⌘K hint makes it step aside', await p.evaluate(() => $('line').classList.contains('pal-covered')) && (await hintOp()) === '0');
+    await clear(); await p.waitForTimeout(400);
+    check('the ⌘K hint shows to begin with, over empty board', (await hintOp()) === '1');
     for (let i = 0; i < 3; i++) { await p.evaluate(() => openPalette()); await p.waitForTimeout(150); await p.keyboard.press('Escape'); await p.waitForTimeout(150) }
     await p.mouse.move(300, 300); await p.waitForTimeout(400);
     check('after three opens the hint steps back', (await hintOp()) === '0');
-    await p.reload(); await p.waitForTimeout(1500);
+    await p.reload(); await p.waitForTimeout(1500); await clear(); await p.waitForTimeout(400);
     check('and stays back after a reload', (await hintOp()) === '0');
     check('no page errors', !p.errors.length, p.errors.join(' | '));
     await p.context().close();

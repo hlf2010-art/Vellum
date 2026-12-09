@@ -7447,14 +7447,14 @@ function titleOf(n){
   if(!n)return"";
   switch(n.type){
     case"direction":return n.letter+" · "+n.title;
-    case"proof":return"Proof "+(lin(n)||"")+" v"+n.ver;
-    case"print":return"Snapshot No. "+n.ed;
-    case"frame":return"Frame "+tc(n.t);
-    case"audio":return n.title||"Audio";
-    case"link":return n.title||linkHost(n.url)||clip(n.url,50)||"Link";
-    case"group":return n.title||"Group";
-    case"notepad":return n.title||clip(n.text,60)||"Untitled notepad";
-    case"treemap":return n.tree?.text||n.title||"Tree map";
+    case"proof":return L("Proof ","原型 ")+(lin(n)||"")+" v"+n.ver;
+    case"print":return L("Snapshot No. "+n.ed,"第 "+n.ed+" 号快照");
+    case"frame":return L("Frame ","画面 ")+tc(n.t);
+    case"audio":return n.title||L("Audio","音频");
+    case"link":return n.title||linkHost(n.url)||clip(n.url,50)||L("Link","链接");
+    case"group":return n.title||L("Group","分组");
+    case"notepad":return n.title||clip(n.text,60)||L("Untitled notepad","未命名记事本");
+    case"treemap":return n.tree?.text||n.title||L("Tree map","树状图");
     case"note":case"idea":case"question":return clip(n.text,60);
     default:return n.title||clip(n.text,60);
   }
@@ -8280,7 +8280,7 @@ function samplePricing({demo=false}={}){
     lg("critic",32*day,"Asked what the 1-hour calls do to the $0.30","追问：一小时的会会让 ¥2.1 变成多少",critQ.id),
     lg("you",24*day,"Recorded the <b>beta pricing test</b>: 41-minute meetings, still under the line","记录<b>内测定价测试</b>：会议 41 分钟，仍在线内",beta.id),
     lg("you",23*day,"Kept the decision <b>C Freemium</b> after the beta test","内测之后，保留了决定 <b>C 免费增值</b>",dC.id),
-    lg("you",22*day,"Froze <b>Snapshot No. 1</b> for launch","为上线冻结了<b>快照 1</b>",print1.id),
+    lg("you",22*day,"Froze <b>Snapshot No. 1</b> for launch","为上线冻结了<b>第 1 号快照</b>",print1.id),
   ];
 
   if(!demo){
@@ -21719,7 +21719,8 @@ function openStage(n){
   }
   const spec=n.type==="direction"?{...specLocal(n),letter:n.letter,version:0}:n.spec;
   const sk=n.status==="sketch";
-  const sub=n.type==="direction"?`Direction ${n.letter} · Preview`:n.type==="print"?`Snapshot No. ${n.ed}`:`Proof ${L||""} · v${n.ver}${sk?" · Suggestion":""}`;
+  /* L is this stage's lineage letter here, so the language helper is Lang */
+  const sub=n.type==="direction"?Lang(`Direction ${n.letter} · Preview`,`方向 ${n.letter} · 预览`):n.type==="print"?Lang(`Snapshot No. ${n.ed}`,`第 ${n.ed} 号快照`):Lang(`Proof ${L||""} · v${n.ver}${sk?" · Suggestion":""}`,`原型 ${L||""} · v${n.ver}${sk?" · 建议":""}`);
   let acts="";
   if(n.type==="direction")acts=sk?`<button type="button" class="s-btn solid" data-s="ink">Keep</button>`:board.adopted[n.idea]===n.id?`<button type="button" class="s-btn pg" data-s="build">Build Proof</button>`:`<button type="button" class="s-btn pg" data-s="adopt">${ic("stamp")}Adopt</button>`;
   if(n.type==="proof")acts=sk?`<button type="button" class="s-btn" data-s="erase">Discard</button><button type="button" class="s-btn solid" data-s="ink">Keep</button>`:`<button type="button" class="s-btn round" data-s="download" title="Download HTML" aria-label="Download HTML">${ic("down")}</button><button type="button" class="s-btn solid" data-s="print">${ic("print")}Snapshot</button>`;

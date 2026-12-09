@@ -278,7 +278,7 @@ body.is-inking,body.is-inking *{-webkit-user-select:none;user-select:none}
 .ev-wrap{display:inline-flex;align-items:center;gap:8px;min-width:0;max-width:100%}
 .ev-empty .ev-txt{color:var(--label-3)}
 .dir-flag{animation:dirFlagIn .42s var(--ease-out,cubic-bezier(.2,.8,.2,1)) both}
-.dir-flag.pulse{animation:dirFlagPulse .9s var(--ease-out,cubic-bezier(.2,.8,.2,1)) .25s both}
+.dir-flag.pulse{animation:dirFlagPulse .9s var(--ease-out,cubic-bezier(.2,.8,.2,1)) .4s both}
 @keyframes dirFlagPulse{0%{background:transparent}35%{background:color-mix(in srgb,var(--B) 22%,transparent)}100%{background:transparent}}
 @keyframes dirFlagIn{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.dir-flag{animation:none}}
@@ -704,17 +704,30 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .card.note:not(.sketch) .in .from-line:hover{color:var(--note-ink,var(--label))}
 .card.note:not(.sketch) .in>.lineage-bar,.card.note:not(.sketch) .in>.from-line{margin-top:6px}
 .card > .from-line:focus-visible{outline:2px solid var(--focus,var(--B));outline-offset:2px;border-radius:4px}
-.card.print > .lineage-bar{background:rgba(0,0,0,.28);color:#fff}
 .lineage-bar .ico{width:13px;height:13px;flex:none}
 .lineage-bar .sp{flex:1;min-width:0}
+.card-ver{height:18px;padding:0 6px;border-radius:var(--radius-pill);font:600 11px/1 var(--ui);font-variant-numeric:tabular-nums;color:var(--label-3);box-shadow:inset 0 0 0 1px var(--hair-2);transition:color var(--d-quick),background var(--d-quick);corner-shape:round;position:relative}
+.card-ver::before{content:"";position:absolute;inset:-7px -3px}
+.card-ver:hover{color:var(--label);background:var(--hover)}
+.ver-pop{width:300px;max-width:calc(100vw - 24px);max-height:min(420px,70vh);overflow:auto;padding:4px;user-select:text}
+.ver-row{padding:8px 10px;border-radius:var(--radius-sm)}
+.ver-row+.ver-row{border-top:1px solid var(--hair-2);border-radius:0}
+.ver-top{display:flex;align-items:baseline;gap:8px;font:500 12px/1.2 var(--ui);color:var(--label-3)}
+.ver-top b{font-weight:650;color:var(--label);font-variant-numeric:tabular-nums}
+.ver-row p{margin-top:4px;font:400 13px/1.45 var(--ui);color:var(--label-2);overflow-wrap:anywhere}
+.ver-row.cur p{color:var(--label)}
+.ver-acts{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+.ver-pop .ver-b{display:inline-flex;align-items:center;justify-content:center;width:auto;flex:0 0 auto;white-space:nowrap;height:24px;padding:0 10px;border-radius:var(--radius-pill);font:550 12px/1 var(--ui);color:var(--label-2);box-shadow:inset 0 0 0 1px var(--hair-2);corner-shape:round}
+.ver-pop .ver-b:hover{background:var(--hover);color:var(--label)}
+.ver-pop .ver-b.solid{background:var(--act);color:var(--on-act);box-shadow:none}
+.ver-pop .ver-b.solid:hover{opacity:.9;background:var(--act);color:var(--on-act)}
 .card-rev{font:600 11px/1 var(--mono);color:var(--label-3);padding:2px 6px;border-radius:var(--radius-xs);background:var(--hover);margin-right:4px}
-/* a print is the most decided object there is: solid lineage colour, lit from within */
-.card.print{background:radial-gradient(125% 90% at 85% 0%,color-mix(in srgb,var(--pg,#555) var(--print-a,78%),#1D1D1F),color-mix(in srgb,var(--pg,#555) var(--print-b,84%),#000) 58%,color-mix(in srgb,var(--pg,#555) var(--print-c,62%),#000));color:#fff;
-  box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 22px 50px -18px color-mix(in srgb,var(--pg,#000) 75%,transparent)}
-.card.print.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--pg,#fff) 92%,#fff),0 0 0 5.5px color-mix(in srgb,var(--pg,var(--focus)) 22%,transparent),0 22px 50px -18px color-mix(in srgb,var(--pg,#000) 75%,transparent)}
-.card.print h4,.card.print .edition{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.18)}
-.card.print p,.card.print .card-k,.card.print .foot{color:rgba(255,255,255,var(--print-dim,.84))}
-.card.print .chip{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.25px rgba(255,255,255,.82)}
+/* a print is the most decided object there is, but colour stays a signal, not a block (Mars: semantic colour only on
+   functional content): paper like every card, a thin ring in its lineage colour, and the big edition numeral carries the weight */
+.card.print > .lineage-bar{background:color-mix(in srgb,var(--pg,var(--label)) 10%,transparent);color:var(--label-2)}
+.card.print{box-shadow:0 0 0 1.25px color-mix(in srgb,var(--pg,var(--label)) 55%,transparent),0 18px 40px -22px color-mix(in srgb,var(--pg,#000) 45%,transparent)}
+.card.print.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--pg,var(--focus)) 85%,transparent),0 0 0 5.5px color-mix(in srgb,var(--pg,var(--focus)) 18%,transparent),0 18px 40px -22px color-mix(in srgb,var(--pg,#000) 45%,transparent)}
+.card.print .edition sup{color:var(--label-3);opacity:1}
 /* hit areas: small controls keep their look but get a 32px target */
 .todo-chk::before{content:"";position:absolute;inset:-7px}
 /* Chinese (zh): no negative tracking on CJK, looser leading, 12px floor for small labels */
@@ -941,7 +954,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 #wires path.grow{animation:wire .9s var(--ease) both}
 #wires path.temp{stroke:var(--label);stroke-dasharray:5 5}
 #wires path.glow{stroke:var(--light);stroke-width:2.2;filter:drop-shadow(0 0 4px var(--bloom)) drop-shadow(0 0 10px var(--bloom))}
-#wires path.pulse{stroke:var(--light);stroke-width:3;stroke-dasharray:3 160;animation:flow 1.6s linear infinite;filter:drop-shadow(0 0 6px var(--bloom))}
+#wires path.pulse{stroke:var(--light);stroke-width:3;stroke-dasharray:3 160;animation:flow 1.6s linear 2;filter:drop-shadow(0 0 6px var(--bloom))}
 #wires path.w-flow{stroke:color-mix(in srgb,var(--label) 26%,transparent);stroke-width:1.5;stroke-dasharray:5 13;stroke-dashoffset:0;animation:wireFlow .55s linear infinite;opacity:.34}
 #wires path.w-flow.pgA{stroke:color-mix(in srgb,var(--A-fill) 55%,transparent)}#wires path.w-flow.pgB{stroke:color-mix(in srgb,var(--B-fill) 55%,transparent)}#wires path.w-flow.pgC{stroke:color-mix(in srgb,var(--C-fill) 55%,transparent)}#wires path.w-flow.pgD{stroke:color-mix(in srgb,var(--D-fill) 55%,transparent)}
 #wires path.w-flow.faded{opacity:.12}
@@ -1034,6 +1047,10 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .bp-act{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border-radius:var(--radius-sm);text-align:left;font:540 13px/1.2 var(--ui);color:var(--label-2);transition:background var(--d-quick),color var(--d-quick)}
 .bp-act:hover{background:var(--hover);color:var(--label)}
 .bp-act .ico{width:14px;height:14px;flex:none}
+.bp-act .bp-chev{margin-left:auto;width:12px;height:12px;opacity:.6;transition:transform var(--d-quick)}
+.bp-act[aria-expanded="true"] .bp-chev{transform:rotate(90deg)}
+.bp-sub{padding-left:22px}
+.bp-sub[hidden]{display:none}
 .bp-act kbd{margin-left:auto;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--radius-chip);font:550 11px/1 var(--ui);letter-spacing:0;color:var(--label-2);background:var(--hover);box-shadow:inset 0 0 0 .5px var(--hair-2),inset 0 -1px 0 var(--hair-2)}
 .bp-act.danger{color:#E0245E}
 .bp-act.danger:hover{background:color-mix(in srgb,#E0245E 12%,transparent)}
@@ -1265,7 +1282,7 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 
 /* ── the composer ──────────────────────────────────────────────────── */
 :root{--map-w:244px;--copilot-w:400px}
-.line{position:absolute;z-index:45;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(640px,calc(100% - 32px));display:flex;flex-direction:column;align-items:stretch;gap:8px;transition:left var(--t-smooth) var(--smooth),right var(--t-smooth) var(--smooth)}
+.line{position:absolute;z-index:45;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(640px,calc(100% - 32px));display:flex;flex-direction:column;align-items:stretch;gap:8px;transition:left .32s var(--ease-out),right .32s var(--ease-out)}
 .narr{display:grid;gap:6px;justify-items:center}
 .narr:empty{display:none}
 .narr .n{display:inline-flex;align-items:center;gap:9px;height:34px;padding:0 6px 0 5px;border-radius:var(--radius-pill);font:500 13px/1 var(--ui);color:var(--label-2);background:var(--chrome);-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:var(--chrome-shadow);animation:born .24s var(--ease-out) both;max-width:100%;corner-shape:round}
@@ -2687,6 +2704,8 @@ kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 
 @keyframes bump{35%{transform:scale(1.08)}}
 .toast{position:relative;overflow:hidden}
 .toast.timed::after{content:"";position:absolute;left:14px;right:14px;bottom:3px;height:2px;border-radius:2px;corner-shape:round;background:var(--label-4);transform-origin:left;animation:countdown var(--life,6s) linear forwards}
+/* reduced motion: the global rule would snap the countdown to empty at once, which reads as "too late to undo"; no line instead */
+@media (prefers-reduced-motion:reduce){.toast.timed::after{display:none}}
 @keyframes countdown{to{transform:scaleX(0)}}
 .m-body{scrollbar-width:thin;scrollbar-color:var(--label-4) transparent}
 /* one edge on each side: the title, the body and the buttons start where the body starts and end where the close button ends */
@@ -2697,11 +2716,12 @@ kbd{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 
 @keyframes glaze{from{background-position:130% 0}to{background-position:-60% 0}}
 @keyframes ringout{from{opacity:.85;transform:scale(1)}to{opacity:0;transform:scale(1.07)}}
 #wires path.glow{animation:drawin .55s var(--ease) var(--d,0ms) both}
-#wires path.pulse{animation:flow 1.6s linear infinite,fadein .3s var(--ease) var(--d,0ms) both}
+#wires path.pulse{animation:flow 1.6s linear 2,fadein .3s var(--ease) var(--d,0ms) both,pulseEnd .4s var(--ease) calc(var(--d,0ms) + 3s) forwards}   /* motion audit: two passes say where it came from, then it rests (no loop while nobody acts) */
+@keyframes pulseEnd{to{opacity:0}}
 @keyframes drawin{from{stroke-dasharray:var(--len,1200);stroke-dashoffset:var(--len,1200);opacity:.2}to{stroke-dasharray:var(--len,1200);stroke-dashoffset:0;opacity:1}}
 @keyframes fadein{from{opacity:0}}
 .flight{position:fixed;z-index:120;pointer-events:none;font:500 16px/1.3 var(--ui);color:var(--label);white-space:nowrap;max-width:420px;overflow:hidden;text-overflow:ellipsis;
-  transition:transform .7s var(--smooth),opacity .7s ease-in,filter .7s ease-in;will-change:transform}
+  transition:transform .42s var(--ease-out),opacity .42s ease-in;will-change:transform}   /* motion audit: 0.7 s with blur read as a show; shorter, no blur */
 .flight .dot{display:inline-block;width:8px;height:8px;border-radius:50%;corner-shape:round;background:var(--light);box-shadow:0 0 0 .5px var(--hair-2),0 0 12px 3px var(--bloom);margin-right:8px;vertical-align:1px}
 .cursor{transition:transform .75s var(--smooth),opacity .4s ease}
 .cursor.launch{transition:none}
@@ -3595,14 +3615,13 @@ dialog.sheet.del-sheet{width:min(420px,calc(100% - 24px))}
 .clasp.sel i,.clasp.hit i{box-shadow:0 0 0 2.5px var(--canvas),0 0 0 4.5px var(--focus),0 0 16px 2px color-mix(in srgb,var(--focus) 40%,transparent)}
 .clasp.hit i{transform:scale(1.12)}
 .clasp.fresh i{animation:claspIn .62s var(--bouncy) both}
-.clasp.fresh::after{content:"";position:absolute;left:50%;top:50%;width:14px;height:calc(var(--len,30px) + 8px);border-radius:99px;border:1.5px solid var(--rc);transform:translate(-50%,-50%);animation:claspRing .72s var(--ease) both;pointer-events:none}
-.clasp.o-h.fresh::after{width:calc(var(--len,30px) + 8px);height:14px}
+/* motion audit: the clasp pop is the snap; the ring that spread out from it was a second way of saying the same thing */
 .star-mark{position:absolute;left:0;top:0;width:18px;height:18px;margin:0;display:grid;place-items:center;border-radius:50%;corner-shape:round;pointer-events:auto;cursor:default;
   transform:translate(-40%,-40%) scale(var(--inv-s,1));color:color-mix(in srgb,var(--focus) 70%,var(--label-2));background:var(--card);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--focus) 22%,transparent),0 2px 6px -2px color-mix(in srgb,var(--focus) 35%,transparent);animation:starIn .4s var(--bouncy) both}
 .star-mark svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6}
 @keyframes starIn{from{opacity:0;transform:translate(-40%,-40%) scale(.4)}}
-#world.far .star-mark{display:none}
+#world.far .star-mark{visibility:hidden;opacity:0}   /* not display:none: that replayed the bounce every time you zoomed back in */
 .clasp.gone{opacity:0;transition:opacity .2s var(--ease)}
 @keyframes claspIn{0%{transform:scale(.2,.35);opacity:0}45%{opacity:1}}
 @keyframes claspRing{0%{opacity:.75;transform:translate(-50%,-50%) scale(.7)}100%{opacity:0;transform:translate(-50%,-50%) scale(2.1)}}
@@ -3648,7 +3667,7 @@ dialog.sheet.del-sheet{width:min(420px,calc(100% - 24px))}
 body.is-dragging-card .port{opacity:0!important}
 .card.snap-target{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--focus) 55%,transparent),0 0 0 7px color-mix(in srgb,var(--focus) 9%,transparent),var(--card-shadow-up)}
 .card.dragging.magnet{transition:left .16s var(--ease),top .16s var(--ease),box-shadow .35s var(--ease)}
-.card.bond-pulse{animation:bondPulse .64s var(--ease)}
+.card.bond-pulse{animation:snapGive .46s var(--bouncy)}
 @keyframes bondPulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--focus) 34%,transparent),var(--card-shadow)}100%{box-shadow:0 0 0 14px color-mix(in srgb,var(--focus) 0%,transparent),var(--card-shadow)}}
 body.snap-skip #wall{cursor:copy}
 /* the quick type picker */
@@ -4410,7 +4429,7 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
 .far-lbl .far-st.bad{color:var(--danger-ink)}
 .card.sketch>.far-lbl b{color:var(--label-2)}
 /* A Snapshot is painted in its lineage colour, so its far-zoom label is white like the rest of its text. */
-.card.print>.far-lbl b,.card.print>.far-lbl .far-st{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.card.print>.far-lbl b,.card.print>.far-lbl .far-st{color:var(--label)}
 /* lanes: the name stays readable from far out; the line under it and the lock fade with the cards' detail */
 .bay-head h2{font-size:max(calc(32px * max(1, var(--inv-s,1) * .8)), calc(24px * var(--far-s,1)))}
 #world.lod-t .bay-head :is(p,.bay-lock){transition:opacity .18s var(--ease-out) .1s}
@@ -4681,7 +4700,7 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .card .by-seal-av{position:relative;flex:none;width:18px;height:18px}
 .card .by-seal .mk{width:18px;height:18px;transition:none}
 .card .by-seal .mk svg{width:66%;height:66%;stroke-width:2}
-.card .by-seal-t{font:var(--text-caption);font-weight:560;letter-spacing:-.003em;color:var(--seal-ink);white-space:nowrap;overflow:hidden;max-width:0;padding:0;opacity:0;transform:translateX(-4px);transition:opacity var(--duration-base) var(--easing-standard),transform var(--duration-spring) var(--seal-ease),max-width var(--duration-spring) var(--seal-ease),padding var(--duration-spring) var(--seal-ease)}
+.card .by-seal-t{font:var(--text-caption);font-weight:560;letter-spacing:-.003em;color:var(--seal-ink);white-space:nowrap;overflow:hidden;max-width:0;padding:0;opacity:0;transform:translateX(-4px);transition:opacity var(--duration-base) var(--easing-standard),transform 200ms var(--easing-standard),max-width 200ms var(--easing-standard),padding 200ms var(--easing-standard)}
 .card .by-seal-ok{position:absolute;right:-2px;bottom:-2px;width:10px;height:10px;border-radius:50%;corner-shape:round;background:var(--seal-solid);box-shadow:0 0 0 1.5px var(--seal-bg);display:grid;place-items:center}
 .card .by-seal-ok svg{width:10px;height:10px;fill:none;stroke:var(--seal-bg);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .card .by-seal:hover,.card.sel .by-seal{max-width:240px}
@@ -4724,7 +4743,7 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 /* a sticky keeps its paper colours in dark mode, so "you" without a name (a silhouette) is drawn in the sticky's own ink:
    on the page's dark card colour it was a plain black disc with an invisible icon (Mars, 29 Nov) */
 .card.note .by-av .mk.person.anon{background:color-mix(in srgb,var(--note-ink,#6B5200) 16%,var(--note-bot));color:var(--note-ink,#6B5200)}
-#world.is-zoomed-out .card .by-group,#world.is-moving .card .by-group{opacity:0;pointer-events:none;transition:opacity var(--duration-base) var(--easing-standard)}
+#world.is-zoomed-out .card .by-group{opacity:0;pointer-events:none;transition:opacity var(--duration-base) var(--easing-standard)}
 #world.is-zoomed-out .card:hover .by-group,#world.is-zoomed-out .card.sel .by-group{opacity:1;pointer-events:auto}
 .by-pop{position:fixed;z-index:var(--z-tooltip);min-width:220px;max-width:300px;padding:6px;border-radius:var(--radius-md);background:color-mix(in srgb,var(--card) 96%,transparent);-webkit-backdrop-filter:blur(24px) saturate(1.6);backdrop-filter:blur(24px) saturate(1.6);color:var(--label);box-shadow:0 0 0 .5px var(--hair-2),0 12px 32px -8px rgba(11,12,14,.22),0 2px 6px rgba(11,12,14,.06);
   opacity:0;transform:translateY(4px) scale(.97);transform-origin:var(--ox,50%) 100%;transition:opacity 120ms var(--easing-standard),transform 120ms var(--easing-standard);pointer-events:auto}
@@ -4751,7 +4770,7 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .by-pop time{flex:none;font:var(--text-caption);color:var(--label-3);font-variant-numeric:tabular-nums}
 .by-pop footer{padding:4px 8px 6px;font:var(--text-caption);color:var(--label-3)}
 @media (prefers-reduced-motion:reduce){.card .by-av,.card .by-more,.by-pop,.by-pop li{transition:opacity 120ms linear!important;transform:none!important}}
-#world.is-zoomed-out .card .by-seal,#world.is-moving .card .by-seal{opacity:0;transform:translateY(3px) scale(.86);pointer-events:none}
+#world.is-zoomed-out .card .by-seal{opacity:0;transform:translateY(3px) scale(.86);pointer-events:none}
 #world.is-zoomed-out .card:hover .by-seal,#world.is-zoomed-out .card.sel .by-seal{opacity:1;transform:scale(var(--inv-s,1));transform-origin:left bottom;pointer-events:auto}
 /* the seal in a card's footer sits in line with the time: growing it back to screen size would cover the time */
 #world.is-zoomed-out .card:hover .by-seal.in-foot,#world.is-zoomed-out .card.sel .by-seal.in-foot{transform:none}
@@ -5125,8 +5144,8 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 /* ── Light means life. Focus is a thin line, not a warm halo; a snapshot is finished, so it does not glow ── */
 :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--field-glow:0 0 0 1px color-mix(in srgb,var(--focus) 46%,transparent)}
 .cp-box:focus-within,.m-write:focus-within{box-shadow:var(--field-glow)}
-.card.print:not(.lit):not(.reading):not(.sel){box-shadow:var(--card-shadow)}
-.card.print.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--pg,#fff) 92%,#fff),0 0 0 5.5px color-mix(in srgb,var(--pg,var(--focus)) 22%,transparent),var(--card-shadow)}
+.card.print:not(.lit):not(.reading):not(.sel){box-shadow:0 0 0 1.25px color-mix(in srgb,var(--pg,var(--label)) 55%,transparent),var(--card-shadow)}
+.card.print.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--pg,var(--focus)) 85%,transparent),0 0 0 5.5px color-mix(in srgb,var(--pg,var(--focus)) 18%,transparent),var(--card-shadow)}
 .cp-ui-dot{background:var(--label-4)!important;box-shadow:none!important}
 .cp-iconbtn.has-mem::after{display:none} /* memory being there is not news: no blue dot that reads as unread; the brighter icon says it */
 
@@ -5186,7 +5205,7 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 /* ── matter settles: a dropped card sinks a hair and comes to rest; a snapped pair gives a little ── */
 @media (prefers-reduced-motion:no-preference){
   .card.settle{animation:cardSettle .4s var(--bouncy)}
-  .card.bond-pulse{animation:bondPulse .64s var(--ease),snapGive .46s var(--bouncy)}
+  .card.bond-pulse{animation:snapGive .46s var(--bouncy)}
 }
 @keyframes cardSettle{0%{transform:translateY(-3px) scale(1.008)}55%{transform:translateY(1px) scale(.997)}100%{transform:none}}
 @keyframes snapGive{0%{transform:scale(1)}35%{transform:scale(.985)}100%{transform:none}}
@@ -6486,7 +6505,8 @@ function setCrewLevel(level){setCrew({asked:{speak:"never",act:"drafts"},suggest
 /* ── Copilot participation, per board: Focus · Quiet · Teamwork ─────────
    One switch in the top bar decides how much the crew joins in, unasked, on this board. It is the "Speaks up" axis
    (never | matters | often) under friendlier names, kept per board.
-   Focus: nothing unasked. Board checks still run and wait; leaving Focus shows them once, as one short catch-up.
+   Focus: nothing unasked shows. Board checks still run, and with a model the crew still reads what you add once you pause (UX 05:
+   don't interrupt is not don't work); all of it waits and arrives once, as one short catch-up when you leave Focus.
    Quiet (default): once you stop for a few seconds, at most one quiet dot on the card it is about. Nothing opens by itself.
    Teamwork: up to two dots, sooner, and a drafted follow-up when the crew has one (as a draft, never on your kept cards).
    Board checks need no model: they read the board (new evidence against what you decided, a decision with no evidence
@@ -6507,7 +6527,7 @@ function setSpeak(level,{from="switch"}={}){
   crewSpeak=next;store.set(".crewSpeak",crewSpeak);
   advisorMode=crewSpeak!=="never";advisorAuto=crewSpeak==="often";advQuietMs=SPEAK_QUIET[crewSpeak];
   store.set(".advisor",advisorMode);store.set(".advisorAuto",advisorAuto);
-  if(!advisorMode){for(const t of advTimers.values())clearTimeout(t);advTimers.clear();advBurst.clear();clearTimeout(advBurstT);hideAdvStream?.(false);if(openAdvNodeId)closeAdvPop()}
+  if(!advisorMode){hideAdvStream?.(false);if(openAdvNodeId)closeAdvPop();if(!advWorks()){for(const t of advTimers.values())clearTimeout(t);advTimers.clear();advBurst.clear();clearTimeout(advBurstT)}}
   if(next==="never")toggleCatchUp(false);
   persist();renderCrew();renderCrewPop?.();renderNodes?.();
   if(prev==="never"&&next!=="never")focusCatchUp();
@@ -6973,11 +6993,14 @@ function focusCatchUp(){
   const since=board.focusAt||NOW(),mins=Math.round((NOW()-since)/60000);
   const added=visibleNodes().filter(n=>n.status==="ink"&&n.by==="you"&&(n.created||0)>=since&&n.type!=="group");
   const live=connSummary().engine!=="rules";
-  /* with a model, the crew looks at what you made while focused, one look for the lot (the usual pacing applies) */
-  if(live&&added.length)for(const n of added.slice(-6))scheduleAdvisor(n.id,{delay:900});
+  /* the crew already looked while you focused (advWorks): its unread notes join the catch-up; a card it had no time
+     for gets its look now, one look for the lot (the usual pacing applies) */
+  const quiet=[];for(const [tid,ps] of Object.entries(board.pins||{}))if(byId(tid)&&!byId(tid).archived)for(const p of ps||[])if(!p.seen&&!p.check&&!got.some(x=>x.pin.id===p.id))quiet.push({o:{target:tid},pin:p});
+  if(live&&added.length)for(const n of added.slice(-6))if(!(board.pins?.[n.id]||[]).length)scheduleAdvisor(n.id,{delay:900});
+  got.push(...quiet.slice(0,FOCUS_HELD));
   delete board.focusAt;persist();
   if(!got.length){toast(live&&added.length?L(`Nothing on the board needed you while you focused. The crew will look at the ${added.length} card${added.length>1?"s":""} you added`,`你专注时画板上没有需要你的事。成员会看看你新加的 ${added.length} 张卡片`):L("Nothing came up while you focused","你专注时没有新情况"));return}
-  catchUpData={items:got.map(x=>({target:x.o.target,pin:x.pin.id,agent:x.pin.agent,note:x.pin.note})),mins,added:added.length,live};
+  catchUpData={items:got.map(x=>({target:x.o.target,pin:x.pin.id,agent:x.pin.agent,note:x.pin.note})),mins,added:added.length,live,crew:quiet.length>0};
   toggleCatchUp(true);
 }
 function toggleCatchUp(force){
@@ -6993,7 +7016,7 @@ function renderCatchUp(){
   if(sw){const r=sw.getBoundingClientRect();pop.style.top=Math.round(r.bottom+10)+"px";pop.style.right=Math.max(14,Math.round(innerWidth-r.right))+"px"}
   const head=n===1?L("While you focused, I noticed 1 thing","你专注时，我注意到 1 件事"):L(`While you focused, I noticed ${n} things`,`你专注时，我注意到 ${n} 件事`);
   const when=d.mins>=1?L(`${d.mins} min of focus`,`专注了 ${d.mins} 分钟`):"";
-  const foot=d.live?L("From board checks","来自画板检查"):L("From board checks · no AI connected","来自画板检查 · 未连接 AI");
+  const foot=d.crew?L("From board checks and the crew","来自画板检查和成员"):d.live?L("From board checks","来自画板检查"):L("From board checks · no AI connected","来自画板检查 · 未连接 AI");
   pop.innerHTML=`<div class="cu-head"><span class="cu-ico" aria-hidden="true">${PART_ICON.never}</span><span><b>${esc(head)}</b>${when?`<small>${esc(when)}</small>`:""}</span></div>
     <ol class="cu-list">${items.map((it,i)=>{const a=AGENTS[it.agent]||AGENTS.critic;return `<li style="--i:${i}"><button type="button" class="cu-item" data-cu-go="${esc(it.target)}" data-cu-pin="${esc(it.pin)}"><span class="mk" aria-hidden="true">${a.mk}</span><span class="cu-tx">${renderAdvNote(it.note,[])}</span>${ic("chev","ico cu-chev")}</button></li>`}).join("")}</ol>
     <div class="cu-foot"><small>${esc(foot)}</small><button type="button" class="cbtn solid" data-cu-close>${L("Got it","知道了")}</button></div>`;
@@ -8857,12 +8880,57 @@ function choseHTML(n){if(board.adopted[n.idea]!==n.id)return "";const zh=uiLang(
 function setAsideHTML(n){const w=setAsideFor(n);if(!w)return "";const zh=uiLang()==="zh",why=String(n.whyNot||"").trim();
   return `<div class="aside"><div class="aside-h"><span>${zh?"已搁置，选了":"Set aside for"}</span><span class="chip${lin(w)?" pg-"+lin(w):""}">${esc(w.letter||"")}</span><span class="aside-w">${esc(clip(w.title||"",48))}</span></div><p class="aside-why" data-edit="whyNot" data-ph="${zh?"为什么不选它？":"Why not this one?"}" title="${zh?"双击修改":"Double-click to edit"}">${esc(why)}</p>${why?"":`<button type="button" class="aside-add" data-a="why-not">${zh?"为什么不选它？":"Why not this one?"}</button>`}</div>`}
 function proofResults(n){const items=(n?.spec?.items||[]).filter(it=>/^(passed|failed|waiting)$/i.test(String(it.tag||"").trim()));if(!items.length)return null;const t=k=>items.filter(it=>String(it.tag).trim().toLowerCase()===k);return {passed:t("passed").length,failed:t("failed").length,waiting:t("waiting").length,failedTitles:t("failed").map(it=>it.title)}}
+/* Versions live inside the card (Mars, 6 Dec): an edited card keeps its earlier words and says so with one quiet "v3"
+   in its footer. It opens the list; Restore puts old words back in place (today's become a version, so nothing is lost),
+   Compare beside is only for when you want both on the board at once. */
+function verChipHTML(n){
+  const vs=n?.versions;if(!vs?.length||n.status==="sketch"||n.type==="proof"||n.type==="print")return "";
+  const k=vs.length+1;
+  return `<button type="button" class="card-ver" data-a="versions" title="${esc(L(`${k} versions`,`${k} 个版本`))}" aria-label="${esc(L(`${k} versions`,`${k} 个版本`))}">v${n.rev||k}</button>`;
+}
+function closeVersions(){const p=$("verPop");if(p){p.remove();document.removeEventListener("pointerdown",verAway,true);document.removeEventListener("keydown",verKey,true)}}
+function verAway(e){if(!e.target.closest?.("#verPop,.card-ver"))closeVersions()}
+function verKey(e){if(e.key==="Escape"){e.stopPropagation();closeVersions()}}
+function openVersions(n,anchor){
+  if($("verPop")?.dataset.id===n.id)return closeVersions();
+  closeVersions();
+  const revs=revisionsOf(n).slice().sort((a,b)=>(b.rev||0)-(a.rev||0));   // newest first, by version number (an edit can carry an older clock)
+  const words=r=>clip(String(r.text||r.title||"").replace(/[#*_`>]/g,"").replace(/\s+/g," ").trim(),150)||L("(empty)","（空）");
+  const pop=document.createElement("div");pop.id="verPop";pop.className="card-menu ver-pop";pop.dataset.id=n.id;
+  pop.setAttribute("role","dialog");pop.setAttribute("aria-label",L("Versions","版本"));
+  pop.innerHTML=`<div class="ver-list">${revs.map(r=>`<div class="ver-row${r.current?" cur":""}"><div class="ver-top"><b>v${r.rev}</b><span>${esc(r.current?L("Now","当前"):exactTime(r.t))}</span></div><p>${esc(words(r))}</p>${r.current?"":`<div class="ver-acts"><button type="button" class="ver-b" data-ver-side="${r.rev}">${L("Compare beside","并排对比")}</button><button type="button" class="ver-b solid" data-ver-restore="${r.rev}">${L("Restore","恢复")}</button></div>`}</div>`).join("")}</div>`;
+  document.body.appendChild(pop);
+  const a=anchor.getBoundingClientRect(),w=pop.offsetWidth,h=pop.offsetHeight;
+  let x=Math.min(innerWidth-w-12,Math.max(12,a.right-w)),y=a.bottom+8;if(y+h>innerHeight-12)y=Math.max(12,a.top-h-8);
+  pop.style.left=x+"px";pop.style.top=y+"px";
+  const past=rev=>revs.find(r=>String(r.rev)===String(rev));
+  pop.onclick=e=>{
+    const rs=e.target.closest("[data-ver-restore]"),sd=e.target.closest("[data-ver-side]");if(!rs&&!sd)return;
+    const r=past((rs||sd).dataset.verRestore||(rs||sd).dataset.verSide);closeVersions();if(!r)return;
+    if(rs){
+      checkpoint();const pd=digest(n),pt=n.title,px=n.text;
+      if(r.title)n.title=r.title;else if(n.title&&!r.title&&typeof r.text==="string")delete n.title;
+      if(typeof n.text==="string"||r.text)n.text=r.text||"";
+      recordNodeEdit(n,pd,pt,px);
+      log("you",`Restored <b>${esc(prettyTitle(n,48))}</b> to v${r.rev}`,n.id);
+      const el=nodeEl(n.id);if(el)el._sig="";renderAll();persist();
+      toast(L(`Back to v${r.rev}. Today's words are kept as a version.`,`已恢复到 v${r.rev}，现在的内容也存成了一个版本。`),{undo:true,about:[n.id]});
+    }else{
+      const nv=createNewVersionFromNode(n);if(!nv)return;
+      if(typeof r.text==="string")nv.text=r.text;if(r.title)nv.title=String(r.title).replace(/\s+v\d+$/,"")+` v${r.rev}`;
+      nv.pastOf={id:n.id,t:r.t};nv.digest=digest(nv);
+      log("you",`Put v${r.rev} of <b>${esc(prettyTitle(n,48))}</b> beside it to compare`,nv.id);
+      const el=nodeEl(nv.id);if(el)el._sig="";renderAll();persist();
+    }
+  };
+  document.addEventListener("pointerdown",verAway,true);document.addEventListener("keydown",verKey,true);
+}
 function cardBody(n){
   const sk=n.status==="sketch",L=lin(n),tm0=timeTag(n),seal=contribGroupHTML(n),tm=seal&&tm0?`<span class="foot-by">${seal}${contributorsOf(n).length>1?"":tm0}</span>`:tm0;   /* a group of contributors carries no time: one time beside several faces reads as "all of them, then"; each person's time is in the hover card */
   const head=(k,r="")=>sk?sketchHead(n):`<div class="card-k">${k}<span class="sp"></span>${r}</div>`;
   const group=(cls,...xs)=>{const a=xs.filter(Boolean);return a.length?`<span class="${cls}">${a.join('<span class="foot-sep" aria-hidden="true">·</span>')}</span>`:""};
   const fL=(...xs)=>group("foot-l",...xs);
-  const fR=(...xs)=>{const g=group("foot-r",...xs);const t=sk?"":tm;return t?(g?g.replace(/<\/span>$/,t+"</span>"):`<span class="foot-r">${t}</span>`):g};   // the byline needs no dot: the avatars already set it apart
+  const fR=(...xs)=>{const g=group("foot-r",verChipHTML(n),...xs);const t=sk?"":tm;return t?(g?g.replace(/<\/span>$/,t+"</span>"):`<span class="foot-r">${t}</span>`):g};   // the byline needs no dot: the avatars already set it apart
   const foot=(left="",right=fR())=>(left||right)?`<div class="foot">${left}<span class="sp"></span>${right}</div>`:"";
   const fmt=fileFormatOf(n);
   const thumbBadge=f=>f?`<span class="badge">${ic(f.icon)}${esc(f.id==="link"?Lang("Link","链接"):f.label)}</span>`:"";
@@ -8950,7 +9018,7 @@ function cardBody(n){
     const res=!sk&&n.outcome?.result,resHTML=res?`<span class="res ${res}"><b>${outcomeWord(res)}</b>${n.outcome.note?` · ${esc(n.outcome.note)}`:""}</span>`:"";
     const testHTML=n.test||resHTML?`<div class="test">${n.test?`<b>${zh?"验证标准":"Test"}</b> <span data-edit="test">${esc(n.test)}</span>`:""}${resHTML}</div>`:"";
     const actH=hasProof?`<button type="button" class="foot-link" data-a="goto-proof" title="${zh?"跳到这个方向的原型":"Go to this direction's proof"}">${zh?"看原型":"See proof"}${ic("arrow")}</button>`:adopted?`<button type="button" class="foot-branch" data-a="build" title="${zh?`从这个方向分支出一个原型（${mode}）`:`Branch a prototype from this direction (${mode})`}">${zh?"做原型":"Prototype"}${ic("arrow")}</button>`:"";
-    if(sk)return `<div class="in">${head(`<span class="chip">${esc(n.letter)}</span><span class="pgname">${zh?"探索方向":"Direction"}</span>`)}
+    if(sk)return `<div class="in">${head(`<span class="chip">${esc(n.letter)}</span><span class="pgname">${zh?"方向":"Direction"}</span>`)}
     <h4 data-edit="title">${esc(n.title)}</h4><p data-edit="text">${esc(n.text)}</p>${testHTML}${sketchActs(n)}</div>`;
     /* At rest a direction says only what it is: its letter, its name, its pitch and where it stands. The test, the
        reasons and the next step open in place (see xpable); a direction with little behind it shows everything. */
@@ -9248,13 +9316,15 @@ function defaultTreeMap(rootTitle){
 function normalizeTreeNode(raw,fallbackText,isRoot=false){
   const text=String(raw?.text||raw?.title||raw?.label||fallbackText||(isRoot?"Central Topic":"Topic")).trim();
   const children=Array.isArray(raw?.children)?raw.children.slice(0,18).map((c,i)=>normalizeTreeNode(typeof c==="string"?{text:c}:c,`Branch ${i+1}`,false)):[];
-  return{id:isRoot?"tm_root":String(raw?.id||("tm_"+uid())),text,collapsed:!!raw?.collapsed,children};
+  return{id:isRoot?"tm_root":String(raw?.id||("tm_"+uid())),text,collapsed:!!raw?.collapsed,children,...(raw?.ref?{ref:String(raw.ref)}:{})};
 }
 function treeMapOf(n){
   if(!n.tree||typeof n.tree!=="object")n.tree=defaultTreeMap(n.title);
   if(!n.tree.id)n.tree.id="tm_root";
   if(!n.tree.text&&n.title)n.tree.text=n.title;
   if(!Array.isArray(n.tree.children))n.tree.children=[];
+  /* references follow their card; a card gone for good leaves the last words it had (nothing is lost) */
+  (function live(x){for(const c of x.children||[]){if(c.ref){const r=byId(c.ref);if(r&&!r.tombstone){const t=clip(titleOf(r)||kindLabel(r),40);if(t&&t!==c.text)c.text=t}}live(c)}})(n.tree);
   return n.tree;
 }
 function findTreeNode(root,id,parent=null,depth=0,branchIdx=-1){
@@ -9407,7 +9477,7 @@ function editTreeNode(n,nodeId,text){
   const root=treeMapOf(n),hit=findTreeNode(root,nodeId);
   if(!hit||hit.node.text===t)return;
   checkpoint();const prevD=digest(n),prevT=n.title,prevTx=n.text;
-  hit.node.text=t;
+  hit.node.text=t;delete hit.node.ref;   // your words now: it stops following the card it named
   if(hit.depth===0)n.title=t;
   recordNodeEdit(n,prevD,prevT,prevTx);renderAll();persist();
 }
@@ -12233,6 +12303,11 @@ const ADV_HARD_CAP=30;
 let advQuietMs=SPEAK_QUIET[crewSpeak]||6000,advMaxWaitMs=20000,advFadeMs=600000;
 let advisorLevel=null;
 let advisorMode=crewSpeak!=="never";
+/* Don't interrupt ≠ don't work (Mars, 6 Dec, UX 05): in Focus the crew still reads what you add, with a model and once
+   you pause, but shows nothing: its notes stay hidden (.is-focus) until you leave Focus, then arrive as the catch-up.
+   Without a model there is nothing to think with, and board checks already wait on their own. */
+function advWorks(){return advisorMode||(crewSpeak==="never"&&connSummary().engine!=="rules")}
+const FOCUS_IDLE=8000,FOCUS_HELD=3;
 let advSpent=(store.get(".advSpent",[])||[]).filter(t=>NOW()-t<3600000);
 let advBurst=new Set(),advBurstT=0,advBurstStart=0,advBurstCtx=null,advHeld=0;
 const advUsed=()=>{advSpent=advSpent.filter(t=>NOW()-t<3600000);return advSpent.length};
@@ -12700,7 +12775,7 @@ function preemptBackgroundAdvisors(){
   for(const [id,ctrl] of advAborts){try{ctrl.abort()}catch{}advAborts.delete(id)}
 }
 function scheduleAdvisor(nodeId,{force=false,delay=1400}={}){
-  if(!force&&!advisorMode)return;
+  if(!force&&!advWorks())return;
   const n=byId(nodeId);if(!n||n.archived||n.status==="sketch"||n.type==="group")return;
   if(!force&&!advisorLiveReady(n))return;
   const raw=(fullTextOf(n)+" "+(n.title||"")).trim();
@@ -12712,10 +12787,10 @@ function scheduleAdvisor(nodeId,{force=false,delay=1400}={}){
   advBurstT=setTimeout(fireAdvisorBurst,wait);
 }
 function fireAdvisorBurst(){
-  {const need=IDLE_NEED[crewSpeak]||4000;if(advBurst.size&&userIdleFor()<need&&NOW()-advBurstStart<60000){clearTimeout(advBurstT);advBurstT=setTimeout(fireAdvisorBurst,Math.max(400,Math.min(need,need-userIdleFor())));return}}
+  {const focus=crewSpeak==="never",need=focus?FOCUS_IDLE:IDLE_NEED[crewSpeak]||4000;if(advBurst.size&&userIdleFor()<need&&(focus||NOW()-advBurstStart<60000)){clearTimeout(advBurstT);advBurstT=setTimeout(fireAdvisorBurst,Math.max(400,Math.min(need,need-userIdleFor())));return}}
   const ids=[...advBurst].filter(id=>{const n=byId(id);return n&&!n.archived&&n.status!=="sketch"&&n.type!=="group"});advBurst.clear();
-  if(!ids.length||!advisorMode)return;
-  if(unreadPins()>=(SPEAK_UNREAD[crewSpeak]||0)||!advLeft()){advHeld+=ids.length;renderCrewPop?.();renderCrew?.();return}
+  if(!ids.length||!advWorks())return;
+  if(unreadPins()>=(crewSpeak==="never"?FOCUS_HELD:SPEAK_UNREAD[crewSpeak]||0)||!advLeft()){advHeld+=ids.length;renderCrewPop?.();renderCrew?.();return}
   /* one look per burst: the card with the most to say about, preferring cards without a pin yet */
   const score=id=>{const n=byId(id),txt=(fullTextOf(n)+" "+(n.title||"")).trim();return Math.min(txt.length,600)+(n.media||n.url?200:0)-((board.pins?.[id]||[]).length?1000:0)+(n.updated||n.created||0)/1e13};
   ids.sort((a,b)=>score(b)-score(a));
@@ -12724,7 +12799,7 @@ function fireAdvisorBurst(){
 }
 async function runAdvisorOnNode(nodeId,{force=false}={}){
   const n=byId(nodeId);
-  if(!n||n.archived||n.status==="sketch"||(!force&&!advisorMode))return;
+  if(!n||n.archived||n.status==="sketch"||(!force&&!advWorks()))return;
   if(advThinking.has(nodeId))return;
   if(!force&&(bgBusy()||copilotStreaming)){scheduleAdvisor(nodeId,{delay:2800});return}
   const lead=advisorRolesFor(n)[0]||"critic";
@@ -12746,13 +12821,13 @@ async function runAdvisorOnNode(nodeId,{force=false}={}){
     curLines=[localRes.thoughts[0]||`Reading “${clip(titleOf(n),26)}”…`];
     showAdvStream(nodeId,lead,{keywords:curKws,lines:curLines,phase:"spotting keywords…"});
     await wait(calm()?0:460);
-    if(advCtrl.signal.aborted||!byId(nodeId)||(!force&&!advisorMode)){advCtrl.abort();hideAdvStream(false);renderNodes();return}
+    if(advCtrl.signal.aborted||!byId(nodeId)||(!force&&!advWorks())){advCtrl.abort();hideAdvStream(false);renderNodes();return}
     if(!liveKws&&(localRes.keywords||[]).length>curKws.length){
       curKws=(localRes.keywords||[]).slice(0,4);
       showAdvStream(nodeId,lead,{keywords:curKws,lines:curLines,phase:"thinking quietly…"});
     }
     const res=await dataP;
-    if(res?.aborted||advCtrl.signal.aborted||!byId(nodeId)||byId(nodeId).archived||(!force&&!advisorMode)){hideAdvStream(false);renderNodes();return}
+    if(res?.aborted||advCtrl.signal.aborted||!byId(nodeId)||byId(nodeId).archived||(!force&&!advWorks())){hideAdvStream(false);renderNodes();return}
     const finalKws=((res?.keywords&&res.keywords.length)?res.keywords:(localRes.keywords||[])).slice(0,5);
     const th=(res?.thoughts&&res.thoughts.length>=2)?res.thoughts:localRes.thoughts;
     if(!liveKws||finalKws.join("|")!==curKws.join("|")){
@@ -12762,7 +12837,7 @@ async function runAdvisorOnNode(nodeId,{force=false}={}){
         await wait(calm()?0:180);
       }
     }
-    if(!byId(nodeId)||(!force&&!advisorMode)){hideAdvStream(false);renderNodes();return}
+    if(!byId(nodeId)||(!force&&!advWorks())){hideAdvStream(false);renderNodes();return}
     const pushLine=async (line,ms,done=false)=>{
       if(curLines[curLines.length-1]!==line)curLines.push(line);
       if(curLines.length>3)curLines.shift();
@@ -12770,7 +12845,7 @@ async function runAdvisorOnNode(nodeId,{force=false}={}){
       await wait(calm()?0:ms);
     };
     if(liveLines<2)await pushLine(th[1]||localRes.thoughts[1],620);
-    if(!byId(nodeId)||(!force&&!advisorMode)){hideAdvStream(false);renderNodes();return}
+    if(!byId(nodeId)||(!force&&!advWorks())){hideAdvStream(false);renderNodes();return}
     const finalLine=th[th.length-1]||localRes.thoughts[2]||"Leaving a quick note in the corner ✍️";
     await pushLine(finalLine,500,true);
     board.pins=board.pins||{};
@@ -15224,7 +15299,7 @@ async function gather(ns,{steer=""}={}){
     const boardCards=visibleNodes().filter(x=>x.id!==metaNote.id&&x.status==="ink"&&!["group","synthesis","print"].includes(x.type)).slice(0,6);
     if(boardCards.length)evid=boardCards;
   }
-  const spot=planBeside(ns,W.synthesis,300);const places=[{...spot,w:W.synthesis,h:300}];
+  const spot=planBeside(ns,W.synthesis,300,true);const places=[{...spot,w:W.synthesis,h:300}];
   const imgNodes=evid.filter(n=>n.type==="image"||n.type==="frame");
   const wt=tally(evid),wCnt=weighedCount(wt),isolated=!metaNote&&isStandaloneMediaOrLink(evid),singleImg=evid.length===1&&imgNodes.length===1,singleText=evid.length===1&&!singleImg;
   const imgNote=imgNodes.length?`\nVisual rule: Inspect what is actually visible inside the attached image(s) first (platform/UI, readable text or quotes, layout, visual subjects). Ground the headline and takeaways directly in those visual facts — never invent unrelated project topics or substitute memory metrics for what is in the image.`:"";
@@ -15280,7 +15355,7 @@ const firstSentence=s=>{s=String(s||"");const m=s.match(/^.+?[.!?](\s|$)/);retur
 async function makeList(ns){
   ns=ns.filter(Boolean);if(!ns.length)return toast("Select what the action list should cover.");
   if(ns.length===1&&ns[0].type==="kanban")return convertKanbanToList(ns[0]);
-  const spot=planBeside(ns,W.list,260);const places=[{...spot,w:W.list,h:260}];
+  const spot=planBeside(ns,W.list,260,true);const places=[{...spot,w:W.list,h:260}];
   const imgNodes=ns.filter(n=>n.type==="image"||n.type==="frame");
   const {v,live}=await runAgent("wright",{read:ns,places,label:"listing next steps",work:()=>askAI({system:`${ROLE.wright}\n${STYLE}`,prompt:`Turn this into a concise action list for the team:\n${wallText(ns)}\n\nReply with ONLY JSON: {"title": "2-5 words", "items": ["4 to 6 concrete actions starting with a verb; vary detail naturally from short 3-word steps to specific 10-14 word tasks naming concrete files, targets, or checks"]}`,images:imgNodes,json:true,modelTier:"quick",memoryMode:isStandaloneMediaOrLink(ns)?"none":"full"},()=>listLocal(ns))});
   const r=v&&v.items?v:listLocal(ns);
@@ -15315,7 +15390,7 @@ function normalizeKanbanSpec(raw,fallbackTitle="Kanban board"){
 async function makeKanban(ns){
   ns=ns.filter(Boolean);if(!ns.length)return toast("Select what the Kanban board should cover.");
   if(ns.length===1&&ns[0].type==="list")return convertListToKanban(ns[0]);
-  const spot=planBeside(ns,W.kanban,280);const places=[{...spot,w:W.kanban,h:280}];
+  const spot=planBeside(ns,W.kanban,280,true);const places=[{...spot,w:W.kanban,h:280}];
   const imgNodes=ns.filter(n=>n.type==="image"||n.type==="frame");
   const {v,live}=await runAgent("wright",{read:ns,places,label:"organizing Kanban tasks",work:()=>askAI({system:`${ROLE.wright}\n${STYLE}`,prompt:`Turn this into a concise 3-column Kanban board (To Do, In Progress, Done):\n${wallText(ns)}\n\nReply with ONLY JSON: {"title": 2-5 words, "cols": ["To Do", "In Progress", "Done"], "cards": [{"title": "short task under 10 words", "col": 0}]} where col is 0 (To Do), 1 (In Progress), or 2 (Done), returning 4 to 8 total cards.`,images:imgNodes,json:true,modelTier:"quick",memoryMode:isStandaloneMediaOrLink(ns)?"none":"full"},()=>kanbanLocal(ns))});
   const spec=normalizeKanbanSpec(v&&Array.isArray(v.cards)?v:kanbanLocal(ns),"Kanban board");
@@ -15350,10 +15425,13 @@ function treeMapLocal(ns){
 async function makeTreeMap(ns){
   ns=ns.filter(Boolean);if(!ns.length)return createTreeMapNode();
   if(ns.length===1&&(ns[0].type==="list"||ns[0].type==="kanban"))return convertToTreeMap(ns[0]);
-  const spot=planBeside(ns,W.treemap,HGUESS.treemap);const places=[{...spot,w:W.treemap,h:HGUESS.treemap}];
+  const spot=planBeside(ns,W.treemap,HGUESS.treemap,true);const places=[{...spot,w:W.treemap,h:HGUESS.treemap}];
   const imgNodes=ns.filter(n=>n.type==="image"||n.type==="frame");
   const {v,live}=await runAgent("wright",{read:ns,places,label:"mapping mind branches",work:()=>askAI({system:`${ROLE.wright}\n${STYLE}`,prompt:`Organize this into an XMind-style hierarchical Tree Map:\n${wallText(ns)}\n\nReply with ONLY JSON: {"title": "2-5 word central topic", "children": [{"text": "Main branch (2-4 words)", "children": [{"text": "Sub-topic under 6 words"}]}]} with 3 to 5 main branches and 1 to 3 concise sub-topics per branch.`,images:imgNodes,json:true,modelTier:"quick",memoryMode:isStandaloneMediaOrLink(ns)?"none":"full"},()=>treeMapLocal(ns))});
   const tree=normalizeTreeMapSpec(v&&(Array.isArray(v.children)||Array.isArray(v.branches))?v:treeMapLocal(ns),titleOf(ns[0])||"Tree Map");
+  /* a branch that names one of the cards is a reference to it, not a copy: rename the card and the branch follows (UX 04) */
+  const norm=t=>String(t||"").replace(/…$/,"").trim().toLowerCase();
+  for(const br of tree.children||[]){const m=ns.find(n=>{const t=norm(titleOf(n));const bt=norm(br.text);return t&&bt&&(t===bt||(bt.length>=12&&t.startsWith(bt)))});if(m)br.ref=m.id}
   checkpoint();const tm=node("treemap",{_src:ns[0].id,title:tree.text,tree,dir:ns.find(n=>n.type==="direction")?.id||null,by:"wright",status:"sketch",pid:"p-"+uid()},spot);
   ns.forEach(n=>edge(n.id,tm.id,"src","live"));captureDepSnapshot(tm,ns);log("wright",`Suggested a Tree Map${live?"":" (offline)"}`,tm.id);sel=[];renderAll();persist();typeIn([tm.id]);follow([tm]);
 }
@@ -15468,13 +15546,13 @@ function critiqueLocal(n){
   return out.join(uiLang()==="zh"?"":" ");
 }
 function answerLocal(q){
-  const on=byId(q.on),fr=byId(q.frame),rec=fr&&byId(fr.from),out=[];
+  const on=byId(q.on),fr=byId(q.frame),rec=fr&&byId(fr.from),out=[],zh=uiLang()==="zh";
   if(on&&on.type==="proof"){const items=on.spec?.items||[];const bad=items.filter(i=>/fail/i.test(i.tag||"")),wait_=items.filter(i=>/wait|skip/i.test(i.tag||""));
-    if(bad.length)out.push(`Going by Proof ${lin(on)||""} v${on.ver}: ${bad.map(i=>i.title.toLowerCase()).join(" and ")} ${bad.length>1?"are":"is"} the only failed change${wait_.length?`, and ${wait_.map(i=>i.title.toLowerCase()).join(", ")} waits on it`:""}. So the receipt says yes.`);
+    if(bad.length)out.push(zh?`按原型 ${lin(on)||""} v${on.ver} 的记录：只有${bad.map(i=>`「${i.title}」`).join("和")}没通过${wait_.length?`，${wait_.map(i=>`「${i.title}」`).join("、")}在等它`:""}。所以记录上的答案是肯定的。`:`Going by Proof ${lin(on)||""} v${on.ver}: ${bad.map(i=>i.title.toLowerCase()).join(" and ")} ${bad.length>1?"are":"is"} the only failed change${wait_.length?`, and ${wait_.map(i=>i.title.toLowerCase()).join(", ")} waits on it`:""}. So the receipt says yes.`);
     const passed=items.find(i=>/fit/i.test(i.title)&&/written|pass/i.test(i.tag+" "+i.body));
-    if(fr&&passed)out.push(`But there is a frame at ${tc(fr.t)} on this question while the receipt reports “${passed.title}” as passed. Check that they describe the same state.`);
-    else if(fr)out.push(`The frame at ${tc(fr.t)} comes from “${rec?.title||"a recording"}”, which is ${WEIGHTS[rec?.weight]?.label?.toLowerCase()||"unweighed"}: it can show where something breaks, not how a creator decides.`);
-    out.push("Before deciding: can we show this proof to one person and watch what they do?");
+    if(fr&&passed)out.push(zh?`不过这个问题上有一帧（${tc(fr.t)}），而记录里「${passed.title}」是通过的。确认一下两者说的是不是同一个状态。`:`But there is a frame at ${tc(fr.t)} on this question while the receipt reports “${passed.title}” as passed. Check that they describe the same state.`);
+    else if(fr)out.push(zh?`${tc(fr.t)} 这一帧来自「${rec?.title||"一段录像"}」，评级是${weightLabel(rec?.weight)||"未评级"}：它能说明哪里出问题，说明不了创作者怎么做决定。`:`The frame at ${tc(fr.t)} comes from “${rec?.title||"a recording"}”, which is ${WEIGHTS[rec?.weight]?.label?.toLowerCase()||"unweighed"}: it can show where something breaks, not how a creator decides.`);
+    out.push(zh?"决定之前：能不能把这个原型给一个人看，观察他怎么用？":"Before deciding: can we show this proof to one person and watch what they do?");
   }else out.push(...[critiqueLocal({...q,type:"note"})]);
   return out.join(" ");
 }
@@ -15511,8 +15589,8 @@ function replyLocal(n,text,k,orig=""){
       ?(zh?`结合「${clip(titleOf(n),36)}」来看：${evRef}`:`Looking at “${clip(titleOf(n),36)}” in light of your question: ${evRef}`)
       :(zh?`单看「${clip(titleOf(n),36)}」还不足以下结论——${evRef}`:`“${clip(titleOf(n),36)}” alone isn't enough to decide that—${evRef}`);
   }
-  if(k==="muse")return `Another angle on “${clip(prettyTitle(n,50),50)}”: flip who acts first. Select the claim and ask me to fork it, and I will sketch it as a direction with its own test.`;
-  return "I can turn this into a proof or an action list. Select it and use /build or /list.";
+  if(k==="muse")return zh?`换个角度看「${clip(prettyTitle(n,50),50)}」：把先行动的人换一下。选中这条判断，让我分出方向，我会把它画成一个带验证标准的方向。`:`Another angle on “${clip(prettyTitle(n,50),50)}”: flip who acts first. Select the claim and ask me to fork it, and I will sketch it as a direction with its own test.`;
+  return zh?"我可以把它做成原型或行动清单。选中它，用 /build 或 /list。":"I can turn this into a proof or an action list. Select it and use /build or /list.";
 }
 async function askOnWall(text){
   // a question with no selection: Scout answers on a vellum note
@@ -15521,7 +15599,7 @@ async function askOnWall(text){
   const rel=rank(ev,text).slice(0,4);
   const imgNodes=rel.filter(x=>x&&(x.type==="image"||x.type==="frame"));
   const {v,live}=await runAgent("scout",{read:rel.slice(0,3),places:[{...spot,w:W.note,h:180}],label:"looking it up",work:()=>askAI({system:`${ROLE.scout}\n${STYLE}`,prompt:`Relevant cards on the wall:\n${wallText(rel,{docCap:1800,shortCap:320,totalCap:4200})||"(no matching cards)"}\n\nThe designer asks: "${text}"\n\nAnswer in 2-3 sentences, citing cards by title and saying how much they can carry. If the wall cannot answer it, say what evidence would.`,images:imgNodes},
-    ()=>rel.length?`Matching cards on the wall (${rel.length}): ${rel.slice(0,2).map(n=>{const b=fullTextOf(n).replace(/\s+/g," ");const ex=clip(firstSentence(b),110);return `“${titleOf(n)}” (${WEIGHTS[n.weight]?.label?.toLowerCase()||"unweighed"})${ex&&ex.toLowerCase()!==titleOf(n).toLowerCase()?`: ${ex}`:""}`}).join(" · ")}${tally(rel).observed?"":" Note: none of these matches are marked as Observed evidence yet."}`:`Nothing on the wall matches “${clip(text,48)}” yet. Select target cards directly or ask Copilot to plan next steps.`)});
+    ()=>rel.length?L(`Matching cards on the board (${rel.length}): `,`画板上相关的卡片（${rel.length} 张）：`)+`${rel.slice(0,2).map(n=>{const b=fullTextOf(n).replace(/\s+/g," ");const ex=clip(firstSentence(b),110);return `“${titleOf(n)}” (${weightLabel(n.weight)||L("not rated","未评级")})${ex&&ex.toLowerCase()!==titleOf(n).toLowerCase()?`${L(": ","：")}${ex}`:""}`}).join(" · ")}${tally(rel).observed?"":L(" None of them is rated Observed yet."," 其中还没有一张评为「实测」。")}`:L(`Nothing on the board matches “${clip(text,48)}” yet. Select the cards you mean, or ask Copilot.`,`画板上还没有和“${clip(text,48)}”相关的卡片。选中你指的卡片，或者问问 Copilot。`))});
   checkpoint();const nn=node("note",{text:v,by:"scout",status:"sketch",pid:"p-"+uid(),q:text},spot);
   rel.slice(0,3).forEach(r=>edge(r.id,nn.id,"src"));
   log("scout",`Answered “${esc(clip(text,60))}”${live?"":" (offline)"}`,nn.id);renderAll();persist();typeIn([nn.id]);follow([nn]);
@@ -15542,7 +15620,7 @@ function ink(ids,{quiet=false}={}){
   log("you",`Kept ${ns.map(n=>`<b>${esc(titleOf(n))}</b>`).join(", ")}`,ns[0].id);
   sfx("keep");renderAll();persist();
   ns.forEach((n,i)=>{const el=nodeEl(n.id);if(el){el.classList.remove("inking");el.style.animationDelay=calm()?"":(i*70)+"ms";void el.offsetWidth;el.classList.add("inking");setTimeout(()=>{el.classList.remove("inking");el.style.animationDelay=""},950+i*70)}});
-  if(!quiet)toast(`Kept ${ns.length>1?ns.length+" suggestions":titleOf(ns[0])}`,{undo:true,about:ns.map(n=>n.id)});
+  if(!quiet)toast(ns.length>1?L(`Kept ${ns.length} suggestions`,`已保留 ${ns.length} 条建议`):L(`Kept ${titleOf(ns[0])}`,`已保留「${titleOf(ns[0])}」`),{undo:true,about:ns.map(n=>n.id)});
 }
 /* The deletion is applied to the board it was made on before the fade plays; only the fade waits. Applying it after
    the wait used to delete the same ids from whatever board was open by then (an imported copy keeps card ids). */
@@ -16056,7 +16134,15 @@ function planBuild(dir){
   const base=prev?{x:prev.x,y:prev.y+(prev._h||390)+40}:{x:minX,y:dir.y};
   const s=freeSpot(Math.max(base.x,minX),base.y,W.proof,390);return {x:s.x,y:s.y,w:W.proof,h:390,ver};
 }
-function planBeside(ns,w,h){const b=bbox(ns),s=freeSpot(b.x1+60,b.y0,w,h,[]);return {x:s.x,y:s.y,w,h}}
+/* Spots promised to a crew run that has not landed yet. Without them, three asks in a row on the same cards (synthesis,
+   kanban, tree map) all planned the same empty spot and landed on top of each other (UX verify 04). */
+const plannedSpots=[];
+function planBeside(ns,w,h,reserve=false){   // reserve: a run is starting now (previews only look)
+  const b=bbox(ns),now=NOW();for(let i=plannedSpots.length-1;i>=0;i--)if(now-plannedSpots[i].t>90000)plannedSpots.splice(i,1);
+  let x=b.x1+60,y=b.y0,s;
+  for(let k=0;k<12;k++){s=freeSpot(x,y,w,h,[]);const hit=plannedSpots.find(r=>s.x<r.x+r.w+28&&s.x+w+28>r.x&&s.y<r.y+r.h+28&&s.y+h+28>r.y);if(!hit)break;y=hit.y+hit.h+36}
+  const r={x:s.x,y:s.y,w,h};if(reserve)plannedSpots.push({...r,h:Math.round(h*1.75),t:now});return r;   // a landed card is often taller than its guess (a kanban ~1.7×)
+}
 function planCenter(w,h,dx,dy){const v=viewRect(),c=toWorld(v.w/2,v.h/2);const s=freeSpot(c.x+dx,c.y+dy,w,h);return {x:s.x,y:s.y,w,h}}
 
 function planOf(r){
@@ -18242,8 +18328,8 @@ function flyWords(text,plan){
   const f=document.createElement("div");f.className="flight";f.innerHTML=`<span class="dot"></span>${esc(clip(text,60))}`;
   Object.assign(f.style,{left:(from.left+4)+"px",top:(from.top+from.height/2-11)+"px"});document.body.appendChild(f);
   let dx=0,dy=-90;if(t){const w=wall.getBoundingClientRect(),p=toScreen(t.x+24,t.y+26);dx=p.x+w.left-from.left;dy=p.y+w.top-from.top-from.height/2}
-  requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transform=`translate(${dx}px,${dy}px) scale(.35)`;f.style.opacity="0";f.style.filter="blur(2px)"}));
-  setTimeout(()=>f.remove(),760);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transform=`translate(${dx}px,${dy}px) scale(.35)`;f.style.opacity="0"}));
+  setTimeout(()=>f.remove(),480);
 }
 function addMsg(n,who,text){(board.threads[n.id]=board.threads[n.id]||[]).push({who,t:NOW(),text});select([n.id])}
 function pinCard(type,text,props={}){
@@ -18943,7 +19029,7 @@ function decisionLedger({query="",focus=null,full=null}={}){
     const t=ctxTerms([x.claim.text,x.claim.title,x.dir.title,x.dir.whyYes,...x.aside.map(a=>a.title)].join(" "));
     let k=0;for(const key of q.keys())if(t.has(key))k++;return k>=2;
   };
-  const st={failed:"its test failed",trip:"a reopen sign was hit",ctr:"countered by new evidence",maybe:"may touch a reopen sign",new:"new evidence since",passed:"its test passed"};
+  const st={failed:"its test failed",trip:"a reopen condition was hit",ctr:"countered by new evidence",maybe:"may touch a reopen condition",new:"new evidence since",passed:"its test passed"};
   const all=full??decided.length<=3;
   const rows=decided.map((x,i)=>{
     const id=`D${i+1}`,dir=x.dir,claim=x.claim,when=x.at?new Date(x.at).toISOString().slice(0,10):"";
@@ -19329,7 +19415,7 @@ function renderCopilotVisual(v,msgId,vIdx){
   const mode=v._mode||(v.mode==="donut"?"donut":"bar");
   const sel=Number.isInteger(v._sel)?v._sel:0;
   const switcher=k==="chart"?`<div class="cp-ui-seg" role="group" aria-label="${Lang("Chart view","图表样式")}"><button type="button" class="${mode==="bar"?"on":""}" data-cp-ui-mode="bar" data-cp-msg="${msgId}" data-cp-ui="${vIdx}">${Lang("Bars","条形")}</button><button type="button" class="${mode==="donut"?"on":""}" data-cp-ui-mode="donut" data-cp-msg="${msgId}" data-cp-ui="${vIdx}">${Lang("Donut","环形")}</button></div>`:"";
-  const pinBtn=`<button type="button" class="cp-ui-btn${v._pinned?" done":""}" data-cp-pin-ui="${vIdx}" data-cp-msg="${msgId}" title="${Lang("Put this on the board","放到画板上")}">${v._pinned?ic("check")+" "+Lang("Pinned","已放上"):ic("plus")+" "+Lang("Put on board","放上画板")}</button>`;
+  const pinBtn=`<button type="button" class="cp-place${v._pinned?" placed":""}" data-cp-pin-ui="${vIdx}" data-cp-msg="${msgId}">${v._pinned?ic("check")+" "+Lang("On the board","已放上"):ic("plus")+" "+Lang("Put on board","放上画板")}</button>`;   // one "Put on board" in a reply: same button as a proposal's, same done state
   const kickerMap={stance:Lang("Point of view","观点"),chart:Lang("Data","数据"),diagram:v.layout==="loop"?Lang("Causal loop","因果回路"):v.layout==="matrix"?Lang("2×2 framework","2×2 矩阵"):Lang("Process","流程"),compare:Lang("Trade-off","取舍对比")};
   let body="",detail="";
   if(k==="stance"){
@@ -19641,34 +19727,34 @@ function copilotLocalReply(text,ctx){
   const memSave=parseMemoryIntent(text);
   if(memSave&&memSave.text){
     const res=rememberFact(memSave.text,{scope:memSave.scope,quiet:true});
-    const label=memSave.scope==="studio"?"Studio Rules":"Project Memory";
-    reply=res?.added?`Saved to **${label}**: “${clip(memSave.text,90)}”. Both Copilot and all crew agents will now follow this automatically.`:`Already saved in **${label}**.`;
+    const label=memSave.scope==="studio"?L("Studio rules","工作室规则"):L("Board memory","画板记忆");
+    reply=res?.added?L(`Saved to **${label}**: “${clip(memSave.text,90)}”. Copilot and the crew will follow it from now on.`,`已存进**${label}**：“${clip(memSave.text,90)}”。之后 Copilot 和成员都会照着做。`):L(`Already in **${label}**.`,`**${label}**里已经有这一条。`);
     proposals.push({kind:"memory",scope:memSave.scope,title:label,text:memSave.text,placed:true,snap:res?.added?{scope:memSave.scope,prev:res.prev}:null});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   if(/\b(memory|project\s+brief|studio\s+rules?|agents\.md|what\s+do\s+you\s+remember|saved\s+instructions?)\b/i.test(q)){
     const g=studioMemory(),b=boardMemory();
-    reply=(g||b)?`${b?`**Project Memory (${board.title||"Untitled"}):**\n${b}\n\n`:""}${g?`**Studio Rules (all boards):**\n${g}`:""}`.trim():`No Project Memory or Studio Rules are saved yet. Tell me *"Remember that…"* or open **Memory & Brief** to add goals, constraints, or standing rules.`;
-    proposals.push({kind:"config",title:"Memory & Brief",text:"View or edit Project Memory and Studio Rules",changes:{openDialog:"memory"},placed:false});
+    reply=(g||b)?`${b?L(`**Board memory (${board.title||"Untitled"}):**`,`**画板记忆（${board.title||"未命名"}）：**`)+`\n${b}\n\n`:""}${g?L("**Studio rules (all boards):**","**工作室规则（所有画板）：**")+`\n${g}`:""}`.trim():L(`Nothing is remembered yet. Say *"Remember that…"* or open **Memory** to add goals, constraints or standing rules.`,`还没有记住任何东西。说一句*“记住……”*，或打开**记忆**添加目标、约束或长期规则。`);
+    proposals.push({kind:"config",title:L("Memory","记忆"),text:L("See or edit board memory and studio rules","查看或编辑画板记忆和工作室规则"),changes:{openDialog:"memory"},placed:false});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   const cfg=parseConfigIntent(text);
   if(cfg){
     const askOnly=/\?\s*$/.test(text.trim())||/^(?:should|would|could|what if|how about)\b/i.test(text.trim());
     if(askOnly){
-      reply=`I can update those settings right away: **${describeConfigPatch(cfg)}**.`;
-      proposals.push({kind:"config",title:"Proposed system config",text:describeConfigPatch(cfg),changes:cfg,placed:false});
+      reply=L(`I can change these settings now: **${describeConfigPatch(cfg)}**.`,`可以马上改这些设置：**${describeConfigPatch(cfg)}**。`);
+      proposals.push({kind:"config",title:L("Settings change","设置修改"),text:describeConfigPatch(cfg),changes:cfg,placed:false});
     }else{
       const res=applyConfigPatch(cfg,{source:"copilot",silent:true});
       const txt=res.applied.length?res.applied.join(" · "):res.warnings[0]||describeConfigPatch(cfg);
-      reply=res.applied.length?`Done — updated **${res.applied.join(" · ")}**.`+(res.warnings.length?`\n\nNote: ${res.warnings.join(". ")}.`:""):(res.warnings.join(". ")||"No settings were changed.");
-      if(res.applied.length)proposals.push({kind:"config",title:"Updated settings",text:txt,changes:cfg,placed:true,snap:res.snap});
+      reply=res.applied.length?L(`Updated **${res.applied.join(" · ")}**.`,`已更新**${res.applied.join(" · ")}**。`)+(res.warnings.length?L(`\n\nNote: ${res.warnings.join(". ")}.`,`\n\n注意：${res.warnings.join("。")}。`):""):(res.warnings.join(L(". ","。"))||L("No settings were changed.","没有改动任何设置。"));
+      if(res.applied.length)proposals.push({kind:"config",title:L("Settings updated","设置已更新"),text:txt,changes:cfg,placed:true,snap:res.snap});
     }
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   if(/\b(what\s+settings?|system\s+settings?|preferences?|configure)\b/i.test(q)){
-    reply=`Current setup — ${systemConfigSummary()}.\n\nTell me any change in natural language (for example: *"Switch to dark mode and set image ratio to 16:9"*, *"Use 4 square images by default"*, *"Rename this board to Fit Study v2"*, or *"Reconnect the local model"*).`;
-    proposals.push({kind:"config",title:"Dark workspace & 16:9 images",text:"Example preset: Dark theme · 16:9 ratio",changes:{theme:"dark",ratio:"16:9"},placed:false});
+    reply=L(`Current setup: ${systemConfigSummary()}.\n\nSay any change in plain words, for example *"Switch to dark mode and use 16:9 images"* or *"Rename this board to Fit Study v2"*.`,`当前设置：${systemConfigSummary()}。\n\n想改什么直接说，比如*“切换到深色模式，图片用 16:9”*或*“把这块画板改名为 Fit Study v2”*。`);
+    proposals.push({kind:"config",title:L("Dark theme, 16:9 images","深色主题，16:9 图片"),text:L("Dark theme · 16:9 ratio","深色主题 · 16:9 比例"),changes:{theme:"dark",ratio:"16:9"},placed:false});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   const ext=mcpActiveItems();
@@ -19681,28 +19767,28 @@ function copilotLocalReply(text,ctx){
     }
   }
   if(/\b(mcp|github|notebooklm|google notebook|notion|figma)\b/i.test(q)&&!ext.length){
-    reply=`Connect or pull external context from **GitHub**, **Google Notebook (NotebookLM)**, **Notion**, **Figma**, or a custom **MCP server** using the plug button above—or paste a public URL directly (e.g. \`/pull https://github.com/owner/repo\`).`;
-    proposals.push({kind:"config",title:"Open MCP Sources",text:"Connect GitHub, Google Notebook, Notion, Figma or MCP server",changes:{openDialog:"mcp"},placed:false});
+    reply=L(`Pull context from **GitHub**, **NotebookLM**, **Notion**, **Figma** or your own **MCP server** with the plug button above, or paste a public URL (for example \`/pull https://github.com/owner/repo\`).`,`可以用上方的插头按钮从 **GitHub**、**NotebookLM**、**Notion**、**Figma** 或你自己的 **MCP 服务**拉取资料，也可以直接贴公开链接（例如 \`/pull https://github.com/owner/repo\`）。`);
+    proposals.push({kind:"config",title:L("MCP sources","MCP 资料源"),text:L("Connect GitHub, NotebookLM, Notion, Figma or an MCP server","连接 GitHub、NotebookLM、Notion、Figma 或 MCP 服务"),changes:{openDialog:"mcp"},placed:false});
     return {text:reply,visuals,proposals,chips:["Open MCP Sources","/pull vercel/next.js","Critique weak evidence"]};
   }
   if(/\b(video|animate|animation|clip|reel)\b/.test(q)){
-    const subj=f?titleOf(f):"concept motion study";
-    reply=`I prepared a video generation proposal anchored to ${f?`“${clip(titleOf(f),36)}”`:"the board"}.`;
-    proposals.push({kind:"video",title:"Motion Video Study",prompt:`Smooth editorial reveal and camera motion for ${subj}`});
+    const subj=f?titleOf(f):L("this board","这块画板");
+    reply=L(`I drafted a video prompt from ${f?`“${clip(titleOf(f),36)}”`:"the board"}. Check it, then make it on the board.`,`我根据${f?`“${clip(titleOf(f),36)}”`:"画板"}起草了一个视频提示词。看一下，再在画板上生成。`);
+    proposals.push({kind:"video",title:L("Video study","视频小样"),prompt:L(`Slow reveal and camera move for ${subj}`,`为「${subj}」做一段缓慢展开的镜头运动`)});
   }else if(/\b(gif|loop)\b/.test(q)&&!/\b(feedback|causal|theory|system)\s+loop\b/.test(q)){
-    const subj=f?titleOf(f):"concept loop study";
-    reply=`I prepared a looping GIF proposal anchored to ${f?`“${clip(titleOf(f),36)}”`:"the board"}.`;
-    proposals.push({kind:"gif",title:"Looping GIF Study",prompt:`Clean seamless animated GIF loop highlighting ${subj}`});
+    const subj=f?titleOf(f):L("this board","这块画板");
+    reply=L(`I drafted a looping GIF prompt from ${f?`“${clip(titleOf(f),36)}”`:"the board"}. Check it, then make it on the board.`,`我根据${f?`“${clip(titleOf(f),36)}”`:"画板"}起草了一个循环动图提示词。看一下，再在画板上生成。`);
+    proposals.push({kind:"gif",title:L("Looping GIF","循环动图"),prompt:L(`Seamless looping GIF of ${subj}`,`「${subj}」的无缝循环动图`)});
   }else if(/\b(image|render|visual|keyframe|illustrat)\b/.test(q)&&!/\b(data|chart|diagram|ui)\b/.test(q)){
     const asked=String(text||"").replace(/^\s*(?:please\s+)?(?:draw|make|generate|create|render|show)\s+(?:me\s+)?(?:an?\s+)?(?:image|picture|render|visual|illustration)\s+(?:of\s+)?/i,"").trim();
     const described=asked&&asked!==String(text||"").trim()?asked:"";
-    const subj=described||(f?titleOf(f):(board.title||"this board"));
-    reply=`I drafted an image prompt from ${described?"your description":f?`“${clip(titleOf(f),36)}”`:`“${clip(board.title||"this board",36)}”`}. Check it, then generate it on the board.`;
-    proposals.push({kind:"image",title:"Visual study",prompt:clip(subj,220)});
+    const subj=described||(f?titleOf(f):(board.title||L("this board","这块画板")));
+    reply=L(`I drafted an image prompt from ${described?"your description":f?`“${clip(titleOf(f),36)}”`:`“${clip(board.title||"this board",36)}”`}. Check it, then generate it on the board.`,`我根据${described?"你的描述":f?`“${clip(titleOf(f),36)}”`:`“${clip(board.title||"这块画板",36)}”`}起草了一个图片提示词。看一下，再在画板上生成。`);
+    proposals.push({kind:"image",title:L("Visual study","视觉小样"),prompt:clip(subj,220)});
   }else if(/\b(search|reference|photo|web|wikimedia)\b/.test(q)){
     const kw=searchQuery(text)||topicOf(f?.text||board.title||"design reference");
-    reply=`Scout can pull public reference imagery so our discussion is anchored in real examples rather than memory.`;
-    proposals.push({kind:"search",title:"Web reference search",query:kw});
+    reply=L(`Scout can search public reference images, so the discussion rests on real examples rather than memory.`,`Scout 可以搜索公开的参考图片，让讨论建立在真实例子上，而不是凭记忆。`);
+    proposals.push({kind:"search",title:L("Reference search","参考搜索"),query:kw});
   }else if(noModelDirections(String(text||""))){
     reply=noModelDirections(String(text||""));
   }else if(/\b(direction|fork|option|plan|next|suggest|idea|compare|tradeoff|versus|vs)\b/.test(q)||copilotMode==="plan"){
@@ -20653,7 +20739,7 @@ const WORKFLOW_TEMPLATES={
       {mode:"story",title:"Sell to the top",plan:"Sell {tp} to the budget owner, as a larger deal with a longer cycle.",test:"Meet 5 budget owners. It fails if fewer than 2 agree to a paid design partnership."},
       {mode:"story",title:"Wait and learn",plan:"Hold {tp} for one quarter and run the cheapest test of the riskiest claim first.",test:"Name the riskiest claim and its test. It fails if the test cannot be run within a month."},
     ],
-    proof(dir){return {title:dir.title+" · pilot plan",kicker:"Option "+dir.letter+", ready to pilot",lede:dir.text,cta:"Start the pilot",items:[
+    proof(dir){return {title:dir.title+" · pilot plan",kicker:"Direction "+dir.letter+", ready to pilot",lede:dir.text,cta:"Start the pilot",items:[
       {title:"Who",body:"The customers or partners the pilot runs with, and how they are found.",tag:"Plan"},
       {title:"How long",body:"The length of the pilot and the date the call is made.",tag:"Plan"},
       {title:"The number",body:dir.test,tag:"Test"},
@@ -22409,6 +22495,7 @@ function act(a,n,el){
     case"decision":return openDecisions(true,{dir:n.id});
     case"why-not":return startEdit(n.id,"whyNot",{collapseEnd:true});
     case"why-yes":return startEdit(n.id,"whyYes",{collapseEnd:true});
+    case"versions":return openVersions(n,el||nodeEl(n.id));
     case"ink":return ink(n.pid?board.nodes.filter(x=>x.pid===n.pid).map(x=>x.id):[n.id]);
     case"erase":return erase(n.pid?board.nodes.filter(x=>x.pid===n.pid).map(x=>x.id):[n.id]);
     case"try":return openStage(proofView.has(n.id)?byId(proofView.get(n.id))||n:n);
@@ -23416,9 +23503,12 @@ function renderBoardsPop(){
     <button type="button" class="bp-act" data-rename><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>${L("Rename board","重命名画板")}</span></button>${resetAct}
     ${decN?`<div class="bp-sep"></div>
     <button type="button" class="bp-act" data-dec-time>${ic("clock")}<span>${L("Look back","回看")}</span></button>
-    <button type="button" class="bp-act" data-dec-memo title="${esc(L("Every decision, why, what it rests on, what you set aside","每个决定、理由、依据和搁置的选项"))}">${ic("copy")}<span>${L("Copy decisions as a memo","复制决定纪要")}</span></button>
-    <button type="button" class="bp-act" data-dec-adr>${ic("archive")}<span>${L("Save decision records (MADR)","保存决定记录（MADR）")}</span></button>
-    <button type="button" class="bp-act" data-dec-page title="${esc(L("A read-only page to send your team","只读网页，可以发给团队"))}">${ic("down")}<span>${L("Save decisions as a page","保存决定为网页")}</span></button>`:""}
+    <button type="button" class="bp-act" data-dec-export aria-expanded="false">${ic("down")}<span>${L("Export decisions","导出决定")}</span><svg class="ico bp-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    <div class="bp-sub" data-dec-sub hidden>
+    <button type="button" class="bp-act" data-dec-memo title="${esc(L("Every decision, why, what it rests on, what you set aside","每个决定、理由、依据和搁置的选项"))}"><span>${L("Copy as a memo","复制为纪要")}</span></button>
+    <button type="button" class="bp-act" data-dec-adr title="${esc(L("One Markdown file per decision, the format engineering teams keep","每个决定一份 Markdown 文件，工程团队常用的格式"))}"><span>${L("Save as records (MADR)","保存为决定记录（MADR）")}</span></button>
+    <button type="button" class="bp-act" data-dec-page title="${esc(L("A read-only page to send your team","只读网页，可以发给团队"))}"><span>${L("Save as a page","保存为网页")}</span></button>
+    </div>`:""}
     <div class="bp-sep"></div>
     <button type="button" class="bp-act" data-settings>${ic("settings")}<span>${L("Settings","设置")}</span><kbd>${IS_MAC?"⌘,":"Ctrl+,"}</kbd></button>
     <div class="bp-sep"></div>
@@ -23437,6 +23527,8 @@ function renderBoardsPop(){
   qs("[data-new-tpl]",pop).onclick=()=>{toggleBoardsPop(false);newBoardDialog()};
   qs("[data-import]",pop).onclick=()=>{toggleBoardsPop(false);$("boardImportIn").click()};
   qs("[data-settings]",pop).onclick=()=>{toggleBoardsPop(false);systemSettingsDialog()};
+  /* three ways out for the same decisions sit behind one row: the menu says "export" once */
+  qs("[data-dec-export]",pop)?.addEventListener("click",e=>{e.stopPropagation();const b=e.currentTarget,sub=qs("[data-dec-sub]",pop),open=sub.hidden;sub.hidden=!open;b.setAttribute("aria-expanded",String(open));if(open)qs("button",sub)?.focus({preventScroll:true})});
   const decAct=(k,f)=>qs(k,pop)?.addEventListener("click",()=>{toggleBoardsPop(false);f()});
   decAct("[data-dec-time]",()=>tvEnter());decAct("[data-dec-memo]",copyDecisionMemo);decAct("[data-dec-adr]",saveDecisionRecords);decAct("[data-dec-page]",saveDecisionPage);
   qs("[data-seed]",pop)?.addEventListener("click",()=>{leaveBoard();const ex=store.get(".board.modwork",null);if(ex&&ex.nodes)board=ex;else board=seed();sel=[];undoStack=[];redoStack=[];clearLineAttachments();syncHistoryBtns();renderAll();openingShot(false);persist();toggleBoardsPop(false)});
@@ -25671,7 +25763,7 @@ function decisionList(){
 }
 function decWhen(t){if(!t)return"";const d=new Date(t),same=new Date().toDateString()===d.toDateString();
   return same?d.toLocaleTimeString(uiLang()==="zh"?"zh-CN":undefined,{hour:"numeric",minute:"2-digit"}):d.toLocaleDateString(uiLang()==="zh"?"zh-CN":undefined,{month:"short",day:"numeric"})}
-const DEC_ST={review:["Review needed","待复核"],trip:["Hit a reopen sign","碰到重开条件"],maybe:["May touch a reopen sign","可能碰到重开条件"],new:["New evidence","有新证据"],ctr:["Countered","有反对证据"],failed:["Test failed","测试未通过"],passed:["Test passed","测试通过"]};
+const DEC_ST={review:["Review needed","待复核"],trip:["Hit a reopen condition","碰到重开条件"],maybe:["May touch a reopen condition","可能碰到重开条件"],new:["New evidence","有新证据"],ctr:["Countered","有反对证据"],failed:["Test failed","测试未通过"],passed:["Test passed","测试通过"]};
 function decRowHTML(e,{rel=null,t=0,old=false,ctr=false,chg=false}={}){
   const k=WEIGHTS[e.weight]?e.weight:"none";
   return `<li><button type="button" class="dv-row ev-k-${k}${ctr?" ctr":""}${old?" old":""}" data-dv-go="${esc(e.id)}" title="${esc(titleOf(e))}">${evIconHTML(k,"ev-ico")}<span class="dv-rt">${esc(clip(titleOf(e),80))}</span>${chg?`<span class="dv-chg" title="${esc(L("Edited or re-weighed since you decided","决定之后改过"))}">${esc(L("Changed","改过了"))}</span>`:""}${rel?`<span class="dv-rel rel-${esc(rel)}">${esc(relName(rel))}</span>`:""}${t?`<time>${esc(decWhen(t))}</time>`:""}</button></li>`}
@@ -25770,14 +25862,14 @@ function decHistoryHTML(claim,dir){
 function decSignsHTML(dir){
   const signs=reopenSigns(dir),pm=dir.premortem?.state,since=dir.held?.t||0;
   if(!signs.length&&!pm&&!decSignAdd.has(dir.id))   // an empty field is noise: one quiet action starts the first sign
-    return `<button type="button" class="dv-sign-add" data-dv-sign-add="${esc(dir.id)}" title="${esc(L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))}">${ic("plus")}<span>${esc(L("Add a reopen sign","添加重开条件"))}</span></button>`;
+    return `<button type="button" class="dv-sign-add" data-dv-sign-add="${esc(dir.id)}" title="${esc(L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))}">${ic("plus")}<span>${esc(L("Reopen if…","重开条件…"))}</span></button>`;
   const byTip=s=>s.by==="you"?"":s.engine==="model"?L("Critic wrote this from a pre-mortem: how this decision could fail","Critic 做事前验尸时写的：这个决定可能怎么失败"):L("Read off the board: a card the decision rests on, or a reason you set an option aside","从画板读出：决定依据的卡片，或你搁置其他方向的理由");
   const rows=signs.map(sg=>{
     const hits=liveHits(sg,since),h=hits.find(x=>!x.maybe)||hits[0],e=h&&byId(h.e);
     const hit=e?`<button type="button" class="dv-hit${h.maybe?" maybe":""}" data-dv-go="${esc(e.id)}" title="${esc(h.why||titleOf(e))}">${ic("right","ico")}<span>${esc(h.maybe?L("May touch: ","可能碰到：")+clip(titleOf(e),70):clip(titleOf(e),80))}</span></button>`:"";
-    return `<li class="dv-sign${e?(h.maybe?" maybe":" hit"):""}"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Reopen sign","重开条件"))}">${esc(sg.text)}</textarea>${sg.by!=="you"?`<span class="dv-by" title="${esc(byTip(sg))}">${sg.engine==="model"?"Critic":L("Board","画板")}</span>`:""}<button type="button" class="dv-sx" data-dv-sign-x="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Remove this sign","删掉这一条"))}" title="${esc(L("Remove","删掉"))}">${ic("x")}</button>${hit}</li>`}).join("");
+    return `<li class="dv-sign${e?(h.maybe?" maybe":" hit"):""}"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Reopen condition","重开条件"))}">${esc(sg.text)}</textarea>${sg.by!=="you"?`<span class="dv-by" title="${esc(byTip(sg))}">${sg.engine==="model"?"Critic":L("Board","画板")}</span>`:""}<button type="button" class="dv-sx" data-dv-sign-x="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Remove this condition","删掉这一条"))}" title="${esc(L("Remove","删掉"))}">${ic("x")}</button>${hit}</li>`}).join("");
   const wait=pm?`<p class="dv-kept dv-pm"><span class="dv-pm-d" aria-hidden="true"></span>${esc(L("Critic is imagining how this could fail…","Critic 正在设想它会怎么失败…"))}</p>`:"";
-  const add=signs.length<REOPEN_MAX&&!pm?`<li class="dv-sign add"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign-new="${esc(dir.id)}" placeholder="${esc(signs.length?L("Add another sign","再加一条"):L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))}" aria-label="${esc(L("Add a reopen sign","加一条重开条件"))}"></textarea></li>`:"";
+  const add=signs.length<REOPEN_MAX&&!pm?`<li class="dv-sign add"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign-new="${esc(dir.id)}" placeholder="${esc(signs.length?L("Add another","再加一条"):L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))}" aria-label="${esc(L("Add a reopen condition","加一条重开条件"))}"></textarea></li>`:"";
   return `<div class="dv-sec dv-ri"><span class="dv-k" title="${esc(L("Signs that would make this decision worth a second look. New evidence is checked against them; the decision never changes on its own.","出现这些情况，就值得重新看这个决定。新证据会和它们比对；决定不会自己改变。"))}">${L("Reopen if","重开条件")}</span>${wait}<ul class="dv-signs">${rows}${add}</ul></div>`;
 }
 function decSaveSign(dir,sid,val){
@@ -25846,7 +25938,7 @@ function decisionMemo(){
   const fromOf=e=>e.prov?.from?` · ${e.prov.from}`:"";
   const out=[`# ${line(board.title)||T("Decisions","决定")}`,"",T(`${decided.length} decided · ${open.length} open · ${day(NOW())}`,`已定 ${decided.length} 个 · 未定 ${open.length} 个 · ${day(NOW())}`)];
   for(const x of decided){
-    const {claim,dir,rests}=x,g=groundOf(dir),st={review:T("Project context changed since","之后项目上下文有变"),failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")}[x.st];
+    const {claim,dir,rests}=x,g=groundOf(dir),st={review:T("Project context changed since","之后项目上下文有变"),failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen condition turned up","出现了重开条件"),maybe:T("A reopen condition may have turned up","可能出现了重开条件")}[x.st];
     out.push("",`## ${lt(dir)}${full(dir)}`,"",`> ${line(claim.text||claim.title||titleOf(claim))}`,"");
     out.push(`- ${K("Decided","决定")}${day(x.at)}${st?` · ${st}`:""}`);
     out.push(`- ${K("Why","理由")}${line(dir.whyYes)||T("(no reason written)","（未写理由）")}`);
@@ -25928,7 +26020,7 @@ function decisionRecords(){
   const wt=e=>e.weight&&WEIGHTS[e.weight]?T(` (${weightLabel(e.weight)})`,`（${weightLabel(e.weight)}）`):"",fromOf=e=>e.prov?.from?` · ${line(e.prov.from)}`:"";
   const iso=t=>{const d=new Date(t||NOW());return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
   const link=madrBoardLink(),today=iso(NOW()),boardName=line(board.title)||T("Untitled board","未命名画板");
-  const st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")};
+  const st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen condition turned up","出现了重开条件"),maybe:T("A reopen condition may have turned up","可能出现了重开条件")};
   const list=[...decided].sort((a,b)=>(a.at||0)-(b.at||0));
   return list.map((x,i)=>{
     const {claim,dir,rests}=x,g=groundOf(dir),opts=[dir,...x.aside];
@@ -25937,7 +26029,7 @@ function decisionRecords(){
     const o=["---","status: accepted",`date: ${iso(x.at)}`,`decision-makers: ${madrYaml(who)}`];
     if(consulted.length)o.push(`consulted: ${consulted.map(madrYaml).join(", ")}`);
     o.push("---","",`# ${full(dir)}`,"");
-    o.push(`> ${T(`Snapshot from the board “${boardName}”, exported ${today}. What this decision rests on, its reopen signs and the crew’s re-checks stay live on the board`,`快照，来自画板「${boardName}」，导出于 ${today}。这个决定的依据、重开条件和成员复核都在画板上持续更新`)}${link?T(`: ${link}`,`：${link}`):T(".","。")}`,"");
+    o.push(`> ${T(`Snapshot from the board “${boardName}”, exported ${today}. What this decision rests on, its reopen conditions and the crew’s re-checks stay live on the board`,`快照，来自画板「${boardName}」，导出于 ${today}。这个决定的依据、重开条件和成员复核都在画板上持续更新`)}${link?T(`: ${link}`,`：${link}`):T(".","。")}`,"");
     o.push(`## ${H("ctx")}`,"",line(claim.text||claim.title||titleOf(claim)),"");
     o.push(`## ${H("opts")}`,"");for(const d of opts)o.push(`* ${lt(d)}${full(d)}`);o.push("");
     o.push(`## ${H("out")}`,"",T(`Chosen option: “${lt(dir)}${full(dir)}”, because ${line(dir.whyYes)||"(no reason written)"}`,`选择：「${lt(dir)}${full(dir)}」，因为${line(dir.whyYes)||"（未写理由）"}`),"");

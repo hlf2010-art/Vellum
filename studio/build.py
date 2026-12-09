@@ -107,6 +107,5 @@ import shutil
 from integrate import upgrade
 s=upgrade(s)
 (project/'Infinite Canvas - Studio.html').write_text(s)
-launcher=project/'Start Local Model.command'
-shutil.copyfile(w/'engine.py',launcher)
-launcher.chmod(0o755)
+# The launcher (Start Local Model.command) is maintained on its own now. Copying the old engine.py over it brought back
+# a server that trusts Origin "null" (any sandboxed iframe on any website), so this build leaves it alone.

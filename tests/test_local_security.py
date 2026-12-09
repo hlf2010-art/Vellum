@@ -85,6 +85,13 @@ st, _, _ = send(f"{S}/studio/mcp/rpc", "POST", origin="https://evil.example", bo
 check("another website can't either", st == 403 and not marker.exists(), st)
 st, h, _ = send(f"{S}/studio/health", origin="null")
 check("a null-origin page can't read the server's state", st == 403, st)
+# another app's local dev page is not Vellum's page
+st, _, _ = send(f"{S}/studio/mcp/rpc", "POST", origin="http://127.0.0.1:5173", body=evil)
+check("another local page (some other dev server) can't start a program", st == 403 and not marker.exists(), st)
+st, h, _ = send(f"{S}/studio/mcp/rpc", "OPTIONS", origin="http://localhost:3000", extra=preflight)
+check("nor pass the preflight", st == 403 and "Access-Control-Allow-Origin" not in h, (st, h))
+st, h, _ = send(f"{S}/studio/health", origin=S)
+check("the server's own page still reads it", st == 200, st)
 
 # Vellum's own page still works
 st, h, _ = send(f"{S}/studio/mcp/rpc", "OPTIONS", origin=PAGE, extra=preflight)

@@ -155,6 +155,8 @@ def _find_site():
 
 SITE = _find_site()
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+# ports Vellum's page is served from (the Mac and Windows apps, the dev page server); VELLUM_PAGE_PORTS adds more, comma-separated
+PAGE_PORTS = {8791, 8792} | {int(x) for x in os.environ.get("VELLUM_PAGE_PORTS", "").split(",") if x.strip().isdigit()}
 ENGINE = None
 DL_PROC = None
 READY = threading.Event()
@@ -1215,9 +1217,17 @@ class Handler(BaseHTTPRequestHandler):
             return False
         if origin == "":
             return True  # not a browser page (curl, the app's own wake call); browsers always send Origin on these
-        # "null" is what a sandboxed iframe on any website sends, so it is never trusted.
+        # "null" is what a sandboxed iframe on any website sends, so it is never trusted. Only Vellum's own pages may
+        # call: the app's page (8791), the dev page server (8792) and this server's own page. Another local page, such
+        # as some other app's dev server, would otherwise reach /studio/mcp/rpc and have this server fetch any URL.
         parsed = urlsplit(origin)
-        return parsed.scheme in {"http", "https"} and parsed.hostname in LOCAL_HOSTS
+        if parsed.scheme not in {"http", "https"} or parsed.hostname not in LOCAL_HOSTS:
+            return False
+        try:
+            port = parsed.port or (443 if parsed.scheme == "https" else 80)
+        except ValueError:
+            return False
+        return port in PAGE_PORTS or port == self.server.server_port
 
     def headers_for(self, status, mime, length=None):
         self.send_response(status)

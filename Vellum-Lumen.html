@@ -12302,7 +12302,7 @@ function renderSelbar(){
       +`<button type="button" class="sb-ic sb-del" data-s="delete" aria-label="${L("Delete","删除")}" data-tip="${L("Delete · ⌫","删除 · ⌫")}">${ic("trash")}</button>`
       +`<button type="button" class="sb-ic" data-s="more" aria-haspopup="menu" aria-expanded="false" aria-label="${L("More","更多")}" data-tip="${L("Arrange","排列")}">${ic("more")}</button>`
       +`<div class="sb-menu sb-make" data-menu="make" role="menu" hidden>${mi("gather","synth",L("Synthesize","综合"))}${mi("list","list",L("Action list","行动清单"))}${mi("kanban","kanban",L("Kanban","看板"))}${mi("treemap","treemap",L("Tree map","树状图"))}${mi("critique","critique",L("Critique","找漏洞"))}${hasVisual?`<span class="sb-sep" role="separator"></span>`+mi("gif","gif",L("GIF","动图"))+mi("video","video",L("Video","视频")):""}</div>`
-      +`<div class="sb-menu sb-more" data-menu="more" role="menu" hidden>${mi("align-x","alignL",L("Align left edges","左对齐"))}${mi("align-y","alignT",L("Align top edges","顶部对齐"))}${mi("grid","grid",L("Distribute evenly","均匀排开"))}${mi("dup","copy",L("Duplicate","复制"),"⌘D")}</div>`;
+      +`<div class="sb-menu sb-more" data-menu="more" role="menu" hidden>${mi("align-x","alignL",L("Align left edges","左对齐"))}${mi("align-y","alignT",L("Align top edges","顶部对齐"))}${mi("grid","grid",L("Distribute evenly","均匀排开"))}${mi("dup","copy",L("Duplicate","创建副本"),"⌘D")}</div>`;
   }
   if(wasHidden&&!calm()){s.classList.remove("in");void s.offsetWidth;s.classList.add("in")}
   placeSelbar();
@@ -16562,7 +16562,7 @@ function fullCardMenuActs(n){
   if(n.status==="ink")acts.push({k:"lock",label:n.locked?L("Unlock","解锁"):L("Lock","锁定"),ic:"lock"});
   if(cardPlainText(n))acts.push({k:"copy-text",label:L("Copy text","复制文本"),ic:"copyText"});
   if(!creatorOf(n)&&n.type!=="group"&&n.status!=="sketch")acts.push({k:"sign",label:n.prov?.from?L(`Signed as ${n.prov.from}'s…`,`署名：${n.prov.from}…`):L("Sign as a teammate…","署名为团队成员…"),ic:"you"});
-  acts.push({k:"dup",label:L("Duplicate","复制"),key:"⌘D",ic:"copy"});
+  acts.push({k:"dup",label:L("Duplicate","创建副本"),key:"⌘D",ic:"copy"});
   if(n.type==="notepad"&&n.status!=="sketch")acts.push({k:"roll",label:n.roll?L("Unroll","展开"):L("Roll up","卷起来"),ic:"scroll"});
   if(n.type==="group")acts.push({k:"stack",label:n.deck?L("Spread out","展开"):L("Stack","收成一摞"),ic:"layers"});
   else acts.push({k:"hide",label:L("Cover","盖起来"),key:"⇧H",ic:"cloth"});
@@ -16593,7 +16593,7 @@ function openSelectionMenu(x,y){
   const acts=[{k:"copilot",label:L("Ask Copilot","问问 Copilot"),ic:"ask",key:"⌘."},{sep:true},
     {k:"gather",label:L("Synthesize","综合"),ic:"sparkles"},{k:"list",label:L("Action list","行动清单"),ic:"list"},{k:"kanban",label:L("Kanban","看板"),ic:"kanban"},{k:"treemap",label:L("Tree map","树状图"),ic:"treemap"},{k:"critique",label:L("Critique","找漏洞"),ic:"check"},
     ...(visual?[{k:"gif",label:L("GIF","动图"),ic:"video"},{k:"video",label:L("Video","视频"),ic:"video"}]:[]),
-    {sep:true},{k:"group",label:L("Group","成组"),ic:"grid"},...(ns.some(cardPlainText)?[{k:"copy-text",label:L("Copy text","复制文本"),ic:"copyText"}]:[]),{k:"dup",label:L("Duplicate","复制"),key:"⌘D",ic:"copy"},{k:"hide",label:L("Cover","盖起来"),ic:"cloth"},{k:"archive",label:L("Archive","归档"),ic:"archive"},{k:"delete",label:L("Delete","删除"),ic:"trash"}];
+    {sep:true},{k:"group",label:L("Group","成组"),ic:"grid"},...(ns.some(cardPlainText)?[{k:"copy-text",label:L("Copy text","复制文本"),ic:"copyText"}]:[]),{k:"dup",label:L("Duplicate","创建副本"),key:"⌘D",ic:"copy"},{k:"hide",label:L("Cover","盖起来"),ic:"cloth"},{k:"archive",label:L("Archive","归档"),ic:"archive"},{k:"delete",label:L("Delete","删除"),ic:"trash"}];
   const head=`<div class="cm-head"><b>${ns.length} ${L("cards","张卡片")}</b><span class="chip">${L("selected","已选中")}</span></div>`;
   cm.innerHTML=head+acts.map(a=>a.sep?`<div class="cm-sep"></div>`:`<button type="button" data-sm="${a.k}"><span class="cm-lbl">${ic(a.ic)}<span>${esc(a.label)}</span></span>${a.key?`<kbd>${a.key}</kbd>`:""}</button>`).join("");
   cm.hidden=false;cardMenuOpen=true;
@@ -25615,7 +25615,7 @@ function ringSlotsFor(kind,n){
     const acts=n.status==="sketch"?[]:stripActs(n).filter(a=>!skip.has(a.k));
     const prim=acts.find(a=>a.cls==="pg")||acts[0],sec=acts.find(a=>a!==prim);
     S[0]=it("copilot",L("Ask Copilot","问问 Copilot"),"ask");
-    S[1]=it("dup",L("Duplicate","复制"),"copy");
+    S[1]=it("dup",L("Duplicate","创建副本"),"copy");
     if(prim)S[2]=it(prim.k,prim.label,prim.ic);
     S[3]=n.type==="group"?it("stack",n.deck?L("Spread out","展开"):L("Stack","收成一摞"),"layers"):it("hide",L("Cover","盖起来"),"cloth");
     S[4]=it("more",L("More","更多"),"more");
@@ -25624,7 +25624,7 @@ function ringSlotsFor(kind,n){
     if(sec)S[7]=it(sec.k,sec.label,sec.ic);
   }else if(kind==="sel"){
     S[0]=it("copilot",L("Ask Copilot","问问 Copilot"),"ask");
-    S[1]=it("dup",L("Duplicate","复制"),"copy");
+    S[1]=it("dup",L("Duplicate","创建副本"),"copy");
     S[2]=it("gather",L("Synthesize","综合"),"sparkles");
     S[3]=it("hide",L("Cover","盖起来"),"cloth");
     S[4]=it("more",L("More","更多"),"more");

@@ -59,7 +59,7 @@ function serve() {
     await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2500);
     /* a fresh sample board with its one decision, the cloud slot pointed at the scripted model, Quiet */
     const fresh = async () => p.evaluate(url => {
-      abortRecheck(); board = sampleShowcase(); sel = []; renderAll();
+      abortRecheck(); board = sampleShowcase(); for (const n of board.nodes) delete n.held; /* the sample's own kept note set aside */ sel = []; renderAll();
       apiCfg = { enabled: true, baseUrl: url + '/v1', model: 'scripted', key: 'k' }; aiPref = 'api'; setApiHealth('ok', {}); cloudBudget = { day: '', by: {} };
       setSpeak('matters'); runBoardChecks();
       const d = decisionsNow()[0]; d.dir.adoptedAt = NOW() - 3600e3; board.nodes.forEach(n => { if (n.id !== d.dir.id) { n.created = Math.min(n.created || 0, NOW() - 7200e3); n.inked = 0 } });
@@ -96,7 +96,7 @@ function serve() {
     check('nothing about the decision changed on its own', await p.evaluate(r => board.adopted[r.claim] === r.dir && !byId(r.dir).held, r));
     await p.evaluate(() => openDecisions(true)); await p.waitForTimeout(400);
     const dv = await p.evaluate(() => ({ h: document.querySelector('.dv-rc')?.title, why: document.querySelector('.dv-rc p')?.textContent, critic: document.querySelector('.dv-rc .dv-rc-c')?.textContent, acts: [...document.querySelectorAll('.dv-since .dv-act')].map(x => x.textContent).join() }));
-    check('the decision view shows the crew re-check beside the new evidence, and still leaves the choice to you', /re-check/.test(dv.h || '') && /^Rain hides/.test(dv.why || '') && /Critic suggests: Add a short wrist buzz/.test(dv.critic || '') && dv.acts === 'Choose again,Keep B', JSON.stringify(dv));
+    check('the decision view shows the crew re-check beside the new evidence, and still leaves the choice to you', /re-check/.test(dv.h || '') && /^Rain hides/.test(dv.why || '') && /Critic suggests: Add a short wrist buzz/.test(dv.critic || '') && dv.acts === 'Choose again,Keep C', JSON.stringify(dv));
     await p.evaluate(() => openDecisions(false));
 
     /* 2. two supporting pieces at once: one re-check, one note; "holds" needs no Critic */
@@ -239,7 +239,7 @@ function serve() {
     const after = await p.evaluate(id => ({ running: !!rcRunning, gone: !board.watch.rc[id] }), running);
     await settle(10000);
     pins = await pinsOn(r.dir);
-    check('a crew move pre-empts a running re-check, which runs again later', !!running && !after.running && after.gone && pins.length === 1 && /repeats what “Project brief/i.test(pins[0].note), JSON.stringify({ running, after, pins: pins.map(x => x.note) }));
+    check('a crew move pre-empts a running re-check, which runs again later', !!running && !after.running && after.gone && pins.length === 1 && /repeats what “Speech API pricing/i.test(pins[0].note), JSON.stringify({ running, after, pins: pins.map(x => x.note) }));
 
     /* 7. Chinese: an English answer is sent back once for Chinese */
     await p.evaluate(() => store.set('.lang', 'zh'));

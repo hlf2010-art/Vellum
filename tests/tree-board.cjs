@@ -57,11 +57,12 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('the memo leads with the choice, then why and what it rests on', /^# Tree/.test(memo.md) && /## B · Partner with mid-tier audit firms/.test(memo.md) && /\*\*Why\*\*: Audit firms already sit/.test(memo.md) && /\*\*Rests on\*\*:/.test(memo.md), memo.md);
     check('the memo names the unbacked claim it leans on', /Leans on, unbacked\*\*:\n  - Controllers can sign without the CFO\./.test(memo.md), memo.md);
     check('counters are listed apart from the sources, with their label', parts.length === 2 && !/Procurement/.test(parts[0].split('**Rests on**')[1] || '') && /Procurement \(Reported\)/.test(parts[1]), memo.md);
-    await p.click('#boardsPop [data-dec-memo]'); await p.waitForTimeout(400);
+    await p.click('#boardsPop [data-dec-export]'); await p.click('#boardsPop [data-dec-memo]'); await p.waitForTimeout(400);
     check('Copy as a memo says it copied', await p.evaluate(() => /Copied as a memo/.test(document.body.innerText)));
     /* the read-only page: one HTML file built from the memo */
     await p.evaluate(() => toggleBoardsPop(true)); await p.waitForTimeout(400);
     const order = await p.evaluate(() => [...document.querySelectorAll('#boardsPop [data-dec-time],#boardsPop [data-dec-memo],#boardsPop [data-dec-adr],#boardsPop [data-dec-page]')].map(x => x.hasAttribute('data-dec-memo') ? 'memo' : x.hasAttribute('data-dec-adr') ? 'adr' : x.hasAttribute('data-dec-page') ? 'page' : 'time').join());
+    await p.click('#boardsPop [data-dec-export]');
     const [dl] = await Promise.all([p.waitForEvent('download'), p.click('#boardsPop [data-dec-page]')]);
     const page = fs.readFileSync(await dl.path(), 'utf8');
     check('Save decisions as a page sits after decision records in the board menu and downloads one HTML file', order === 'time,memo,adr,page' && /\.html$/.test(dl.suggestedFilename()) && /Tree/.test(dl.suggestedFilename()), dl.suggestedFilename());

@@ -1,120 +1,125 @@
 {
   "real": true,
-  "recordedAt": "2026-11-29T11:07:07.009Z",
-  "model": "Qwen3.5-9B-4bit",
+  "recordedAt": "2026-12-09T04:09:05.270Z",
+  "model": "gemini-3.5-flash",
   "tool": "tools/demo/record-run.cjs",
   "runs": {
     "en": {
-      "model": "Qwen3.5-9B-4bit",
+      "model": "gemini-3.5-flash",
       "engine": "api",
-      "verdict": "weaker",
+      "verdict": "reopen",
       "critic": "quiet",
       "calls": [
         {
           "tag": "rc.strategist",
-          "key": "18kt0dt",
+          "key": "x71dmf",
           "v": {
-            "verdict": "weaker",
-            "why": "New evidence shows a specific failure mode (long clips) where the chosen direction is slower than manual cutting, but this doesn't negate the overall time savings or control benefits for shorter clips.",
-            "cites": [
-              "N1",
-              "S1",
-              "S2",
-              "D"
-            ],
-            "next": "Check if the 'picking moments' step can be automated or if long clips are a small fraction of total usage."
-          },
-          "live": true,
-          "engine": "api",
-          "ms": 11971
-        },
-        {
-          "tag": "rc.critic.survey",
-          "key": "18kt0dt",
-          "v": {
-            ".conflicts": [],
-            "assumptions": [
-              {
-                "text": "Picking moments manually is faster than using the agent on long clips",
-                "rests_on": [
-                  "N1"
-                ],
-                "status": "observed"
-              },
-              {
-                "text": "Editors prefer the agent to do the cutting while keeping moments",
-                "rests_on": [
-                  "S1",
-                  "S2",
-                  "S3"
-                ],
-                "status": "contradicted"
-              }
-            ],
-            "my_verdict": "weaker"
-          },
-          "live": true,
-          "engine": "api",
-          "ms": 9238
-        }
-      ]
-    },
-    "zh": {
-      "model": "Qwen3.5-9B-4bit",
-      "engine": "api",
-      "verdict": "weaker",
-      "critic": "quiet",
-      "calls": [
-        {
-          "tag": "rc.strategist",
-          "key": "20mz7s",
-          "v": {
-            "verdict": "weaker",
-            "why": "新证据显示长素材下挑瞬间比人工慢，这削弱了‘留瞬间’在耗时场景下的效率优势，但未否定短素材或特定场景的可用性。",
+            "verdict": "reopen",
+            "why": "The November invoice shows free users cost $0.72 per month, which exceeds the $0.50 threshold set to reopen the decision. The original cost estimate of $0.30 no longer holds.",
             "cites": [
               "N1",
               "S2"
             ],
-            "next": "测试不同时长素材下，AI 挑瞬间与人工挑瞬间的耗时对比。"
+            "next": "Test lowering the free meeting allowance or setting a duration limit on free meetings."
           },
           "live": true,
           "engine": "api",
-          "ms": 10317
+          "ms": 4795
         },
         {
           "tag": "rc.critic.survey",
-          "key": "20mz7s",
+          "key": "x71dmf",
           "v": {
-            ", ": "conflicts",
-            "id": "N1",
-            "how": "实测显示，AI 挑瞬间比人工慢，直接违背了‘省时间’的核心收益。"
+            "conflicts": [
+              {
+                "id": "N1",
+                "how": "November invoice shows average free user cost is $0.72, exceeding the $0.50 limit."
+              }
+            ],
+            "assumptions": [
+              {
+                "text": "A free user costs under $0.50 per month in transcription fees.",
+                "rests_on": [
+                  "S1",
+                  "S2",
+                  "S4",
+                  "N1"
+                ],
+                "status": "contradicted"
+              },
+              {
+                "text": "Users upgrade to paid after trying freemium meetings.",
+                "rests_on": [
+                  "S2",
+                  "S3"
+                ],
+                "status": "observed"
+              }
+            ],
+            "my_verdict": "reopen"
           },
           "live": true,
           "engine": "api",
-          "ms": 7647
+          "ms": 4903
+        }
+      ]
+    },
+    "zh": {
+      "model": "gemini-3.5-flash",
+      "engine": "api",
+      "verdict": "reopen",
+      "critic": "quiet",
+      "calls": [
+        {
+          "tag": "rc.strategist",
+          "key": "9ecuwi",
+          "v": {
+            "verdict": "reopen",
+            "why": "11月账单显示免费用户人均成本达 ¥5.0，超过了 ¥3.5 的重开线，主因是用户倾向于只录长会。",
+            "cites": [
+              "N1",
+              "S2"
+            ],
+            "next": "测试限制单场免费时长或降低免费场次。"
+          },
+          "live": true,
+          "engine": "api",
+          "ms": 5591
         },
         {
-          "tag": "rc.critic.survey.fix",
-          "key": "20mz7s",
+          "tag": "rc.critic.survey",
+          "key": "9ecuwi",
           "v": {
-            ", ": "conflicts",
-            "id": "N1",
-            "how": "实测显示 AI 挑瞬间比人工慢，违背了‘初剪+标出瞬间’节省时间的假设。"
+            "conflicts": [
+              {
+                "id": "N1",
+                "how": "1000个免费用户月均成本为¥5.0，超出¥3.5的重开线。"
+              }
+            ],
+            "assumptions": [
+              {
+                "text": "每个免费用户的月均转写成本低于¥3.5",
+                "rests_on": [
+                  "S1",
+                  "S2",
+                  "S4",
+                  "N1"
+                ],
+                "status": "contradicted"
+              },
+              {
+                "text": "免费用户在使用后会有部分转化为付费用户",
+                "rests_on": [
+                  "S2"
+                ],
+                "status": "observed"
+              }
+            ],
+            "my_verdict": "reopen"
           },
           "live": true,
           "engine": "api",
-          "ms": 8496
-        },
-        {
-          "tag": "rc.critic",
-          "key": "20mz7s",
-          "v": {
-            "my_verdict": "holds",
-            "stance": "none"
-          },
-          "live": true,
-          "engine": "api",
-          "ms": 7035
+          "ms": 8430
         }
       ]
     }

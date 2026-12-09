@@ -41,6 +41,9 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
     // B1. who is shown on the sample board
     {
       const p = await open(browser, base);
+      /* the sample's directions are yours; for a crew-made one, let the Strategist have made the chosen one and one set aside */
+      await p.evaluate(() => { for (const n of board.nodes.filter(n => n.type === 'direction' && n.status === 'ink' && (board.adopted[n.idea] === n.id || n.letter === 'A'))) { n.by = 'muse'; n.prov = { ...(n.prov || {}), author: 'muse', engine: 'model' }; } renderAll(); });
+      await p.waitForTimeout(200);
       const all = (await p.marks()).filter(c => c.rendered);
       const crewInk = all.filter(c => c.status !== 'sketch' && c.type !== 'group' && c.by && c.by !== 'you');
       const yours = all.filter(c => (!c.by || c.by === 'you') && c.type !== 'group');
@@ -135,7 +138,7 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       check('Escape closes it', !(await p.pop()));
 
       // stickies lost their pen button: double-click still edits
-      const note = yours.find(c => c.type === 'note');
+      const note = yours.filter(c => c.type === 'note').at(-1);   /* the last one: the notes this test makes sit at 0,0, over the first */
       const pen = await p.evaluate(() => document.querySelectorAll('#nodes .card.note .note-edit-btn, #nodes .card.note [data-a="edit-note"]').length);
       await p.frame(note.id); await p.waitForTimeout(300);
       const h4 = await p.center(`[data-id="${note.id}"] h4`);

@@ -170,7 +170,7 @@
   var BOARD = {
     en: {
       days: ["Mon", "Tue", "Wed", "Fri", "Week 6"],
-      steps: ["Question", "Options", "Evidence", "Decision", "The bill"],
+      steps: ["Question", "Directions", "Evidence", "Decision", "The bill"],
       gap: "5 weeks",
       captions: [
         "It starts as a question you can’t answer yet.",
@@ -184,9 +184,9 @@
       story: "A made-up example. Every move on this board is one the app makes today.",
       cards: {
         q: { k: "Your words", b: "How should we charge for the notes app? Free gets people in, but every meeting we transcribe costs us money.", by: "You" },
-        oA: { k: "Option", t: "Free", b: "No plans, no limits.", rows: ["+ Fastest signups", "– Nothing coming in", "If funding covers a year of costs"], by: "You" },
-        oB: { k: "Option", t: "Paid", b: "$12 a month after a 14-day trial.", rows: ["+ Revenue from day one", "– Fewer people try it", "If people pay before trying it"], by: "You" },
-        oC: { k: "Option", t: "Freemium", b: "5 meetings a month free, then $12.", rows: ["+ People try it, some pay", "– Free users still cost money", "If a free user costs under $0.50 a month"], by: "You" },
+        oA: { k: "Direction", t: "Free", b: "No plans, no limits.", rows: ["+ Fastest signups", "– Nothing coming in", "If funding covers a year of costs"], by: "You" },
+        oB: { k: "Direction", t: "Paid", b: "$12 a month after a 14-day trial.", rows: ["+ Revenue from day one", "– Fewer people try it", "If people pay before trying it"], by: "You" },
+        oC: { k: "Direction", t: "Freemium", b: "5 meetings a month free, then $12.", rows: ["+ People try it, some pay", "– Free users still cost money", "If a free user costs under $0.50 a month"], by: "You" },
         cr: { k: "Critic", b: "A has no income and a bill that grows with every user: at $0.30 each, 5,000 free users cost $1,500 a month. Fix: cap signups until you see who’d pay.", src: "cost.py" },
         iv: { k: "Feedback", b: "8 of 12 beta users want to try it on real meetings first.", by: "You" },
         es: { k: "cost.py", b: "A free user should cost about $0.30 a month.", by: "You" },
@@ -201,7 +201,7 @@
         es: { file: "cost.py", lines: ["# a free user, per month", "MEETINGS = 5", "MINUTES = [[30]]  # guess", "PER_MIN = 0.002  # speech API", "COST = MEETINGS * MINUTES * PER_MIN", "# = $0.30"] },
         bill: { from: "Speech API", subj: "Your November invoice", date: "Dec 1", rows: [["Free plan", "1,000 users"], ["Minutes", "360,000"], ["Amount due", "[[$720.00]]"]] }
       },
-      adopt: "Adopt", adoptedStamp: "Adopted", trip: "Hit a reopen sign",
+      adopt: "Adopt", adoptedStamp: "Adopted", trip: "Hit a reopen condition",
       asideA: "<strong>Set aside.</strong> No income, and the bill grows with every user.",
       asideB: "<strong>Set aside.</strong> 8 of 12 beta users want to try it before paying.",
       back: "Back in play",
@@ -212,7 +212,7 @@
     },
     zh: {
       days: ["周一", "周二", "周三", "周五", "第 6 周"],
-      steps: ["问题", "选项", "证据", "决定", "账单"],
+      steps: ["问题", "方向", "证据", "决定", "账单"],
       gap: "5 周",
       captions: [
         "一开始，只是一个还答不上来的问题。",
@@ -226,14 +226,14 @@
       story: "虚构的例子。白板上的每一步，App 现在都做得到。",
       cards: {
         q: { k: "你的原话", b: "会议笔记应用该怎么收费？免费能拉来人，可每转写一场会议，我们都要花钱。", by: "你" },
-        oA: { k: "选项", t: "免费", b: "不设套餐，不限场次。", rows: ["+ 注册最快", "– 没有收入", "前提：资金够撑一年成本"], by: "你" },
-        oB: { k: "选项", t: "付费", b: "试用 14 天，之后每月 ¥68。", rows: ["+ 第一天就有收入", "– 愿意试的人少", "前提：用户肯先付钱再试"], by: "你" },
-        oC: { k: "选项", t: "免费增值", b: "每月 5 场会议免费，超出每月 ¥68。", rows: ["+ 先用起来，一部分会付费", "– 免费用户也要花钱", "前提：每个免费用户每月成本低于 ¥3.5"], by: "你" },
+        oA: { k: "方向", t: "免费", b: "不设套餐，不限场次。", rows: ["+ 注册最快", "– 没有收入", "前提：资金够撑一年成本"], by: "你" },
+        oB: { k: "方向", t: "付费", b: "试用 14 天，之后每月 ¥68。", rows: ["+ 第一天就有收入", "– 愿意试的人少", "前提：用户肯先付钱再试"], by: "你" },
+        oC: { k: "方向", t: "免费增值", b: "每月 5 场会议免费，超出每月 ¥68。", rows: ["+ 先用起来，一部分会付费", "– 免费用户也要花钱", "前提：每个免费用户每月成本低于 ¥3.5"], by: "你" },
         cr: { k: "Critic", b: "A 没有收入，账单还跟着人数涨：每人 ¥2.1，5,000 个免费用户每月就是 ¥1 万多。改法：先限量开放，看清谁愿意付钱。", src: "cost.py" },
         iv: { k: "用户反馈", b: "12 位内测用户里，8 位想先拿真会议试试。", by: "你" },
         es: { k: "cost.py", b: "每个免费用户每月大约 ¥2.1。", by: "你" },
         bill: { k: "邮件 · 新", b: "1,000 个免费用户花了 ¥5,040，每人 ¥5.0。大家只录长会。", by: "你" },
-        rec: { k: "决定", t: "免费增值：每月 5 场免费，超出每月 ¥68。", by: "你", rests: "依据", aside: "搁置的", sign: "出现这些就重开", fresh: "决定之后新增",
+        rec: { k: "决定", t: "免费增值：每月 5 场免费，超出每月 ¥68。", by: "你", rests: "依据", aside: "搁置的", sign: "重开条件", fresh: "决定之后新增",
                ev: ["每个免费用户 ¥2.1", "“先让我拿真会议试试”"], A: "免费", B: "付费", signv: "每个免费用户每月成本超过 ¥3.5", newv: "每个免费用户 ¥5.0" }
       },
       shots: {
@@ -621,7 +621,7 @@
       stage.style.width = lay.w + "px"; stage.style.height = lay.h + "px";
       stage.style.left = Math.round((bw - lay.w * scale) / 2) + "px";
       stage.style.transform = "scale(" + scale + ")";
-      el.style.height = Math.round(lay.h * scale) + "px";
+      fitHeight();
       if (pinned) {
         stepPx = Math.round(Math.max(260, window.innerHeight * 0.48));
         track.style.setProperty("--pin-top", pinTop + "px");
@@ -634,6 +634,22 @@
         c.style.left = p[0] + "px"; c.style.top = p[1] + "px"; c.style.width = lay.pos[id][2] + "px";
       });
       drawLines(false);
+    }
+
+    // Pinned, the board is a fixed window the story plays in. Unpinned (phones), it is only as tall as what
+    // has happened so far, so the first moment isn't one card above a screen of empty table.
+    function fitHeight() {
+      var lay = LAYOUT[mode], h = lay.h;
+      if (!pinned) {
+        var bottom = 0;
+        Object.keys(cards).forEach(function (id) {
+          if (SHOW[id] > Math.max(step, 0)) return;   // cards about to land count already, so they never land clipped
+          var c = cards[id], p = moved[id] || lay.pos[id];
+          bottom = Math.max(bottom, p[1] + c.offsetHeight);
+        });
+        h = Math.min(lay.h, bottom + lay.loop + 24);
+      }
+      el.style.height = Math.round(h * scale) + "px";
     }
 
     function box(id) { var c = cards[id]; return { x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }; }
@@ -997,6 +1013,7 @@
       var flag = cards.rec.querySelector(".flag");
       flag.classList.toggle("held", resolved === "holds");
       if (resolved || n < LAST) flag.classList.remove("waiting");
+      if (mode) fitHeight();
       relabel();
       setCaption(animate);
       light();

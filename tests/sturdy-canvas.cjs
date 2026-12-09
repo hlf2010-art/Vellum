@@ -55,12 +55,14 @@ function buildBoard(N) {
         const texts = ['', 'abc', '中文测试 hello\\n\\nx', '😀emoji 中', '한국어 ｆｕｌｌ', null, ...board.nodes.map(n => n.text)];
         const weightSame = texts.every(t => noteTextWeight(t) === plainW(t) && noteTextWeight(t) === plainW(t));
         /* label positions: boxes measured once give the same point as measuring every card per try */
-        const plainTag = (ep) => { const at = t => { const u = 1 - t; return { x: u*u*u*ep.x1 + 3*u*u*t*ep.cx1 + 3*u*t*t*ep.cx2 + t*t*t*ep.x2, y: u*u*u*ep.y1 + 3*u*u*t*ep.cy1 + 3*u*t*t*ep.cy2 + t*t*t*ep.y2 }; };
+        const plainTag = (ep, taken) => { const at = t => { const u = 1 - t; return { x: u*u*u*ep.x1 + 3*u*u*t*ep.cx1 + 3*u*t*t*ep.cx2 + t*t*t*ep.x2, y: u*u*u*ep.y1 + 3*u*u*t*ep.cy1 + 3*u*t*t*ep.cy2 + t*t*t*ep.y2 }; };
           const mid = at(.5), pad = 14, cards = visibleNodes().filter(n => n.type !== 'group');
-          const cov = pt => cards.some(n => { const w = nodeW(n), h = nodeH(n); return pt.x > n.x - pad - 36 && pt.x < n.x + w + pad + 36 && pt.y > n.y - pad && pt.y < n.y + h + pad; });
-          if (!cov(mid)) return mid; for (let k = 1; k <= 9; k++) for (const t of [.5 - k * .05, .5 + k * .05]) { const pt = at(t); if (!cov(pt)) return pt; } return mid; };
-        let tagsSame = true, tagCount = 0;
-        for (const e of board.edges) { const a = byId(e.a), b = byId(e.b); if (!a || !b) continue; const ep = edgeEndpoints(a, b); const x = relTagPoint(ep, a, b), y = plainTag(ep); tagCount++; if (x.x !== y.x || x.y !== y.y) tagsSame = false; }
+          const onCard = pt => cards.some(n => { const w = nodeW(n), h = nodeH(n); return pt.x > n.x - pad - 36 && pt.x < n.x + w + pad + 36 && pt.y > n.y - pad && pt.y < n.y + h + pad; });
+          const onTag = pt => taken.some(q => Math.abs(q.x - pt.x) < 84 && Math.abs(q.y - pt.y) < 28);
+          const ts = [.5]; for (let k = 1; k <= 18; k++) ts.push(.5 - k * .025, .5 + k * .025); const pts = ts.map(at);
+          return pts.find(pt => !onCard(pt) && !onTag(pt)) || pts.find(pt => !onCard(pt)) || mid; };
+        let tagsSame = true, tagCount = 0; const takenA = [], takenB = [];
+        for (const e of board.edges) { const a = byId(e.a), b = byId(e.b); if (!a || !b) continue; const ep = edgeEndpoints(a, b); const x = relTagPoint(ep, a, b, takenA), y = plainTag(ep, takenB); takenA.push(x); takenB.push(y); tagCount++; if (x.x !== y.x || x.y !== y.y) tagsSame = false; }
         const taperSame = board.edges.slice(0, 20).every(e => { const ep = edgeEndpoints(byId(e.a), byId(e.b)); return taperRootPath(ep) === taperRootPath0(ep) && taperRootPath(ep) === taperRootPath0(ep); });
         /* byId through the index, after the list changes in every way it can */
         const plain = id => board.nodes.find(n => n && n.id === id);

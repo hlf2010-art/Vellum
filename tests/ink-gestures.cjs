@@ -27,11 +27,13 @@ async function open(browser, base, { theme = 'light', lang = 'en', motion = 'no-
   p.shot = async name => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   p.cdp = await c.newCDPSession(p);
   // the directions in view, A in the middle
-  await p.evaluate(() => { const a = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); const r = wall.getBoundingClientRect(); cam.s = .9; cam.x = r.width * .45 - (a.x + nodeW(a) / 2) * cam.s; cam.y = r.height / 2 - (a.y + nodeH(a) / 2) * cam.s; paintCam(); });
+  await p.evaluate(() => { const a = board.nodes.find(n => n.type === 'direction' && n.letter === 'B'); const r = wall.getBoundingClientRect(); cam.s = .9; cam.x = r.width * .45 - (a.x + nodeW(a) / 2) * cam.s; cam.y = r.height / 2 - (a.y + nodeH(a) / 2) * cam.s; paintCam(); });
   await p.waitForTimeout(300);
   return p;
 }
-const rectOf = (p, L) => p.evaluate(L => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === L); const r = nodeEl(n.id).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, id: n.id }; }, L);
+/* the sample decided on C (Freemium) with B (Paid) just above it: "A" below is the passed-over card, "B" the adopted one */
+const ROLE = { A: 'B', B: 'C' };
+const rectOf = (p, L) => p.evaluate(L => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === L); const r = nodeEl(n.id).getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height, id: n.id }; }, ROLE[L] || L);
 const union = (...rs) => { const x = Math.min(...rs.map(r => r.x)), y = Math.min(...rs.map(r => r.y)); return { x, y, w: Math.max(...rs.map(r => r.x + r.w)) - x, h: Math.max(...rs.map(r => r.y + r.h)) - y }; };
 /* a hand-drawn loop around a box: a rounded superellipse, a little wobble, and an overshoot past where it began */
 function loop(r, pad = 22, N = 64, over = 8) { const cx = r.x + r.w / 2, cy = r.y + r.h / 2, rx = r.w / 2 + pad, ry = r.h / 2 + pad, pts = []; for (let i = 0; i <= N + over; i++) { const a = -2.25 + (i / N) * Math.PI * 2, wob = 1 + .02 * Math.sin(a * 2 + .6) + (i > N ? .04 * (i - N) / over : 0), co = Math.cos(a), si = Math.sin(a), e = .42; pts.push([cx + Math.sign(co) * Math.pow(Math.abs(co), e) * rx * wob, cy + Math.sign(si) * Math.pow(Math.abs(si), e) * ry * wob]); } return pts; }
@@ -52,7 +54,7 @@ async function drawTouch(p, pts) {
   await t('touchStart', [pts[0]]); for (let i = 1; i < pts.length; i++) await t('touchMove', [pts[i]]); await t('touchEnd', []);
 }
 /* a mark left by a loop that adopted, before loops stopped adopting: adopt L and keep a loop as its mark */
-const legacyMark = (p, L) => p.evaluate(L => { const d = board.nodes.find(n => n.type === 'direction' && n.letter === L); adopt(d); const r = nodeEl(d.id).getBoundingClientRect(), w = wall.getBoundingClientRect(); const pts = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; pts.push({ x: r.x - w.x + r.width / 2 + (r.width / 2 + 18) * Math.cos(a), y: r.y - w.y + r.height / 2 + (r.height / 2 + 18) * Math.sin(a), p: .5 }); } penSaveMark(d, pts, { x: d.x, y: d.y, w: nodeW(d), h: nodeH(d) }); renderAll(); drawInkMarks({ fresh: d.id }); return d.id; }, L);
+const legacyMark = (p, L) => p.evaluate(L => { const d = board.nodes.find(n => n.type === 'direction' && n.letter === L); adopt(d); const r = nodeEl(d.id).getBoundingClientRect(), w = wall.getBoundingClientRect(); const pts = []; for (let i = 0; i <= 48; i++) { const a = i / 48 * Math.PI * 2; pts.push({ x: r.x - w.x + r.width / 2 + (r.width / 2 + 18) * Math.cos(a), y: r.y - w.y + r.height / 2 + (r.height / 2 + 18) * Math.sin(a), p: .5 }); } penSaveMark(d, pts, { x: d.x, y: d.y, w: nodeW(d), h: nodeH(d) }); renderAll(); drawInkMarks({ fresh: d.id }); return d.id; }, ROLE[L] || L);
 const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), sel: [...sel], marks: [...document.querySelectorAll('.card .ink-mark')].map(m => ({ id: m.dataset.mark, hot: m.classList.contains('hot'), w: getComputedStyle(m).strokeWidth, o: +getComputedStyle(m).opacity, d: m.getAttribute('d').length })), live: document.querySelectorAll('#lasso .ink-live').length, tip: document.querySelector('.ink-tip.on')?.textContent || '', bar: !!document.querySelector('#selbar:not([hidden])') && getComputedStyle(document.querySelector('#selbar')).display !== 'none', tool: [...document.querySelectorAll('#topTools [data-ttool]')].find(b => b.getAttribute('aria-pressed') === 'true')?.dataset.ttool }));
 
 (async () => {
@@ -264,17 +266,17 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
         check('it opens once the pointer moves onto them', await p.evaluate(() => !!byPop.el && !byPop.el.hidden));
       } else check('found an avatar group to test the hover card on', false);
       // the mark dims and hides with its card
-      await p.evaluate(() => { findOpen = true; findQuery = 'Wrist Pager'; renderNodes(); });
+      await p.evaluate(() => { findOpen = true; findQuery = 'Freemium'; renderNodes(); });
       await p.waitForTimeout(400); m = await markState();
       check('when search dims the card, its mark dims with it', m && m.eff < .2, JSON.stringify(m));
       await p.evaluate(() => { findOpen = false; findQuery = ''; renderNodes(); });
-      await p.evaluate(() => adopt(board.nodes.find(n => n.type === 'direction' && n.letter === 'B'))); await p.waitForTimeout(300);
+      await p.evaluate(() => adopt(board.nodes.find(n => n.type === 'direction' && n.letter === 'C'))); await p.waitForTimeout(300);
       check('adopting another direction takes the mark off the card that is now passed over', !(await markState()));
       await p.keyboard.press('ControlOrMeta+z'); await p.waitForTimeout(300);
       m = await markState();
       check('Undo puts the mark back with the adoption', m && m.card === a.id, JSON.stringify(m));
       // dragging the card carries the mark (scaled with the card)
-      await p.evaluate(() => { const a = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); const r = wall.getBoundingClientRect(); cam.x = r.width * .45 - (a.x + nodeW(a) / 2) * cam.s; cam.y = r.height / 2 - (a.y + nodeH(a) / 2) * cam.s; paintCam(); });
+      await p.evaluate(() => { const a = board.nodes.find(n => n.type === 'direction' && n.letter === 'B'); const r = wall.getBoundingClientRect(); cam.x = r.width * .45 - (a.x + nodeW(a) / 2) * cam.s; cam.y = r.height / 2 - (a.y + nodeH(a) / 2) * cam.s; paintCam(); });
       const a3 = await rectOf(p, 'A');
       await p.mouse.move(a3.x + a3.w / 2, a3.y + a3.h / 2); await p.mouse.down(); await p.mouse.move(a3.x + a3.w / 2 + 40, a3.y + a3.h / 2 + 30, { steps: 5 }); await p.waitForTimeout(150);
       const dragging = await p.evaluate(() => { const m = document.querySelector('.card .ink-mark'); return m.closest('.card').classList.contains('dragging'); });

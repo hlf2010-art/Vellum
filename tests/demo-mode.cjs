@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /* The in-browser demo (tools/demo/build.mjs → dist/demo), as a visitor gets it from a static host with the demo's headers:
  * - the build: no crew prompts, model calls or local endpoints in the page; fonts split out; the page stays small
- * - it opens on the demo board (an AI video-editing agent), says it is a demo, and never asks for a local AI setup
+ * - it opens on the demo board (the pricing story, same as the website and the app's sample), says it is a demo, and never asks for a local AI setup
  * - nothing leaves the browser: every request is to the page's own origin, nothing is kept in localStorage or IndexedDB,
  *   and a refresh starts over
- * - the moment the crew was recorded on: Add the beta test → it lands countering the decision → the crew's re-check is replayed
+ * - the moment the crew was recorded on: Add the bill → it counters the estimate, which hits the decision's reopen condition → the crew's re-check is replayed
  *   and labelled as a recording on the note and in the decision view → the choice stays the visitor's (Still holds works)
  * - things that need no model work for real: relations, the decision view, board checks
  * - Chinese: the board and the cue in Chinese, and the Chinese font loads only then
@@ -61,7 +61,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       const st = await p.evaluate(() => ({ demo: !!board.demo, id: board.id, title: board.title, ev: board.nodes.filter(n => isEvidenceCard(n)).length,
         decided: decisionsNow().length, chip: !!document.querySelector('#dmChip'), cue: document.querySelector('#dmCue')?.textContent || '', welcome: !!document.querySelector('.welcome:not([hidden])') }));
       check(`${lang}: opens on the demo board`, st.demo && st.id === 'demo' && st.decided === 1 && st.ev >= 3, JSON.stringify(st));
-      check(`${lang}: the board is in ${lang}`, lang === 'zh' ? /剪辑/.test(st.title) : /video agent/.test(st.title), st.title);
+      check(`${lang}: the board is in ${lang}`, lang === 'zh' ? /收费/.test(st.title) : /How to charge/.test(st.title), st.title);
       check(`${lang}: says it is a demo, with one cue and no welcome`, st.chip && st.cue.includes(T('New evidence', '新证据')) && !st.welcome, JSON.stringify(st));
       /* no local AI setup */
       await p.click('#crew').catch(() => {}); await p.waitForTimeout(300);
@@ -72,8 +72,10 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
       /* the recorded moment */
       await p.click('[data-dm="add"]'); await p.waitForTimeout(600);
-      const added = await p.evaluate(() => { const n = board.nodes.find(x => x.demoNew); const d = decisionsNow()[0].dir; const r = n && relBetween(n.id, d.id); return { n: !!n, rel: r?.rel, cue: document.querySelector('#dmCue')?.textContent || '' }; });
-      check(`${lang}: Add brings in the beta test, countering the decision`, added.n && added.rel === 'conflicts', JSON.stringify(added));
+      await p.waitForTimeout(1200);
+      const added = await p.evaluate(() => { const n = board.nodes.find(x => x.demoNew), est = board.nodes.find(x => x.weight === 'estimated'), d = decisionsNow()[0].dir; const r = n && relBetween(n.id, est.id); return { n: !!n, rel: r?.rel, direct: !!(n && relBetween(n.id, d.id)), hit: !!signTrip(d), cue: document.querySelector('#dmCue')?.textContent || '' }; });
+      check(`${lang}: Add brings in the bill, countering the estimate (not the decision itself)`, added.n && added.rel === 'conflicts' && !added.direct, JSON.stringify(added));
+      check(`${lang}: the bill hits the reopen condition on the decision built on that estimate`, added.hit, JSON.stringify(added));
       check(`${lang}: the cue says the crew is re-checking a recording`, added.cue.includes(T('recorded run', '录制回放')), added.cue);
       let note = null;
       for (let i = 0; i < 60 && !note; i++) { await p.waitForTimeout(500); note = await p.evaluate(() => { const d = decisionsNow()[0].dir; return (board.pins[d.id] || []).find(x => x.check === 'revisit') || null; }); }
@@ -84,15 +86,15 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${theme}-${lang}-2-recorded-note.png`) });
       await p.click('[data-dm="dec"]'); await p.waitForTimeout(900);
       const dv = await p.evaluate(() => ({ open: !document.querySelector('#decPanel')?.hidden, txt: document.querySelector('#decPanel')?.textContent || '', rc: document.querySelector('#decPanel .dv-rc')?.title || '' }));
-      check(`${lang}: the decision view shows the recorded re-check and the new evidence`, dv.open && dv.rc.includes(T('Recorded run', '录制回放')) && dv.txt.includes(T('Beta test', '内测')), JSON.stringify({ rc: dv.rc, txt: dv.txt.slice(0, 300) }));
+      check(`${lang}: the decision view shows the recorded re-check and the new evidence`, dv.open && dv.rc.includes(T('Recorded run', '录制回放')) && dv.txt.includes(T('November invoice', '11 月账单')), JSON.stringify({ rc: dv.rc, txt: dv.txt.slice(0, 300) }));
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${theme}-${lang}-3-decision-view.png`) });
       await p.click('[data-dv-hold]'); await p.waitForTimeout(300);
       await p.click('[data-dv-hold-save]').catch(() => {}); await p.waitForTimeout(400);
-      const held = await p.evaluate(() => ({ held: !!decisionsNow()[0].dir.held, still: decisionsNow().length }));
+      const held = await p.evaluate(() => ({ held: (decisionsNow()[0].dir.held?.t || 0) > NOW() - 60000, still: decisionsNow().length }));
       check(`${lang}: Still holds is the visitor's call and works without a model`, held.held && held.still === 1, JSON.stringify(held));
 
       /* relations work for real */
-      const rel = await p.evaluate(() => { const a = board.nodes.find(n => n.type === 'source' && n.weight === 'reported'), d = board.nodes.find(n => n.type === 'direction' && n.letter === 'C'); const r = makeRelation(a.id, d.id, { rel: 'supports' }); renderAll(); return !!r.e && !!relBetween(a.id, d.id); });
+      const rel = await p.evaluate(() => { const a = board.nodes.find(n => n.type === 'source' && n.weight === 'observed'), d = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); const r = makeRelation(a.id, d.id, { rel: 'supports' }); renderAll(); return !!r.e && !!relBetween(a.id, d.id); });
       check(`${lang}: relations work`, rel);
 
       /* nothing leaves the browser, nothing is kept */
@@ -102,7 +104,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
       const kept = await p.evaluate(async () => ({ ls: Object.keys(localStorage).filter(k => k.startsWith('vellum')), idb: (await indexedDB.databases?.() || []).map(d => d.name) }));
       check(`${lang}: nothing is kept in localStorage or IndexedDB`, !kept.ls.length && !kept.idb.includes('vellum'), JSON.stringify(kept));
       await p.reload(); await p.waitForTimeout(2200);
-      const fresh = await p.evaluate(() => ({ n: board.nodes.some(x => x.demoNew), held: !!decisionsNow()[0]?.dir.held, cue: document.querySelector('#dmCue')?.textContent || '' }));
+      const fresh = await p.evaluate(() => ({ n: board.nodes.some(x => x.demoNew), held: !/41/.test(decisionsNow()[0]?.dir.held?.why || ''), cue: document.querySelector('#dmCue')?.textContent || '' }));
       check(`${lang}: a refresh starts over`, !fresh.n && !fresh.held && fresh.cue.includes(T('New evidence', '新证据')), JSON.stringify(fresh));
       check(`${lang}: no page errors or blocked requests`, !errs.length, errs.join(' | '));
       await c.close();

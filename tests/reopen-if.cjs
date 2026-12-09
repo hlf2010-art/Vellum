@@ -52,7 +52,7 @@ function serve() {
       if (await p.evaluate(() => !rcRunning && !pmBusy && !(board.watch?.queue || []).length && !board.nodes.some(n => n.premortem))) break; } await p.waitForTimeout(150); };
     /* the sample board, no model; its decision re-made now, with a reason for the option set aside */
     const fresh = async (model) => p.evaluate(([url, model]) => {
-      abortRecheck(); board = sampleShowcase(); sel = []; renderAll();
+      abortRecheck(); board = sampleShowcase(); /* a decided board with no history: the sample's own reopen condition, kept note and record set aside */ for (const n of board.nodes) { delete n.reopenIf; delete n.held; delete n.decRec; } { const late = board.nodes.filter(n => n.type !== "direction" && (n.created || 0) > (byId(board.adopted[Object.keys(board.adopted)[0]])?.adoptedAt || 0)).map(n => n.id); board.nodes = board.nodes.filter(n => !late.includes(n.id)); board.edges = board.edges.filter(e => !late.includes(e.a) && !late.includes(e.b)); board.watch.done = board.watch.done.filter(s => !late.some(id => String(s).includes(id))); } sel = []; renderAll();
       if (model) { apiCfg = { enabled: true, baseUrl: url + '/v1', model: 'scripted', key: 'k' }; aiPref = 'api'; setApiHealth('ok', {}); cloudBudget = { day: '', by: {} } }
       else { apiCfg = { enabled: false, baseUrl: '', model: '', key: '' }; aiPref = 'local' }
       setSpeak('matters'); runBoardChecks();
@@ -93,7 +93,7 @@ function serve() {
     const fromId = (await signs(r.dir)).find(x => x.from && x.from !== r.a).from;
     const e1 = await p.evaluate(fromId => { const e = node('source', { title: 'Playtest 4: the pager cue read as a battery light', text: '5 of 8 thought it meant low battery.', weight: 'observed' }, { x: 120, y: 1600 }); makeRelation(e.id, fromId, { via: 'wire' }).e.rel = 'conflicts'; renderAll(); return e.id; }, fromId);
     await settle(); await open(); u = await ui();
-    check('evidence countering the card a sign rests on hits the sign: the decision says so and its stamp gets a red dot', u.st === 'Hit a reopen sign' && u.dot && u.red && /battery light/.test(u.hit), JSON.stringify(u));
+    check('evidence countering the card a sign rests on hits the sign: the decision says so and its stamp gets a red dot', u.st === 'Hit a reopen condition' && u.dot && u.red && /battery light/.test(u.hit), JSON.stringify(u));
     check('the evidence shows under New since you decided', await p.evaluate(id => [...document.querySelectorAll('.dv-since [data-dv-go]')].some(x => x.dataset.dvGo === id), e1));
     check('the board check note names the sign it hits', await p.evaluate(id => (board.pins?.[id] || []).some(x => /hits a sign you said would reopen it/.test(x.note)), r.dir));
     check('nothing about the decision changed on its own', await p.evaluate(r => board.adopted[r.claim] === r.dir, r));
@@ -115,7 +115,7 @@ function serve() {
     /* 4. shared words only: may touch */
     await p.evaluate(() => { const e = node('note', { title: 'Corner toasts missed again in the second session', text: 'Corner toasts were missed by most players.', weight: 'reported' }, { x: 120, y: 2000 }); renderAll(); });
     await settle(); await open(); u = await ui();
-    check('evidence that only shares words may touch a sign, said softly', u.st === 'May touch a reopen sign' && /^May touch/.test(u.maybe) && u.dot && !u.red, JSON.stringify(u));
+    check('evidence that only shares words may touch a sign, said softly', u.st === 'May touch a reopen condition' && /^May touch/.test(u.maybe) && u.dot && !u.red, JSON.stringify(u));
 
     /* 5. a model: the Critic's pre-mortem, and a yes or no on word matches */
     requests = [];
@@ -129,12 +129,12 @@ function serve() {
     script = [{ kind: 'strategist', text: { verdict: 'weaker', why: 'Rain hides the cue for most players.', cites: ['N1'], next: '' } }, { kind: 'critic', text: { agree: true } }, { kind: 'signs', text: { pairs: [{ id: 'P1', hit: true, why: 'The rain run is exactly the sign.' }] } }];
     await p.evaluate(() => { node('note', { title: 'Rain run: players miss the pager cue in crossings', text: 'In rain, most players miss the pager cue in crossings.', weight: 'observed' }, { x: 120, y: 2400 }); renderAll(); });
     await settle(9000); await open(); u = await ui();
-    check('the Critic says yes to a word match during the re-check: the sign is hit for certain', requests.some(q => q.kind === 'signs') && u.st === 'Hit a reopen sign' && /pager cue/.test(u.hit), JSON.stringify({ u, k: requests.map(q => q.kind) }));
+    check('the Critic says yes to a word match during the re-check: the sign is hit for certain', requests.some(q => q.kind === 'signs') && u.st === 'Hit a reopen condition' && /pager cue/.test(u.hit), JSON.stringify({ u, k: requests.map(q => q.kind) }));
     script = [{ kind: 'strategist', text: { verdict: 'holds', why: 'It is about a different screen.', cites: ['N1'], next: '' } }, { kind: 'signs', text: { pairs: [{ id: 'P1', hit: false, why: 'Different screen.' }] } }];
     const before = (await signs(r.dir)).reduce((a, x) => a + x.hits, 0);
     await p.evaluate(() => { holdDecision(byId(decisionsNow()[0].dir.id), ''); node('note', { title: 'Testers say the menu feels like a HUD', text: 'Testers say the pause menu feels like a HUD bolted on.', weight: 'reported' }, { x: 120, y: 2800 }); renderAll(); });
     await settle(9000); u = await ui();
-    check('a no from the Critic drops the word match (the evidence is still new, but no sign is touched)', !/reopen sign/.test(u.st) && !u.maybe && !u.hit && await p.evaluate(id => byId(id).reopenIf.flatMap(s => s.hits || []).filter(h => h.no).length >= 1, r.dir), JSON.stringify({ u, k: requests.map(q => q.kind) }));
+    check('a no from the Critic drops the word match (the evidence is still new, but no sign is touched)', !/reopen condition/.test(u.st) && !u.maybe && !u.hit && await p.evaluate(id => byId(id).reopenIf.flatMap(s => s.hits || []).filter(h => h.no).length >= 1, r.dir), JSON.stringify({ u, k: requests.map(q => q.kind) }));
 
     /* 6. adopting again keeps your signs; Chinese */
     await p.evaluate(r => { const d = byId(r.dir); d.reopenIf = [{ id: 'ri-x', text: 'Mine', by: 'you', engine: 'human', t: NOW() }]; goBack(byId(r.claim)); adopt(d); }, r);

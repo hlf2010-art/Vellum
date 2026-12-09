@@ -9536,13 +9536,15 @@ function defaultTreeMap(rootTitle){
 function normalizeTreeNode(raw,fallbackText,isRoot=false){
   const text=String(raw?.text||raw?.title||raw?.label||fallbackText||(isRoot?"Central Topic":"Topic")).trim();
   const children=Array.isArray(raw?.children)?raw.children.slice(0,18).map((c,i)=>normalizeTreeNode(typeof c==="string"?{text:c}:c,`Branch ${i+1}`,false)):[];
-  return{id:isRoot?"tm_root":String(raw?.id||("tm_"+uid())),text,collapsed:!!raw?.collapsed,children};
+  return{id:isRoot?"tm_root":String(raw?.id||("tm_"+uid())),text,collapsed:!!raw?.collapsed,children,...(raw?.ref?{ref:String(raw.ref)}:{})};
 }
 function treeMapOf(n){
   if(!n.tree||typeof n.tree!=="object")n.tree=defaultTreeMap(n.title);
   if(!n.tree.id)n.tree.id="tm_root";
   if(!n.tree.text&&n.title)n.tree.text=n.title;
   if(!Array.isArray(n.tree.children))n.tree.children=[];
+  /* references follow their card; a card gone for good leaves the last words it had (nothing is lost) */
+  (function live(x){for(const c of x.children||[]){if(c.ref){const r=byId(c.ref);if(r&&!r.tombstone){const t=clip(titleOf(r)||kindLabel(r),40);if(t&&t!==c.text)c.text=t}}live(c)}})(n.tree);
   return n.tree;
 }
 function findTreeNode(root,id,parent=null,depth=0,branchIdx=-1){
@@ -9695,7 +9697,7 @@ function editTreeNode(n,nodeId,text){
   const root=treeMapOf(n),hit=findTreeNode(root,nodeId);
   if(!hit||hit.node.text===t)return;
   checkpoint();const prevD=digest(n),prevT=n.title,prevTx=n.text;
-  hit.node.text=t;
+  hit.node.text=t;delete hit.node.ref;   // your words now: it stops following the card it named
   if(hit.depth===0)n.title=t;
   recordNodeEdit(n,prevD,prevT,prevTx);renderAll();persist();
 }
@@ -15513,7 +15515,7 @@ async function gather(ns,{steer=""}={}){
     const boardCards=visibleNodes().filter(x=>x.id!==metaNote.id&&x.status==="ink"&&!["group","synthesis","print"].includes(x.type)).slice(0,6);
     if(boardCards.length)evid=boardCards;
   }
-  const spot=planBeside(ns,W.synthesis,300);const places=[{...spot,w:W.synthesis,h:300}];
+  const spot=planBeside(ns,W.synthesis,300,true);const places=[{...spot,w:W.synthesis,h:300}];
   const imgNodes=evid.filter(n=>n.type==="image"||n.type==="frame");
   const wt=tally(evid),wCnt=weighedCount(wt),isolated=!metaNote&&isStandaloneMediaOrLink(evid),singleImg=evid.length===1&&imgNodes.length===1,singleText=evid.length===1&&!singleImg;
   const imgNote=imgNodes.length?`\nVisual rule: Inspect what is actually visible inside the attached image(s) first (platform/UI, readable text or quotes, layout, visual subjects). Ground the headline and takeaways directly in those visual facts — never invent unrelated project topics or substitute memory metrics for what is in the image.`:"";
@@ -15569,7 +15571,7 @@ const firstSentence=s=>{s=String(s||"");const m=s.match(/^.+?[.!?](\s|$)/);retur
 async function makeList(ns){
   ns=ns.filter(Boolean);if(!ns.length)return toast("Select what the action list should cover.");
   if(ns.length===1&&ns[0].type==="kanban")return convertKanbanToList(ns[0]);
-  const spot=planBeside(ns,W.list,260);const places=[{...spot,w:W.list,h:260}];
+  const spot=planBeside(ns,W.list,260,true);const places=[{...spot,w:W.list,h:260}];
   const imgNodes=ns.filter(n=>n.type==="image"||n.type==="frame");
   const {v,live}=await runAgent("wright",{read:ns,places,label:"listing next steps",work:()=>askAI({system:`${ROLE.wright}\n${STYLE}`,prompt:`Turn this into a concise action list for the team:\n${wallText(ns)}\n\nReply with ONLY JSON: {"title": "2-5 words", "items": ["4 to 6 concrete actions starting with a verb; vary detail naturally from short 3-word steps to specific 10-14 word tasks naming concrete files, targets, or checks"]}`,images:imgNodes,json:true,modelTier:"quick",memoryMode:isStandaloneMediaOrLink(ns)?"none":"full"},()=>listLocal(ns))});
   const r=v&&v.items?v:listLocal(ns);
@@ -15604,7 +15606,7 @@ function normalizeKanbanSpec(raw,fallbackTitle="Kanban board"){
 async function makeKanban(ns){
   ns=ns.filter(Boolean);if(!ns.length)return toast("Select what the Kanban board should cover.");
   if(ns.length===1&&ns[0].type==="list")return convertListToKanban(ns[0]);
-  const spot=planBeside(ns,W.kanban,280);const places=[{...spot,w:W.kanban,h:280}];
+  const spot=planBeside(ns,W.kanban,280,true);const places=[{...spot,w:W.kanban,h:280}];
   const imgNodes=ns.filter(n=>n.type==="image"||n.type==="frame");
   const {v,live}=await runAgent("wright",{read:ns,places,label:"organizing Kanban tasks",work:()=>askAI({system:`${ROLE.wright}\n${STYLE}`,prompt:`Turn this into a concise 3-column Kanban board (To Do, In Progress, Done):\n${wallText(ns)}\n\nReply with ONLY JSON: {"title": 2-5 words, "cols": ["To Do", "In Progress", "Done"], "cards": [{"title": "short task under 10 words", "col": 0}]} where col is 0 (To Do), 1 (In Progress), or 2 (Done), returning 4 to 8 total cards.`,images:imgNodes,json:true,modelTier:"quick",memoryMode:isStandaloneMediaOrLink(ns)?"none":"full"},()=>kanbanLocal(ns))});
   const spec=normalizeKanbanSpec(v&&Array.isArray(v.cards)?v:kanbanLocal(ns),"Kanban board");
@@ -15639,10 +15641,13 @@ function treeMapLocal(ns){
 async function makeTreeMap(ns){
   ns=ns.filter(Boolean);if(!ns.length)return createTreeMapNode();
   if(ns.length===1&&(ns[0].type==="list"||ns[0].type==="kanban"))return convertToTreeMap(ns[0]);
-  const spot=planBeside(ns,W.treemap,HGUESS.treemap);const places=[{...spot,w:W.treemap,h:HGUESS.treemap}];
+  const spot=planBeside(ns,W.treemap,HGUESS.treemap,true);const places=[{...spot,w:W.treemap,h:HGUESS.treemap}];
   const imgNodes=ns.filter(n=>n.type==="image"||n.type==="frame");
   const {v,live}=await runAgent("wright",{read:ns,places,label:"mapping mind branches",work:()=>askAI({system:`${ROLE.wright}\n${STYLE}`,prompt:`Organize this into an XMind-style hierarchical Tree Map:\n${wallText(ns)}\n\nReply with ONLY JSON: {"title": "2-5 word central topic", "children": [{"text": "Main branch (2-4 words)", "children": [{"text": "Sub-topic under 6 words"}]}]} with 3 to 5 main branches and 1 to 3 concise sub-topics per branch.`,images:imgNodes,json:true,modelTier:"quick",memoryMode:isStandaloneMediaOrLink(ns)?"none":"full"},()=>treeMapLocal(ns))});
   const tree=normalizeTreeMapSpec(v&&(Array.isArray(v.children)||Array.isArray(v.branches))?v:treeMapLocal(ns),titleOf(ns[0])||"Tree Map");
+  /* a branch that names one of the cards is a reference to it, not a copy: rename the card and the branch follows (UX 04) */
+  const norm=t=>String(t||"").replace(/…$/,"").trim().toLowerCase();
+  for(const br of tree.children||[]){const m=ns.find(n=>{const t=norm(titleOf(n));const bt=norm(br.text);return t&&bt&&(t===bt||(bt.length>=12&&t.startsWith(bt)))});if(m)br.ref=m.id}
   checkpoint();const tm=node("treemap",{_src:ns[0].id,title:tree.text,tree,dir:ns.find(n=>n.type==="direction")?.id||null,by:"wright",status:"sketch",pid:"p-"+uid()},spot);
   ns.forEach(n=>edge(n.id,tm.id,"src","live"));captureDepSnapshot(tm,ns);log("wright",`Suggested a Tree Map${live?"":" (offline)"}`,tm.id);sel=[];renderAll();persist();typeIn([tm.id]);follow([tm]);
 }
@@ -16345,7 +16350,15 @@ function planBuild(dir){
   const base=prev?{x:prev.x,y:prev.y+(prev._h||390)+40}:{x:minX,y:dir.y};
   const s=freeSpot(Math.max(base.x,minX),base.y,W.proof,390);return {x:s.x,y:s.y,w:W.proof,h:390,ver};
 }
-function planBeside(ns,w,h){const b=bbox(ns),s=freeSpot(b.x1+60,b.y0,w,h,[]);return {x:s.x,y:s.y,w,h}}
+/* Spots promised to a crew run that has not landed yet. Without them, three asks in a row on the same cards (synthesis,
+   kanban, tree map) all planned the same empty spot and landed on top of each other (UX verify 04). */
+const plannedSpots=[];
+function planBeside(ns,w,h,reserve=false){   // reserve: a run is starting now (previews only look)
+  const b=bbox(ns),now=NOW();for(let i=plannedSpots.length-1;i>=0;i--)if(now-plannedSpots[i].t>90000)plannedSpots.splice(i,1);
+  let x=b.x1+60,y=b.y0,s;
+  for(let k=0;k<12;k++){s=freeSpot(x,y,w,h,[]);const hit=plannedSpots.find(r=>s.x<r.x+r.w+28&&s.x+w+28>r.x&&s.y<r.y+r.h+28&&s.y+h+28>r.y);if(!hit)break;y=hit.y+hit.h+36}
+  const r={x:s.x,y:s.y,w,h};if(reserve)plannedSpots.push({...r,h:Math.round(h*1.75),t:now});return r;   // a landed card is often taller than its guess (a kanban ~1.7×)
+}
 function planCenter(w,h,dx,dy){const v=viewRect(),c=toWorld(v.w/2,v.h/2);const s=freeSpot(c.x+dx,c.y+dy,w,h);return {x:s.x,y:s.y,w,h}}
 
 function planOf(r){

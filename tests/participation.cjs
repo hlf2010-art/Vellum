@@ -202,21 +202,26 @@ async function open(browser, base, { theme = 'light', live = false } = {}) {
     check('no page errors (no model)', p.errors.length === 0, p.errors.join(' | '));
     await p.context().close();
 
-    /* ── P5. with a model: Focus asks nothing, the crew looks after you come back ─ */
+    /* ── P5. with a model: don't interrupt ≠ don't work (UX 05). In Focus the crew still looks once you pause, shows
+       nothing, and its note arrives with the catch-up when you come back ─ */
     const q = await open(browser, base, { live: true });
     await q.newBoard(); await q.rename('Live');
     await q.evaluate(() => setSpeak('never'));
     const before = requests.filter(r => r.advisor).length;
-    await q.evaluate(() => { for (const t of ['Lantern runs 40 hours on one charge', 'Handle doubles as a tent hook']) { const n = node('note', { text: t }, { x: Math.random() * 600, y: Math.random() * 400 }); scheduleAdvisor(n.id, { delay: 50 }); } renderAll(); persist(); lastUserAct = NOW() - 60000; });
+    await q.evaluate(() => { for (const t of ['Lantern runs 40 hours on one charge', 'Handle doubles as a tent hook']) { const n = node('note', { text: t }, { x: Math.random() * 600, y: Math.random() * 400 }); scheduleAdvisor(n.id, { delay: 50 }); } renderAll(); persist(); lastUserAct = NOW() + 60000; });
     await q.settle(2200);
-    check('Focus: no unasked look goes to the model', requests.filter(r => r.advisor).length === before);
-    await q.click('#partSw [data-part="matters"]'); await q.waitForTimeout(400);
-    check('with nothing for board checks, a toast says the crew will look at what you added', await q.evaluate(() => [...document.querySelectorAll('.toast')].some(t => /will look at the 2 cards you added/.test(t.textContent))));
+    check('Focus: no look while you keep working', requests.filter(r => r.advisor).length === before);
     await q.evaluate(() => { lastUserAct = NOW() - 60000; });
-    for (let i = 0; i < 30 && requests.filter(r => r.advisor).length === before; i++) await q.waitForTimeout(200);
+    for (let i = 0; i < 40 && requests.filter(r => r.advisor).length === before; i++) await q.waitForTimeout(200);
     for (let i = 0; i < 30 && !(await q.evaluate(() => Object.values(board.pins || {}).flat().some(p => !p.check))); i++) await q.waitForTimeout(200);
-    check('and one look goes out for the lot, after you come back', requests.filter(r => r.advisor).length === before + 1, String(requests.filter(r => r.advisor).length - before));
-    check('it lands as a dot, with no thinking bubble in Quiet', await q.evaluate(() => Object.values(board.pins || {}).flat().some(p => !p.check && p.engine === 'model') && document.body.classList.contains('adv-quiet')));
+    check('Focus: once you pause, one look goes out for the lot', requests.filter(r => r.advisor).length === before + 1, String(requests.filter(r => r.advisor).length - before));
+    check('Focus: its note is kept but hidden, with no thinking bubble', await q.evaluate(() => Object.values(board.pins || {}).flat().some(p => !p.check && p.engine === 'model') && document.body.classList.contains('is-focus') && (!document.querySelector('.adv-pin') || getComputedStyle(document.querySelector('.adv-pin')).opacity === '0') && (!$('advStream') || getComputedStyle($('advStream')).display === 'none')));
+    await q.click('#partSw [data-part="matters"]'); await q.waitForTimeout(500);
+    const cuL = await q.evaluate(() => ({ open: catchUpOpen, n: document.querySelectorAll('#catchUp .cu-item').length, foot: document.querySelector('#catchUp .cu-foot small')?.textContent || '' }));
+    check('leaving Focus: the crew\'s note arrives in the one catch-up, said to come from the crew', cuL.open && cuL.n >= 1 && /and the crew/.test(cuL.foot), JSON.stringify(cuL));
+    await q.waitForTimeout(1500);
+    check('and no second look goes out for cards it already read', requests.filter(r => r.advisor).length === before + 1, String(requests.filter(r => r.advisor).length - before));
+    await q.evaluate(() => toggleCatchUp(false));
     /* Quiet waits for a pause before it looks */
     await q.evaluate(() => { board.pins = {}; lastUserAct = NOW() + 60000; renderAll(); });
     const b2 = requests.filter(r => r.advisor).length;

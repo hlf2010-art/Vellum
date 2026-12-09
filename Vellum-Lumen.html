@@ -6503,7 +6503,8 @@ function setCrewLevel(level){setCrew({asked:{speak:"never",act:"drafts"},suggest
 /* ── Copilot participation, per board: Focus · Quiet · Teamwork ─────────
    One switch in the top bar decides how much the crew joins in, unasked, on this board. It is the "Speaks up" axis
    (never | matters | often) under friendlier names, kept per board.
-   Focus: nothing unasked. Board checks still run and wait; leaving Focus shows them once, as one short catch-up.
+   Focus: nothing unasked shows. Board checks still run, and with a model the crew still reads what you add once you pause (UX 05:
+   don't interrupt is not don't work); all of it waits and arrives once, as one short catch-up when you leave Focus.
    Quiet (default): once you stop for a few seconds, at most one quiet dot on the card it is about. Nothing opens by itself.
    Teamwork: up to two dots, sooner, and a drafted follow-up when the crew has one (as a draft, never on your kept cards).
    Board checks need no model: they read the board (new evidence against what you decided, a decision with no evidence
@@ -6524,7 +6525,7 @@ function setSpeak(level,{from="switch"}={}){
   crewSpeak=next;store.set(".crewSpeak",crewSpeak);
   advisorMode=crewSpeak!=="never";advisorAuto=crewSpeak==="often";advQuietMs=SPEAK_QUIET[crewSpeak];
   store.set(".advisor",advisorMode);store.set(".advisorAuto",advisorAuto);
-  if(!advisorMode){for(const t of advTimers.values())clearTimeout(t);advTimers.clear();advBurst.clear();clearTimeout(advBurstT);hideAdvStream?.(false);if(openAdvNodeId)closeAdvPop()}
+  if(!advisorMode){hideAdvStream?.(false);if(openAdvNodeId)closeAdvPop();if(!advWorks()){for(const t of advTimers.values())clearTimeout(t);advTimers.clear();advBurst.clear();clearTimeout(advBurstT)}}
   if(next==="never")toggleCatchUp(false);
   persist();renderCrew();renderCrewPop?.();renderNodes?.();
   if(prev==="never"&&next!=="never")focusCatchUp();
@@ -6990,11 +6991,14 @@ function focusCatchUp(){
   const since=board.focusAt||NOW(),mins=Math.round((NOW()-since)/60000);
   const added=visibleNodes().filter(n=>n.status==="ink"&&n.by==="you"&&(n.created||0)>=since&&n.type!=="group");
   const live=connSummary().engine!=="rules";
-  /* with a model, the crew looks at what you made while focused, one look for the lot (the usual pacing applies) */
-  if(live&&added.length)for(const n of added.slice(-6))scheduleAdvisor(n.id,{delay:900});
+  /* the crew already looked while you focused (advWorks): its unread notes join the catch-up; a card it had no time
+     for gets its look now, one look for the lot (the usual pacing applies) */
+  const quiet=[];for(const [tid,ps] of Object.entries(board.pins||{}))if(byId(tid)&&!byId(tid).archived)for(const p of ps||[])if(!p.seen&&!p.check&&!got.some(x=>x.pin.id===p.id))quiet.push({o:{target:tid},pin:p});
+  if(live&&added.length)for(const n of added.slice(-6))if(!(board.pins?.[n.id]||[]).length)scheduleAdvisor(n.id,{delay:900});
+  got.push(...quiet.slice(0,FOCUS_HELD));
   delete board.focusAt;persist();
   if(!got.length){toast(live&&added.length?L(`Nothing on the board needed you while you focused. The crew will look at the ${added.length} card${added.length>1?"s":""} you added`,`你专注时画板上没有需要你的事。成员会看看你新加的 ${added.length} 张卡片`):L("Nothing came up while you focused","你专注时没有新情况"));return}
-  catchUpData={items:got.map(x=>({target:x.o.target,pin:x.pin.id,agent:x.pin.agent,note:x.pin.note})),mins,added:added.length,live};
+  catchUpData={items:got.map(x=>({target:x.o.target,pin:x.pin.id,agent:x.pin.agent,note:x.pin.note})),mins,added:added.length,live,crew:quiet.length>0};
   toggleCatchUp(true);
 }
 function toggleCatchUp(force){
@@ -7010,7 +7014,7 @@ function renderCatchUp(){
   if(sw){const r=sw.getBoundingClientRect();pop.style.top=Math.round(r.bottom+10)+"px";pop.style.right=Math.max(14,Math.round(innerWidth-r.right))+"px"}
   const head=n===1?L("While you focused, I noticed 1 thing","你专注时，我注意到 1 件事"):L(`While you focused, I noticed ${n} things`,`你专注时，我注意到 ${n} 件事`);
   const when=d.mins>=1?L(`${d.mins} min of focus`,`专注了 ${d.mins} 分钟`):"";
-  const foot=d.live?L("From board checks","来自画板检查"):L("From board checks · no AI connected","来自画板检查 · 未连接 AI");
+  const foot=d.crew?L("From board checks and the crew","来自画板检查和成员"):d.live?L("From board checks","来自画板检查"):L("From board checks · no AI connected","来自画板检查 · 未连接 AI");
   pop.innerHTML=`<div class="cu-head"><span class="cu-ico" aria-hidden="true">${PART_ICON.never}</span><span><b>${esc(head)}</b>${when?`<small>${esc(when)}</small>`:""}</span></div>
     <ol class="cu-list">${items.map((it,i)=>{const a=AGENTS[it.agent]||AGENTS.critic;return `<li style="--i:${i}"><button type="button" class="cu-item" data-cu-go="${esc(it.target)}" data-cu-pin="${esc(it.pin)}"><span class="mk" aria-hidden="true">${a.mk}</span><span class="cu-tx">${renderAdvNote(it.note,[])}</span>${ic("chev","ico cu-chev")}</button></li>`}).join("")}</ol>
     <div class="cu-foot"><small>${esc(foot)}</small><button type="button" class="cbtn solid" data-cu-close>${L("Got it","知道了")}</button></div>`;
@@ -12515,6 +12519,11 @@ const ADV_HARD_CAP=30;
 let advQuietMs=SPEAK_QUIET[crewSpeak]||6000,advMaxWaitMs=20000,advFadeMs=600000;
 let advisorLevel=null;
 let advisorMode=crewSpeak!=="never";
+/* Don't interrupt ≠ don't work (Mars, 6 Dec, UX 05): in Focus the crew still reads what you add, with a model and once
+   you pause, but shows nothing: its notes stay hidden (.is-focus) until you leave Focus, then arrive as the catch-up.
+   Without a model there is nothing to think with, and board checks already wait on their own. */
+function advWorks(){return advisorMode||(crewSpeak==="never"&&connSummary().engine!=="rules")}
+const FOCUS_IDLE=8000,FOCUS_HELD=3;
 let advSpent=(store.get(".advSpent",[])||[]).filter(t=>NOW()-t<3600000);
 let advBurst=new Set(),advBurstT=0,advBurstStart=0,advBurstCtx=null,advHeld=0;
 const advUsed=()=>{advSpent=advSpent.filter(t=>NOW()-t<3600000);return advSpent.length};
@@ -12982,7 +12991,7 @@ function preemptBackgroundAdvisors(){
   for(const [id,ctrl] of advAborts){try{ctrl.abort()}catch{}advAborts.delete(id)}
 }
 function scheduleAdvisor(nodeId,{force=false,delay=1400}={}){
-  if(!force&&!advisorMode)return;
+  if(!force&&!advWorks())return;
   const n=byId(nodeId);if(!n||n.archived||n.status==="sketch"||n.type==="group")return;
   if(!force&&!advisorLiveReady(n))return;
   const raw=(fullTextOf(n)+" "+(n.title||"")).trim();
@@ -12994,10 +13003,10 @@ function scheduleAdvisor(nodeId,{force=false,delay=1400}={}){
   advBurstT=setTimeout(fireAdvisorBurst,wait);
 }
 function fireAdvisorBurst(){
-  {const need=IDLE_NEED[crewSpeak]||4000;if(advBurst.size&&userIdleFor()<need&&NOW()-advBurstStart<60000){clearTimeout(advBurstT);advBurstT=setTimeout(fireAdvisorBurst,Math.max(400,Math.min(need,need-userIdleFor())));return}}
+  {const focus=crewSpeak==="never",need=focus?FOCUS_IDLE:IDLE_NEED[crewSpeak]||4000;if(advBurst.size&&userIdleFor()<need&&(focus||NOW()-advBurstStart<60000)){clearTimeout(advBurstT);advBurstT=setTimeout(fireAdvisorBurst,Math.max(400,Math.min(need,need-userIdleFor())));return}}
   const ids=[...advBurst].filter(id=>{const n=byId(id);return n&&!n.archived&&n.status!=="sketch"&&n.type!=="group"});advBurst.clear();
-  if(!ids.length||!advisorMode)return;
-  if(unreadPins()>=(SPEAK_UNREAD[crewSpeak]||0)||!advLeft()){advHeld+=ids.length;renderCrewPop?.();renderCrew?.();return}
+  if(!ids.length||!advWorks())return;
+  if(unreadPins()>=(crewSpeak==="never"?FOCUS_HELD:SPEAK_UNREAD[crewSpeak]||0)||!advLeft()){advHeld+=ids.length;renderCrewPop?.();renderCrew?.();return}
   /* one look per burst: the card with the most to say about, preferring cards without a pin yet */
   const score=id=>{const n=byId(id),txt=(fullTextOf(n)+" "+(n.title||"")).trim();return Math.min(txt.length,600)+(n.media||n.url?200:0)-((board.pins?.[id]||[]).length?1000:0)+(n.updated||n.created||0)/1e13};
   ids.sort((a,b)=>score(b)-score(a));
@@ -13006,7 +13015,7 @@ function fireAdvisorBurst(){
 }
 async function runAdvisorOnNode(nodeId,{force=false}={}){
   const n=byId(nodeId);
-  if(!n||n.archived||n.status==="sketch"||(!force&&!advisorMode))return;
+  if(!n||n.archived||n.status==="sketch"||(!force&&!advWorks()))return;
   if(advThinking.has(nodeId))return;
   if(!force&&(bgBusy()||copilotStreaming)){scheduleAdvisor(nodeId,{delay:2800});return}
   const lead=advisorRolesFor(n)[0]||"critic";
@@ -13028,13 +13037,13 @@ async function runAdvisorOnNode(nodeId,{force=false}={}){
     curLines=[localRes.thoughts[0]||`Reading “${clip(titleOf(n),26)}”…`];
     showAdvStream(nodeId,lead,{keywords:curKws,lines:curLines,phase:"spotting keywords…"});
     await wait(calm()?0:460);
-    if(advCtrl.signal.aborted||!byId(nodeId)||(!force&&!advisorMode)){advCtrl.abort();hideAdvStream(false);renderNodes();return}
+    if(advCtrl.signal.aborted||!byId(nodeId)||(!force&&!advWorks())){advCtrl.abort();hideAdvStream(false);renderNodes();return}
     if(!liveKws&&(localRes.keywords||[]).length>curKws.length){
       curKws=(localRes.keywords||[]).slice(0,4);
       showAdvStream(nodeId,lead,{keywords:curKws,lines:curLines,phase:"thinking quietly…"});
     }
     const res=await dataP;
-    if(res?.aborted||advCtrl.signal.aborted||!byId(nodeId)||byId(nodeId).archived||(!force&&!advisorMode)){hideAdvStream(false);renderNodes();return}
+    if(res?.aborted||advCtrl.signal.aborted||!byId(nodeId)||byId(nodeId).archived||(!force&&!advWorks())){hideAdvStream(false);renderNodes();return}
     const finalKws=((res?.keywords&&res.keywords.length)?res.keywords:(localRes.keywords||[])).slice(0,5);
     const th=(res?.thoughts&&res.thoughts.length>=2)?res.thoughts:localRes.thoughts;
     if(!liveKws||finalKws.join("|")!==curKws.join("|")){
@@ -13044,7 +13053,7 @@ async function runAdvisorOnNode(nodeId,{force=false}={}){
         await wait(calm()?0:180);
       }
     }
-    if(!byId(nodeId)||(!force&&!advisorMode)){hideAdvStream(false);renderNodes();return}
+    if(!byId(nodeId)||(!force&&!advWorks())){hideAdvStream(false);renderNodes();return}
     const pushLine=async (line,ms,done=false)=>{
       if(curLines[curLines.length-1]!==line)curLines.push(line);
       if(curLines.length>3)curLines.shift();
@@ -13052,7 +13061,7 @@ async function runAdvisorOnNode(nodeId,{force=false}={}){
       await wait(calm()?0:ms);
     };
     if(liveLines<2)await pushLine(th[1]||localRes.thoughts[1],620);
-    if(!byId(nodeId)||(!force&&!advisorMode)){hideAdvStream(false);renderNodes();return}
+    if(!byId(nodeId)||(!force&&!advWorks())){hideAdvStream(false);renderNodes();return}
     const finalLine=th[th.length-1]||localRes.thoughts[2]||"Leaving a quick note in the corner ✍️";
     await pushLine(finalLine,500,true);
     board.pins=board.pins||{};

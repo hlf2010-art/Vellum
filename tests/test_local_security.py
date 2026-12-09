@@ -99,11 +99,14 @@ check("Vellum's page passes the preflight", st == 204 and h.get("Access-Control-
 st, h, _ = send(f"{S}/studio/mcp/status", origin=PAGE)
 check("Vellum's page reads connector status", st == 200 and h.get("Access-Control-Allow-Origin") == PAGE, st)
 
-# Even Vellum's own page (say, after an injected script) can't run a command nobody allowed on this Mac
+# Even Vellum's own page (say, after an injected script) can't run a command nobody allowed on this Mac.
+# The native dialog is stubbed from here on: on a Mac the real one would wait 90 s for a person (the request times out
+# at 30) and a click on it in a test run would be a real answer.
+real_ask = studio.ask_to_run
+studio.ask_to_run = lambda shown: False
 st, _, raw = send(f"{S}/studio/mcp/rpc", "POST", origin=PAGE, body=evil)
 check("an unallowed connector command doesn't run", st == 400 and not marker.exists() and b"allow" in raw.lower(), (st, raw[:160]))
 asked = []
-real_ask = studio.ask_to_run
 studio.ask_to_run = lambda shown: asked.append(shown) or False
 send(f"{S}/studio/mcp/rpc", "POST", origin=PAGE, body=evil)
 check("the person is asked natively, with the command shown", len(asked) == 1 and sys.executable in asked[0] and not marker.exists(), asked)

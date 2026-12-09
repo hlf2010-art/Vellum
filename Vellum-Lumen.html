@@ -6134,7 +6134,7 @@ const demoMem=new Map();
    stays in localStorage. Where there is no database, boards stay in localStorage as they always were. */
 const BOARD_P=".board.",HEAD_P=".head.";
 let boardsInDb=false,boardDb=null;
-const boardMem=new Map(),boardHead=new Map(),boardGen=new Map(),boardLast=new Map(),headSeen=new Map();
+const boardMem=new Map(),boardHead=new Map(),boardGen=new Map(),boardLast=new Map(),headSeen=new Map(),boardUnlanded=new Set();
 const store=DEMO?{
   get(k,f){return demoMem.has(k)?JSON.parse(demoMem.get(k)):f},
   set(k,v){demoMem.set(k,JSON.stringify(v));return true},
@@ -6148,7 +6148,7 @@ const pictureShapes=store.get(".pictureShapes",{});   // media key → "w/h"; ke
 const pictureShape=k=>k&&/^\d+\/\d+$/.test(pictureShapes[k]||"")?pictureShapes[k]:"";
 if(DEMO){store.set(".lang",DEMO.lang);if(DEMO.theme)store.set(".theme",DEMO.theme);document.body.classList.add("is-demo")}
 function blank(title=""){return {id:uid(),title,speak:"matters",memory:"",mcpContext:[],nodes:[],edges:[],adopted:{},threads:{},pins:{},copilot:[],log:[],proposals:[],changes:[],cam:null,zoneW:BAY,zones:[ZONE_MIN,ZONE_MIN,ZONE_MIN,ZONE_MIN],created:NOW(),updated:NOW()}}
-let board, sel=[], undoStack=[], redoStack=[], saveT=0, storageOk=true, idbBoardOk=false, selectedEdgeId=null;
+let board, sel=[], undoStack=[], redoStack=[], saveT=0, savePending=false, storageOk=true, idbBoardOk=false, selectedEdgeId=null;
 const byId=id=>board.nodes.find(n=>n.id===id);
 const isNodeHidden=n=>!!(n&&(n.hidden||n.archived||n.tombstone||digFolded(n)));
 const selected=()=>sel.map(byId).filter(n=>n&&!isNodeHidden(n));
@@ -6162,12 +6162,14 @@ function syncHistoryBtns(){
 }
 function persist(){
   if(tv)return; /* looking back in time: the board shown is a reconstruction, never saved */
-  clearTimeout(saveT);
+  clearTimeout(saveT);savePending=true;
   saveT=setTimeout(()=>{
-    if(zoneGlide){persist();return} /* save the layout once zones have finished gliding */
+    /* save the layout once zones have finished gliding; a hidden window draws no frames, so there the glide ends now */
+    if(zoneGlide){if(document.hidden)finishZoneGlide();else{persist();return}}
+    savePending=false;
     if(goneElsewhere()){forgetBoard(board.id);if(!keepAsRecovered())return}
     /* another window saved this board and its version is still on its way from the database: take it in first */
-    if(boardBehind(board.id)){const id=board.id;refreshBoard(id).then(()=>{if(board?.id===id)persist()});return}
+    if(boardBehind(board.id)){const id=board.id;savePending=true;refreshBoard(id).then(()=>{if(board?.id===id)persist()});return}
     mergeBeforeSave();recordChanges();board.updated=NOW();stampRev();if(typeof pcScanSoon==="function")pcScanSoon();
     const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
     const kept=keepBoard(slim);noteWrite(kept.ok);
@@ -12450,7 +12452,7 @@ function advActionsFor(n,linked){
   return ok;
 }
 async function replyToAdvPin(nodeId,pinId,rawText){
-  const n=byId(nodeId),pins=board.pins?.[nodeId],p=pins?.find(x=>x.id===pinId);
+  const home=board,n=byId(nodeId),pins=board.pins?.[nodeId],p=pins?.find(x=>x.id===pinId);
   const text=String(rawText||"").trim();if(!n||!p||!text)return;
   const k=p.agent||defaultAgentFor(n),a=AGENTS[k]||AGENTS.critic;
   p.replies=Array.isArray(p.replies)?p.replies:[];
@@ -12493,8 +12495,20 @@ ${PIN_REPLY_RULES(allowedActs)}`;
   aiMsg.text=done.text||replyLocal(n,text,k,orig);
   if(done.actions.length)aiMsg.actions=done.actions;
   delete aiMsg.typing;
+  /* the reply lands on the board it was asked on: you may have moved to another board meanwhile (that board was saved
+     with the reply still "typing"), or another window's save may have replaced this one */
+  if(board!==home){landPinReply(home.id,nodeId,pinId,aiMsg);return}
   log(k,`Replied in comment bubble on <b>${esc(titleOf(n))}</b>`,n.id);
   renderAll();persist();
+}
+function landPinReply(boardId,nodeId,pinId,msg){
+  const here=board?.id===boardId,b=here?board:store.get(BOARD_P+boardId,null);
+  const p=b?.pins?.[nodeId]?.find(x=>x.id===pinId);if(!p)return;
+  p.replies=Array.isArray(p.replies)?p.replies:[];
+  const i=p.replies.findIndex(r=>r.id===msg.id),fin={...msg};
+  if(i>=0)p.replies[i]=fin;else p.replies.push(fin);
+  if(here){renderAll();renderAdvPop?.();persist();return}
+  b.updated=NOW();stampRev(b);keepBoard({...b,nodes:(b.nodes||[]).map(({_h,...x})=>x)});
 }
 function placeAdvPop(){
   const pop=$("advPop");if(!pop||pop.hidden||!openAdvNodeId)return;
@@ -17461,12 +17475,18 @@ async function pollVideoJob(nodeId,jobId){
     phase:n0?.gen?.status==="generating"?L("Generating","生成中"):L("Submitted to the video service","已提交至视频服务")});
   if(n0?.gen?.status==="queued")task.update({queued:true});
   let misses=0;
+  /* the job belongs to its board: on another board the watch pauses (the service keeps working) and picks up again
+     when you come back (switchBoard resumes it); it never writes into whatever board is open by then */
+  const homeId=board.id,away=()=>board?.id!==homeId;
+  const pause=()=>task.cancelled({label:L("Paused","已暂停"),note:L("Picks up again when you're back on this board","回到这块画板时继续")});
   try{
     while(true){
+      if(away()){pause();break}
       const n=byId(nodeId);
       if(!n||n.archived||!n.gen||n.gen.jobId!==jobId){task.cancelled({label:L("Stopped watching","已停止跟踪"),note:L("Card removed; the service may still finish the job","卡片已移除，服务端可能仍会完成")});break}
       try{
         const r=await fetch(`${IMG_URL}/media/jobs/${encodeURIComponent(jobId)}`,{signal:timeoutSignal(5000)});
+        if(away()){pause();break}
         if(!r.ok&&++misses>=3)task.update({phase:L(`Video service answered HTTP ${r.status} — retrying`,`视频服务返回 HTTP ${r.status}，重试中`),pct:null});
         if(r.ok){
           const j=await r.json();misses=0;
@@ -17484,6 +17504,7 @@ async function pollVideoJob(nodeId,jobId){
             const {poster,dur}=await posterOf(objUrl);
             const pk=poster?"u:"+uid():"";
             const psaved=pk?await saveMediaAsset(pk,poster):{stored:false};
+            if(away()||byId(nodeId)!==n){pause();break} // the download is fetched again when you're back
             n.media=key;
             if(pk)n.poster=pk;
             n.dur=j.duration_sec||dur||5;
@@ -19643,13 +19664,18 @@ function renderCopilotMsg(m){
     ${m.streaming||typeof cpRefHTML!=="function"?"":cpRefHTML(m)}
   </div>`;
 }
+/* Polish rewrites the message you typed (it used to send only the board, so the model wrote a message of its own), and
+   only if you haven't typed since; Undo puts your words back. */
 async function polishCopilotInput(){
-  const inp=$("cpInput");if(!inp||!inp.value.trim())return;
-  const b=$("cpEnhBtn");b?.classList.add("busy");
-  const {v}=await askAI({system:"Rewrite this message to a design Copilot concisely so it is specific to the board.",prompt:`Board context:\n${wallText(ctxNodes().slice(0,3),{compactDocs:true})||boardDigestForCopilot({query:inp.value,ctx:ctxNodes()})}`,maxTokens:160,modelTier:"quick"},()=>sharpenLocal(inp.value,ctxNodes(),{preset:"polished"}).refined);
-  b?.classList.remove("busy");
-  const clean=String(typeof v==="string"?v:v?.refined||inp.value).trim().replace(/^"|"$/g,"");
-  if(clean){inp.value=clean;inp.dispatchEvent(new Event("input"))}
+  const inp=$("cpInput");if(!inp||!inp.value.trim()||inp.dataset.polishing)return;
+  const orig=inp.value,b=$("cpEnhBtn");b?.classList.add("busy");inp.dataset.polishing="1";
+  let v="";
+  try{({v}=await askAI({system:"Rewrite the person's message to a design Copilot so it is clear and specific to the board. Keep their meaning, their language and anything they named. Reply with the rewritten message only.",prompt:`Their message:\n${orig}\n\nBoard context:\n${wallText(ctxNodes().slice(0,3),{compactDocs:true})||boardDigestForCopilot({query:orig,ctx:ctxNodes()})}`,maxTokens:200,modelTier:"quick"},()=>sharpenLocal(orig,ctxNodes(),{preset:"polished"}).refined))}catch{v=""}
+  finally{b?.classList.remove("busy");delete inp.dataset.polishing}
+  const clean=String(typeof v==="string"?v:v?.refined||"").trim().replace(/^["“]|["”]$/g,"").trim();
+  if(!clean||clean===orig.trim()||inp.value!==orig||!inp.isConnected)return;
+  inp.value=clean;inp.dispatchEvent(new Event("input"));
+  toast(L("Message polished","已润色消息"),{onAct:()=>{if(!inp.isConnected)return;inp.value=orig;inp.dispatchEvent(new Event("input"));inp.focus()},actLabel:L("Undo","撤销")});
 }
 function parseMemoryIntent(raw){
   const t=String(raw||"").trim();if(!t)return null;
@@ -21090,33 +21116,17 @@ function dispatchCanvasActionsRun(rawActions, opts={}){
         if(r.kind==="applied"){applied.push(r.entry);if(r.entry.added){modifiedNodes.push(kb0);log(who,`AI added ${r.entry.added} task${r.entry.added>1?"s":""} to <b>${esc(titleOf(kb0))}</b>`,kb0.id)}}
         else if(r.kind==="proposed")proposed.push(r.entry);else skipped.push(r.entry);
       }else if(["erase","delete","remove"].includes(type)){
+        /* Deleting always asks. Typed by you ("delete" in Copilot): the same path as the Delete key, so a card others
+           were made from asks first and everything else can be undone. From a model: never applied, only proposed. */
         const raw=act.targets||act.ids||(act.target?[act.target]:(act.id?[act.id]:[]));
         let list=(Array.isArray(raw)?raw:[raw]).map(resolveNodeId).filter(Boolean);
+        if(!list.length&&ctxNodes().length&&!act.target&&!act.id)list=ctxNodes().map(x=>x.id);
+        list=[...new Set(list)].filter(id=>{const n=byId(id);return n&&!n.tombstone});
+        if(!list.length){failed.push({action:"erase",error:"No matching card found to delete"});continue}
+        if(opts.userIntent){const prev=changeActor;changeActor={who:"you",cause:"typed"};recordChanges();try{erase(list)}finally{recordChanges();changeActor=prev}applied.push({action:"erase",ids:list});continue}   /* yours, so ⌘Z finds it */
         list.filter(id=>lockedOut(byId(id))).forEach(id=>skipped.push({action:"delete",id,title:titleOf(byId(id)),locked:true}));list=list.filter(id=>!lockedOut(byId(id)));
-        if(!list.length&&skipped.some(x=>x.locked&&x.action==="delete"))continue;
-        const blocked=perm("delete")==="never"?list.filter(id=>gate(byId(id))):[];
-        blocked.forEach(id=>skipped.push({action:"delete",id,title:titleOf(byId(id))}));list=list.filter(id=>!blocked.includes(id));
-        const kept=perm("delete")==="suggest"?list.filter(id=>gate(byId(id))):[];
-        for(const id of kept){const pr=propose(who,opts.engine||"model","delete",byId(id),{});proposed.push({action:"propose-delete",id,title:titleOf(byId(id)),proposal:pr.id})}
-        list=list.filter(id=>!kept.includes(id));
-        if(!list.length&&(kept.length||blocked.length))continue;
-        if(list.length){
-          erase(list,{permanent:true,force:true});
-          applied.push({action:"erase",ids:list});
-          log(who,`AI removed ${list.length} card(s)`,null);
-        }else if(ctxNodes().length&&!act.target&&!act.id){
-          let ids=ctxNodes().map(x=>x.id).filter(id=>{if(lockedOut(byId(id))){skipped.push({action:"delete",id,title:titleOf(byId(id)),locked:true});return false}return true});if(!ids.length)continue;
-          const blockedSel=perm("delete")==="never"?ids.filter(id=>gate(byId(id))):[];
-          blockedSel.forEach(id=>skipped.push({action:"delete",id,title:titleOf(byId(id))}));ids=ids.filter(id=>!blockedSel.includes(id));
-          const keptSel=perm("delete")==="suggest"?ids.filter(id=>gate(byId(id))):[];
-          for(const id of keptSel){const pr=propose(who,opts.engine||"model","delete",byId(id),{});proposed.push({action:"propose-delete",id,title:titleOf(byId(id)),proposal:pr.id})}
-          ids=ids.filter(id=>!keptSel.includes(id));if(!ids.length)continue;
-          erase(ids,{permanent:true,force:true});
-          applied.push({action:"erase",ids});
-          log(who,`AI removed ${ids.length} selected card(s)`,null);
-        }else{
-          failed.push({action:"erase",error:"No matching card found to delete"});
-        }
+        if(perm("delete")==="never"){list.forEach(id=>skipped.push({action:"delete",id,title:titleOf(byId(id))}));continue}
+        for(const id of list){const pr=propose(who,opts.engine||"model","delete",byId(id),{});proposed.push({action:"propose-delete",id,title:titleOf(byId(id)),proposal:pr.id})}
       }else if(["edge","connect","link"].includes(type)){
         const a=resolveNodeId(act.from||act.source||act.a)||ctxNodes()[0]?.id;
         const b=resolveNodeId(act.to||act.target||act.b)||ctxNodes()[1]?.id;
@@ -21779,9 +21789,13 @@ function demoIdb(){
     t.objectStore=sn=>({put(v,k){stores[sn].set(k,v);done()},delete(k){stores[sn].delete(k);done()},get(k){const q={result:stores[sn].get(k)??null,onsuccess:null,onerror:null};setTimeout(()=>q.onsuccess?.(),0);done();return q}});
     return t}};
 }
-/* a newer version opening the database (another tab after an update) asks this one to let go; boards then fall back to
-   localStorage until the next start */
-function idb(){if(idbP)return idbP;if(DEMO)return idbP=Promise.resolve(demoIdb());const p=idbP=new Promise(res=>{try{const r=indexedDB.open("vellum",2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("blobs"))db.createObjectStore("blobs");if(!db.objectStoreNames.contains("boards"))db.createObjectStore("boards")};r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{try{db.close()}catch{}if(idbP===p)idbP=null;if(boardDb===db)boardDb=null};res(db)};r.onerror=()=>res(null)}catch{res(null)}});return idbP}
+/* a newer version opening the database (another tab after an update) asks this one to let go. It opens it again as
+   soon as it can; if this version can't (the database is newer now), saves fall back to localStorage and you are told
+   once to reload this window. */
+let toldReload=false;
+function reopenBoardDb(){setTimeout(()=>idb().then(d=>{if(d&&boardsInDb&&!boardDb&&d.objectStoreNames.contains("boards")){boardDb=d;return}
+  if(!d&&boardsInDb&&!toldReload&&!DEMO){toldReload=true;toast(L("A newer version is open in another window. Reload this one to keep saving here.","另一个窗口开着更新的版本。刷新这个窗口，才能继续在这里保存。"),{onAct:()=>location.reload(),actLabel:L("Reload","刷新"),ms:12000})}}),50)}
+function idb(){if(idbP)return idbP;if(DEMO)return idbP=Promise.resolve(demoIdb());const p=idbP=new Promise(res=>{try{const r=indexedDB.open("vellum",2);r.onupgradeneeded=()=>{const db=r.result;if(!db.objectStoreNames.contains("blobs"))db.createObjectStore("blobs");if(!db.objectStoreNames.contains("boards"))db.createObjectStore("boards")};r.onsuccess=()=>{const db=r.result;db.onversionchange=()=>{try{db.close()}catch{}if(idbP===p)idbP=null;if(boardDb===db){boardDb=null;reopenBoardDb()}};res(db)};r.onerror=()=>res(null)}catch{res(null)}});return idbP}
 async function putBlob(k,b){const d=await idb();if(!d)return false;return new Promise(r=>{try{const t=d.transaction("blobs","readwrite");t.objectStore("blobs").put(b,k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)}catch{r(false)}})}
 async function getBlob(k){const d=await idb();if(!d)return null;return new Promise(r=>{try{const q=d.transaction("blobs").objectStore("blobs").get(k);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch{r(null)}})}
 async function delBlob(k){if(!k)return false;const d=await idb();if(!d)return false;return new Promise(r=>{try{const tx=d.transaction("blobs","readwrite");tx.objectStore("blobs").delete(k);tx.oncomplete=()=>r(true);tx.onerror=tx.onabort=()=>r(false)}catch{r(false)}})}
@@ -21804,7 +21818,7 @@ async function allBoardsIdb(){const d=await idb();if(!d||!d.objectStoreNames.con
 const boardSig=h=>h?(h.rev||"")+"@"+(h.updated||0):"";
 const headOf=id=>{const h=store.get(HEAD_P+id,null);return h&&typeof h==="object"?h:null};
 /* a board deleted in another window: this window's copy goes too, even when the news came late */
-function forgetBoard(id){boardMem.delete(id);boardHead.delete(id)}
+function forgetBoard(id){boardUnlanded.delete(id);boardMem.delete(id);boardHead.delete(id)}
 function memPut(id,b){boardMem.set(id,JSON.stringify(b));boardHead.set(id,{rev:b.rev||null,updated:b.updated||0,title:b.title||""})}
 /* the list as stored, plus any board the database holds that it does not show and was not deleted: with localStorage
    full the list could not be written, and the board went out of sight */
@@ -21828,17 +21842,22 @@ function boardSet(id,v){
   let s;try{s=JSON.stringify(v)}catch{return false}
   if(typeof s!=="string")return false;
   const head={rev:v?.rev||null,updated:v?.updated||0};
-  boardMem.set(id,s);boardHead.set(id,{...head,title:v?.title||""});boardGen.set(id,(boardGen.get(id)||0)+1);
+  const g=(boardGen.get(id)||0)+1;
+  boardMem.set(id,s);boardHead.set(id,{...head,title:v?.title||""});boardGen.set(id,g);boardUnlanded.add(id);
   const p=boardPut(id,v,s).then(ok=>{
-    if(ok){try{localStorage.removeItem(KEY+BOARD_P+id)}catch{}try{localStorage.setItem(KEY+HEAD_P+id,JSON.stringify(head))}catch{}return true}
+    if(ok){if(boardGen.get(id)===g){boardUnlanded.delete(id);try{localStorage.removeItem(KEY+BOARD_P+id)}catch{}}try{localStorage.setItem(KEY+HEAD_P+id,JSON.stringify(head))}catch{}return true}
     try{localStorage.setItem(KEY+BOARD_P+id,s);return true}catch{return false}
   });
   boardLast.set(id,p);return true;
 }
+/* boards whose newest save has not landed in the database yet. A window that closes in that moment can lose the write
+   (a database write still open when the page goes is not always finished), so spillUnlanded() puts a copy in
+   localStorage, which is written at once; boardGet reads it and the next start moves it in. */
+function spillUnlanded(){for(const id of boardUnlanded){const s=boardMem.get(id);if(typeof s==="string")try{localStorage.setItem(KEY+BOARD_P+id,s)}catch{}}}
 function boardPut(id,v,s){return new Promise(r=>{const d=boardDb;if(!d){r(false);return}
   try{const t=d.transaction("boards","readwrite"),st=t.objectStore("boards");try{st.put(v,id)}catch{st.put(JSON.parse(s),id)}t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch{r(false)}})}
 function boardDel(id){
-  boardMem.delete(id);boardHead.delete(id);boardGen.set(id,(boardGen.get(id)||0)+1);
+  boardUnlanded.delete(id);boardMem.delete(id);boardHead.delete(id);boardGen.set(id,(boardGen.get(id)||0)+1);
   try{localStorage.removeItem(KEY+BOARD_P+id)}catch{}try{localStorage.removeItem(KEY+HEAD_P+id)}catch{}
   boardLast.set(id,new Promise(r=>{const d=boardDb;if(!d){r(false);return}try{const t=d.transaction("boards","readwrite");t.objectStore("boards").delete(id);t.oncomplete=()=>r(true);t.onerror=t.onabort=()=>r(false)}catch{r(false)}}));
 }
@@ -23729,7 +23748,7 @@ function systemSettingsDialog(){
 /* the save that cannot wait (leaving the board): it cannot read another window's version from the database first, so
    in the rare case one is still on its way, that window merges this save in when it sees it */
 function persistNow(){if(tv)return;
-  clearTimeout(saveT);if(goneElsewhere()){forgetBoard(board.id);if(!keepAsRecovered())return}finishZoneGlide();mergeBeforeSave();board.updated=NOW();stampRev();
+  clearTimeout(saveT);savePending=false;if(goneElsewhere()){forgetBoard(board.id);if(!keepAsRecovered())return}finishZoneGlide();mergeBeforeSave();board.updated=NOW();stampRev();
   const slim={...board,nodes:board.nodes.map(({_h,...n})=>n)};
   const kept=keepBoard(slim);noteWrite(kept.ok);
   storageOk=kept.ok;
@@ -23929,8 +23948,18 @@ function greetReturn(){
   toast(L(`Since you were last here: ${c} new card${c>1?"s":""} ${r.ctr?(c>1?"push back on":"pushes back on"):(c>1?"bear on":"bears on")} ${d} decision${d>1?"s":""}.`,`上次之后：${c} 张新卡片${r.ctr?"反对了":"关系到"} ${d} 个决定。`),{onAct:()=>openDecisions(true),actLabel:L("Look","去看看"),ms:9000});
   return r;
 }
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")markBoardSeen()});
-addEventListener("pagehide",()=>markBoardSeen());
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){markBoardSeen();flushSave({commit:false})}});
+addEventListener("pagehide",()=>{markBoardSeen();flushSave()});
+/* The last change goes to storage now instead of after the save's short wait: on closing the window, quitting the app
+   (the Mac app waits for this before it quits) or hiding it. Closing also commits words still being typed in a card,
+   which a card takes in when it loses focus. Resolves once the write has landed. */
+function flushSave({commit=true}={}){
+  if(DEMO||!board||tv)return Promise.resolve(true);
+  if(commit)try{const a=document.activeElement;if(a&&a!==document.body&&(a.isContentEditable||/^(INPUT|TEXTAREA)$/.test(a.tagName))&&a.closest?.("#nodes,.card"))a.blur()}catch{}
+  if(savePending)try{persistNow()}catch(e){console.warn("save",e)}
+  if(commit)spillUnlanded();
+  return Promise.resolve(boardLast.get(board.id)).then(()=>true,()=>true);
+}
 /* The same board open in two windows. Every save is stamped with a revision (rev) and lists the revisions it was
    built on (revs). Each window keeps the version it knows is stored (the base) and holds its own last write as
    pending until a later read shows that write survived: localStorage has no cross-window lock, so two saves can
@@ -24083,7 +24112,7 @@ async function switchBoard(id,{save=true}={}){
   if(!b||!Array.isArray(b.nodes))return toast("That board could not be opened.");
   board=b;board.memory=typeof b.memory==="string"?b.memory:"";board.mcpContext=Array.isArray(b.mcpContext)?b.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(b.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=b.adopted||{};
   closeAdvPop?.();sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();if(board.cam){cam=board.cam;paintCam()}else fitAll();restoreMedia();renderCopilot?.();markSaved();persist();
-  setTimeout(greetReturn,700);
+  resumePendingVideoJobs();setTimeout(greetReturn,700);
 }
 /* Deleting a board: nothing writes it back (switching away used to save it again first, so a deleted board came back
    on the list and in both stores), its files go unless another board uses them, and deleting the last board opens a

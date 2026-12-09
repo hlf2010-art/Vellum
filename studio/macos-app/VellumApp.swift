@@ -266,6 +266,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         services.stopAll()
     }
 
+    /// Quitting waits for the page to write its last change: a save waits a moment before it starts and the database
+    /// write is asynchronous, so ⌘Q while typing used to lose the last words. At most two seconds, then it quits anyway.
+    private var quitting = false
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let page = webView, !quitting else { return .terminateNow }
+        quitting = true
+        var replied = false
+        let finish: () -> Void = {
+            if replied { return }
+            replied = true
+            NSApp.reply(toApplicationShouldTerminate: true)
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: finish)
+        if #available(macOS 11.0, *) {
+            page.callAsyncJavaScript("if (typeof flushSave === 'function') { await flushSave(); } return true;", arguments: [:], in: nil, in: .page) { _ in
+                finish()
+            }
+        } else {
+            page.evaluateJavaScript("typeof flushSave === 'function' && flushSave(), true") { _, _ in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4, execute: finish)
+            }
+        }
+        return .terminateLater
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }
@@ -493,7 +518,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKUI
         for navigationAction: WKNavigationAction,
         windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if let url = navigationAction.request.url {
+        // a page asking for a new window opens it in the browser, but only for web and mail links: any other scheme
+        // (file:, a custom app scheme) could start something on the Mac
+        if let url = navigationAction.request.url, ["http", "https", "mailto"].contains((url.scheme ?? "").lowercased()) {
             NSWorkspace.shared.open(url)
         }
         return nil

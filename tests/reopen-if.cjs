@@ -52,7 +52,7 @@ function serve() {
       if (await p.evaluate(() => !rcRunning && !pmBusy && !(board.watch?.queue || []).length && !board.nodes.some(n => n.premortem))) break; } await p.waitForTimeout(150); };
     /* the sample board, no model; its decision re-made now, with a reason for the option set aside */
     const fresh = async (model) => p.evaluate(([url, model]) => {
-      abortRecheck(); board = sampleShowcase(); sel = []; renderAll();
+      abortRecheck(); board = sampleShowcase(); /* a decided board with no history: the sample's own reopen condition, kept note and record set aside */ for (const n of board.nodes) { delete n.reopenIf; delete n.held; delete n.decRec; } { const late = board.nodes.filter(n => n.type !== "direction" && (n.created || 0) > (byId(board.adopted[Object.keys(board.adopted)[0]])?.adoptedAt || 0)).map(n => n.id); board.nodes = board.nodes.filter(n => !late.includes(n.id)); board.edges = board.edges.filter(e => !late.includes(e.a) && !late.includes(e.b)); board.watch.done = board.watch.done.filter(s => !late.some(id => String(s).includes(id))); } sel = []; renderAll();
       if (model) { apiCfg = { enabled: true, baseUrl: url + '/v1', model: 'scripted', key: 'k' }; aiPref = 'api'; setApiHealth('ok', {}); cloudBudget = { day: '', by: {} } }
       else { apiCfg = { enabled: false, baseUrl: '', model: '', key: '' }; aiPref = 'local' }
       setSpeak('matters'); runBoardChecks();

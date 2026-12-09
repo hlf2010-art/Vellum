@@ -1,6 +1,6 @@
 {
   "real": true,
-  "recordedAt": "2026-12-09T03:44:54.564Z",
+  "recordedAt": "2026-12-09T04:09:05.270Z",
   "model": "gemini-3.5-flash",
   "tool": "tools/demo/record-run.cjs",
   "runs": {
@@ -12,32 +12,33 @@
       "calls": [
         {
           "tag": "rc.strategist",
-          "key": "111dxmi",
+          "key": "x71dmf",
           "v": {
             "verdict": "reopen",
-            "why": "The November invoice shows actual free user costs reached $0.72 per month, exceeding the $0.50 threshold set to reopen the pricing decision.",
+            "why": "The November invoice shows free users cost $0.72 per month, which exceeds the $0.50 threshold set to reopen the decision. The original cost estimate of $0.30 no longer holds.",
             "cites": [
-              "N1"
+              "N1",
+              "S2"
             ],
-            "next": "Test capping free meetings at 3 per month or limiting audio duration per free meeting."
+            "next": "Test lowering the free meeting allowance or setting a duration limit on free meetings."
           },
           "live": true,
           "engine": "api",
-          "ms": 4327
+          "ms": 4795
         },
         {
           "tag": "rc.critic.survey",
-          "key": "111dxmi",
+          "key": "x71dmf",
           "v": {
             "conflicts": [
               {
                 "id": "N1",
-                "how": "November invoice shows free users cost $0.72 per month, exceeding the $0.50 threshold."
+                "how": "November invoice shows average free user cost is $0.72, exceeding the $0.50 limit."
               }
             ],
             "assumptions": [
               {
-                "text": "A free user's monthly transcription cost stays under $0.50",
+                "text": "A free user costs under $0.50 per month in transcription fees.",
                 "rests_on": [
                   "S1",
                   "S2",
@@ -47,7 +48,7 @@
                 "status": "contradicted"
               },
               {
-                "text": "Users need free meetings to test the product before paying",
+                "text": "Users upgrade to paid after trying freemium meetings.",
                 "rests_on": [
                   "S2",
                   "S3"
@@ -59,7 +60,7 @@
           },
           "live": true,
           "engine": "api",
-          "ms": 6347
+          "ms": 4903
         }
       ]
     },
@@ -71,32 +72,33 @@
       "calls": [
         {
           "tag": "rc.strategist",
-          "key": "zcjcsp",
+          "key": "9ecuwi",
           "v": {
             "verdict": "reopen",
-            "why": "11月账单显示免费用户人均成本高达 ¥5.0，已突破 ¥3.5 的重开红线。",
+            "why": "11月账单显示免费用户人均成本达 ¥5.0，超过了 ¥3.5 的重开线，主因是用户倾向于只录长会。",
             "cites": [
-              "N1"
+              "N1",
+              "S2"
             ],
-            "next": "测试限制单场免费时长或减少免费场次。"
+            "next": "测试限制单场免费时长或降低免费场次。"
           },
           "live": true,
           "engine": "api",
-          "ms": 4596
+          "ms": 5591
         },
         {
           "tag": "rc.critic.survey",
-          "key": "zcjcsp",
+          "key": "9ecuwi",
           "v": {
             "conflicts": [
               {
                 "id": "N1",
-                "how": "1000名免费用户月均成本为5.0元，已超过3.5元的重开线"
+                "how": "1000个免费用户月均成本为¥5.0，超出¥3.5的重开线。"
               }
             ],
             "assumptions": [
               {
-                "text": "每个免费用户每月的成本能控制在3.5元以内",
+                "text": "每个免费用户的月均转写成本低于¥3.5",
                 "rests_on": [
                   "S1",
                   "S2",
@@ -106,18 +108,18 @@
                 "status": "contradicted"
               },
               {
-                "text": "用户必须先用真实会议免费试用才会愿意付费",
+                "text": "免费用户在使用后会有部分转化为付费用户",
                 "rests_on": [
-                  "S3"
+                  "S2"
                 ],
-                "status": "reported"
+                "status": "observed"
               }
             ],
             "my_verdict": "reopen"
           },
           "live": true,
           "engine": "api",
-          "ms": 6869
+          "ms": 8430
         }
       ]
     }

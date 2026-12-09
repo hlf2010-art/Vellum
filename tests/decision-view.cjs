@@ -34,7 +34,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       since: !!document.querySelector('.dv-since'), calm: !document.querySelector('.dv-since:not(.calm)'), openN: document.querySelectorAll('.dv-open').length }));
     check('the stamp opens that one decision, beside its card (or at its home, with the tools stepping aside, when there is no room)', v.open && v.exp === 'true' && v.beside, JSON.stringify(v));
     check('the decision shows the chosen direction, and no status word when nothing has changed', v.chip === 'C' && /Freemium/i.test(v.chose) && v.st === '', JSON.stringify(v));
-    check('what it rests on: a verdict and the number of sources, each one listed (material only, once each)', /based on 6 sources: mostly observed\./.test(v.ev) && v.rows === 6, JSON.stringify(v));
+    check('what it rests on: a verdict and the number of sources, each one listed (material only, once each)', /based on 5 sources: mostly observed\./.test(v.ev) && v.rows === 5, JSON.stringify(v));
     check('the directions set aside are listed, and nothing new or open is shown on the sample (the beta test it already weighed folds away)', v.aside.join() === 'Free,Paid' && v.openN === 0 && v.calm, JSON.stringify(v));
 
     /* reasons */
@@ -90,7 +90,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     await p.evaluate(() => { store.set('.lang', 'zh'); }); await p.evaluate(() => { board = sampleShowcase(); renderAll(); }); await p.waitForTimeout(400);
     await p.keyboard.press('d'); await p.waitForTimeout(450);
     const zh = await p.evaluate(() => ({ btn: document.querySelector('.dec-stamp')?.textContent, h: document.querySelector('.dv-head b')?.textContent, k: [...document.querySelectorAll('.dv-k')].map(x => x.textContent).join('|'), why: document.querySelector('[data-dv-why]')?.placeholder, basis: document.querySelector('.dv-basis>summary')?.textContent }));
-    check('Chinese labels', zh.btn === '已采纳' && zh.h === '决定' && /为什么选它/.test(zh.why) && /依据 6 个来源，以实测为主。/.test(zh.basis) && /搁置的/.test(zh.k) && !/·/.test(zh.basis), JSON.stringify(zh));
+    check('Chinese labels', zh.btn === '已采纳' && zh.h === '决定' && /为什么选它/.test(zh.why) && /依据 5 个来源，以实测为主。/.test(zh.basis) && /搁置的/.test(zh.k) && !/·/.test(zh.basis), JSON.stringify(zh));
     await p.evaluate(() => store.set('.lang', 'en'));
     await p.setViewportSize({ width: 390, height: 844 }); await p.evaluate(() => renderAll()); await p.waitForTimeout(400);
     const ph = await p.evaluate(() => { const r = $('decPanel').getBoundingClientRect(); return { l: r.left, r: r.right, w: innerWidth, over: [...document.querySelectorAll('#decPanel *')].some(x => x.getBoundingClientRect().right > r.right + 1 && x.offsetParent) }; });

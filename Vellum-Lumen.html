@@ -8081,7 +8081,8 @@ function samplePricing({demo=false}={}){
 
   /* 02 · Explore */
   const claim=at(node("idea",{kind:"Claim",text:L("People will pay once they trust it with their own meetings. Until then, every free meeting is our cost.","用户信得过它处理自己的会议，才会付钱。在那之前，每一场免费会议都是我们的成本。")},{x:1060,y:100}),39*day);
-  edge(q.id,claim.id,"derive");
+  /* your question, said again as a claim: related, not backing (a question is not evidence) */
+  rel(q,claim,"related",39*day);
   const longNote=at(node("note",{text:L("The long meetings are the test: people decide to pay on a 1-hour call.","长会才是考验：大家是在一小时的会上决定付不付钱的。")},{x:1060,y:330}),38*day-30);
   /* snapped under the claim: the one gesture that counts as a relation (the walkthrough points at it) */
   makeRelation(longNote.id,claim.id,{rel:"extends",via:"snap"}).e.sample=true;
@@ -25495,8 +25496,9 @@ function reopenSeedRules(dir){
   const weak=r.sup.filter(n=>n.weight!=="observed"&&n.weight!=="illustrative").sort((a,b)=>rank(a)-rank(b)).slice(0,2);
   for(const n of weak)out.push({id:"ri-"+uid(),text:L(`“${clip(titleOf(n),70)}” turns out wrong`,`「${clip(titleOf(n),40)}」不成立`),by:"critic",engine:"rules",from:n.id,fromRel:"conflicts",t});
   const aside=claim?board.nodes.filter(n=>n.type==="direction"&&n.idea===claim.id&&n.id!==dir.id&&n.status==="ink"&&!n.tombstone&&!n.archived&&String(n.whyNot||"").trim()):[];
-  for(const a of aside.slice(0,REOPEN_MAX-out.length))out.push({id:"ri-"+uid(),text:L(`The reason ${a.letter||""} was set aside stops being true: ${clip(a.whyNot,90)}`,`搁置 ${a.letter||""} 的理由不再成立：${clip(a.whyNot,50)}`).replace(/\s+/g," "),by:"critic",engine:"rules",from:a.id,fromRel:"supports",t});
-  return out.slice(0,REOPEN_MAX);
+  /* the board's guesses never fill every row: one stays for a sign of your own */
+  for(const a of aside.slice(0,Math.max(0,REOPEN_MAX-1-out.length)))out.push({id:"ri-"+uid(),text:L(`The reason ${a.letter||""} was set aside stops being true: ${clip(a.whyNot,90)}`,`搁置 ${a.letter||""} 的理由不再成立：${clip(a.whyNot,50)}`).replace(/\s+/g," "),by:"critic",engine:"rules",from:a.id,fromRel:"supports",t});
+  return out.slice(0,REOPEN_MAX-1);
 }
 /* on adopt: the board's own signs at once with no model; with one, the Critic writes them when the board is quiet */
 function seedReopen(dir){
@@ -27148,7 +27150,7 @@ const TOUR_STEPS=[
    rect:()=>{if(blankInviteOn()){const r=$("blankWrite")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null}const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true}:null}},
   /* the board's grammar, in the words the cards use: evidence, claim, direction, decision; snaps and lines are the only relations */
   {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That relates them. Cards that only sit close count for nothing.","这样它们就有了关系。只是放得近，不算数。"],
-   rect:()=>{const e=board?.edges?.find(e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b));if(!e)return null;
+   rect:()=>{const on=e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b),e=board?.edges?.find(e=>on(e)&&isBonded(e))||board?.edges?.find(on);if(!e)return null;
      const rs=[nodeEl(e.a),nodeEl(e.b)].map(x=>x.getBoundingClientRect());const r={l:Math.min(...rs.map(r=>r.left)),t:Math.min(...rs.map(r=>r.top)),r:Math.max(...rs.map(r=>r.right)),b:Math.max(...rs.map(r=>r.bottom))};
      /* the whole pair on screen; part of it only once the glide below has had its go */
      const whole=r.l>=8&&r.r<=innerWidth-8&&r.t>=64&&r.b<=innerHeight-8;if(!whole&&tourBrought!==tourAt)return null;

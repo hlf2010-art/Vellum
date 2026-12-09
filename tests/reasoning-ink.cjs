@@ -24,22 +24,22 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
       for (const t of ['idea', 'synthesis', 'proof']) check(`${theme}: a ${t} card carries the ink rule`, await ring(t) >= 1.2, await ring(t));
       for (const t of ['image', 'source', 'note']) check(`${theme}: a ${t} card stays plain paper`, await ring(t) < 1, await ring(t));
       if (theme === 'dark') { check('dark: no page errors', !errs.length, errs.join(' | ')); await c.close(); continue; }
-      const A = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); return n.id; });
+      const A = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === 'A'); n.whyNot = ''; renderAll(); return n.id; }); /* the sample gives A its reason; start without one */
       const st = await p.evaluate(id => { const el = document.querySelector(`[data-id="${id}"]`), cs = getComputedStyle(el); return { op: +cs.opacity, aside: el.querySelector('.aside-h')?.textContent || '', btn: el.querySelector('.aside-add')?.textContent }; }, A);
       check('a set-aside direction is fully readable', st.op === 1, st.op);
-      check('it says which direction was chosen instead', /Set aside for\s*B\s*Wrist pager/i.test(st.aside), st.aside);
+      check('it says which direction was chosen instead', /Set aside for\s*C\s*Freemium/i.test(st.aside), st.aside);
       check('it offers to add a reason', st.btn === 'Why not this one?', st.btn);
-      check('the adopted direction has no set-aside line', await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === 'B'); return !document.querySelector(`[data-id="${n.id}"] .aside`); }));
+      check('the adopted direction has no set-aside line', await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.letter === 'C'); return !document.querySelector(`[data-id="${n.id}"] .aside`); }));
       check('a draft direction has no set-aside line', await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && n.status === 'sketch'); return !document.querySelector(`[data-id="${n.id}"] .aside`); }));
       await p.evaluate(id => { const n = byId(id); focusNodes([n, byId(board.adopted[n.idea])], 1, 0); }, A); await p.waitForTimeout(700);
       const gap0 = await p.evaluate(id => { const n = byId(id), w = byId(board.adopted[n.idea]); return w.y - (n.y + nodeEl(n.id).offsetHeight); }, A);
       await p.evaluate(id => { select([id]); setXp(id); }, A); await p.waitForTimeout(400); /* the reason lives in the expanded card */
       await p.click(`[data-id="${A}"] .aside-add`); await p.waitForTimeout(300);
       check('Why not this one? opens the reason for typing', await p.evaluate(id => document.querySelector(`[data-id="${id}"] .aside-why`).contentEditable === 'true', A));
-      await p.keyboard.type('Testers already ignore the top-right corner, so a louder chime only adds noise during combat.'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
+      await p.keyboard.type('Nobody pays for a notes app they never had to pay for, and every free meeting still costs us.'); await p.keyboard.press('Enter'); await p.waitForTimeout(500);
       const saved = await p.evaluate(id => ({ why: byId(id).whyNot, shown: document.querySelector(`[data-id="${id}"] .aside-why`).textContent, btn: document.querySelector(`[data-id="${id}"] .aside-add`)?.textContent || '', rec: (board.declined || []).filter(r => r.kind === 'passed-over' && r.ref === id).map(r => r.reason) }), A);
-      check('the reason is kept on the card', /louder chime/.test(saved.why) && saved.shown === saved.why && saved.btn === '', JSON.stringify(saved));
-      check('the crew learns the reason (passed-over record)', saved.rec.length === 1 && /louder chime[\s\S]*Adopted B/.test(saved.rec[0]), JSON.stringify(saved.rec));
+      check('the reason is kept on the card', /never had to pay for/.test(saved.why) && saved.shown === saved.why && saved.btn === '', JSON.stringify(saved));
+      check('the crew learns the reason (passed-over record)', saved.rec.length === 1 && /never had to pay for[\s\S]*Adopted C/.test(saved.rec[0]), JSON.stringify(saved.rec));
       const gap1 = await p.evaluate(id => { const n = byId(id), w = byId(board.adopted[n.idea]); return w.y - (n.y + nodeEl(n.id).offsetHeight); }, A);
       check('the card below moves down instead of being covered', gap1 >= 20, `before ${gap0}, after ${gap1}`);
       await p.evaluate(id => { select([id]); setXp(id); }, A); await p.waitForTimeout(400);

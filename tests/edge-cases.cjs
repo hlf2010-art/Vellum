@@ -137,7 +137,7 @@ const lastToast = p => p.evaluate(() => [...document.querySelectorAll('#toasts .
       check('far zoom: in below 40%, out only above 46% (no flicker at the edge)', !a && b && c1 && !d, JSON.stringify([a, b, c1, d]));
       await zoom(.3); await p.waitForTimeout(700);
       const lb = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'direction' && board.adopted[n.idea] === n.id), e = nodeEl(n.id).querySelector('.far-lbl'); return { t: e?.querySelector('b')?.textContent, st: e?.querySelector('.far-st')?.textContent, op: e && getComputedStyle(e).opacity } });
-      check('far out, a card is its title and where it stands', /Wrist pager/.test(lb.t || '') && lb.st === 'Adopted' && +lb.op > .95, JSON.stringify(lb));
+      check('far out, a card is its title and where it stands', /Freemium/.test(lb.t || '') && lb.st === 'Adopted' && +lb.op > .95, JSON.stringify(lb));
       const lane = await p.evaluate(() => document.querySelector('.bay-head h2').getBoundingClientRect().height);
       check('lane names stay readable from far out', lane >= 20, String(lane));
       await zoom(.8); await p.waitForTimeout(450);

@@ -18655,13 +18655,15 @@ $("enhanceBtn")?.addEventListener("click",()=>{if(!$("sharpen").hidden&&sharpene
 
 /* ── MCP & External Connectors (GitHub, Google Notebook, Notion, Figma, Custom) */
 const MCP_PROVIDERS=[
-  {id:"github",name:"GitHub",short:"GitHub",aka:"",color:"#2F81F7",mode:"auto",transport:"http",url:"https://api.githubcopilot.com/mcp/",command:"npx",args:"-y @modelcontextprotocol/server-github",tokenLabel:"GitHub Token (optional for public repos)",tokenPh:"ghp_... or github_pat_...",queryPh:"owner/repo, github.com URL, issue #42, or search query",hint:"Pull repos, READMEs, issues, PRs & code via GitHub MCP or REST API."},
-  {id:"notebooklm",name:"Google Notebook",short:"NotebookLM",aka:"formerly NotebookLM",color:"#F29900",mode:"auto",transport:"stdio",url:"",command:"uvx",args:"notebooklm-mcp",tokenLabel:"Bearer / Auth Header (remote HTTP MCP only)",tokenPh:"Bearer ... (optional for stdio)",queryPh:"notebooklm.google.com/notebook/..., query, or public Google Doc URL",hint:"Query Google Notebook (NotebookLM) via MCP server, public doc URL, or paste a source briefing."},
-  {id:"notion",name:"Notion",short:"Notion",aka:"",color:"#8B8E95",mode:"auto",transport:"http",url:"https://mcp.notion.com/mcp",command:"npx",args:"-y @notionhq/notion-mcp-server",tokenLabel:"Integration / MCP Token",tokenPh:"ntn_... or secret_...",queryPh:"notion.so page URL, page ID, or workspace search keywords",hint:"Pull pages, specs & database items as Markdown via Notion MCP or API."},
-  {id:"figma",name:"Figma",short:"Figma",aka:"",color:"#A259FF",mode:"auto",transport:"http",url:"https://mcp.figma.com/mcp",command:"npx",args:"-y figma-developer-mcp --stdio",tokenLabel:"Figma Personal Access Token",tokenPh:"figd_...",queryPh:"figma.com/design/... URL, file key, or node-id=...",hint:"Pull frames, component trees, text copy & comments via Figma MCP or REST API."},
-  {id:"custom",name:"Custom MCP",short:"Custom MCP",aka:"",color:"#34C759",mode:"mcp",transport:"http",url:"",command:"",args:"",tokenLabel:"Authorization Token / Header (optional)",tokenPh:"Bearer ...",queryPh:"Tool arguments JSON or query string",hint:"Connect any Streamable HTTP/SSE or stdio MCP server, inspect tools, and attach outputs."}
+  {id:"github",name:"GitHub",short:"GitHub",aka:"",color:"#2F81F7",mode:"auto",transport:"http",url:"https://api.githubcopilot.com/mcp/",command:"npx",args:"-y @modelcontextprotocol/server-github",tokenLabel:"GitHub token (optional for public repos)",tokenPh:"ghp_... or github_pat_...",queryPh:"owner/repo, github.com link, issue #42 or search words",hint:"Pull repos, READMEs, issues, PRs and code through GitHub MCP or the REST API.",zh:{tokenLabel:"GitHub 令牌（公开仓库可不填）",tokenPh:"ghp_... 或 github_pat_...",queryPh:"owner/repo、github.com 链接、issue #42 或搜索词",hint:"通过 GitHub MCP 或 REST API 拉取仓库、README、issue、PR 和代码。"}},
+  {id:"notebooklm",name:"Google Notebook",short:"NotebookLM",aka:"formerly NotebookLM",color:"#F29900",mode:"auto",transport:"stdio",url:"",command:"uvx",args:"notebooklm-mcp",tokenLabel:"Bearer or auth header (remote HTTP MCP only)",tokenPh:"Bearer ... (optional for stdio)",queryPh:"notebooklm.google.com/notebook/... link, a question or a public Google Doc link",hint:"Ask Google Notebook (NotebookLM) through an MCP server or a public doc link, or paste a briefing.",zh:{aka:"原 NotebookLM",tokenLabel:"Bearer 或认证头（仅远程 HTTP MCP）",tokenPh:"Bearer ...（stdio 可不填）",queryPh:"notebooklm.google.com/notebook/... 链接、问题或公开的 Google 文档链接",hint:"通过 MCP 服务器或公开文档链接查询 Google Notebook（NotebookLM），也可以直接粘贴简报。"}},
+  {id:"notion",name:"Notion",short:"Notion",aka:"",color:"#8B8E95",mode:"auto",transport:"http",url:"https://mcp.notion.com/mcp",command:"npx",args:"-y @notionhq/notion-mcp-server",tokenLabel:"Integration or MCP token",tokenPh:"ntn_... or secret_...",queryPh:"notion.so page link, page ID or workspace search words",hint:"Pull pages, specs and database items as Markdown through Notion MCP or the API.",zh:{tokenLabel:"集成或 MCP 令牌",tokenPh:"ntn_... 或 secret_...",queryPh:"notion.so 页面链接、页面 ID 或工作区搜索词",hint:"通过 Notion MCP 或 API，把页面、规格和数据库条目拉成 Markdown。"}},
+  {id:"figma",name:"Figma",short:"Figma",aka:"",color:"#A259FF",mode:"auto",transport:"http",url:"https://mcp.figma.com/mcp",command:"npx",args:"-y figma-developer-mcp --stdio",tokenLabel:"Figma personal access token",tokenPh:"figd_...",queryPh:"figma.com/design/... link, file key or node-id=...",hint:"Pull frames, component trees, text and comments through Figma MCP or the REST API.",zh:{tokenLabel:"Figma 个人访问令牌",queryPh:"figma.com/design/... 链接、文件 key 或 node-id=...",hint:"通过 Figma MCP 或 REST API 拉取画框、组件树、文字和评论。"}},
+  {id:"custom",name:"Custom MCP",short:"Custom MCP",aka:"",color:"#34C759",mode:"mcp",transport:"http",url:"",command:"",args:"",tokenLabel:"Authorization token or header (optional)",tokenPh:"Bearer ...",queryPh:"Tool arguments as JSON, or a query",hint:"Connect any streamable HTTP, SSE or stdio MCP server, see its tools and attach what they return.",zh:{name:"自定义 MCP",tokenLabel:"授权令牌或请求头（可选）",queryPh:"JSON 格式的工具参数，或查询词",hint:"连接任意 Streamable HTTP、SSE 或 stdio MCP 服务器，查看它的工具，并附上返回结果。"}}
 ];
 const MCP_MAP=Object.fromEntries(MCP_PROVIDERS.map(p=>[p.id,p]));
+/* what the Sources sheet shows for a provider in the current language; the English fields stay the stored/data names */
+const mcpT=(p,k)=>(uiLang()==="zh"&&p.zh?.[k])||p[k];
 function mcpLogo(id){
   switch(id){
     case"github":return `<span class="mcp-logo"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56 0-.28-.01-1.02-.02-2-3.2.69-3.87-1.54-3.87-1.54-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.47.11-3.06 0 0 .97-.31 3.18 1.18a11.1 11.1 0 0 1 5.78 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.77.11 3.06.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.4-5.26 5.68.41.36.78 1.06.78 2.14 0 1.54-.01 2.79-.01 3.17 0 .31.21.68.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg></span>`;
@@ -18830,13 +18832,13 @@ function pinMcpItemToCanvas(item){
 function inspectMcpItem(item){
   if(!item)return;
   const meta=mcpMeta(item.provider);
-  openDialog(`${meta.short} Context Preview`,`<div style="display:grid;gap:10px">
+  openDialog(L(`${meta.short} · preview`,`${meta.short} · 预览`),`<div style="display:grid;gap:10px">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span class="cp-ext-dot" style="background:${meta.color}"></span><b>${esc(item.title)}</b><span style="font:500 12px/1 var(--ui);color:var(--label-3)">${esc(item.kind||meta.name)}${item.subtitle?" · "+esc(item.subtitle):""}</span></div>
     ${item.url?`<a href="${esc(safeHref(item.url))}" target="_blank" rel="noopener noreferrer" style="font:500 12px/1.3 var(--mono);color:var(--C);word-break:break-all">${esc(item.url)}</a>`:""}
     <pre style="margin:0;max-height:50vh;overflow:auto;padding:10px 12px;border-radius:var(--radius-md);background:var(--card-2);box-shadow:inset 0 0 0 .5px var(--hair-2);font:450 12px/1.45 var(--mono);color:var(--label);white-space:pre-wrap;word-break:break-word">${esc(item.content||"")}</pre>
     <div style="display:flex;gap:8px;justify-content:flex-end">
-      <button type="button" class="sh-btn" data-mcp-pin>${ic("plus")} Pin to Canvas</button>
-      <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-d="close">Done</button>
+      <button type="button" class="sh-btn" data-mcp-pin>${ic("plus")} ${L("Pin to board","放到画板")}</button>
+      <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-d="close">${L("Done","完成")}</button>
     </div>
   </div>`,d=>{
     qs("[data-mcp-pin]",d).onclick=()=>{d.close();pinMcpItemToCanvas(item)};
@@ -18882,18 +18884,19 @@ function mcpDialog(startProv="",opts={}){
   const render=()=>{
     const p=mcpMeta(mcpActiveTab),c=mcpCfg[p.id]||(mcpCfg[p.id]={});
     const results=mcpPullResults[p.id]||[],tools=mcpDiscoveredTools[p.id]||[],ctxList=mcpBoardCtx();
-    const bridgeTxt=mcpBridgeInfo?.mcp?`Studio MCP bridge online · ${(mcpBridgeInfo.transports||[]).join(", ")}`:"Studio bridge offline (GitHub public & manual import work; start the local model for Notion/Figma/stdio MCP)";
+    const bridgeTxt=mcpBridgeInfo?.mcp?L(`Studio MCP bridge on · ${(mcpBridgeInfo.transports||[]).join(", ")}`,`Studio MCP 桥接已连接 · ${(mcpBridgeInfo.transports||[]).join(", ")}`):L("Studio bridge off · public GitHub and pasted notes still work","Studio 桥接未连接 · 公开 GitHub 和手动粘贴仍可用");
+    const bridgeTip=mcpBridgeInfo?.mcp?"":L("Start the local model to use Notion, Figma and stdio MCP.","启动本地模型后才能用 Notion、Figma 和 stdio MCP。");
     dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="mcp-badge">${ic("plug")}</span>`}
       <div class="sh-id"><h2>${L("Sources","数据源")}</h2></div>
-      <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
+      <button type="button" class="sh-x" data-d="close" aria-label="${L("Close","关闭")}">${ic("x")}</button></header>
     <div class="sh-main" style="gap:10px">
-      <div class="mcp-tabs" role="tablist">${MCP_PROVIDERS.map(mp=>{const ready=mcpProvReady(mp.id);return `<button type="button" class="mcp-tab${mp.id===p.id?" on":""}${ready?" ready":""}" style="--mc:${mp.color}" data-mcp-tab="${mp.id}" role="tab" aria-selected="${mp.id===p.id}">${mcpLogo(mp.id)}<span>${esc(mp.name)}</span></button>`}).join("")}</div>
+      <div class="mcp-tabs" role="tablist">${MCP_PROVIDERS.map(mp=>{const ready=mcpProvReady(mp.id);return `<button type="button" class="mcp-tab${mp.id===p.id?" on":""}${ready?" ready":""}" style="--mc:${mp.color}" data-mcp-tab="${mp.id}" role="tab" aria-selected="${mp.id===p.id}">${mcpLogo(mp.id)}<span>${esc(mcpT(mp,"name"))}</span></button>`}).join("")}</div>
       <section class="mcp-card" style="--mc:${p.color}">
-        <div class="mcp-card-top">${mcpLogo(p.id)}<h3>${esc(p.name)}</h3>${p.aka?`<span class="aka">(${esc(p.aka)})</span>`:""}<span class="sp"></span><button type="button" class="mcp-mini-btn" data-mcp-discover>${ic("sparkles")} Discover MCP Tools</button></div>
-        <p class="mcp-hint">${esc(p.hint)}</p>
+        <div class="mcp-card-top">${mcpLogo(p.id)}<h3>${esc(mcpT(p,"name"))}</h3>${p.aka?`<span class="aka">(${esc(mcpT(p,"aka"))})</span>`:""}<span class="sp"></span><button type="button" class="mcp-mini-btn" data-mcp-discover>${ic("sparkles")} ${L("Find MCP tools","查找 MCP 工具")}</button></div>
+        <p class="mcp-hint">${esc(mcpT(p,"hint"))}</p>
         <div class="mcp-pull-row">
-          <input id="mcpQueryIn" class="mcp-in" placeholder="${esc(p.queryPh)}" value="">
-          <button type="button" class="mcp-mini-btn pri" id="mcpPullBtn">${ic("down")} Pull Context</button>
+          <input id="mcpQueryIn" class="mcp-in" placeholder="${esc(mcpT(p,"queryPh"))}" value="">
+          <button type="button" class="mcp-mini-btn pri" id="mcpPullBtn">${ic("down")} ${L("Pull in","拉取")}</button>
         </div>
         <div id="mcpStatusMsg" class="mcp-note" hidden></div>
         ${tools.length?`<div class="mcp-tools">${tools.map(t=>`<button type="button" class="mcp-tool-btn" data-mcp-tool="${esc(t.name)}" title="${esc(t.description||t.name)}">${esc(t.name)}</button>`).join("")}</div>`:""}
@@ -18901,52 +18904,52 @@ function mcpDialog(startProv="",opts={}){
           <div class="mcp-item-h"><div class="mcp-item-t"><b>${esc(it.title)}</b><small>${esc(it.kind||p.short)}${it.subtitle?" · "+esc(it.subtitle):""}</small></div></div>
           <p class="mcp-item-pre">${esc(clip(it.content||"",280))}</p>
           <div class="mcp-item-act">
-            <button type="button" class="mcp-mini-btn${att?" on":""}" data-mcp-attach="${idx}">${att?ic("check")+" Attached to Copilot":ic("plus")+" Attach to Copilot"}</button>
-            <button type="button" class="mcp-mini-btn" data-mcp-pin="${idx}">${ic("notepad")} Pin to Board</button>
-            <button type="button" class="mcp-mini-btn" data-mcp-view="${idx}">Inspect</button>
+            <button type="button" class="mcp-mini-btn${att?" on":""}" data-mcp-attach="${idx}">${att?ic("check")+" "+L("Attached to Copilot","已附给 Copilot"):ic("plus")+" "+L("Attach to Copilot","附给 Copilot")}</button>
+            <button type="button" class="mcp-mini-btn" data-mcp-pin="${idx}">${ic("notepad")} ${L("Pin to board","放到画板")}</button>
+            <button type="button" class="mcp-mini-btn" data-mcp-view="${idx}">${L("Inspect","查看")}</button>
           </div></div>`}).join("")}</div>
         <details class="mcp-details"${!c.token&&p.id!=="github"?" open":""}>
-          <summary style="cursor:pointer;font:560 12px/1.3 var(--ui);color:var(--label-2);user-select:none">Connection, MCP Transport &amp; Auth</summary>
+          <summary style="cursor:pointer;font:560 12px/1.3 var(--ui);color:var(--label-2);user-select:none">${L("Connection and sign-in","连接与认证")}</summary>
           <div class="mcp-cfg-grid" style="margin-top:8px">
-            <div class="mcp-field"><span>Mode</span>
-              ${(()=>{const opts=[["auto","Auto (MCP → API)"],["mcp","MCP Server Only"],["direct","Direct API / URL Only"]];const cur=opts.find(o=>o[0]===c.mode)||opts[0];return `<div class="v-sel" data-vsel="mode"><button type="button" class="mcp-in v-sel-btn" aria-haspopup="listbox" aria-expanded="false"><span>${esc(cur[1])}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${opts.map(([v,lbl])=>`<button type="button" class="v-sel-opt" role="option" data-vopt="${esc(v)}" aria-selected="${v===cur[0]}"><span>${esc(lbl)}</span>${ic("check")}</button>`).join("")}</div></div>`})()}
+            <div class="mcp-field"><span>${L("Mode","模式")}</span>
+              ${(()=>{const opts=[["auto",L("Auto (MCP → API)","自动（MCP → API）")],["mcp",L("MCP server only","仅 MCP 服务器")],["direct",L("Direct API or link only","仅直连 API 或链接")]];const cur=opts.find(o=>o[0]===c.mode)||opts[0];return `<div class="v-sel" data-vsel="mode"><button type="button" class="mcp-in v-sel-btn" aria-haspopup="listbox" aria-expanded="false"><span>${esc(cur[1])}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${opts.map(([v,lbl])=>`<button type="button" class="v-sel-opt" role="option" data-vopt="${esc(v)}" aria-selected="${v===cur[0]}"><span>${esc(lbl)}</span>${ic("check")}</button>`).join("")}</div></div>`})()}
             </div>
-            <div class="mcp-field"><span>MCP Transport</span>
-              ${(()=>{const opts=[["http","HTTP / SSE MCP"],["stdio","Local Stdio MCP (npx / uvx)"]];const cur=opts.find(o=>o[0]===c.transport)||opts[0];return `<div class="v-sel" data-vsel="transport"><button type="button" class="mcp-in v-sel-btn" aria-haspopup="listbox" aria-expanded="false"><span>${esc(cur[1])}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${opts.map(([v,lbl])=>`<button type="button" class="v-sel-opt" role="option" data-vopt="${esc(v)}" aria-selected="${v===cur[0]}"><span>${esc(lbl)}</span>${ic("check")}</button>`).join("")}</div></div>`})()}
+            <div class="mcp-field"><span>${L("MCP transport","MCP 传输方式")}</span>
+              ${(()=>{const opts=[["http","HTTP / SSE MCP"],["stdio",L("Local stdio MCP (npx / uvx)","本地 stdio MCP（npx / uvx）")]];const cur=opts.find(o=>o[0]===c.transport)||opts[0];return `<div class="v-sel" data-vsel="transport"><button type="button" class="mcp-in v-sel-btn" aria-haspopup="listbox" aria-expanded="false"><span>${esc(cur[1])}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${opts.map(([v,lbl])=>`<button type="button" class="v-sel-opt" role="option" data-vopt="${esc(v)}" aria-selected="${v===cur[0]}"><span>${esc(lbl)}</span>${ic("check")}</button>`).join("")}</div></div>`})()}
             </div>
-            <label class="mcp-field full">${esc(p.tokenLabel)}
-              <input type="password" class="mcp-in mcp-mono" data-mcp-f="token" value="${esc(c.token||"")}" placeholder="${esc(p.tokenPh)}">
+            <label class="mcp-field full">${esc(mcpT(p,"tokenLabel"))}
+              <input type="password" class="mcp-in mcp-mono" data-mcp-f="token" value="${esc(c.token||"")}" placeholder="${esc(mcpT(p,"tokenPh"))}">
             </label>
-            <label class="mcp-field full">HTTP MCP Server URL
+            <label class="mcp-field full">${L("HTTP MCP server URL","HTTP MCP 服务器地址")}
               <input class="mcp-in mcp-mono" data-mcp-f="url" value="${esc(c.url||"")}" placeholder="https://...">
             </label>
-            <label class="mcp-field">Stdio Command
-              <input class="mcp-in mcp-mono" data-mcp-f="command" value="${esc(c.command||"")}" placeholder="npx or uvx">
+            <label class="mcp-field">${L("Stdio command","Stdio 命令")}
+              <input class="mcp-in mcp-mono" data-mcp-f="command" value="${esc(c.command||"")}" placeholder="${L("npx or uvx","npx 或 uvx")}">
             </label>
-            <label class="mcp-field">Stdio Arguments
+            <label class="mcp-field">${L("Stdio arguments","Stdio 参数")}
               <input class="mcp-in mcp-mono" data-mcp-f="args" value="${esc(c.args||"")}" placeholder="-y @scope/mcp-server">
             </label>
-            <label class="mcp-field full">Extra Env Vars (optional, KEY=VALUE per line)
+            <label class="mcp-field full">${L("Extra environment variables (optional, one KEY=VALUE per line)","额外环境变量（可选，每行一个 KEY=VALUE）")}
               <textarea rows="2" class="mcp-in mcp-mono" data-mcp-f="env" placeholder="GITHUB_PERSONAL_ACCESS_TOKEN=...">${esc(c.env||"")}</textarea>
             </label>
           </div>
         </details>
         <details class="mcp-details"${p.id==="notebooklm"&&!results.length?" open":""}>
-          <summary style="cursor:pointer;font:560 12px/1.3 var(--ui);color:var(--label-2);user-select:none">Import Snippet / Notebook Briefing Manually</summary>
+          <summary style="cursor:pointer;font:560 12px/1.3 var(--ui);color:var(--label-2);user-select:none">${L("Paste notes by hand","手动粘贴笔记")}</summary>
           <div style="display:grid;gap:7px;margin-top:8px">
-            <input id="mcpManTitle" class="mcp-in" placeholder="${esc(p.name)} source title (e.g. Architecture Notebook Summary)">
-            <input id="mcpManUrl" class="mcp-in mcp-mono" placeholder="Source URL (optional)">
-            <textarea id="mcpManBody" rows="3" class="mcp-in" placeholder="Paste extracted notes, NotebookLM briefing guide, or doc excerpt…"></textarea>
+            <input id="mcpManTitle" class="mcp-in" placeholder="${esc(L("Title (e.g. Architecture notes)","标题（例如：架构笔记）"))}">
+            <input id="mcpManUrl" class="mcp-in mcp-mono" placeholder="${esc(L("Source link (optional)","来源链接（可选）"))}">
+            <textarea id="mcpManBody" rows="3" class="mcp-in" placeholder="${esc(L("Paste notes, a NotebookLM briefing or a doc excerpt…","粘贴笔记、NotebookLM 简报或文档片段…"))}"></textarea>
             <div style="display:flex;gap:8px;justify-content:flex-end">
-              <button type="button" class="mcp-mini-btn" id="mcpManPin">${ic("notepad")} Attach &amp; Pin</button>
-              <button type="button" class="mcp-mini-btn pri" id="mcpManAdd">${ic("plus")} Attach to Copilot</button>
+              <button type="button" class="mcp-mini-btn" id="mcpManPin">${ic("notepad")} ${L("Attach and pin","附上并放到画板")}</button>
+              <button type="button" class="mcp-mini-btn pri" id="mcpManAdd">${ic("plus")} ${L("Attach to Copilot","附给 Copilot")}</button>
             </div>
           </div>
         </details>
       </section>
-      ${ctxList.length?`<div class="mcp-ctx-list"><div style="display:flex;align-items:center;gap:8px"><b style="font:600 12px/1 var(--ui);color:var(--label-2)">Attached Supporting Context (${mcpActiveItems().length}/${ctxList.length} active)</b><span class="sp"></span><button type="button" class="mem-mini" data-mcp-clear-ctx>Clear all</button></div>${ctxList.map(it=>{const m=mcpMeta(it.provider),on=it.active!==false;return `<div class="cp-ext-pill${on?"":" muted"}" style="--mc:${m.color};max-width:none;height:28px;padding:0 6px 0 9px"><span class="cp-ext-dot"></span><button type="button" class="cp-ext-tog" style="max-width:none;flex:1" data-mcp-ctx-tog="${esc(it.id)}" title="${on?"Active in Copilot — click to mute":"Muted — click to enable"}"><span><b>${esc(m.short)}</b> · ${esc(it.title)}</span></button><button type="button" class="cp-ext-act" data-mcp-ctx-view="${esc(it.id)}" title="Inspect">${ic("eye")}</button><button type="button" class="cp-ext-act" data-mcp-ctx-pin="${esc(it.id)}" title="Pin to Canvas">${ic("plus")}</button><button type="button" class="cp-ext-act" data-mcp-ctx-del="${esc(it.id)}" title="Remove">${ic("x")}</button></div>`}).join("")}</div>`:""}
+      ${ctxList.length?`<div class="mcp-ctx-list"><div style="display:flex;align-items:center;gap:8px"><b style="font:600 12px/1 var(--ui);color:var(--label-2)">${L(`Attached context (${mcpActiveItems().length} of ${ctxList.length} on)`,`已附内容（${mcpActiveItems().length}/${ctxList.length} 在用）`)}</b><span class="sp"></span><button type="button" class="mem-mini" data-mcp-clear-ctx>${L("Clear all","全部清除")}</button></div>${ctxList.map(it=>{const m=mcpMeta(it.provider),on=it.active!==false;return `<div class="cp-ext-pill${on?"":" muted"}" style="--mc:${m.color};max-width:none;height:28px;padding:0 6px 0 9px"><span class="cp-ext-dot"></span><button type="button" class="cp-ext-tog" style="max-width:none;flex:1" data-mcp-ctx-tog="${esc(it.id)}" title="${on?L("On in Copilot · click to pause","Copilot 在用 · 点按暂停"):L("Paused · click to turn on","已暂停 · 点按启用")}"><span><b>${esc(m.short)}</b> · ${esc(it.title)}</span></button><button type="button" class="cp-ext-act" data-mcp-ctx-view="${esc(it.id)}" title="${L("Inspect","查看")}">${ic("eye")}</button><button type="button" class="cp-ext-act" data-mcp-ctx-pin="${esc(it.id)}" title="${L("Pin to board","放到画板")}">${ic("plus")}</button><button type="button" class="cp-ext-act" data-mcp-ctx-del="${esc(it.id)}" title="${L("Remove","移除")}">${ic("x")}</button></div>`}).join("")}</div>`:""}
     </div>
-    <footer class="sh-foot"><span class="mem-status${mcpBridgeInfo?.mcp?" on":""}"><i></i><span>${esc(bridgeTxt)}</span></span><span class="sp"></span><button type="button" class="cbtn solid" data-d="close" style="height:32px;padding:0 16px;font-size:13px">Done</button></footer>`;
+    <footer class="sh-foot"><span class="mem-status${mcpBridgeInfo?.mcp?" on":""}"${bridgeTip?` title="${esc(bridgeTip)}"`:""} style="min-width:0;flex:0 1 auto"><i></i><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(bridgeTxt)}</span></span><span class="sp"></span><button type="button" class="cbtn solid" data-d="close" style="height:32px;padding:0 16px;font-size:13px;flex:none">${L("Done","完成")}</button></footer>`;
     const setStatus=(msg,err=false)=>{const el=qs("#mcpStatusMsg",dlg);if(!el)return;el.hidden=!msg;el.textContent=msg||"";el.style.color=err?"var(--danger)":"var(--label-2)"};
     qsa("[data-mcp-tab]",dlg).forEach(b=>b.onclick=()=>{mcpActiveTab=b.dataset.mcpTab;render()});
     qsa("[data-mcp-f]",dlg).forEach(el=>{
@@ -18969,24 +18972,24 @@ function mcpDialog(startProv="",opts={}){
     dlg.addEventListener("click",e=>{if(!e.target.closest("[data-vsel]"))closeVSels()});
     const runPull=async()=>{
       const q=qs("#mcpQueryIn",dlg)?.value||"";const btn=qs("#mcpPullBtn",dlg);
-      if(!q.trim())return setStatus("Enter a URL, repo, page ID, or search query to pull.",true);
-      if(btn)btn.disabled=true;setStatus(`Pulling from ${p.name}…`);
-      try{const res=await mcpPullProvider(p.id,q);if(!res.items.length)setStatus(`No results returned from ${p.name}. Check your query or MCP settings.`,true);else render()}
-      catch(e){setStatus(e?.message||`Could not pull from ${p.name}`,true)}
+      if(!q.trim())return setStatus(L("Enter a link, repo, page ID or search words first.","先填链接、仓库、页面 ID 或搜索词。"),true);
+      if(btn)btn.disabled=true;setStatus(L(`Pulling from ${p.name}…`,`正在从 ${mcpT(p,"name")} 拉取…`));
+      try{const res=await mcpPullProvider(p.id,q);if(!res.items.length)setStatus(L(`${p.name} returned nothing. Check the query or the connection settings.`,`${mcpT(p,"name")} 没有返回结果。检查一下查询或连接设置。`),true);else render()}
+      catch(e){setStatus(e?.message||L(`Couldn’t pull from ${p.name}`,`没能从 ${mcpT(p,"name")} 拉取`),true)}
       finally{if(btn)btn.disabled=false}
     };
     qs("#mcpPullBtn",dlg).onclick=runPull;
     qs("#mcpQueryIn",dlg).onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();runPull()}};
     qs("[data-mcp-discover]",dlg).onclick=async()=>{
-      setStatus(`Connecting to ${p.name} MCP server…`);
-      try{const res=await mcpDiscoverProvider(p.id);setStatus(`Connected to ${res.serverInfo?.name||p.name} · found ${res.tools.length} tools`+(res.tools.length?" (click a tool pill below to invoke)":""));render()}
-      catch(e){setStatus(e?.message||"MCP discovery failed",true)}
+      setStatus(L(`Connecting to the ${p.name} MCP server…`,`正在连接 ${mcpT(p,"name")} MCP 服务器…`));
+      try{const res=await mcpDiscoverProvider(p.id);const who=res.serverInfo?.name||mcpT(p,"name"),k=res.tools.length;setStatus(L(`Connected to ${who} · ${k} ${k===1?"tool":"tools"}`+(k?", click one below to run it":""),`已连接 ${who} · ${k} 个工具`+(k?"，点下方的工具来运行":"")));render()}
+      catch(e){setStatus(e?.message||L("Couldn’t find MCP tools","没能找到 MCP 工具"),true)}
     };
     qsa("[data-mcp-tool]",dlg).forEach(b=>b.onclick=async()=>{
       const q=qs("#mcpQueryIn",dlg)?.value||"";
-      setStatus(`Calling MCP tool ${b.dataset.mcpTool}…`);
+      setStatus(L(`Running MCP tool ${b.dataset.mcpTool}…`,`正在运行 MCP 工具 ${b.dataset.mcpTool}…`));
       try{await mcpCallProviderTool(p.id,b.dataset.mcpTool,q);render()}
-      catch(e){setStatus(e?.message||"MCP tool call failed",true)}
+      catch(e){setStatus(e?.message||L("The MCP tool didn’t run","MCP 工具没有运行成功"),true)}
     });
     qsa("[data-mcp-attach]",dlg).forEach(b=>b.onclick=()=>{const it=results[+b.dataset.mcpAttach];if(it){const active=ctxList.find(x=>x.id===it.id&&x.active!==false);if(active)removeMcpItem(it.id);else attachMcpItem(it);render()}});
     qsa("[data-mcp-pin]",dlg).forEach(b=>b.onclick=()=>{const it=results[+b.dataset.mcpPin];if(it)pinMcpItemToCanvas(it)});
@@ -19000,7 +19003,7 @@ function mcpDialog(startProv="",opts={}){
       const title=(qs("#mcpManTitle",dlg)?.value||"").trim()||`${p.name} Context`;
       const url=(qs("#mcpManUrl",dlg)?.value||"").trim();
       const body=(qs("#mcpManBody",dlg)?.value||"").trim();
-      if(!body)return setStatus("Paste notes or context text first.",true);
+      if(!body)return setStatus(L("Paste some notes first.","先粘贴一些笔记。"),true);
       const it=attachMcpItem({id:`${p.id}:manual:${uid().slice(-6)}`,provider:p.id,kind:`${p.short} Note`,title,subtitle:url||"Manual import",url,content:body});
       if(pinAlso&&it)pinMcpItemToCanvas(it);
       render();

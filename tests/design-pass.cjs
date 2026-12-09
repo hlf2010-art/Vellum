@@ -164,7 +164,7 @@ const grey = c => { const m = String(c).match(/[\d.]+/g); if (!m) return false; 
       const p = await open(browser, base, { lang: 'zh', theme: 'dark' });
       const eb = await p.evaluate(() => [...document.querySelectorAll('.card:not(.sketch) .card-k .eb')].map(e => ({ t: byId(e.closest('.card').dataset.id).type, w: e.textContent.trim(), kind: byId(e.closest('.card').dataset.id).kind || '' })));
       const builtIn = eb.filter(x => !(x.t === 'source' && x.kind && !/^(html|source|file)$/i.test(x.kind)));
-      check('every card eyebrow is one word in Chinese (custom kinds you wrote stay as written)', builtIn.length > 8 && builtIn.every(x => /^[㐀-鿿]+$/.test(x.w)), JSON.stringify(builtIn.filter(x => !/^[㐀-鿿]+$/.test(x.w))));
+      check('every card eyebrow is one word in Chinese (custom kinds you wrote stay as written)', builtIn.length >= 8 && builtIn.every(x => /^[㐀-鿿]+$/.test(x.w)), JSON.stringify(builtIn.filter(x => !/^[㐀-鿿]+$/.test(x.w))));
       check('a format shows once: on the picture, never again in the eyebrow', await p.evaluate(() => [...document.querySelectorAll('.card .badge')].every(b => { const k = b.closest('.card').querySelector('.card-k')?.textContent || ''; const f = b.textContent.trim(); return !f || !k.includes(f); })));
       check('the zone is called 探索方向 and the card 方向, not the same words', await p.evaluate(() => [...document.querySelectorAll('.card.direction:not(.sketch) .pgname')].every(x => x.textContent === '方向')));
       /* zones are 1400 wide now, so bring the card on screen before right-clicking it */

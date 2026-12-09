@@ -37,7 +37,7 @@ function serve() {
 
     /* the sample board: its decision predates the record */
     const late = await p.evaluate(() => {
-      abortRecheck?.(); board = sampleShowcase(); sel = []; renderAll(); apiCfg = { enabled: false, baseUrl: '', model: '', key: '' }; aiPref = 'local';
+      abortRecheck?.(); board = sampleShowcase(); /* an older decision with no record yet: the sample's own record and kept note set aside */ for (const n of board.nodes) { delete n.reopenIf; delete n.held; delete n.decRec; delete n.whyYes; } { const late = board.nodes.filter(n => n.type !== "direction" && (n.created || 0) > (byId(board.adopted[Object.keys(board.adopted)[0]])?.adoptedAt || 0)).map(n => n.id); board.nodes = board.nodes.filter(n => !late.includes(n.id)); board.edges = board.edges.filter(e => !late.includes(e.a) && !late.includes(e.b)); board.watch.done = board.watch.done.filter(s => !late.some(id => String(s).includes(id))); } sel = []; renderAll(); apiCfg = { enabled: false, baseUrl: '', model: '', key: '' }; aiPref = 'local';
       const d = decisionsNow()[0], claim = d.claim, before = decRecOf(claim).length;
       decisionList();
       const rec = decRecOf(claim);
@@ -50,7 +50,7 @@ function serve() {
     /* a fresh choice on the same claim: reopen, adopt another, write a reason */
     const flow = await p.evaluate(() => {
       const d = decisionsNow()[0], claim = d.claim, cur = d.dir;
-      cur.whyYes = cur.whyYes || 'It was the clearest at the time.';
+      cur.whyYes = 'It was the clearest at the time.';
       goBack(claim);
       const other = board.nodes.find(n => n.type === 'direction' && n.idea === claim.id && n.id !== cur.id && n.status === 'ink');
       other.whyNot = ''; adopt(other);
@@ -134,7 +134,7 @@ function serve() {
         await p.reload(); await p.waitForTimeout(2200);
         await p.evaluate(([theme]) => {
           document.documentElement.dataset.theme = theme;
-          board = sampleShowcase(); renderAll(); apiCfg = { enabled: false, baseUrl: '', model: '', key: '' }; aiPref = 'local';
+          board = sampleShowcase(); for (const n of board.nodes) { delete n.reopenIf; delete n.held; delete n.decRec; delete n.whyYes; } { const late = board.nodes.filter(n => n.type !== "direction" && (n.created || 0) > (byId(board.adopted[Object.keys(board.adopted)[0]])?.adoptedAt || 0)).map(n => n.id); board.nodes = board.nodes.filter(n => !late.includes(n.id)); board.edges = board.edges.filter(e => !late.includes(e.a) && !late.includes(e.b)); board.watch.done = board.watch.done.filter(s => !late.some(id => String(s).includes(id))); } renderAll(); apiCfg = { enabled: false, baseUrl: '', model: '', key: '' }; aiPref = 'local';
           const d = decisionsNow()[0], claim = d.claim, cur = d.dir;
           cur.whyYes = uiLang() === 'zh' ? '当时它最清楚。' : 'It was the clearest at the time.';
           decisionList(); goBack(claim);

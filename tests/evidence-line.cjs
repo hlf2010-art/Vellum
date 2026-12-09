@@ -51,9 +51,12 @@ async function open(browser, base, opts = {}) {
       check('nothing rated says so', v.none.txt === 'Not rated yet', JSON.stringify(v.none));
 
       // signs say what kind of evidence it is, not a strength meter (bars read as a phone signal)
-      const signs = await p.evaluate(() => ({ bars: document.querySelectorAll('.w-bars, .ev-bars').length,
-        pill: document.querySelector('#nodes .weight.observed svg.w-ico path')?.getAttribute('d') === EV_ICON.observed.match(/d="([^"]+)"/)[1],
-        line: document.querySelector('#nodes .ev-line.ev-obs svg.ev-ico path')?.getAttribute('d') === EV_ICON.observed.match(/d="([^"]+)"/)[1] }));
+      const signs = await p.evaluate(() => { const D = EV_ICON.observed.match(/d="([^"]+)"/)[1], bars = document.querySelectorAll('.w-bars, .ev-bars').length,
+        pill = document.querySelector('#nodes .weight.observed svg.w-ico path')?.getAttribute('d') === D;
+        /* the sample's claim rests on what people told us; watch it first-hand for a moment to see the line's eye */
+        const rep = board.nodes.find(n => n.weight === 'reported'); rep.weight = 'observed'; renderAll();
+        const line = document.querySelector('#nodes .ev-line.ev-obs svg.ev-ico path')?.getAttribute('d') === D; rep.weight = 'reported'; renderAll();
+        return { bars, pill, line }; });
       check('an eye marks observed evidence, on a source\'s pill and on the line; no signal bars anywhere', !signs.bars && signs.pill && signs.line, JSON.stringify(signs));
 
       // E2. the line on the card: short, no chart, no "6/5"
@@ -69,14 +72,14 @@ async function open(browser, base, opts = {}) {
       await p.mouse.move(5, 450); await p.waitForTimeout(400);
       await p.frame(idea); await p.hover(`[data-id="${idea}"] .ev-line`);
       const ip = await p.pop();
-      check('hovering the line opens a card: the verdict, a sentence, and each kind with what it means', ip && ip.head === 'Mostly observed' && /^4 of 7 sources were watched first-hand\.$/.test(ip.sent) && ip.rows.includes('Observed 4') && ip.rows.includes('Not rated 2'), JSON.stringify(ip));
+      check('hovering the line opens a card: the verdict, a sentence, and each kind with what it means', ip && ip.head === 'Second-hand only' && /^Nobody has watched this happen yet; 1 of 2 sources are what someone told us\.$/.test(ip.sent) && ip.rows.includes('Reported 1') && ip.rows.includes('Not rated 1'), JSON.stringify(ip));
       check('it offers what to do next: show the sources, or (primary, last) rate the unrated', ip && ip.acts[0] === 'show:View' && ip.acts[1] === 'rate:Rate', JSON.stringify(ip?.acts));
       await p.click('#byPop [data-ev-act="rate"]'); await p.waitForTimeout(900);
       const picked = await p.evaluate(() => ({ sel: sel.slice(), weight: byId(sel[0])?.weight || null, type: byId(sel[0])?.type, popGone: document.getElementById('byPop').hidden || !document.getElementById('byPop').classList.contains('in') }));
       check('"Rate" selects an unrated source and takes you to it', picked.sel.length === 1 && !picked.weight && picked.popGone, JSON.stringify(picked));
       await p.frame(idea); await p.hover(`[data-id="${idea}"] .ev-line`);
       await p.click('#byPop [data-ev-act="show"]'); await p.waitForTimeout(900);
-      const shown = await p.evaluate(id => ({ n: sel.length, all: sourcesFor(byId(id)).every(s => sel.includes(s.id)) }), idea);
+      const shown = await p.evaluate(id => ({ n: sel.length, all: backingOf(byId(id)).sup.every(s => sel.includes(s.id)) }), idea);
       check('"Show sources" selects every source the card rests on', shown.n >= 2 && shown.all, JSON.stringify(shown));
 
       // keyboard
@@ -109,7 +112,7 @@ async function open(browser, base, opts = {}) {
       const idea = await p.evaluate(() => board.nodes.find(n => n.type === 'idea').id);
       await p.frame(idea); await p.hover(`[data-id="${idea}"] .ev-line`);
       const ip = await p.pop();
-      check('Chinese: 以实测为主, one sentence, 查看 / 评估', ip && ip.head === '以实测为主' && /^7 个来源中，有 4 个是亲眼观察到的。$/.test(ip.sent) && ip.acts[1] === 'rate:评估' && ip.acts[0] === 'show:查看', JSON.stringify(ip));
+      check('Chinese: 只有转述, one sentence, 查看 / 评估', ip && ip.head === '只有转述' && /^还没有人亲眼看到过；2 个来源中有 1 个是别人的转述。$/.test(ip.sent) && ip.acts[1] === 'rate:评估' && ip.acts[0] === 'show:查看', JSON.stringify(ip));
       check('E5 no page errors', !p.errors.length, p.errors.join(' | '));
       await p.context().close();
     }

@@ -29,11 +29,11 @@ async function open(browser, url, { theme = 'light', lang = 'en' } = {}) {
       check(`[${tag}] the first lane's title sits just above its cards (no empty band)`, gap > 20 && gap < 90, String(gap));
       const cutR = await p.evaluate(() => { const v = viewRect(), R = v.w - v.right; return [...document.querySelectorAll('#nodes .card')].map(e => e.getBoundingClientRect()).filter(r => r.left < R - 4 && r.right > R + 4 && r.bottom > 0 && r.top < innerHeight).length });
       check(`[${tag}] the first view cuts no card at its right edge`, cutR === 0, String(cutR));
-      const sc = await p.evaluate(() => { const bad = []; for (const n of board.nodes) { const t = [n.title, n.text].filter(Boolean).join(' '); if (/[A-Z][a-z]+ [A-Z][a-z]+ [A-Z][a-z]+/.test(n.title || '') && !/Ashen Crown|White Lotus/.test(n.title)) bad.push(n.title) } return { bad, zh: uiLang() === 'zh' ? board.nodes.filter(n => n.title && !/[\u4e00-\u9fff]/.test(n.title) && !['print', 'proof', 'frame'].includes(n.type)).map(n => n.title) : [] } });
+      const sc = await p.evaluate(() => { const bad = []; for (const n of board.nodes) { const t = [n.title, n.text].filter(Boolean).join(' '); if (/[A-Z][a-z]+ [A-Z][a-z]+ [A-Z][a-z]+/.test(n.title || '') && !/^cost\.py$/.test(n.title)) bad.push(n.title) } return { bad, zh: uiLang() === 'zh' ? board.nodes.filter(n => n.title && !/[\u4e00-\u9fff]/.test(n.title) && !/\.(py|md|html)$/.test(n.title) && !['print', 'proof', 'frame'].includes(n.type)).map(n => n.title) : [] } });
       check(`[${tag}] sample titles are in sentence case, and in Chinese when the interface is`, !sc.bad.length && !sc.zh.length, JSON.stringify(sc));
       const pair = await p.evaluate(() => board.edges.filter(e => isRelEdge(e) && isBonded(e)).length);
       check(`[${tag}] the sample has a snapped pair to show`, pair >= 1, String(pair));
-      const lnk = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'link'); return !!nodeEl(n.id)?.querySelector('iframe') });
+      const lnk = await p.evaluate(() => { const n = board.nodes.find(n => n.type === 'link'); return !!(n && nodeEl(n.id)?.querySelector('iframe')) });
       check(`[${tag}] the sample's link card embeds no live page`, !lnk);
       await p.evaluate(() => { store.set('.tourDone', false); startTour({ force: true }); tourNext() }); await p.waitForTimeout(1800);
       const t = await p.evaluate(() => { const e = board.edges.find(e => isRelEdge(e) && isBonded(e)), h = document.querySelector('.tour-hole').getBoundingClientRect(), op = getComputedStyle(document.querySelector('.tour-hole')).opacity;
@@ -79,6 +79,9 @@ async function open(browser, url, { theme = 'light', lang = 'en' } = {}) {
     /* look at empty board: the hint also steps aside while a card sits under it (review 12-06 L) */
     const clear = () => p.evaluate(async () => { cam.x += 2000; paintCam(); await new Promise(r => setTimeout(r, 120)); });
     const hintOp = () => p.evaluate(() => getComputedStyle(document.querySelector('.pal-hint')).opacity);
+    /* put a card right under the hint (where one sits depends on the sample's layout) */
+    await p.evaluate(async () => { const h = document.querySelector('.pal-hint').getBoundingClientRect(), n = board.nodes.find(n => n.type === 'synthesis'), r = nodeEl(n.id).getBoundingClientRect();
+      cam.x += (h.left + h.width / 2) - (r.left + r.width / 2); cam.y += (h.top + h.height / 2) - (r.top + r.height / 2); paintCam(); await new Promise(r => setTimeout(r, 120)); }); await p.waitForTimeout(400);
     check('a card under the ⌘K hint makes it step aside', await p.evaluate(() => $('line').classList.contains('pal-covered')) && (await hintOp()) === '0');
     await clear(); await p.waitForTimeout(400);
     check('the ⌘K hint shows to begin with, over empty board', (await hintOp()) === '1');

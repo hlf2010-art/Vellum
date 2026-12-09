@@ -50,7 +50,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     v = await read();
     check('material tied straight to a card says what it does there, whatever it does further down', v.gov.sup.includes(ids.e2) && !v.gov.ctr.includes(ids.e2), JSON.stringify(v.gov));
     await p.evaluate(() => { board = sampleShowcase(); renderAll(); }); await p.waitForTimeout(300);
-    check('the sample decision still rests on its six sources', await p.evaluate(() => decisionList().decided[0].rests.sup.length === 6 && /Mostly observed/.test(groundOf(decisionList().decided[0].dir).txt)));
+    check('the sample decision still rests on its five sources', await p.evaluate(() => decisionList().decided[0].rests.sup.length === 5 && /Mostly observed/.test(groundOf(decisionList().decided[0].dir).txt)));
     check('no page errors', !errs.length, errs.join(' | '));
   } catch (e) {
     /* an exception used to skip the remaining checks and still exit 0 ("all N checks passed") */

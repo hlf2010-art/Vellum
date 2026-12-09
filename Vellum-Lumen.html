@@ -704,17 +704,15 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .card.note:not(.sketch) .in .from-line:hover{color:var(--note-ink,var(--label))}
 .card.note:not(.sketch) .in>.lineage-bar,.card.note:not(.sketch) .in>.from-line{margin-top:6px}
 .card > .from-line:focus-visible{outline:2px solid var(--focus,var(--B));outline-offset:2px;border-radius:4px}
-.card.print > .lineage-bar{background:rgba(0,0,0,.28);color:#fff}
 .lineage-bar .ico{width:13px;height:13px;flex:none}
 .lineage-bar .sp{flex:1;min-width:0}
 .card-rev{font:600 11px/1 var(--mono);color:var(--label-3);padding:2px 6px;border-radius:var(--radius-xs);background:var(--hover);margin-right:4px}
-/* a print is the most decided object there is: solid lineage colour, lit from within */
-.card.print{background:radial-gradient(125% 90% at 85% 0%,color-mix(in srgb,var(--pg,#555) var(--print-a,78%),#1D1D1F),color-mix(in srgb,var(--pg,#555) var(--print-b,84%),#000) 58%,color-mix(in srgb,var(--pg,#555) var(--print-c,62%),#000));color:#fff;
-  box-shadow:0 0 0 .5px rgba(0,0,0,.14),0 22px 50px -18px color-mix(in srgb,var(--pg,#000) 75%,transparent)}
-.card.print.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--pg,#fff) 92%,#fff),0 0 0 5.5px color-mix(in srgb,var(--pg,var(--focus)) 22%,transparent),0 22px 50px -18px color-mix(in srgb,var(--pg,#000) 75%,transparent)}
-.card.print h4,.card.print .edition{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.18)}
-.card.print p,.card.print .card-k,.card.print .foot{color:rgba(255,255,255,var(--print-dim,.84))}
-.card.print .chip{background:transparent;color:#fff;box-shadow:inset 0 0 0 1.25px rgba(255,255,255,.82)}
+/* a print is the most decided object there is, but colour stays a signal, not a block (Mars: semantic colour only on
+   functional content): paper like every card, a thin ring in its lineage colour, and the big edition numeral carries the weight */
+.card.print > .lineage-bar{background:color-mix(in srgb,var(--pg,var(--label)) 10%,transparent);color:var(--label-2)}
+.card.print{box-shadow:0 0 0 1.25px color-mix(in srgb,var(--pg,var(--label)) 55%,transparent),0 18px 40px -22px color-mix(in srgb,var(--pg,#000) 45%,transparent)}
+.card.print.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--pg,var(--focus)) 85%,transparent),0 0 0 5.5px color-mix(in srgb,var(--pg,var(--focus)) 18%,transparent),0 18px 40px -22px color-mix(in srgb,var(--pg,#000) 45%,transparent)}
+.card.print .edition sup{color:var(--label-3);opacity:1}
 /* hit areas: small controls keep their look but get a 32px target */
 .todo-chk::before{content:"";position:absolute;inset:-7px}
 /* Chinese (zh): no negative tracking on CJK, looser leading, 12px floor for small labels */
@@ -1034,6 +1032,10 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 .bp-act{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border-radius:var(--radius-sm);text-align:left;font:540 13px/1.2 var(--ui);color:var(--label-2);transition:background var(--d-quick),color var(--d-quick)}
 .bp-act:hover{background:var(--hover);color:var(--label)}
 .bp-act .ico{width:14px;height:14px;flex:none}
+.bp-act .bp-chev{margin-left:auto;width:12px;height:12px;opacity:.6;transition:transform var(--d-quick)}
+.bp-act[aria-expanded="true"] .bp-chev{transform:rotate(90deg)}
+.bp-sub{padding-left:22px}
+.bp-sub[hidden]{display:none}
 .bp-act kbd{margin-left:auto;display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 5px;border-radius:var(--radius-chip);font:550 11px/1 var(--ui);letter-spacing:0;color:var(--label-2);background:var(--hover);box-shadow:inset 0 0 0 .5px var(--hair-2),inset 0 -1px 0 var(--hair-2)}
 .bp-act.danger{color:#E0245E}
 .bp-act.danger:hover{background:color-mix(in srgb,#E0245E 12%,transparent)}
@@ -4410,7 +4412,7 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
 .far-lbl .far-st.bad{color:var(--danger-ink)}
 .card.sketch>.far-lbl b{color:var(--label-2)}
 /* A Snapshot is painted in its lineage colour, so its far-zoom label is white like the rest of its text. */
-.card.print>.far-lbl b,.card.print>.far-lbl .far-st{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.card.print>.far-lbl b,.card.print>.far-lbl .far-st{color:var(--label)}
 /* lanes: the name stays readable from far out; the line under it and the lock fade with the cards' detail */
 .bay-head h2{font-size:max(calc(32px * max(1, var(--inv-s,1) * .8)), calc(24px * var(--far-s,1)))}
 #world.lod-t .bay-head :is(p,.bay-lock){transition:opacity .18s var(--ease-out) .1s}
@@ -5125,8 +5127,8 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 /* ── Light means life. Focus is a thin line, not a warm halo; a snapshot is finished, so it does not glow ── */
 :root,:root:not([data-theme="light"]),:root[data-theme="dark"]{--field-glow:0 0 0 1px color-mix(in srgb,var(--focus) 46%,transparent)}
 .cp-box:focus-within,.m-write:focus-within{box-shadow:var(--field-glow)}
-.card.print:not(.lit):not(.reading):not(.sel){box-shadow:var(--card-shadow)}
-.card.print.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--pg,#fff) 92%,#fff),0 0 0 5.5px color-mix(in srgb,var(--pg,var(--focus)) 22%,transparent),var(--card-shadow)}
+.card.print:not(.lit):not(.reading):not(.sel){box-shadow:0 0 0 1.25px color-mix(in srgb,var(--pg,var(--label)) 55%,transparent),var(--card-shadow)}
+.card.print.sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--pg,var(--focus)) 85%,transparent),0 0 0 5.5px color-mix(in srgb,var(--pg,var(--focus)) 18%,transparent),var(--card-shadow)}
 .cp-ui-dot{background:var(--label-4)!important;box-shadow:none!important}
 .cp-iconbtn.has-mem::after{display:none} /* memory being there is not news: no blue dot that reads as unread; the brighter icon says it */
 
@@ -9172,7 +9174,7 @@ function cardBody(n){
     const res=!sk&&n.outcome?.result,resHTML=res?`<span class="res ${res}"><b>${outcomeWord(res)}</b>${n.outcome.note?` · ${esc(n.outcome.note)}`:""}</span>`:"";
     const testHTML=n.test||resHTML?`<div class="test">${n.test?`<b>${zh?"验证标准":"Test"}</b> <span data-edit="test">${esc(n.test)}</span>`:""}${resHTML}</div>`:"";
     const actH=hasProof?`<button type="button" class="foot-link" data-a="goto-proof" title="${zh?"跳到这个方向的原型":"Go to this direction's proof"}">${zh?"看原型":"See proof"}${ic("arrow")}</button>`:adopted?`<button type="button" class="foot-branch" data-a="build" title="${zh?`从这个方向分支出一个原型（${mode}）`:`Branch a prototype from this direction (${mode})`}">${zh?"做原型":"Prototype"}${ic("arrow")}</button>`:"";
-    if(sk)return `<div class="in">${head(`<span class="chip">${esc(n.letter)}</span><span class="pgname">${zh?"探索方向":"Direction"}</span>`)}
+    if(sk)return `<div class="in">${head(`<span class="chip">${esc(n.letter)}</span><span class="pgname">${zh?"方向":"Direction"}</span>`)}
     <h4 data-edit="title">${esc(n.title)}</h4><p data-edit="text">${esc(n.text)}</p>${testHTML}${sketchActs(n)}</div>`;
     /* At rest a direction says only what it is: its letter, its name, its pitch and where it stands. The test, the
        reasons and the next step open in place (see xpable); a direction with little behind it shows everything. */
@@ -15686,13 +15688,13 @@ function critiqueLocal(n){
   return out.join(uiLang()==="zh"?"":" ");
 }
 function answerLocal(q){
-  const on=byId(q.on),fr=byId(q.frame),rec=fr&&byId(fr.from),out=[];
+  const on=byId(q.on),fr=byId(q.frame),rec=fr&&byId(fr.from),out=[],zh=uiLang()==="zh";
   if(on&&on.type==="proof"){const items=on.spec?.items||[];const bad=items.filter(i=>/fail/i.test(i.tag||"")),wait_=items.filter(i=>/wait|skip/i.test(i.tag||""));
-    if(bad.length)out.push(`Going by Proof ${lin(on)||""} v${on.ver}: ${bad.map(i=>i.title.toLowerCase()).join(" and ")} ${bad.length>1?"are":"is"} the only failed change${wait_.length?`, and ${wait_.map(i=>i.title.toLowerCase()).join(", ")} waits on it`:""}. So the receipt says yes.`);
+    if(bad.length)out.push(zh?`按原型 ${lin(on)||""} v${on.ver} 的记录：只有${bad.map(i=>`「${i.title}」`).join("和")}没通过${wait_.length?`，${wait_.map(i=>`「${i.title}」`).join("、")}在等它`:""}。所以记录上的答案是肯定的。`:`Going by Proof ${lin(on)||""} v${on.ver}: ${bad.map(i=>i.title.toLowerCase()).join(" and ")} ${bad.length>1?"are":"is"} the only failed change${wait_.length?`, and ${wait_.map(i=>i.title.toLowerCase()).join(", ")} waits on it`:""}. So the receipt says yes.`);
     const passed=items.find(i=>/fit/i.test(i.title)&&/written|pass/i.test(i.tag+" "+i.body));
-    if(fr&&passed)out.push(`But there is a frame at ${tc(fr.t)} on this question while the receipt reports “${passed.title}” as passed. Check that they describe the same state.`);
-    else if(fr)out.push(`The frame at ${tc(fr.t)} comes from “${rec?.title||"a recording"}”, which is ${WEIGHTS[rec?.weight]?.label?.toLowerCase()||"unweighed"}: it can show where something breaks, not how a creator decides.`);
-    out.push("Before deciding: can we show this proof to one person and watch what they do?");
+    if(fr&&passed)out.push(zh?`不过这个问题上有一帧（${tc(fr.t)}），而记录里「${passed.title}」是通过的。确认一下两者说的是不是同一个状态。`:`But there is a frame at ${tc(fr.t)} on this question while the receipt reports “${passed.title}” as passed. Check that they describe the same state.`);
+    else if(fr)out.push(zh?`${tc(fr.t)} 这一帧来自「${rec?.title||"一段录像"}」，评级是${weightLabel(rec?.weight)||"未评级"}：它能说明哪里出问题，说明不了创作者怎么做决定。`:`The frame at ${tc(fr.t)} comes from “${rec?.title||"a recording"}”, which is ${WEIGHTS[rec?.weight]?.label?.toLowerCase()||"unweighed"}: it can show where something breaks, not how a creator decides.`);
+    out.push(zh?"决定之前：能不能把这个原型给一个人看，观察他怎么用？":"Before deciding: can we show this proof to one person and watch what they do?");
   }else out.push(...[critiqueLocal({...q,type:"note"})]);
   return out.join(" ");
 }
@@ -15729,8 +15731,8 @@ function replyLocal(n,text,k,orig=""){
       ?(zh?`结合「${clip(titleOf(n),36)}」来看：${evRef}`:`Looking at “${clip(titleOf(n),36)}” in light of your question: ${evRef}`)
       :(zh?`单看「${clip(titleOf(n),36)}」还不足以下结论——${evRef}`:`“${clip(titleOf(n),36)}” alone isn't enough to decide that—${evRef}`);
   }
-  if(k==="muse")return `Another angle on “${clip(prettyTitle(n,50),50)}”: flip who acts first. Select the claim and ask me to fork it, and I will sketch it as a direction with its own test.`;
-  return "I can turn this into a proof or an action list. Select it and use /build or /list.";
+  if(k==="muse")return zh?`换个角度看「${clip(prettyTitle(n,50),50)}」：把先行动的人换一下。选中这条判断，让我分出方向，我会把它画成一个带验证标准的方向。`:`Another angle on “${clip(prettyTitle(n,50),50)}”: flip who acts first. Select the claim and ask me to fork it, and I will sketch it as a direction with its own test.`;
+  return zh?"我可以把它做成原型或行动清单。选中它，用 /build 或 /list。":"I can turn this into a proof or an action list. Select it and use /build or /list.";
 }
 async function askOnWall(text){
   // a question with no selection: Scout answers on a vellum note
@@ -15739,7 +15741,7 @@ async function askOnWall(text){
   const rel=rank(ev,text).slice(0,4);
   const imgNodes=rel.filter(x=>x&&(x.type==="image"||x.type==="frame"));
   const {v,live}=await runAgent("scout",{read:rel.slice(0,3),places:[{...spot,w:W.note,h:180}],label:"looking it up",work:()=>askAI({system:`${ROLE.scout}\n${STYLE}`,prompt:`Relevant cards on the wall:\n${wallText(rel,{docCap:1800,shortCap:320,totalCap:4200})||"(no matching cards)"}\n\nThe designer asks: "${text}"\n\nAnswer in 2-3 sentences, citing cards by title and saying how much they can carry. If the wall cannot answer it, say what evidence would.`,images:imgNodes},
-    ()=>rel.length?`Matching cards on the wall (${rel.length}): ${rel.slice(0,2).map(n=>{const b=fullTextOf(n).replace(/\s+/g," ");const ex=clip(firstSentence(b),110);return `“${titleOf(n)}” (${WEIGHTS[n.weight]?.label?.toLowerCase()||"unweighed"})${ex&&ex.toLowerCase()!==titleOf(n).toLowerCase()?`: ${ex}`:""}`}).join(" · ")}${tally(rel).observed?"":" Note: none of these matches are marked as Observed evidence yet."}`:`Nothing on the wall matches “${clip(text,48)}” yet. Select target cards directly or ask Copilot to plan next steps.`)});
+    ()=>rel.length?L(`Matching cards on the board (${rel.length}): `,`画板上相关的卡片（${rel.length} 张）：`)+`${rel.slice(0,2).map(n=>{const b=fullTextOf(n).replace(/\s+/g," ");const ex=clip(firstSentence(b),110);return `“${titleOf(n)}” (${weightLabel(n.weight)||L("not rated","未评级")})${ex&&ex.toLowerCase()!==titleOf(n).toLowerCase()?`${L(": ","：")}${ex}`:""}`}).join(" · ")}${tally(rel).observed?"":L(" None of them is rated Observed yet."," 其中还没有一张评为「实测」。")}`:L(`Nothing on the board matches “${clip(text,48)}” yet. Select the cards you mean, or ask Copilot.`,`画板上还没有和“${clip(text,48)}”相关的卡片。选中你指的卡片，或者问问 Copilot。`))});
   checkpoint();const nn=node("note",{text:v,by:"scout",status:"sketch",pid:"p-"+uid(),q:text},spot);
   rel.slice(0,3).forEach(r=>edge(r.id,nn.id,"src"));
   log("scout",`Answered “${esc(clip(text,60))}”${live?"":" (offline)"}`,nn.id);renderAll();persist();typeIn([nn.id]);follow([nn]);
@@ -15760,7 +15762,7 @@ function ink(ids,{quiet=false}={}){
   log("you",`Kept ${ns.map(n=>`<b>${esc(titleOf(n))}</b>`).join(", ")}`,ns[0].id);
   sfx("keep");renderAll();persist();
   ns.forEach((n,i)=>{const el=nodeEl(n.id);if(el){el.classList.remove("inking");el.style.animationDelay=calm()?"":(i*70)+"ms";void el.offsetWidth;el.classList.add("inking");setTimeout(()=>{el.classList.remove("inking");el.style.animationDelay=""},950+i*70)}});
-  if(!quiet)toast(`Kept ${ns.length>1?ns.length+" suggestions":titleOf(ns[0])}`,{undo:true,about:ns.map(n=>n.id)});
+  if(!quiet)toast(ns.length>1?L(`Kept ${ns.length} suggestions`,`已保留 ${ns.length} 条建议`):L(`Kept ${titleOf(ns[0])}`,`已保留「${titleOf(ns[0])}」`),{undo:true,about:ns.map(n=>n.id)});
 }
 /* The deletion is applied to the board it was made on before the fade plays; only the fade waits. Applying it after
    the wait used to delete the same ids from whatever board was open by then (an imported copy keeps card ids). */
@@ -19161,7 +19163,7 @@ function decisionLedger({query="",focus=null,full=null}={}){
     const t=ctxTerms([x.claim.text,x.claim.title,x.dir.title,x.dir.whyYes,...x.aside.map(a=>a.title)].join(" "));
     let k=0;for(const key of q.keys())if(t.has(key))k++;return k>=2;
   };
-  const st={failed:"its test failed",trip:"a reopen sign was hit",ctr:"countered by new evidence",maybe:"may touch a reopen sign",new:"new evidence since",passed:"its test passed"};
+  const st={failed:"its test failed",trip:"a reopen condition was hit",ctr:"countered by new evidence",maybe:"may touch a reopen condition",new:"new evidence since",passed:"its test passed"};
   const all=full??decided.length<=3;
   const rows=decided.map((x,i)=>{
     const id=`D${i+1}`,dir=x.dir,claim=x.claim,when=x.at?new Date(x.at).toISOString().slice(0,10):"";
@@ -19547,7 +19549,7 @@ function renderCopilotVisual(v,msgId,vIdx){
   const mode=v._mode||(v.mode==="donut"?"donut":"bar");
   const sel=Number.isInteger(v._sel)?v._sel:0;
   const switcher=k==="chart"?`<div class="cp-ui-seg" role="group" aria-label="${Lang("Chart view","图表样式")}"><button type="button" class="${mode==="bar"?"on":""}" data-cp-ui-mode="bar" data-cp-msg="${msgId}" data-cp-ui="${vIdx}">${Lang("Bars","条形")}</button><button type="button" class="${mode==="donut"?"on":""}" data-cp-ui-mode="donut" data-cp-msg="${msgId}" data-cp-ui="${vIdx}">${Lang("Donut","环形")}</button></div>`:"";
-  const pinBtn=`<button type="button" class="cp-ui-btn${v._pinned?" done":""}" data-cp-pin-ui="${vIdx}" data-cp-msg="${msgId}" title="${Lang("Put this on the board","放到画板上")}">${v._pinned?ic("check")+" "+Lang("Pinned","已放上"):ic("plus")+" "+Lang("Put on board","放上画板")}</button>`;
+  const pinBtn=`<button type="button" class="cp-place${v._pinned?" placed":""}" data-cp-pin-ui="${vIdx}" data-cp-msg="${msgId}">${v._pinned?ic("check")+" "+Lang("On the board","已放上"):ic("plus")+" "+Lang("Put on board","放上画板")}</button>`;   // one "Put on board" in a reply: same button as a proposal's, same done state
   const kickerMap={stance:Lang("Point of view","观点"),chart:Lang("Data","数据"),diagram:v.layout==="loop"?Lang("Causal loop","因果回路"):v.layout==="matrix"?Lang("2×2 framework","2×2 矩阵"):Lang("Process","流程"),compare:Lang("Trade-off","取舍对比")};
   let body="",detail="";
   if(k==="stance"){
@@ -19859,34 +19861,34 @@ function copilotLocalReply(text,ctx){
   const memSave=parseMemoryIntent(text);
   if(memSave&&memSave.text){
     const res=rememberFact(memSave.text,{scope:memSave.scope,quiet:true});
-    const label=memSave.scope==="studio"?"Studio Rules":"Project Memory";
-    reply=res?.added?`Saved to **${label}**: “${clip(memSave.text,90)}”. Both Copilot and all crew agents will now follow this automatically.`:`Already saved in **${label}**.`;
+    const label=memSave.scope==="studio"?L("Studio rules","工作室规则"):L("Board memory","画板记忆");
+    reply=res?.added?L(`Saved to **${label}**: “${clip(memSave.text,90)}”. Copilot and the crew will follow it from now on.`,`已存进**${label}**：“${clip(memSave.text,90)}”。之后 Copilot 和成员都会照着做。`):L(`Already in **${label}**.`,`**${label}**里已经有这一条。`);
     proposals.push({kind:"memory",scope:memSave.scope,title:label,text:memSave.text,placed:true,snap:res?.added?{scope:memSave.scope,prev:res.prev}:null});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   if(/\b(memory|project\s+brief|studio\s+rules?|agents\.md|what\s+do\s+you\s+remember|saved\s+instructions?)\b/i.test(q)){
     const g=studioMemory(),b=boardMemory();
-    reply=(g||b)?`${b?`**Project Memory (${board.title||"Untitled"}):**\n${b}\n\n`:""}${g?`**Studio Rules (all boards):**\n${g}`:""}`.trim():`No Project Memory or Studio Rules are saved yet. Tell me *"Remember that…"* or open **Memory & Brief** to add goals, constraints, or standing rules.`;
-    proposals.push({kind:"config",title:"Memory & Brief",text:"View or edit Project Memory and Studio Rules",changes:{openDialog:"memory"},placed:false});
+    reply=(g||b)?`${b?L(`**Board memory (${board.title||"Untitled"}):**`,`**画板记忆（${board.title||"未命名"}）：**`)+`\n${b}\n\n`:""}${g?L("**Studio rules (all boards):**","**工作室规则（所有画板）：**")+`\n${g}`:""}`.trim():L(`Nothing is remembered yet. Say *"Remember that…"* or open **Memory** to add goals, constraints or standing rules.`,`还没有记住任何东西。说一句*“记住……”*，或打开**记忆**添加目标、约束或长期规则。`);
+    proposals.push({kind:"config",title:L("Memory","记忆"),text:L("See or edit board memory and studio rules","查看或编辑画板记忆和工作室规则"),changes:{openDialog:"memory"},placed:false});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   const cfg=parseConfigIntent(text);
   if(cfg){
     const askOnly=/\?\s*$/.test(text.trim())||/^(?:should|would|could|what if|how about)\b/i.test(text.trim());
     if(askOnly){
-      reply=`I can update those settings right away: **${describeConfigPatch(cfg)}**.`;
-      proposals.push({kind:"config",title:"Proposed system config",text:describeConfigPatch(cfg),changes:cfg,placed:false});
+      reply=L(`I can change these settings now: **${describeConfigPatch(cfg)}**.`,`可以马上改这些设置：**${describeConfigPatch(cfg)}**。`);
+      proposals.push({kind:"config",title:L("Settings change","设置修改"),text:describeConfigPatch(cfg),changes:cfg,placed:false});
     }else{
       const res=applyConfigPatch(cfg,{source:"copilot",silent:true});
       const txt=res.applied.length?res.applied.join(" · "):res.warnings[0]||describeConfigPatch(cfg);
-      reply=res.applied.length?`Done — updated **${res.applied.join(" · ")}**.`+(res.warnings.length?`\n\nNote: ${res.warnings.join(". ")}.`:""):(res.warnings.join(". ")||"No settings were changed.");
-      if(res.applied.length)proposals.push({kind:"config",title:"Updated settings",text:txt,changes:cfg,placed:true,snap:res.snap});
+      reply=res.applied.length?L(`Updated **${res.applied.join(" · ")}**.`,`已更新**${res.applied.join(" · ")}**。`)+(res.warnings.length?L(`\n\nNote: ${res.warnings.join(". ")}.`,`\n\n注意：${res.warnings.join("。")}。`):""):(res.warnings.join(L(". ","。"))||L("No settings were changed.","没有改动任何设置。"));
+      if(res.applied.length)proposals.push({kind:"config",title:L("Settings updated","设置已更新"),text:txt,changes:cfg,placed:true,snap:res.snap});
     }
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   if(/\b(what\s+settings?|system\s+settings?|preferences?|configure)\b/i.test(q)){
-    reply=`Current setup — ${systemConfigSummary()}.\n\nTell me any change in natural language (for example: *"Switch to dark mode and set image ratio to 16:9"*, *"Use 4 square images by default"*, *"Rename this board to Fit Study v2"*, or *"Reconnect the local model"*).`;
-    proposals.push({kind:"config",title:"Dark workspace & 16:9 images",text:"Example preset: Dark theme · 16:9 ratio",changes:{theme:"dark",ratio:"16:9"},placed:false});
+    reply=L(`Current setup: ${systemConfigSummary()}.\n\nSay any change in plain words, for example *"Switch to dark mode and use 16:9 images"* or *"Rename this board to Fit Study v2"*.`,`当前设置：${systemConfigSummary()}。\n\n想改什么直接说，比如*“切换到深色模式，图片用 16:9”*或*“把这块画板改名为 Fit Study v2”*。`);
+    proposals.push({kind:"config",title:L("Dark theme, 16:9 images","深色主题，16:9 图片"),text:L("Dark theme · 16:9 ratio","深色主题 · 16:9 比例"),changes:{theme:"dark",ratio:"16:9"},placed:false});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   const ext=mcpActiveItems();
@@ -19899,28 +19901,28 @@ function copilotLocalReply(text,ctx){
     }
   }
   if(/\b(mcp|github|notebooklm|google notebook|notion|figma)\b/i.test(q)&&!ext.length){
-    reply=`Connect or pull external context from **GitHub**, **Google Notebook (NotebookLM)**, **Notion**, **Figma**, or a custom **MCP server** using the plug button above—or paste a public URL directly (e.g. \`/pull https://github.com/owner/repo\`).`;
-    proposals.push({kind:"config",title:"Open MCP Sources",text:"Connect GitHub, Google Notebook, Notion, Figma or MCP server",changes:{openDialog:"mcp"},placed:false});
+    reply=L(`Pull context from **GitHub**, **NotebookLM**, **Notion**, **Figma** or your own **MCP server** with the plug button above, or paste a public URL (for example \`/pull https://github.com/owner/repo\`).`,`可以用上方的插头按钮从 **GitHub**、**NotebookLM**、**Notion**、**Figma** 或你自己的 **MCP 服务**拉取资料，也可以直接贴公开链接（例如 \`/pull https://github.com/owner/repo\`）。`);
+    proposals.push({kind:"config",title:L("MCP sources","MCP 资料源"),text:L("Connect GitHub, NotebookLM, Notion, Figma or an MCP server","连接 GitHub、NotebookLM、Notion、Figma 或 MCP 服务"),changes:{openDialog:"mcp"},placed:false});
     return {text:reply,visuals,proposals,chips:["Open MCP Sources","/pull vercel/next.js","Critique weak evidence"]};
   }
   if(/\b(video|animate|animation|clip|reel)\b/.test(q)){
-    const subj=f?titleOf(f):"concept motion study";
-    reply=`I prepared a video generation proposal anchored to ${f?`“${clip(titleOf(f),36)}”`:"the board"}.`;
-    proposals.push({kind:"video",title:"Motion Video Study",prompt:`Smooth editorial reveal and camera motion for ${subj}`});
+    const subj=f?titleOf(f):L("this board","这块画板");
+    reply=L(`I drafted a video prompt from ${f?`“${clip(titleOf(f),36)}”`:"the board"}. Check it, then make it on the board.`,`我根据${f?`“${clip(titleOf(f),36)}”`:"画板"}起草了一个视频提示词。看一下，再在画板上生成。`);
+    proposals.push({kind:"video",title:L("Video study","视频小样"),prompt:L(`Slow reveal and camera move for ${subj}`,`为「${subj}」做一段缓慢展开的镜头运动`)});
   }else if(/\b(gif|loop)\b/.test(q)&&!/\b(feedback|causal|theory|system)\s+loop\b/.test(q)){
-    const subj=f?titleOf(f):"concept loop study";
-    reply=`I prepared a looping GIF proposal anchored to ${f?`“${clip(titleOf(f),36)}”`:"the board"}.`;
-    proposals.push({kind:"gif",title:"Looping GIF Study",prompt:`Clean seamless animated GIF loop highlighting ${subj}`});
+    const subj=f?titleOf(f):L("this board","这块画板");
+    reply=L(`I drafted a looping GIF prompt from ${f?`“${clip(titleOf(f),36)}”`:"the board"}. Check it, then make it on the board.`,`我根据${f?`“${clip(titleOf(f),36)}”`:"画板"}起草了一个循环动图提示词。看一下，再在画板上生成。`);
+    proposals.push({kind:"gif",title:L("Looping GIF","循环动图"),prompt:L(`Seamless looping GIF of ${subj}`,`「${subj}」的无缝循环动图`)});
   }else if(/\b(image|render|visual|keyframe|illustrat)\b/.test(q)&&!/\b(data|chart|diagram|ui)\b/.test(q)){
     const asked=String(text||"").replace(/^\s*(?:please\s+)?(?:draw|make|generate|create|render|show)\s+(?:me\s+)?(?:an?\s+)?(?:image|picture|render|visual|illustration)\s+(?:of\s+)?/i,"").trim();
     const described=asked&&asked!==String(text||"").trim()?asked:"";
-    const subj=described||(f?titleOf(f):(board.title||"this board"));
-    reply=`I drafted an image prompt from ${described?"your description":f?`“${clip(titleOf(f),36)}”`:`“${clip(board.title||"this board",36)}”`}. Check it, then generate it on the board.`;
-    proposals.push({kind:"image",title:"Visual study",prompt:clip(subj,220)});
+    const subj=described||(f?titleOf(f):(board.title||L("this board","这块画板")));
+    reply=L(`I drafted an image prompt from ${described?"your description":f?`“${clip(titleOf(f),36)}”`:`“${clip(board.title||"this board",36)}”`}. Check it, then generate it on the board.`,`我根据${described?"你的描述":f?`“${clip(titleOf(f),36)}”`:`“${clip(board.title||"这块画板",36)}”`}起草了一个图片提示词。看一下，再在画板上生成。`);
+    proposals.push({kind:"image",title:L("Visual study","视觉小样"),prompt:clip(subj,220)});
   }else if(/\b(search|reference|photo|web|wikimedia)\b/.test(q)){
     const kw=searchQuery(text)||topicOf(f?.text||board.title||"design reference");
-    reply=`Scout can pull public reference imagery so our discussion is anchored in real examples rather than memory.`;
-    proposals.push({kind:"search",title:"Web reference search",query:kw});
+    reply=L(`Scout can search public reference images, so the discussion rests on real examples rather than memory.`,`Scout 可以搜索公开的参考图片，让讨论建立在真实例子上，而不是凭记忆。`);
+    proposals.push({kind:"search",title:L("Reference search","参考搜索"),query:kw});
   }else if(noModelDirections(String(text||""))){
     reply=noModelDirections(String(text||""));
   }else if(/\b(direction|fork|option|plan|next|suggest|idea|compare|tradeoff|versus|vs)\b/.test(q)||copilotMode==="plan"){
@@ -20871,7 +20873,7 @@ const WORKFLOW_TEMPLATES={
       {mode:"story",title:"Sell to the top",plan:"Sell {tp} to the budget owner, as a larger deal with a longer cycle.",test:"Meet 5 budget owners. It fails if fewer than 2 agree to a paid design partnership."},
       {mode:"story",title:"Wait and learn",plan:"Hold {tp} for one quarter and run the cheapest test of the riskiest claim first.",test:"Name the riskiest claim and its test. It fails if the test cannot be run within a month."},
     ],
-    proof(dir){return {title:dir.title+" · pilot plan",kicker:"Option "+dir.letter+", ready to pilot",lede:dir.text,cta:"Start the pilot",items:[
+    proof(dir){return {title:dir.title+" · pilot plan",kicker:"Direction "+dir.letter+", ready to pilot",lede:dir.text,cta:"Start the pilot",items:[
       {title:"Who",body:"The customers or partners the pilot runs with, and how they are found.",tag:"Plan"},
       {title:"How long",body:"The length of the pilot and the date the call is made.",tag:"Plan"},
       {title:"The number",body:dir.test,tag:"Test"},
@@ -23633,9 +23635,12 @@ function renderBoardsPop(){
     <button type="button" class="bp-act" data-rename><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg><span>${L("Rename board","重命名画板")}</span></button>${resetAct}
     ${decN?`<div class="bp-sep"></div>
     <button type="button" class="bp-act" data-dec-time>${ic("clock")}<span>${L("Look back","回看")}</span></button>
-    <button type="button" class="bp-act" data-dec-memo title="${esc(L("Every decision, why, what it rests on, what you set aside","每个决定、理由、依据和搁置的选项"))}">${ic("copy")}<span>${L("Copy decisions as a memo","复制决定纪要")}</span></button>
-    <button type="button" class="bp-act" data-dec-adr>${ic("archive")}<span>${L("Save decision records (MADR)","保存决定记录（MADR）")}</span></button>
-    <button type="button" class="bp-act" data-dec-page title="${esc(L("A read-only page to send your team","只读网页，可以发给团队"))}">${ic("down")}<span>${L("Save decisions as a page","保存决定为网页")}</span></button>`:""}
+    <button type="button" class="bp-act" data-dec-export aria-expanded="false">${ic("down")}<span>${L("Export decisions","导出决定")}</span><svg class="ico bp-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+    <div class="bp-sub" data-dec-sub hidden>
+    <button type="button" class="bp-act" data-dec-memo title="${esc(L("Every decision, why, what it rests on, what you set aside","每个决定、理由、依据和搁置的选项"))}"><span>${L("Copy as a memo","复制为纪要")}</span></button>
+    <button type="button" class="bp-act" data-dec-adr title="${esc(L("One Markdown file per decision, the format engineering teams keep","每个决定一份 Markdown 文件，工程团队常用的格式"))}"><span>${L("Save as records (MADR)","保存为决定记录（MADR）")}</span></button>
+    <button type="button" class="bp-act" data-dec-page title="${esc(L("A read-only page to send your team","只读网页，可以发给团队"))}"><span>${L("Save as a page","保存为网页")}</span></button>
+    </div>`:""}
     <div class="bp-sep"></div>
     <button type="button" class="bp-act" data-settings>${ic("settings")}<span>${L("Settings","设置")}</span><kbd>${IS_MAC?"⌘,":"Ctrl+,"}</kbd></button>
     <div class="bp-sep"></div>
@@ -23654,6 +23659,8 @@ function renderBoardsPop(){
   qs("[data-new-tpl]",pop).onclick=()=>{toggleBoardsPop(false);newBoardDialog()};
   qs("[data-import]",pop).onclick=()=>{toggleBoardsPop(false);$("boardImportIn").click()};
   qs("[data-settings]",pop).onclick=()=>{toggleBoardsPop(false);systemSettingsDialog()};
+  /* three ways out for the same decisions sit behind one row: the menu says "export" once */
+  qs("[data-dec-export]",pop)?.addEventListener("click",e=>{e.stopPropagation();const b=e.currentTarget,sub=qs("[data-dec-sub]",pop),open=sub.hidden;sub.hidden=!open;b.setAttribute("aria-expanded",String(open));if(open)qs("button",sub)?.focus({preventScroll:true})});
   const decAct=(k,f)=>qs(k,pop)?.addEventListener("click",()=>{toggleBoardsPop(false);f()});
   decAct("[data-dec-time]",()=>tvEnter());decAct("[data-dec-memo]",copyDecisionMemo);decAct("[data-dec-adr]",saveDecisionRecords);decAct("[data-dec-page]",saveDecisionPage);
   qs("[data-seed]",pop)?.addEventListener("click",()=>{leaveBoard();const ex=store.get(".board.modwork",null);if(ex&&ex.nodes)board=ex;else board=seed();sel=[];undoStack=[];redoStack=[];clearLineAttachments();syncHistoryBtns();renderAll();openingShot(false);persist();toggleBoardsPop(false)});
@@ -25887,7 +25894,7 @@ function decisionList(){
 }
 function decWhen(t){if(!t)return"";const d=new Date(t),same=new Date().toDateString()===d.toDateString();
   return same?d.toLocaleTimeString(uiLang()==="zh"?"zh-CN":undefined,{hour:"numeric",minute:"2-digit"}):d.toLocaleDateString(uiLang()==="zh"?"zh-CN":undefined,{month:"short",day:"numeric"})}
-const DEC_ST={review:["Review needed","待复核"],trip:["Hit a reopen sign","碰到重开条件"],maybe:["May touch a reopen sign","可能碰到重开条件"],new:["New evidence","有新证据"],ctr:["Countered","有反对证据"],failed:["Test failed","测试未通过"],passed:["Test passed","测试通过"]};
+const DEC_ST={review:["Review needed","待复核"],trip:["Hit a reopen condition","碰到重开条件"],maybe:["May touch a reopen condition","可能碰到重开条件"],new:["New evidence","有新证据"],ctr:["Countered","有反对证据"],failed:["Test failed","测试未通过"],passed:["Test passed","测试通过"]};
 function decRowHTML(e,{rel=null,t=0,old=false,ctr=false,chg=false}={}){
   const k=WEIGHTS[e.weight]?e.weight:"none";
   return `<li><button type="button" class="dv-row ev-k-${k}${ctr?" ctr":""}${old?" old":""}" data-dv-go="${esc(e.id)}" title="${esc(titleOf(e))}">${evIconHTML(k,"ev-ico")}<span class="dv-rt">${esc(clip(titleOf(e),80))}</span>${chg?`<span class="dv-chg" title="${esc(L("Edited or re-weighed since you decided","决定之后改过"))}">${esc(L("Changed","改过了"))}</span>`:""}${rel?`<span class="dv-rel rel-${esc(rel)}">${esc(relName(rel))}</span>`:""}${t?`<time>${esc(decWhen(t))}</time>`:""}</button></li>`}
@@ -25986,14 +25993,14 @@ function decHistoryHTML(claim,dir){
 function decSignsHTML(dir){
   const signs=reopenSigns(dir),pm=dir.premortem?.state,since=dir.held?.t||0;
   if(!signs.length&&!pm&&!decSignAdd.has(dir.id))   // an empty field is noise: one quiet action starts the first sign
-    return `<button type="button" class="dv-sign-add" data-dv-sign-add="${esc(dir.id)}" title="${esc(L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))}">${ic("plus")}<span>${esc(L("Add a reopen sign","添加重开条件"))}</span></button>`;
+    return `<button type="button" class="dv-sign-add" data-dv-sign-add="${esc(dir.id)}" title="${esc(L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))}">${ic("plus")}<span>${esc(L("Reopen if…","重开条件…"))}</span></button>`;
   const byTip=s=>s.by==="you"?"":s.engine==="model"?L("Critic wrote this from a pre-mortem: how this decision could fail","Critic 做事前验尸时写的：这个决定可能怎么失败"):L("Read off the board: a card the decision rests on, or a reason you set an option aside","从画板读出：决定依据的卡片，或你搁置其他方向的理由");
   const rows=signs.map(sg=>{
     const hits=liveHits(sg,since),h=hits.find(x=>!x.maybe)||hits[0],e=h&&byId(h.e);
     const hit=e?`<button type="button" class="dv-hit${h.maybe?" maybe":""}" data-dv-go="${esc(e.id)}" title="${esc(h.why||titleOf(e))}">${ic("right","ico")}<span>${esc(h.maybe?L("May touch: ","可能碰到：")+clip(titleOf(e),70):clip(titleOf(e),80))}</span></button>`:"";
-    return `<li class="dv-sign${e?(h.maybe?" maybe":" hit"):""}"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Reopen sign","重开条件"))}">${esc(sg.text)}</textarea>${sg.by!=="you"?`<span class="dv-by" title="${esc(byTip(sg))}">${sg.engine==="model"?"Critic":L("Board","画板")}</span>`:""}<button type="button" class="dv-sx" data-dv-sign-x="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Remove this sign","删掉这一条"))}" title="${esc(L("Remove","删掉"))}">${ic("x")}</button>${hit}</li>`}).join("");
+    return `<li class="dv-sign${e?(h.maybe?" maybe":" hit"):""}"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Reopen condition","重开条件"))}">${esc(sg.text)}</textarea>${sg.by!=="you"?`<span class="dv-by" title="${esc(byTip(sg))}">${sg.engine==="model"?"Critic":L("Board","画板")}</span>`:""}<button type="button" class="dv-sx" data-dv-sign-x="${esc(dir.id)}:${esc(sg.id)}" aria-label="${esc(L("Remove this condition","删掉这一条"))}" title="${esc(L("Remove","删掉"))}">${ic("x")}</button>${hit}</li>`}).join("");
   const wait=pm?`<p class="dv-kept dv-pm"><span class="dv-pm-d" aria-hidden="true"></span>${esc(L("Critic is imagining how this could fail…","Critic 正在设想它会怎么失败…"))}</p>`:"";
-  const add=signs.length<REOPEN_MAX&&!pm?`<li class="dv-sign add"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign-new="${esc(dir.id)}" placeholder="${esc(signs.length?L("Add another sign","再加一条"):L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))}" aria-label="${esc(L("Add a reopen sign","加一条重开条件"))}"></textarea></li>`:"";
+  const add=signs.length<REOPEN_MAX&&!pm?`<li class="dv-sign add"><i class="dv-sd" aria-hidden="true"></i><textarea class="dv-why" rows="1" data-dv-sign-new="${esc(dir.id)}" placeholder="${esc(signs.length?L("Add another","再加一条"):L("What would you need to see to reopen this?","看到什么，你会重新考虑这个决定？"))}" aria-label="${esc(L("Add a reopen condition","加一条重开条件"))}"></textarea></li>`:"";
   return `<div class="dv-sec dv-ri"><span class="dv-k" title="${esc(L("Signs that would make this decision worth a second look. New evidence is checked against them; the decision never changes on its own.","出现这些情况，就值得重新看这个决定。新证据会和它们比对；决定不会自己改变。"))}">${L("Reopen if","重开条件")}</span>${wait}<ul class="dv-signs">${rows}${add}</ul></div>`;
 }
 function decSaveSign(dir,sid,val){
@@ -26062,7 +26069,7 @@ function decisionMemo(){
   const fromOf=e=>e.prov?.from?` · ${e.prov.from}`:"";
   const out=[`# ${line(board.title)||T("Decisions","决定")}`,"",T(`${decided.length} decided · ${open.length} open · ${day(NOW())}`,`已定 ${decided.length} 个 · 未定 ${open.length} 个 · ${day(NOW())}`)];
   for(const x of decided){
-    const {claim,dir,rests}=x,g=groundOf(dir),st={review:T("Project context changed since","之后项目上下文有变"),failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")}[x.st];
+    const {claim,dir,rests}=x,g=groundOf(dir),st={review:T("Project context changed since","之后项目上下文有变"),failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen condition turned up","出现了重开条件"),maybe:T("A reopen condition may have turned up","可能出现了重开条件")}[x.st];
     out.push("",`## ${lt(dir)}${full(dir)}`,"",`> ${line(claim.text||claim.title||titleOf(claim))}`,"");
     out.push(`- ${K("Decided","决定")}${day(x.at)}${st?` · ${st}`:""}`);
     out.push(`- ${K("Why","理由")}${line(dir.whyYes)||T("(no reason written)","（未写理由）")}`);
@@ -26144,7 +26151,7 @@ function decisionRecords(){
   const wt=e=>e.weight&&WEIGHTS[e.weight]?T(` (${weightLabel(e.weight)})`,`（${weightLabel(e.weight)}）`):"",fromOf=e=>e.prov?.from?` · ${line(e.prov.from)}`:"";
   const iso=t=>{const d=new Date(t||NOW());return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
   const link=madrBoardLink(),today=iso(NOW()),boardName=line(board.title)||T("Untitled board","未命名画板");
-  const st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen sign turned up","出现了重开条件"),maybe:T("A reopen sign may have turned up","可能出现了重开条件")};
+  const st={failed:T("Test failed","测试未通过"),ctr:T("Countered since","之后有反对证据"),new:T("New evidence since","之后有新证据"),passed:T("Test passed","测试通过"),trip:T("A reopen condition turned up","出现了重开条件"),maybe:T("A reopen condition may have turned up","可能出现了重开条件")};
   const list=[...decided].sort((a,b)=>(a.at||0)-(b.at||0));
   return list.map((x,i)=>{
     const {claim,dir,rests}=x,g=groundOf(dir),opts=[dir,...x.aside];
@@ -26153,7 +26160,7 @@ function decisionRecords(){
     const o=["---","status: accepted",`date: ${iso(x.at)}`,`decision-makers: ${madrYaml(who)}`];
     if(consulted.length)o.push(`consulted: ${consulted.map(madrYaml).join(", ")}`);
     o.push("---","",`# ${full(dir)}`,"");
-    o.push(`> ${T(`Snapshot from the board “${boardName}”, exported ${today}. What this decision rests on, its reopen signs and the crew’s re-checks stay live on the board`,`快照，来自画板「${boardName}」，导出于 ${today}。这个决定的依据、重开条件和成员复核都在画板上持续更新`)}${link?T(`: ${link}`,`：${link}`):T(".","。")}`,"");
+    o.push(`> ${T(`Snapshot from the board “${boardName}”, exported ${today}. What this decision rests on, its reopen conditions and the crew’s re-checks stay live on the board`,`快照，来自画板「${boardName}」，导出于 ${today}。这个决定的依据、重开条件和成员复核都在画板上持续更新`)}${link?T(`: ${link}`,`：${link}`):T(".","。")}`,"");
     o.push(`## ${H("ctx")}`,"",line(claim.text||claim.title||titleOf(claim)),"");
     o.push(`## ${H("opts")}`,"");for(const d of opts)o.push(`* ${lt(d)}${full(d)}`);o.push("");
     o.push(`## ${H("out")}`,"",T(`Chosen option: “${lt(dir)}${full(dir)}”, because ${line(dir.whyYes)||"(no reason written)"}`,`选择：「${lt(dir)}${full(dir)}」，因为${line(dir.whyYes)||"（未写理由）"}`),"");

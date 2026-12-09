@@ -43,7 +43,7 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
     check('the option set aside keeps its reason', /### A · Launch at \$8\n\n\* Set aside, because Too little to fund hosted models\./.test(md), md);
     check('More Information keeps what MADR has no field for: grounds with labels and reopen signs', /\* Rests on: [^\n]+· 1 source\n  \* Five founder calls \(Reported\)/.test(md) && /\* Reopen if\n  \* /.test(md), md);
     /* the board menu: the board-wide exports live there now (no Decisions panel) */
-    const menu = async () => { await p.click('#projectBtn'); await p.waitForTimeout(350); };
+    const menu = async () => { await p.click('#projectBtn'); await p.waitForTimeout(350); await p.click('#boardsPop [data-dec-export]'); await p.waitForTimeout(150); };   // the exports sit behind one Export decisions row
     await menu();
     const order = await p.evaluate(() => [...document.querySelectorAll('#boardsPop [data-dec-time],#boardsPop [data-dec-memo],#boardsPop [data-dec-adr],#boardsPop [data-dec-page]')].map(x => x.hasAttribute('data-dec-time') ? 'time' : x.hasAttribute('data-dec-memo') ? 'memo' : x.hasAttribute('data-dec-adr') ? 'adr' : 'page').join());
     check('Save decision records sits in the board menu beside Copy as a memo', order === 'time,memo,adr,page', order);

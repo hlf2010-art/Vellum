@@ -6060,7 +6060,12 @@ const resizeBounds=n=>n?.type==="kanban"||n?.type==="treemap"?[360,920]:n?.type=
    it reads like a page instead of a tall strip. Same card, same colour, no prompt; it narrows back when the words get
    short again (with a gap between the two, so it doesn't flicker while you type). Chosen by hand, it stays put (n.form). */
 const NOTE_LONG_W=360,NOTE_LONG_ON=260,NOTE_LONG_OFF=190;
-function noteTextWeight(s){s=String(s||"");let w=0;for(const ch of s)w+=/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/.test(ch)?2:1;return w+(s.match(/\n/g)||[]).length*18}
+/* read on every card measure (wires, labels, zones), so it counts with three regex passes and remembers recent texts
+   (a per-character test was 0.6 s of every 400-card drag) */
+const noteWeightMemo=new Map();
+function noteTextWeight(s){s=String(s||"");const m=noteWeightMemo.get(s);if(m!==undefined)return m;
+  const w=s.length-(s.match(/[\ud800-\udbff][\udc00-\udfff]/g)||[]).length+(s.match(/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uffef]/g)||[]).length+(s.match(/\n/g)||[]).length*18;
+  if(noteWeightMemo.size>800)noteWeightMemo.clear();noteWeightMemo.set(s,w);return w}
 function noteAutoLong(n,text){const w=noteTextWeight(text);return n._long?w>=NOTE_LONG_OFF:w>=NOTE_LONG_ON}
 function noteLong(n){
   if(!n||n.type!=="note"||n.status==="sketch")return false;
@@ -6125,12 +6130,45 @@ const store=DEMO?{
   set(k,v){if(boardsInDb&&k.startsWith(BOARD_P))return boardSet(k.slice(BOARD_P.length),v);try{localStorage.setItem(KEY+k,JSON.stringify(v));return true}catch{return false}},
   del(k){if(boardsInDb&&k.startsWith(BOARD_P)){boardDel(k.slice(BOARD_P.length));return}try{localStorage.removeItem(KEY+k)}catch{}},
 };
+/* ── problems noticed: a small local log ───────────────────────────────────────────────────────────────────
+   Anything that throws (a redraw step, an unhandled promise, a stray error) is kept here, on this device only, the
+   last 30 within a week, so a person can copy a report from Settings when something looks wrong. Nothing is sent
+   anywhere. A redraw step that throws is logged and skipped; the rest of the redraw still runs (one unknown value
+   in one card used to stop the side map, Copilot and every later step from drawing). */
+const ERR_MAX=30,ERR_TTL=7*864e5;
+let renderStrict=false;   // set while trying a board out (import): a throw must reach the caller
+function errLog(){return (store.get(".errors",[])||[]).filter(r=>r&&NOW()-r.t<ERR_TTL)}
+function noteError(where,e){
+  try{if(e&&typeof e==="object"){if(e.__noted)return;try{e.__noted=1}catch{}}
+    const msg=String(e?.message||e||"").slice(0,240),stack=String(e?.stack||"").split("\n").slice(1,4).map(x=>x.trim()).join(" | ").slice(0,300);
+    const list=errLog(),last=list[list.length-1];
+    if(last&&last.where===where&&last.msg===msg){last.n=(last.n||1)+1;last.t=NOW()}else list.push({t:NOW(),where:String(where).slice(0,60),msg,stack});
+    store.set(".errors",list.slice(-ERR_MAX));
+  }catch{}
+}
+/* a redraw step: logged and skipped if it throws, and the error still surfaces (console, tests) without stopping the rest */
+function renderStep(name,f){if(renderStrict)return f();try{return f()}catch(e){noteError("render "+name,e);setTimeout(()=>{throw e},0)}}
+if(!DEMO){
+  addEventListener("error",ev=>{if(ev.error||ev.message)noteError("page",ev.error||ev.message)});
+  addEventListener("unhandledrejection",ev=>noteError("promise",ev.reason));
+}
+function errReport(){
+  const list=errLog();
+  return [`${typeof appBrand==="function"?appBrand():"Sympo"} problem report · ${new Date().toISOString()}`,navigator.userAgent,`${list.length} problem${list.length===1?"":"s"} in the last 7 days`,""]
+    .concat(list.map(r=>`${new Date(r.t).toISOString()}  ${r.where}${r.n>1?` ×${r.n}`:""}\n  ${r.msg}${r.stack?`\n  at ${r.stack}`:""}`)).join("\n");
+}
 const pictureShapes=store.get(".pictureShapes",{});   // media key → "w/h"; kept beside the boards, never in them, so a backup never sees a change nobody made
 const pictureShape=k=>k&&/^\d+\/\d+$/.test(pictureShapes[k]||"")?pictureShapes[k]:"";
 if(DEMO){store.set(".lang",DEMO.lang);if(DEMO.theme)store.set(".theme",DEMO.theme);document.body.classList.add("is-demo")}
 function blank(title=""){return {id:uid(),title,speak:"matters",memory:"",mcpContext:[],nodes:[],edges:[],adopted:{},threads:{},pins:{},copilot:[],log:[],proposals:[],changes:[],cam:null,zoneW:BAY,zones:[ZONE_MIN,ZONE_MIN,ZONE_MIN,ZONE_MIN],created:NOW(),updated:NOW()}}
 let board, sel=[], undoStack=[], redoStack=[], saveT=0, storageOk=true, idbBoardOk=false, selectedEdgeId=null;
-const byId=id=>board.nodes.find(n=>n.id===id);
+/* id → card, through an index checked on every hit: a hit is only trusted while the card at that place still has that
+   id; a stale one rebuilds it, and a miss falls back to the plain scan (so a card added since is still found) */
+let byIdArr=null,byIdIx=null;
+function byIdIndex(ns){byIdArr=ns;byIdIx=new Map();for(let i=0;i<ns.length;i++){const n=ns[i];if(n&&!byIdIx.has(n.id))byIdIx.set(n.id,i)}}
+const byId=id=>{const ns=board.nodes;
+  if(byIdArr===ns){const i=byIdIx.get(id);if(i!==undefined){const n=ns[i];if(n&&n.id===id)return n;byIdIndex(ns);const j=byIdIx.get(id);return j===undefined?undefined:ns[j]}}
+  const n=ns.find(n=>n&&n.id===id);if(n)byIdIndex(ns);return n};
 const isNodeHidden=n=>!!(n&&(n.hidden||n.archived||n.tombstone||digFolded(n)));
 const selected=()=>sel.map(byId).filter(n=>n&&!isNodeHidden(n));
 const one=()=>{const s=selected();return s.length===1?s[0]:null};
@@ -8663,7 +8701,12 @@ function flyTo(t,ms=650){
     cam={x:f.x+(t.x-f.x)*e,y:f.y+(t.y-f.y)*e,s:f.s+(t.s-f.s)*e};paintCam(k<1);if(k<1)camAnim=requestAnimationFrame(step);else{camAnim=0;world.classList.remove("is-moving");res()}};camAnim=requestAnimationFrame(step)});
 }
 function zoomAt(f,sx,sy,fast=false){const s=clamp(cam.s*f,.12,2.2),w=toWorld(sx,sy);cam={s,x:sx-w.x*s,y:sy-w.y*s};paintCam(fast)}
-function viewRect(){const r=wall.getBoundingClientRect();const top=70,bottom=r.height<700?150:130;const cpOpen=!!document.body.classList.contains("copilot-open")&&innerWidth>640;return {w:r.width,h:r.height,top,bottom,left:r.width<640?16:76,right:cpOpen?424:16}}
+/* the board's size, kept by a ResizeObserver: reading it from layout forced a full relayout of every card in the middle
+   of a drop (0.17 s of the 400-card drop) */
+let wallSize=null;
+try{new ResizeObserver(es=>{const e=es[es.length-1],b=e?.borderBoxSize?.[0];if(b)wallSize={width:b.inlineSize,height:b.blockSize};else wallSize=null}).observe(wall)}catch{}
+addEventListener("resize",()=>{wallSize=null});
+function viewRect(){const r=wallSize&&wallSize.width?wallSize:wall.getBoundingClientRect();const top=70,bottom=r.height<700?150:130;const cpOpen=!!document.body.classList.contains("copilot-open")&&innerWidth>640;return {w:r.width,h:r.height,top,bottom,left:r.width<640?16:76,right:cpOpen?424:16}}
 function bbox(ns){let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const n of ns){const w=nodeW(n),h=nodeH(n);x0=Math.min(x0,n.x);y0=Math.min(y0,n.y);x1=Math.max(x1,n.x+w);y1=Math.max(y1,n.y+h)}return {x0,y0,x1,y1}}
 function camFor(b,maxS=1){const v=viewRect(),aw=v.w-v.left-v.right,ah=v.h-v.top-v.bottom;const s=clamp(Math.min(aw/(b.x1-b.x0),ah/(b.y1-b.y0),maxS),.15,2);return {s,x:v.left+(aw-(b.x1-b.x0)*s)/2-b.x0*s,y:v.top+(ah-(b.y1-b.y0)*s)/2-b.y0*s}}
 function focusNodes(ns,maxS=1,ms=650){if(!ns.length)return;const b=bbox(ns);return flyTo(camFor({x0:b.x0-40,y0:b.y0-40,x1:b.x1+40,y1:b.y1+40},maxS),ms)}
@@ -10442,16 +10485,17 @@ function findMatches(){
 }
 function renderNodes(){
   if(board?.freeform){const was=$("bays").hidden;if(was!==lanesHidden())renderBays();else renderBlankInvite()}
-  const keep=new Set(),vis=visibleNodes();
+  const keep=new Set(),vis=visibleNodes(),have=new Map();
+  for(const c of nodesEl.children)if(c.dataset.id&&!have.has(c.dataset.id))have.set(c.dataset.id,c);
   const hasFind=findOpen&&!!findQuery.trim();
   const matches=hasFind?findMatches():[];
   const hitIds=new Set(matches.map(m=>m.id));
   const curId=hasFind&&matches.length?matches[clamp(findIdx,0,matches.length-1)]?.id:null;
   for(const n of vis){
     keep.add(n.id);
-    let el=nodesEl.querySelector(`[data-id="${n.id}"]`);
+    let el=have.get(n.id);
     const sig=sigOf(n);
-    if(!el){el=document.createElement("article");el.dataset.id=n.id;nodesEl.appendChild(el)}
+    if(!el){el=document.createElement("article");el.dataset.id=n.id;nodesEl.appendChild(el);have.set(n.id,el)}
     if(el._sig!==sig){
       if(el._sig&&el.querySelector("[contenteditable]:focus,input:focus,textarea:focus"))continue;
       const rszT=esc(Lang("Drag to resize · double-click resets","拖动调整宽度 · 双击复原")),rszHTML=RESIZABLE_TYPES.has(n.type)?`<span class="card-resize is-l" data-resize="wl" title="${rszT}" aria-hidden="true"></span><span class="card-resize is-r" data-resize="wr" title="${rszT}" aria-hidden="true"></span>`:"";
@@ -10478,11 +10522,16 @@ function renderNodes(){
     el.setAttribute("aria-label",(n.status==="sketch"?"Sketch: ":"")+n.type+": "+titleOf(n));el.tabIndex=-1;el.dataset.t=clip(n.type==="print"&&(n.title||n.spec?.title)?`No. ${n.ed} · ${n.title||n.spec.title}`:titleOf(n),90);
   }
   qsa("[data-id]",nodesEl).forEach(el=>{if(!keep.has(el.dataset.id))el.remove()});
-  for(const n of vis){const el=nodesEl.querySelector(`[data-id="${n.id}"]`);if(el)n._h=el.classList.contains("xp")?(+el.dataset.restH||n._h):el.offsetHeight}
+  for(const n of vis){const el=have.get(n.id);if(el&&el.isConnected)n._h=el.classList.contains("xp")?(+el.dataset.restH||n._h):el.offsetHeight}
   if(xpId&&!nodeEl(xpId)?.classList.contains("xp"))xpId=null;
   if(lastLod==="far")queueFarLines();
 }
-const nodeEl=id=>nodesEl.querySelector(`[data-id="${id}"]`);
+/* a card's element, remembered (a selector scan per call was a measurable part of every drag frame); a remembered
+   element that left the board or changed card is looked up again */
+const nodeElMemo=new Map();
+const nodeEl=id=>{let el=nodeElMemo.get(id);if(el&&el.parentNode===nodesEl&&el.dataset.id===id)return el;
+  el=null;for(const c of nodesEl.children)if(c.dataset.id===id){el=c;break}
+  if(el)nodeElMemo.set(id,el);else nodeElMemo.delete(id);return el};
 
 /* ── wires ───────────────────────────────────────────────────────────── */
 function portPoint(n,side){
@@ -10504,7 +10553,13 @@ function edgeEndpoints(a,b,sa,sb){
   const d=Math.max(48,Math.hypot(p2.x-p1.x,p2.y-p1.y)*.42);
   return {x1:p1.x,y1:p1.y,cx1:p1.x+p1.vx*d,cy1:p1.y+p1.vy*d,cx2:p2.x+p2.vx*d,cy2:p2.y+p2.vy*d,x2:p2.x,y2:p2.y,sa:s1,sb:s2};
 }
+/* a line's tapered root only changes when its ends move: a drag redraws every line, so keep the ones that stayed put */
+const taperMemo=new Map();
 function taperRootPath(p){
+  const key=p.x1+","+p.y1+","+p.cx1+","+p.cy1+","+p.cx2+","+p.cy2+","+p.x2+","+p.y2,hit=taperMemo.get(key);if(hit)return hit;
+  const d=taperRootPath0(p);if(taperMemo.size>1500)taperMemo.clear();taperMemo.set(key,d);return d;
+}
+function taperRootPath0(p){
   const {x1,y1,cx1,cy1,cx2,cy2,x2,y2}=p,L=[],R=[];const N=24;
   for(let i=0;i<=N;i++){
     const t=i*0.025,u=1-t,w=1.9*(1-i/N);
@@ -10630,17 +10685,21 @@ function originShown(e){
 }
 /* A relation's label sits at the middle of its line, unless a card is there (a line between cards stacked in one column
    runs behind the cards between them). Then it slides along the line to the nearest point clear of every card. */
-function relTagPoint(ep,a,b){
+/* the boxes a label must keep clear of, measured once per redraw (it was every card, per label, per try: 1 s a drag) */
+function tagBoxes(){const pad=14,out=[];for(const n of visibleNodes())if(n.type!=="group"){const w=nodeW(n),h=nodeH(n);out.push([n.x-pad-36,n.y-pad,n.x+w+pad+36,n.y+h+pad])}return out}
+function relTagPoint(ep,a,b,boxes=tagBoxes()){
   const at=t=>{const u=1-t;return {x:u*u*u*ep.x1+3*u*u*t*ep.cx1+3*u*t*t*ep.cx2+t*t*t*ep.x2,y:u*u*u*ep.y1+3*u*u*t*ep.cy1+3*u*t*t*ep.cy2+t*t*t*ep.y2}};
-  const mid=at(.5),pad=14;
-  const cards=visibleNodes().filter(n=>n.type!=="group");
-  const covered=pt=>cards.some(n=>{const w=nodeW(n),h=nodeH(n);return pt.x>n.x-pad-36&&pt.x<n.x+w+pad+36&&pt.y>n.y-pad&&pt.y<n.y+h+pad});
+  const mid=at(.5);
+  /* only boxes that reach the curve's hull can cover a point on it */
+  const hx0=Math.min(ep.x1,ep.cx1,ep.cx2,ep.x2),hx1=Math.max(ep.x1,ep.cx1,ep.cx2,ep.x2),hy0=Math.min(ep.y1,ep.cy1,ep.cy2,ep.y2),hy1=Math.max(ep.y1,ep.cy1,ep.cy2,ep.y2);
+  const near=boxes.filter(r=>r[2]>hx0&&r[0]<hx1&&r[3]>hy0&&r[1]<hy1);
+  const covered=pt=>near.some(r=>pt.x>r[0]&&pt.x<r[2]&&pt.y>r[1]&&pt.y<r[3]);
   if(!covered(mid))return mid;
   for(let k=1;k<=9;k++)for(const t of [.5-k*.05,.5+k*.05]){const pt=at(t);if(!covered(pt))return pt}
   return mid;
 }
 function drawWires(){
-  let h="",hits="";const outSide=new Map(),inSide=new Map();
+  let h="",hits="",boxes=null;const outSide=new Map(),inSide=new Map();
   const visEdges=[],bonds=[],tags=[];
   for(const e of board.edges){
     const a=byId(e.a),b=byId(e.b);if(!a||!b||isNodeHidden(a)||isNodeHidden(b))continue;
@@ -10665,7 +10724,7 @@ function drawWires(){
     const faded=b.type==="direction"&&board.adopted[b.idea]&&board.adopted[b.idea]!==b.id;
     const ep=edgeEndpoints(a,b,...wireSides(a,b,outSide.get(a.id),inSide.get(b.id))),d=`M${ep.x1},${ep.y1} C${ep.cx1},${ep.cy1} ${ep.cx2},${ep.cy2} ${ep.x2},${ep.y2}`,dt=edgeDepType(e,a,b);
     const cls=["w",e.rel?"":"origin",e.kind==="src"||dt==="reference"?"src":"",L&&e.kind!=="src"?"pg"+L:"",sk?"sk":"",faded?"faded":"",selectedEdgeId===e.id?"edge-sel":"",freshEdges.has(e.id)?"grow":"",e.rel?"rel rel-"+e.rel:"",Math.abs(bayOf(a)-bayOf(b))>1?"far":""].filter(Boolean).join(" ");
-    if(e.rel&&(e.rel!=="related"||e.note))tags.push({e,...relTagPoint(ep,a,b)});
+    if(e.rel&&(e.rel!=="related"||e.note))tags.push({e,...relTagPoint(ep,a,b,boxes||(boxes=tagBoxes()))});
     const far=Math.abs(bayOf(a)-bayOf(b))>1?"far":"";
     const rcls=["w-root",L&&e.kind!=="src"?"pg"+L:"",faded?"faded":"",far].filter(Boolean).join(" ");
     h+=`<path class="${cls}" data-dep="${dt}" d="${d}" ${e.rel?"":'marker-end="url(#originArrow)"'} ${freshEdges.has(e.id)?'style="--len:900"':""}/>`;
@@ -12449,14 +12508,29 @@ function markUnsourced(){
     else if(based&&n.noBasis){delete n.noBasis;if(n.wBy?.who==="rules"&&n.weight==="proposed"){delete n.weight;delete n.wBy}}
   }
 }
-function renderAll(){palHintCheck();if(DEMO)renderDemoCue();markUnsourced();splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board);
-  litCache=null;renderBays();renderNodes();drawWires();renderRail();renderCrew();renderMargin();renderSelbar();renderBars();renderLineCtx();renderWirePop?.();syncHistoryBtns?.();syncCopilotBoard?.();if(typeof renderDecisions==="function")renderDecisions();if(typeof renderPctx==="function")renderPctx();
-  $("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+appBrand();
+function renderAll(){const R=renderStep;repairBoard(board);
+  R("prep",()=>{palHintCheck();if(DEMO)renderDemoCue();markUnsourced();splitRelOrigin();fitZones();reflowZones();if(board&&(!changeShadow||changeShadow.id!==board.id))changeShadow=shadowOf(board)});
+  litCache=null;R("bays",renderBays);R("cards",renderNodes);R("lines",drawWires);R("rail",renderRail);R("crew",renderCrew);R("margin",renderMargin);R("selbar",renderSelbar);R("bars",renderBars);R("line",renderLineCtx);R("wirepop",()=>renderWirePop?.());R("history",()=>syncHistoryBtns?.());R("copilot",()=>syncCopilotBoard?.());R("decisions",()=>{if(typeof renderDecisions==="function")renderDecisions()});R("context",()=>{if(typeof renderPctx==="function")renderPctx()});
+  R("title",()=>{$("projectName").textContent=board.title||"Untitled board";document.title=(board.title?board.title+" · ":"")+appBrand();
   const archCount=board.nodes.filter(n=>!n.tombstone&&n.archived).length;
   const hidCount=board.nodes.filter(n=>!n.tombstone&&isNodeHidden(n)&&!n.archived&&!digFolded(n)&&n.cl?.kind!=="deck").length;
   const offCount=archCount+hidCount;
-  if($("archiveBtn")){$("archiveBtn").hidden=!offCount;$("archCount").textContent=offCount;$("archiveBtn").title=hidCount&&archCount?`Covered (${hidCount}) · Archived (${archCount})`:hidCount?`Covered cards (${hidCount})`:`Archived cards (${archCount})`}
-  renderStrip();renderReview();renderNarr();paintEdges();paintMap();renderAdvPop();if(typeof findOpen!=="undefined"&&findOpen)renderFindBar?.();
+  if($("archiveBtn")){$("archiveBtn").hidden=!offCount;$("archCount").textContent=offCount;$("archiveBtn").title=hidCount&&archCount?`Covered (${hidCount}) · Archived (${archCount})`:hidCount?`Covered cards (${hidCount})`:`Archived cards (${archCount})`}});
+  R("strip",renderStrip);R("review",renderReview);R("narr",renderNarr);R("edges",paintEdges);R("map",paintMap);R("advice",renderAdvPop);R("find",()=>{if(typeof findOpen!=="undefined"&&findOpen)renderFindBar?.()});
+}
+/* A board read from storage is checked once before it is drawn: a hole in the card list, a card with no place, or a
+   missing edge list would stop the whole board from drawing. Only what cannot be drawn is mended (a missing position
+   gets one, an empty slot in the list goes); ids, types and everything a person wrote are left as they are. */
+const repairedBoards=new WeakSet();
+function repairBoard(b){
+  if(!b||typeof b!=="object"||repairedBoards.has(b))return;repairedBoards.add(b);
+  if(!Array.isArray(b.nodes))b.nodes=[];
+  if(b.nodes.some(n=>!n||typeof n!=="object"))b.nodes=b.nodes.filter(n=>n&&typeof n==="object");
+  b.nodes.forEach((n,i)=>{if(typeof n.id!=="string"||!n.id)n.id=uid();if(!Number.isFinite(n.x))n.x=(i%6)*300;if(!Number.isFinite(n.y))n.y=Math.floor(i/6)*300});
+  if(!Array.isArray(b.edges))b.edges=[];
+  if(b.edges.some(e=>!e||typeof e!=="object"))b.edges=b.edges.filter(e=>e&&typeof e==="object");
+  for(const k of ["adopted","threads","pins"])if(!b[k]||typeof b[k]!=="object"||Array.isArray(b[k]))b[k]={};
+  for(const k of ["log","copilot"])if(!Array.isArray(b[k]))b[k]=[];
 }
 
 /* ── advisor co-work pins & humanized thinking whisper ─────────────────── */
@@ -23578,7 +23652,7 @@ async function importBoardFile(file){
     }
     if(parsed?.cold&&typeof parsed.cold==="object")await coldPutAll(b.id,parsed.cold);
     board=b;sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;syncHistoryBtns();
-    try{renderAll()}catch(err){board=prev;cam=prevCam;renderAll();paintCam();return toast(L("That board file is damaged, so nothing was changed.","这个画板文件已损坏，当前画板没有改动。"))}
+    renderStrict=true;try{renderAll()}catch(err){renderStrict=false;board=prev;cam=prevCam;renderAll();paintCam();return toast(L("That board file is damaged, so nothing was changed.","这个画板文件已损坏，当前画板没有改动。"))}finally{renderStrict=false}
     await restoreMedia();if(board.cam){cam=board.cam;paintCam()}else fitAll();
     renderCopilot?.();persistNow();
     const skipped=clean._dropped,gone=lost+(Number(parsed?.missing)||0);
@@ -23826,6 +23900,7 @@ function systemSettingsDialog(){
     <section class="sh-sec"><h3>${L("Data & support","数据与支持")}</h3>
       <div class="sys-group">
         <div class="sys-row" style="cursor:default"><span class="sys-row-txt"><b>${L("Export board","导出画板")}</b><small data-backup-note>${esc(backupLine())}</small></span><button type="button" class="sys-act-btn" data-export>${L("Export","导出")}</button></div>
+        ${(()=>{const n=errLog().reduce((a,r)=>a+(r.n||1),0);return n?`<div class="sys-row" style="cursor:default"><span class="sys-row-txt"><b>${L("Problems noticed","发现的问题")}</b><small>${esc(L(`${n} in the last 7 days, kept on this device`,`近 7 天 ${n} 次，只存在这台设备上`))}</small></span><button type="button" class="sys-act-btn" data-err-copy>${L("Copy report","复制报告")}</button></div>`:""})()}
         <button type="button" class="sys-row" data-act2="help"><span class="sys-row-txt"><b>${L("Shortcuts & tutorial","快捷键与教程")}</b></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
       </div>
       <p class="sys-note">${L("Saved in this browser","保存在这个浏览器里")}</p>
@@ -23839,6 +23914,7 @@ function systemSettingsDialog(){
   if(sfxSw)sfxSw.onclick=()=>{const on=sfxSw.getAttribute("aria-checked")!=="true";store.set(".sfx",on?"on":"off");sfxSw.setAttribute("aria-checked",String(on));sfxVolRow?.classList.toggle("is-dim",!on);if(sfxSl)sfxSl.disabled=!on;if(sfxTst)sfxTst.disabled=!on;if(on)sfx("pop")};
   if(sfxSl){const icoOn='<svg class="ico" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg>',icoOff='<svg class="ico" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M3 3l18 18"/></svg>';sfxSl.oninput=()=>{const v=clamp(Number(sfxSl.value)||0,0,100);store.set(".sfxVol",v);sfxSl.style.setProperty("--p",v+"%");if(sfxTxt)sfxTxt.textContent=v+"%";if(sfxTst)sfxTst.innerHTML=v>0?icoOn:icoOff;_sfxSetGain(v)};sfxSl.onchange=()=>sfx("pop")}
   if(sfxTst)sfxTst.onclick=()=>sfx("done");
+  {const ec=qs("[data-err-copy]",d);if(ec)ec.onclick=async()=>{let ok=false;try{await navigator.clipboard.writeText(errReport());ok=true}catch{}toast(ok?L("Report copied. Paste it wherever you ask for help.","报告已复制，可以粘贴到求助的地方。"):L("Couldn't copy the report.","没能复制报告。"))}}
   {const nm=qs("#sysMyName",d);if(nm){const save=()=>{const v=nm.value.trim().slice(0,40);if(v)store.set(".me",v);else store.del(".me");renderNodes()};nm.oninput=save;nm.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();nm.blur()}}}}
   d.querySelectorAll("[data-act2]").forEach(b=>b.onclick=()=>{
     const a=b.dataset.act2;
@@ -24080,7 +24156,12 @@ function baseNow(){return {id:board.id,rev:board.rev||null,updated:board.updated
 function markSaved(){try{setBase(baseNow())}catch{setBase(null)}pendingSave=null}
 function stampRev(b=board){const rev=uid();b.rev=rev;b.revs=[...(Array.isArray(b.revs)?b.revs:[]),rev].slice(-32);return rev}
 /* a write is pending until seen to survive; a board's first write (new, imported, sample) is its base */
-function noteWrite(ok){if(!ok)return;try{const w=baseNow();if(!savedBase||savedBase.id!==board.id){setBase(w);pendingSave=null}else pendingSave=w}catch{pendingSave=null}}
+/* once there is real work on this device, ask the browser to keep the database through storage pressure (Safari and
+   Chrome otherwise may clear it after a while unvisited); asked once per session, no prompt in Chrome or Safari */
+let askedPersist=false;
+function askKeepStorage(){if(askedPersist||DEMO||!board||board.id==="showcase"||!board.nodes?.length)return;askedPersist=true;
+  try{navigator.storage?.persisted?.().then(p=>{if(!p)navigator.storage.persist?.().catch(()=>{})}).catch(()=>{})}catch{}}
+function noteWrite(ok){if(!ok)return;askKeepStorage();try{const w=baseNow();if(!savedBase||savedBase.id!==board.id){setBase(w);pendingSave=null}else pendingSave=w}catch{pendingSave=null}}
 /* a stored version this window has not seen: its rev is not one this board was built on, or it was saved later
    than this window's last save without a new rev (a window still running an older version keeps the rev it loaded) */
 const unseen=nb=>(nb.rev&&!(board.revs||[]).includes(nb.rev))||(nb.updated||0)>Math.max(board.updated||0,savedBase?.updated||0);

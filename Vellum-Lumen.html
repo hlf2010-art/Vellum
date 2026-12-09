@@ -9160,14 +9160,14 @@ function todoListHTML(n,forMargin=false){
   const items=n.items||[],done=items.filter(i=>i.done).length,pct=items.length?Math.round(done*100/items.length):0,sk=n.status==="sketch";
   const attr=forMargin?"m":"a",tCmd=forMargin?"toggle-item":"toggle";
   const bar=items.length?`<div class="todo-bar" aria-hidden="true"><i style="width:${pct}%"></i></div>`:"";
-  const list=items.length?`<ul class="todo">${items.map((it,i)=>{const key=`${n.id}:${i}`;return `<li class="${it.done?"done":""}${!sk&&todoSelKey===key?" todo-sel":""}"${sk?"":` data-todo-key="${esc(key)}"`}><button type="button" class="todo-chk" data-${attr}="${tCmd}" data-i="${i}" aria-label="${it.done?"Mark not done":"Mark done"}">${it.done?ic("check"):""}</button><span class="todo-txt" data-${attr}-item="${i}"${sk?"":' title="Click for actions · Double-click to edit"'}>${esc(it.t)}</span>${sk?"":`<span class="todo-acts">${items.length>1?`<button type="button" class="todo-mv" data-${attr}="mv-up" data-i="${i}"${i===0?" disabled":""} title="Move up" aria-label="Move up">${ic("up")}</button><button type="button" class="todo-mv" data-${attr}="mv-dn" data-i="${i}"${i===items.length-1?" disabled":""} title="Move down" aria-label="Move down">${ic("dn")}</button>`:""}<button type="button" class="todo-del" data-${attr}="del-item" data-i="${i}" title="${Lang("Remove item","删除事项")}" aria-label="${Lang("Remove item","删除事项")}">${ic("trash")}</button></span>`}</li>`}).join("")}</ul>`:`<p class="todo-empty">${Lang("No items left","没有剩下的事项")}</p>`;
-  const add=(forMargin&&!sk)?`<div class="todo-add"><input type="text" data-todo-add="${n.id}" placeholder="+ Add item…" aria-label="Add action item"><button type="button" data-${attr}="add-item" hidden>Add</button></div>`:"";
+  const list=items.length?`<ul class="todo">${items.map((it,i)=>{const key=`${n.id}:${i}`;return `<li class="${it.done?"done":""}${!sk&&todoSelKey===key?" todo-sel":""}"${sk?"":` data-todo-key="${esc(key)}"`}><button type="button" class="todo-chk" data-${attr}="${tCmd}" data-i="${i}" aria-label="${it.done?Lang("Mark not done","标为未完成"):Lang("Mark done","标为完成")}">${it.done?ic("check"):""}</button><span class="todo-txt" data-${attr}-item="${i}"${sk?"":` title="${Lang("Click for actions · Double-click to edit","点按查看操作 · 双击修改")}"`}>${esc(it.t)}</span>${sk?"":`<span class="todo-acts">${items.length>1?`<button type="button" class="todo-mv" data-${attr}="mv-up" data-i="${i}"${i===0?" disabled":""} title="${Lang("Move up","上移")}" aria-label="${Lang("Move up","上移")}">${ic("up")}</button><button type="button" class="todo-mv" data-${attr}="mv-dn" data-i="${i}"${i===items.length-1?" disabled":""} title="${Lang("Move down","下移")}" aria-label="${Lang("Move down","下移")}">${ic("dn")}</button>`:""}<button type="button" class="todo-del" data-${attr}="del-item" data-i="${i}" title="${Lang("Remove item","删除事项")}" aria-label="${Lang("Remove item","删除事项")}">${ic("trash")}</button></span>`}</li>`}).join("")}</ul>`:`<p class="todo-empty">${Lang("No items left","没有剩下的事项")}</p>`;
+  const add=(forMargin&&!sk)?`<div class="todo-add"><input type="text" data-todo-add="${n.id}" placeholder="${Lang("+ Add item…","+ 添加事项…")}" aria-label="${Lang("Add action item","添加行动事项")}"><button type="button" data-${attr}="add-item" hidden>${Lang("Add","添加")}</button></div>`:"";
   return bar+list+add;
 }
 function synPointsHTML(n,forMargin=false){
   const pts=n.points||[],sk=n.status==="sketch",attr=forMargin?"m":"a";
-  const list=pts.length?`<ul class="syn">${pts.map((p,i)=>`<li><span class="syn-txt" data-${attr}-syn="${i}"${sk?"":' title="Double-click to edit"'}>${mdLite(p)}</span>${sk?"":`<button type="button" class="syn-del" data-${attr}="del-syn" data-i="${i}" title="${Lang("Remove point","删除要点")}" aria-label="${Lang("Remove point","删除要点")}">${ic("trash")}</button>`}</li>`).join("")}</ul>`:`<p class="todo-empty">${Lang("No points yet","还没有要点")}</p>`;
-  const add=(forMargin&&!sk)?`<div class="todo-add"><input type="text" data-syn-add="${n.id}" placeholder="+ Add point…" aria-label="Add synthesis point"><button type="button" data-m="add-syn" hidden>Add</button></div>`:"";
+  const list=pts.length?`<ul class="syn">${pts.map((p,i)=>`<li><span class="syn-txt" data-${attr}-syn="${i}"${sk?"":` title="${Lang("Double-click to edit","双击修改")}"`}>${mdLite(p)}</span>${sk?"":`<button type="button" class="syn-del" data-${attr}="del-syn" data-i="${i}" title="${Lang("Remove point","删除要点")}" aria-label="${Lang("Remove point","删除要点")}">${ic("trash")}</button>`}</li>`).join("")}</ul>`:`<p class="todo-empty">${Lang("No points yet","还没有要点")}</p>`;
+  const add=(forMargin&&!sk)?`<div class="todo-add"><input type="text" data-syn-add="${n.id}" placeholder="${Lang("+ Add point…","+ 添加要点…")}" aria-label="${Lang("Add synthesis point","添加综合要点")}"><button type="button" data-m="add-syn" hidden>${Lang("Add","添加")}</button></div>`:"";
   return list+add;
 }
 function toggleListItem(n,i){
@@ -24219,9 +24219,9 @@ function activitySettingsDialog(opts={}){
     <div class="sh-id"><h2>${L("Activity","活动记录")}</h2></div>
     <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
   <div class="sh-main" style="gap:8px">
-    ${rows.length?`<div class="sys-group">${rows.map(r=>{const t=byId(r.node);const ag=AGENTS[r.who];return `<button type="button" class="sys-row" ${t?`data-act-go="${esc(t.id)}"`:"disabled style=\"cursor:default\""}><span class="sys-row-txt"><b>${ag?esc(ag.name):esc(r.who||"System")}</b><small>${logHtml(r.html)} · ${ago(r.t)}</small></span>${t?`<svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg>`:""}</button>`}).join("")}</div>`:`<p class="sys-note" style="margin:24px auto;text-align:center">${L("No activity recorded on this board yet.","当前画板暂无活动记录。")}</p>`}
+    ${rows.length?`<div class="sys-group">${rows.map(r=>{const t=byId(r.node);const ag=AGENTS[r.who];return `<button type="button" class="sys-row" ${t?`data-act-go="${esc(t.id)}"`:"disabled style=\"cursor:default\""}><span class="sys-row-txt"><b>${ag?esc(ag.name):r.who==="you"?L("You","你"):esc(r.who||L("System","系统"))}</b><small>${logHtml(r.html)} · ${ago(r.t)}</small></span>${t?`<svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg>`:""}</button>`}).join("")}</div>`:`<p class="sys-note" style="margin:24px auto;text-align:center">${L("No activity recorded on this board yet.","当前画板暂无活动记录。")}</p>`}
   </div>
-  <footer class="sh-foot"><span class="sp"></span><button type="button" class="cbtn solid" data-d="close" style="height:32px;padding:0 16px;font-size:13px">Done</button></footer>`;
+  <footer class="sh-foot"><span class="sp"></span><button type="button" class="cbtn solid" data-d="close" style="height:32px;padding:0 16px;font-size:13px">${L("Done","完成")}</button></footer>`;
   if(!dlg.open)dlg.showModal();
   if(onBack)qs("[data-sh-back]",dlg)?.addEventListener("click",()=>onBack());
   qsa("[data-act-go]",dlg).forEach(b=>b.onclick=()=>{const t=byId(b.dataset.actGo);dlg.close();if(t){select([t.id]);focusNodes([t],1)}});
@@ -27833,7 +27833,7 @@ if(!IS_MAC)for(const [en,zh] of Object.entries(ZH_ATTR)){const k=keyText(en);if(
 const attrOrig=new WeakMap();
 function syncAttrLang(){
   const zh=uiLang()==="zh",ATTRS=["title","aria-label","data-tip","placeholder"];
-  for(const root of [qs("header.top"),$("topTools"),$("map"),$("line"),$("island"),$("wall"),$("reviewPop"),$("crewPop")]){if(!root)continue;
+  for(const root of [qs("header.top"),$("topTools"),$("map"),$("line"),$("island"),$("wall"),$("reviewPop"),$("crewPop"),$("strip"),$("boardsPop")]){if(!root)continue;
     for(const el of root.id==="wall"?[root]:[root,...root.querySelectorAll("[title],[aria-label],[data-tip],[placeholder]")]){
       if(el.closest(".card"))continue;
       for(const a of ATTRS){const v=el.getAttribute(a);if(v==null)continue;let o=attrOrig.get(el);

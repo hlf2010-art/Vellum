@@ -83,7 +83,7 @@ const lastToast = p => p.evaluate(() => [...document.querySelectorAll('#toasts .
       const c2 = await ctxOf(browser);
       await c2.addInitScript(() => { const set = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (String(k).includes('.board.') && window.__fullDisk) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v) }; });
       const q = await page(c2); await q.goto(base); await q.waitForTimeout(1800);
-      await q.evaluate(() => { window.__fullDisk = true; indexedDB.open = () => { throw new Error('no idb') }; idbBoardOk = false; });
+      await q.evaluate(() => { window.__fullDisk = true; indexedDB.open = () => { throw new Error('no idb') }; idbBoardOk = false; boardDb = null; });
       await q.evaluate(() => { try { putBoardIdb = async () => { throw new Error('no idb') } } catch {} const n = board.nodes.find(n => n.type === 'idea'); n.title = 'Will not save'; n.updated = NOW(); persist(); }); await q.waitForTimeout(1200);
       const warn = await q.evaluate(() => [...document.querySelectorAll('#toasts > *')].map(t => t.textContent).join(' | '));
       check('when the browser keeps nothing, it says so once and offers Export', /isn.t keeping your changes/i.test(warn) && /Export/.test(warn), warn);
@@ -128,6 +128,7 @@ const lastToast = p => p.evaluate(() => [...document.querySelectorAll('#toasts .
     /* ── 5. far zoom, votes, tooltips, long titles ── */
     {
       const c = await ctxOf(browser), p = await page(c); await p.goto(base); await p.waitForTimeout(1800);
+      await p.waitForFunction(() => !camAnim); // the opening shot has landed (it would carry the camera back)
       const zoom = z => p.evaluate(z => { const cx = 720, cy = 450, w = toWorld(cx, cy); cam = { s: z, x: cx - w.x * z, y: cy - w.y * z }; paintCam() }, z);
       const far = () => p.evaluate(() => world.classList.contains('far'));
       await zoom(.6); await p.waitForTimeout(200); const a = await far();

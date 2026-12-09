@@ -23,7 +23,7 @@ async function open(browser, base, { theme = 'light', lang = 'en', motion = 'no-
   await c.route(/wikipedia\.org|wikimedia\.org|openrouter|googleapis/, r => r.abort());
   await c.addInitScript(l => { try { localStorage.setItem('vellum-lumen.v1.lang', JSON.stringify(l)); } catch { } }, lang);
   const p = await c.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
-  await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2400);
+  await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2400); await p.waitForFunction(() => !camAnim, null, { timeout: 10000 }); // the opening shot has landed
   p.shot = async name => { if (SHOTS) await p.screenshot({ path: path.join(SHOTS, name + '.png') }); };
   p.cdp = await c.newCDPSession(p);
   // the directions in view, A in the middle

@@ -16,7 +16,7 @@ async function open(browser, url, { theme = 'light', lang = 'en' } = {}) {
   await c.route(/59631|wikipedia|gdcvault/, r => r.abort());
   if (lang === 'zh') await c.addInitScript(() => { try { localStorage.setItem('vellum-lumen.v1.lang', '"zh"') } catch {} });
   const p = await c.newPage(); p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
-  await p.goto(url); await p.waitForTimeout(1800); return p;
+  await p.goto(url); await p.waitForTimeout(1800); await p.waitForFunction(() => !camAnim, null, { timeout: 10000 }); return p; // the opening shot has landed
 }
 (async () => {
   const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/Vellum-Lumen.html`;

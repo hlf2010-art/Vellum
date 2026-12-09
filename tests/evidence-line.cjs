@@ -18,6 +18,8 @@ async function open(browser, base, opts = {}) {
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', e => p.errors.push(String(e).split('\n')[0]));
   await p.goto(base + '/Vellum-Lumen.html'); await p.waitForTimeout(2200);
+  /* boot ends sooner since boards moved to IndexedDB (PR 181), so the 1.95 s opening fly can still be running here */
+  await p.waitForFunction(() => { try { return !camAnim; } catch { return false; } }, null, { timeout: 10000 }); await p.waitForTimeout(200);
   if (opts.zh) await p.evaluate(() => { store.set('.lang', 'zh'); renderAll(); });
   p.pop = () => p.evaluate(() => { const d = document.getElementById('byPop'); return d && !d.hidden && d.classList.contains('in') ? { head: d.querySelector('.ev-head b')?.textContent || '', sent: d.querySelector('.ev-sent')?.textContent || '', rows: [...d.querySelectorAll('.ev-row')].map(li => li.querySelector('b').textContent + ' ' + li.querySelector('.ev-n').textContent), acts: [...d.querySelectorAll('[data-ev-act]')].map(b => b.dataset.evAct + ':' + b.textContent) } : null; });
   p.frame = id => p.evaluate(id => { const n = byId(id); cam = { s: 1, x: 720 - (n.x + nodeW(n) / 2), y: 560 - (n.y + nodeH(n)) }; paintCam(); renderAll(); }, id);

@@ -621,7 +621,7 @@
       stage.style.width = lay.w + "px"; stage.style.height = lay.h + "px";
       stage.style.left = Math.round((bw - lay.w * scale) / 2) + "px";
       stage.style.transform = "scale(" + scale + ")";
-      el.style.height = Math.round(lay.h * scale) + "px";
+      fitHeight();
       if (pinned) {
         stepPx = Math.round(Math.max(260, window.innerHeight * 0.48));
         track.style.setProperty("--pin-top", pinTop + "px");
@@ -634,6 +634,22 @@
         c.style.left = p[0] + "px"; c.style.top = p[1] + "px"; c.style.width = lay.pos[id][2] + "px";
       });
       drawLines(false);
+    }
+
+    // Pinned, the board is a fixed window the story plays in. Unpinned (phones), it is only as tall as what
+    // has happened so far, so the first moment isn't one card above a screen of empty table.
+    function fitHeight() {
+      var lay = LAYOUT[mode], h = lay.h;
+      if (!pinned) {
+        var bottom = 0;
+        Object.keys(cards).forEach(function (id) {
+          if (SHOW[id] > Math.max(step, 0)) return;   // cards about to land count already, so they never land clipped
+          var c = cards[id], p = moved[id] || lay.pos[id];
+          bottom = Math.max(bottom, p[1] + c.offsetHeight);
+        });
+        h = Math.min(lay.h, bottom + lay.loop + 24);
+      }
+      el.style.height = Math.round(h * scale) + "px";
     }
 
     function box(id) { var c = cards[id]; return { x: c.offsetLeft, y: c.offsetTop, w: c.offsetWidth, h: c.offsetHeight }; }
@@ -997,6 +1013,7 @@
       var flag = cards.rec.querySelector(".flag");
       flag.classList.toggle("held", resolved === "holds");
       if (resolved || n < LAST) flag.classList.remove("waiting");
+      if (mode) fitHeight();
       relabel();
       setCaption(animate);
       light();

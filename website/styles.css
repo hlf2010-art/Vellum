@@ -215,6 +215,9 @@ h3 { font-size: 19px; line-height: 1.25; font-weight: 600; letter-spacing: -.014
   position: relative; border-radius: var(--r-board); overflow: hidden; isolation: isolate;
   touch-action: pan-y;
 }
+/* Unpinned, the table grows with the story instead of waiting empty below the first card. */
+.board-track:not(.pinned) .board { transition: height .56s var(--e-out); }
+@media (prefers-reduced-motion: reduce) { .board-track:not(.pinned) .board { transition: none; } }
 /* No box: the drafting table fades into the page at every edge, so the board reads as a lit patch of an
    endless canvas rather than a framed screenshot. */
 .board::before { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none;
@@ -870,14 +873,16 @@ b.ai svg .dot { fill: currentColor; stroke: none; }
 .story-note { margin-top: var(--s3); font-size: 12.5px; line-height: 1.4; color: var(--label-3); }
 
 /* ---------- Use cases: what you're stuck on, in your own words ---------- */
-.uses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
-.use { padding: var(--s5) var(--s5) var(--s6); border-radius: 18px; background: var(--card); box-shadow: 0 0 0 1px var(--hair), 0 1px 2px rgba(11,12,14,.03); }
-.use svg.ic { width: 24px; height: 24px; color: var(--label-2); stroke-width: 1.7; }
-.use h3 { margin-top: var(--s4); font-size: 18px; line-height: 1.3; font-weight: 600; letter-spacing: -.012em; }
-.use p { margin-top: var(--s2); font-family: var(--display); font-size: clamp(19px, 1.7vw, 22px); line-height: 1.32; font-weight: 500; letter-spacing: -.016em; color: var(--label-2); text-wrap: wrap; }
+/* No boxes: these are things people say to themselves, so the sentence carries the weight and the name of the
+   situation sits above it as a quiet eyebrow. Hairlines keep the rhythm without four equal containers. */
+.uses { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--s7, 56px); }
+.use { padding: var(--s5) 0 var(--s6); border-top: 1px solid var(--hair); }
+.use h3 { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.3; font-weight: 500; letter-spacing: 0; color: var(--label-2); }
+.use svg.ic { width: 17px; height: 17px; flex: none; color: var(--label-3, var(--label-2)); stroke-width: 1.7; }
+.use p { margin-top: var(--s3); font-family: var(--display); font-size: clamp(22px, 2.1vw, 28px); line-height: 1.26; font-weight: 500; letter-spacing: -.02em; color: var(--label); text-wrap: wrap; }
 :lang(zh) .use h3, :lang(zh) .use p { letter-spacing: 0; }
-:lang(zh) .use p { line-height: 1.5; }
-@media (max-width: 680px) { .uses { grid-template-columns: 1fr; gap: var(--s3); } .use { padding: var(--s5); } }
+:lang(zh) .use p { line-height: 1.45; }
+@media (max-width: 680px) { .uses { grid-template-columns: 1fr; } .use { padding: var(--s4) 0 var(--s5); } }
 
 /* ---------- Hero board: the pricing example ---------- */
 /* An option reads as a few plain lines you wrote: what it gains, what it risks, what has to be true. The three use the

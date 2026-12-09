@@ -4711,6 +4711,21 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .sys-name{width:200px;max-width:56%;height:30px;padding:0 10px;border-radius:var(--radius-sm);border:0;background:var(--hover);box-shadow:inset 0 0 0 .5px var(--hair-2);color:var(--label);font:var(--text-body);outline:none}
 .sys-name:focus-visible{box-shadow:inset 0 0 0 1.5px var(--label-2)}
 .sys-name::placeholder{color:var(--label-3)}
+/* sync across devices */
+.sync-sheet .sync-in{width:260px;max-width:62%}
+.sync-sheet .sync-in.mono{font-family:var(--mono);letter-spacing:.04em;text-transform:uppercase}
+.sync-sheet .sync-in.mono::placeholder{text-transform:none;letter-spacing:.04em}
+.sync-sheet .sh-main{flex:1;min-height:0;align-content:start}
+.sync-sheet .sh-foot{flex:none;padding:12px 24px 16px 14px}
+.sync-lede{margin:0 2px;font:400 14px/1.5 var(--ui);color:var(--label-2)}
+.sync-err{margin:10px 2px 0;font:500 13px/1.45 var(--ui);color:var(--D)}
+.sync-add{margin-top:10px;padding:12px 14px;border-radius:var(--radius-media);box-shadow:inset 0 0 0 .5px var(--hair-2)}
+.sync-add p{margin:0 0 8px;font:400 13px/1.45 var(--ui);color:var(--label-2)}
+.sync-add small{display:block;margin-top:8px;font:400 12px/1.4 var(--ui);color:var(--label-3)}
+.sync-code{display:flex;align-items:baseline;gap:12px;padding:3px 0}
+.sync-code span{width:64px;flex:none;font:500 12px/1.3 var(--ui);color:var(--label-3)}
+.sync-code b{font:600 15px/1.3 var(--ui);color:var(--label);user-select:all;overflow-wrap:anywhere}
+.sync-code b.mono{font-family:var(--mono);letter-spacing:.08em}
 :root[data-theme="dark"] .mk:has([data-a="copilot"]){--orb-ink:#D7DAE0}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mk:has([data-a="copilot"]){--orb-ink:#D7DAE0}}
 .card .foot-by{display:inline-flex;align-items:center;gap:6px;min-width:0}
@@ -6185,6 +6200,7 @@ function persist(){
    tried as well, as before. */
 function keepBoard(slim){
   const ok=store.set(BOARD_P+slim.id,slim);
+  if(ok&&typeof syncSoon==="function")syncSoon();   // this device saved: other devices hear of it a moment later
   if(boardsInDb)return {ok,done:ok?(boardLast.get(slim.id)||Promise.resolve(true)):Promise.resolve(false)};
   let p;try{p=putBoardIdb?.(slim)}catch{p=false}
   return {ok,done:Promise.resolve(p).catch(()=>false).then(x=>ok||!!x)};
@@ -23700,10 +23716,11 @@ function systemSettingsDialog(){
     </section>
     <section class="sh-sec"><h3>${L("Data & support","数据与支持")}</h3>
       <div class="sys-group">
+        ${DEMO?"":`<button type="button" class="sys-row" data-act2="sync"><span class="sys-row-txt"><b>${L("Sync across devices","多设备同步")}</b><small data-sync-status>${esc(syncStatusLine())}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>`}
         <div class="sys-row" style="cursor:default"><span class="sys-row-txt"><b>${L("Export board","导出画板")}</b><small data-backup-note>${esc(backupLine())}</small></span><button type="button" class="sys-act-btn" data-export>${L("Export","导出")}</button></div>
         <button type="button" class="sys-row" data-act2="help"><span class="sys-row-txt"><b>${L("Shortcuts & tutorial","快捷键与教程")}</b></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
       </div>
-      <p class="sys-note">${L("Saved in this browser","保存在这个浏览器里")}</p>
+      <p class="sys-note" data-sync-note>${syncCfg()?L("Saved in this browser and synced","保存在这个浏览器里，并已同步"):L("Saved in this browser","保存在这个浏览器里")}</p>
     </section>
   </div>`;
   if(!dlg.open)dlg.showModal();const d=dlg;d.focus();
@@ -23721,6 +23738,7 @@ function systemSettingsDialog(){
     if(a==="memory")memoryDialog({onBack:systemSettingsDialog});
     else if(a==="mcp")mcpDialog("",{onBack:systemSettingsDialog});
     else if(a==="ledger")activitySettingsDialog({onBack:systemSettingsDialog});
+    else if(a==="sync")syncDialog({onBack:systemSettingsDialog});
     else if(a==="help")helpDialog({onBack:systemSettingsDialog});
     else{d.close();$("ledgerBtn").click()}
   });
@@ -24008,7 +24026,10 @@ function mergeFrom(nb){
   if(renamed!=null)board.title=renamed;
   return {changed:!!(mine||talk.changed||renamed!=null),conflicts};
 }
-const mergedToast=r=>toast(!r.changed?L("This board changed in another window. Showing that version.","这块画板在另一个窗口里改过了，现在显示那个版本。")
+/* the same news, from another window or (sync) from another device */
+const fromDevice=()=>typeof syncFrom==="string"&&syncFrom==="device";
+const mergedToast=r=>fromDevice()?toast(L(`Merged with changes from another device. ${r.conflicts.length} item${r.conflicts.length>1?"s":""} changed on both: the newer edit shows, the other is in the card's history.`,`已合并另一台设备的改动。有 ${r.conflicts.length} 处两边都改了：显示较新的一次，另一次在卡片的历史里。`),{ms:7000})
+  :toast(!r.changed?L("This board changed in another window. Showing that version.","这块画板在另一个窗口里改过了，现在显示那个版本。")
   :r.conflicts.length?L(`Merged with changes from another window. ${r.conflicts.length} item${r.conflicts.length>1?"s":""} changed in both: the other window's version was kept.`,`已合并另一个窗口的改动。有 ${r.conflicts.length} 处两边都改了，保留了另一个窗口的版本。`)
   :L("Merged with changes from another window.","已合并另一个窗口的改动。"),{ms:6000});
 /* before writing, a save reads what is stored: a version from another window that this one has not seen is merged in
@@ -24029,7 +24050,8 @@ function keepAsRecovered(){
   if(!dirty)return false;
   const was=board.title||L("Untitled board","未命名画板");
   board.id=uid();board.title=L(`${was} (recovered)`,`${was}（恢复）`);delete board.rev;delete board.revs;setBase(null);pendingSave=null;
-  toast(L(`This board was deleted in another window. Your changes here were kept as “${clip(board.title,40)}”.`,`这块画板已在另一个窗口里删除，你在这里的改动另存为“${clip(board.title,40)}”。`),{ms:7000});
+  toast(fromDevice()?L(`This board was deleted on another device. Your changes here were kept as “${clip(board.title,40)}”.`,`这块画板已在另一台设备上删除，你在这里的改动另存为“${clip(board.title,40)}”。`)
+    :L(`This board was deleted in another window. Your changes here were kept as “${clip(board.title,40)}”.`,`这块画板已在另一个窗口里删除，你在这里的改动另存为“${clip(board.title,40)}”。`),{ms:7000});
   return true;
 }
 /* another window's save of the open board: what is stored now, not the event's own value (that may already have been
@@ -24042,7 +24064,9 @@ function takeStoredBoard(){
   const r=mergeFrom(nb);
   sel=sel.filter(byId);undoStack=[];redoStack=[];syncHistoryBtns();renderAll();restoreMedia();renderCopilot?.();
   if(r.changed)persist(); // the merged board is saved, so the other window picks up this window's changes in turn
-  mergedToast(r);
+  /* from another device, an update is not news (sync says what changed on both sides itself); only edits made here
+     meanwhile that met the update are */
+  if(!fromDevice()||r.conflicts.length)mergedToast(r);
 }
 /* the open board was deleted in another window (its key and its head can both say so: handled once) */
 let goneSeen=null;
@@ -24050,7 +24074,7 @@ function boardGoneHere(){
   if(goneSeen===board.id)return;goneSeen=board.id;
   runLeaveHooks();clearTimeout(saveT);
   if(keepAsRecovered()){renderAll();renderCopilot?.();persist();return}
-  toast(L("This board was deleted in another window.","这块画板已在另一个窗口里删除。"),{ms:6000});
+  toast(fromDevice()?L("This board was deleted on another device.","这块画板已在另一台设备上删除。"):L("This board was deleted in another window.","这块画板已在另一个窗口里删除。"),{ms:6000});
   const next=store.get(".list",[]).find(b=>b.id!==board.id);
   if(next)switchBoard(next.id,{save:false});
   else{board=blank("");sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;syncHistoryBtns();renderAll();renderCopilot?.();persist()}
@@ -27464,6 +27488,363 @@ document.addEventListener("click",e=>{if(!e.target.closest?.("[data-tour-again]"
 /* doing the step for real counts as finishing it */
 addEventListener("dblclick",e=>{if(tourOn()&&TOUR_STEPS[tourAt].k==="sticky"&&wall.contains(e.target))setTimeout(tourNext,350)},true);
 addEventListener("keydown",e=>{if(!tourOn()||e.key!=="Escape")return;const t=e.target;if(dlg.open||(typeof palOpen!=="undefined"&&palOpen)||t?.isContentEditable||/^(INPUT|TEXTAREA)$/.test(t?.tagName))return;endTour()},true);
+/* ════ Sync across devices ═══════════════════════════════════════════════════════════════════════════════════════
+   One person's boards, the same on their computer, tablet and phone. Off until the person connects this device to their
+   sync server (sync/worker, on their own Cloudflare account) in Settings. Local-first: every save lands here first, as
+   before; sync carries it to the server a moment later, and brings back what other devices saved. With no network the
+   app works as it always did and catches up when the network returns.
+   The server never merges. It keeps whole versions and takes a new one only from a device that has seen the version
+   it replaces; otherwise it says 409 and this device merges, here, where it knows the base both sides started from
+   (kept per board in IndexedDB as "sync:base:<id>"). The merge is three-way and loses nothing: a card changed on one
+   side keeps that change; a card changed on both keeps both changes where they touch different things, and where they
+   touch the same words the newer edit shows and the other goes into that card's history. An edit beats a delete. The
+   open board then takes the merged version the way it takes another window's save (takeStoredBoard), so edits made
+   here in the meantime are replayed on top.
+   The samples are not synced: every device has its own. */
+const SYNC_SKIP=new Set(["showcase","lantern","modwork"]);
+const syncCfg=()=>{const c=DEMO?null:store.get(".sync",null);return c&&typeof c==="object"&&c.server&&c.token?c:null};
+const syncRevs=()=>{const r=store.get(".syncRevs",{});return r&&typeof r==="object"?r:{}};
+function setSyncRev(id,rev){const r=syncRevs();if(rev==null)delete r[id];else r[id]=rev;store.set(".syncRevs",r)}
+const syncMediaKnown=()=>new Set(store.get(".syncMedia",[])||[]);
+function noteSyncMedia(keys){if(!keys.length)return;const s=syncMediaKnown();for(const k of keys)s.add(k);store.set(".syncMedia",[...s].slice(-5000))}
+let syncBusy=null,syncAgain=false,syncT=0,syncWs=null,syncWsT=0,syncWsTries=0,syncPollT=0,syncFrom="",syncFails=0;
+let syncLast={at:0,ok:null,msg:""};
+const syncBase=id=>getBlob("sync:base:"+id).catch(()=>null);
+const setSyncBase=(id,b)=>putBlob("sync:base:"+id,JSON.parse(JSON.stringify(b))).catch(()=>false);
+function syncDeviceName(){const u=navigator.userAgent||"";
+  if(/iPad/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1))return "iPad";
+  if(/iPhone/.test(u))return "iPhone";if(/Android/.test(u))return "Android";if(/Macintosh|Mac OS X/.test(u))return "Mac";if(/Windows/.test(u))return L("Windows PC","Windows 电脑");return L("This browser","这个浏览器")}
+const syncUrl=s=>{s=String(s||"").trim();if(!s)return "";if(!/^https?:\/\//i.test(s))s="https://"+s;return s.replace(/\/+$/,"").replace(/\/v1$/,"")};
+async function syncApi(path,{method="GET",headers={},body=null,raw=false,timeout=30000,cfg=null}={}){
+  const c=cfg||syncCfg();if(!c)throw Object.assign(new Error("off"),{status:0});
+  const r=await fetch(c.server+"/v1"+path,{method,headers:c.token?{Authorization:"Bearer "+c.token,...headers}:headers,body,signal:timeoutSignal(timeout),cache:"no-store"});
+  if(r.status===401&&!cfg){syncLost();throw Object.assign(new Error("not paired"),{status:401})}
+  if(raw){if(!r.ok&&r.status!==409)throw Object.assign(new Error("HTTP "+r.status),{status:r.status});return r}
+  let j=null;try{j=await r.json()}catch{}
+  if(!r.ok&&r.status!==409)throw Object.assign(new Error(j?.error||("HTTP "+r.status)),{status:r.status});
+  return Object.assign(j||{},{_status:r.status});
+}
+/* this device was removed (from another device, or the server was reset): sync stops here, the boards stay */
+function syncLost(){store.del(".sync");syncStop();syncLast={at:NOW(),ok:false,msg:"removed"};
+  toast(L("This device is no longer synced. Your boards here are kept.","这台设备已不再同步，这里的画板都还在。"),{ms:8000})}
+
+/* ── merge ── */
+const syncJ=v=>JSON.stringify(v??null,(k,x)=>k==="_h"?undefined:x);
+const SYNC_GEOM=new Set(["x","y","w","h","zr"]);
+function syncUnion(a,b,key){const out=[],seen=new Set();for(const x of [...(a||[]),...(b||[])]){const k=key(x);if(seen.has(k))continue;seen.add(k);out.push(x)}return out}
+const syncItemKey=x=>x&&typeof x==="object"?(x.id||x.sig||syncJ({who:x.who,t:x.t,text:x.text,html:x.html,op:x.op})):syncJ(x);
+const byT=(a,b)=>(a?.t||a?.at||0)-(b?.t||b?.at||0);
+function syncMergeNode(b,m,t,conf){
+  b=b||{};const out={...t},later=(m.updated||0)>(t.updated||0)?m:t,loser=later===m?t:m;let clash=false;
+  for(const k of new Set([...Object.keys(b),...Object.keys(m),...Object.keys(t)])){if(k==="_h")continue;
+    const bv=syncJ(b[k]),mv=syncJ(m[k]),tv=syncJ(t[k]);
+    if(mv===tv||mv===bv)continue;
+    if(tv===bv){if(m[k]===undefined)delete out[k];else out[k]=m[k];continue}
+    if(k==="versions"){out.versions=syncUnion(m.versions,t.versions,v=>(v?.rev||"")+"|"+(v?.t||"")+"|"+(v?.digest||"")).sort(byT);continue}
+    if(k==="rev"){out.rev=Math.max(Number(m.rev)||0,Number(t.rev)||0);continue}
+    if(k==="updated"||k==="digest")continue;
+    if(SYNC_GEOM.has(k)){out[k]=later[k];continue}   // where a card sits is not work: the newer place wins
+    if(Array.isArray(m[k])&&Array.isArray(t[k])){out[k]=syncUnion(t[k],m[k],syncItemKey);continue}
+    clash=true;if(later[k]===undefined)delete out[k];else out[k]=later[k];
+  }
+  out.updated=Math.max(m.updated||0,t.updated||0);
+  if(clash){
+    out.versions=[...(Array.isArray(out.versions)?out.versions:[]),{rev:Number(loser.rev)||1,t:loser.updated||loser.created||NOW(),digest:digest(loser),title:clip(titleOf(loser)||"",160),text:clipDoc(typeof loser.text==="string"?loser.text:"",4000),other:true}];
+    out.rev=Math.max(Number(m.rev)||0,Number(t.rev)||0)+1;out.digest=digest(out);
+    conf.push({k:"nodes",id:t.id,title:titleOf(out)});
+  }
+  return out;
+}
+function syncMergeList(B,M,T,kind,conf){
+  const bm=new Map((B||[]).map(x=>[x?.id,x])),mm=new Map((M||[]).map(x=>[x?.id,x])),tm=new Map((T||[]).map(x=>[x?.id,x])),out=[];
+  for(const t of T||[]){const b=bm.get(t?.id),m=mm.get(t?.id);
+    if(m===undefined){if(b!==undefined&&syncJ(b)===syncJ(t))continue;out.push(t);continue}   // deleted here; changed there: the edit stays
+    const mv=syncJ(m),tv=syncJ(t),bv=b===undefined?undefined:syncJ(b);
+    if(mv===tv||mv===bv){out.push(t);continue}
+    if(tv===bv){out.push(m);continue}
+    if(kind==="nodes")out.push(syncMergeNode(b,m,t,conf));
+    else{out.push(t);conf.push({k:kind,id:t.id})}
+  }
+  for(const m of M||[]){if(tm.has(m?.id))continue;const b=bm.get(m?.id);
+    if(b!==undefined&&syncJ(b)===syncJ(m))continue;   // deleted there, untouched here
+    out.push(m)}
+  return out;
+}
+function syncMergeMap(B,M,T,kind,conf){
+  B=B||{};M=M||{};T=T||{};const out={...T};
+  for(const k of new Set([...Object.keys(B),...Object.keys(M),...Object.keys(T)])){
+    const bv=syncJ(B[k]),mv=syncJ(M[k]),tv=syncJ(T[k]);
+    if(mv===tv||mv===bv)continue;
+    if(tv===bv){if(M[k]===undefined)delete out[k];else out[k]=M[k];continue}
+    if(Array.isArray(M[k])&&Array.isArray(T[k])){out[k]=syncUnion(T[k],M[k],syncItemKey).sort(byT);continue}   // two people's comments on one pin: both kept
+    conf.push({k:kind,id:k});   // both changed one entry (an adoption): theirs stands; the other device chose it last
+  }
+  return out;
+}
+/* base: the version both sides started from (null: never synced, so nothing counts as deleted); mine: this device's;
+   theirs: the server's. Returns a new board built on both, and what was changed on both sides. */
+function syncMerge(base,mine,theirs){
+  const B=base||{},conf=[],out={...theirs};
+  for(const k of ["nodes","edges","proposals","declined"])out[k]=syncMergeList(B[k],mine[k],theirs[k],k,conf);
+  for(const k of ["adopted","threads","pins"])out[k]=syncMergeMap(B[k],mine[k],theirs[k],k,conf);
+  const baseMap=(list,key)=>new Map((list||[]).map(x=>[key(x),JSON.stringify(x)]));
+  out.copilot=merge3(baseMap(B.copilot,x=>x.id),mine.copilot||[],theirs.copilot||[],x=>x.id).list.slice(-300);
+  out.mcpContext=merge3(baseMap(B.mcpContext,x=>x.id||x.url),mine.mcpContext||[],theirs.mcpContext||[],x=>x.id||x.url).list;
+  out.log=syncUnion(theirs.log,mine.log,syncItemKey).sort(byT).slice(-300);
+  out.changes=syncUnion(theirs.changes,mine.changes,syncItemKey).sort(byT).slice(-5000);
+  const own=new Set(["nodes","edges","proposals","declined","adopted","threads","pins","copilot","mcpContext","log","changes","rev","revs","updated","cam","id"]);
+  const mineLater=(mine.updated||0)>(theirs.updated||0);
+  for(const k of new Set([...Object.keys(B),...Object.keys(mine),...Object.keys(theirs)])){if(own.has(k))continue;
+    const bv=syncJ(B[k]),mv=syncJ(mine[k]),tv=syncJ(theirs[k]);
+    if(mv===tv||mv===bv)continue;
+    if(tv===bv||mineLater){if(mine[k]===undefined)delete out[k];else out[k]=mine[k]}
+    if(tv!==bv&&(k==="title"||k==="memory"||k==="constraints"))conf.push({k:"meta",id:k});
+  }
+  /* one relation per card pair: two devices that each linked the same two cards keep one line */
+  const pairs=new Set();out.edges=out.edges.filter(e=>{if(!e||!e.a||!e.b)return true;const p=[e.a,e.b].sort().join(">")+"|"+(e.kind||"");if(pairs.has(p))return false;pairs.add(p);return true});
+  /* an adoption left pointing at a direction that is gone falls back to the other side's, or goes */
+  const ids=new Set(out.nodes.filter(n=>n&&!n.tombstone).map(n=>n.id));
+  for(const [c,id] of Object.entries(out.adopted||{}))if(!ids.has(id)){const t=(theirs.adopted||{})[c];if(t&&ids.has(t))out.adopted[c]=t;else delete out.adopted[c]}
+  out.cam=mine.cam??theirs.cam??null;   // where you are looking is this device's own
+  out.updated=Math.max(mine.updated||0,theirs.updated||0,NOW());
+  const lineage=[...new Set([...(theirs.revs||[]),...(mine.revs||[])].filter(r=>r!==theirs.rev&&r!==mine.rev))];
+  out.rev=uid();out.revs=[...lineage.slice(-28),theirs.rev,mine.rev,out.rev].filter(Boolean);
+  return {board:out,conflicts:conf};
+}
+
+/* ── storing what came from the server ── */
+function syncListPut(b){
+  const list=store.get(".list",[]).filter(x=>x.id!==b.id);list.push({id:b.id,title:b.title||"",updated:b.updated||0});
+  list.sort((a,c)=>(c.updated||0)-(a.updated||0));store.set(".list",list);
+}
+/* a board another device saved (or a merge of it) becomes this device's stored version; the open board takes it in
+   as it takes another window's save, so whatever was typed here meanwhile is kept */
+function syncStore(b,{conflicts=[]}={}){
+  if(!b||!b.id||!Array.isArray(b.nodes))return;
+  const here=store.get(BOARD_P+b.id,null);
+  if(here?.cam)b={...b,cam:here.cam};   // where you were looking on this device stays
+  store.set(BOARD_P+b.id,b);
+  if(store.get(".deleted",[]).some(d=>d.id===b.id))store.set(".deleted",store.get(".deleted",[]).filter(d=>d.id!==b.id));
+  syncListPut(b);
+  if(board&&board.id===b.id){syncFrom="device";try{takeStoredBoard()}finally{syncFrom=""}}
+  if(conflicts.length)syncConflictToast(b,conflicts);
+  if(boardsPopOpen)renderBoardsPop?.();
+}
+function syncConflictToast(b,conflicts){
+  const n=conflicts.length;
+  toast(L(`“${clip(b.title||"Untitled board",32)}” was changed on two devices. ${n} item${n>1?"s":""} changed on both: the newer edit shows, the other is in the card's history.`,
+          `「${clip(b.title||"未命名画板",32)}」在两台设备上都改过，有 ${n} 处两边都改了：显示较新的一次，另一次在卡片的历史里。`),{ms:8000});
+}
+function syncDropLocal(id){
+  store.set(".deleted",[...store.get(".deleted",[]).filter(d=>d.id!==id),{id,t:NOW()}].slice(-50));
+  if(board&&board.id===id){syncFrom="device";try{boardGoneHere()}finally{syncFrom=""}}
+  store.del(BOARD_P+id);store.set(".list",store.get(".list",[]).filter(b=>b.id!==id));delBoardIdb(id);delBlob("sync:base:"+id);
+  if(boardsPopOpen)renderBoardsPop?.();
+}
+async function syncFetchBoard(id){
+  const r=await syncApi("/boards/"+encodeURIComponent(id),{raw:true,timeout:60000});
+  const b=await r.json();return {board:b,rev:r.headers.get("x-rev")||b?.rev,deleted:r.headers.get("x-deleted")==="1"};
+}
+
+/* ── one run: bring down what changed, then send up what changed here ── */
+async function syncPull(){
+  const c=syncCfg();if(!c)return;
+  const res=await syncApi("/heads?since="+(Number(c.seq)||0));
+  for(const h of res.heads||[]){
+    if(!syncCfg())return;
+    const id=h.id;if(SYNC_SKIP.has(id))continue;
+    const known=syncRevs()[id],local=store.get(BOARD_P+id,null),gone=store.get(".deleted",[]).some(d=>d.id===id);
+    if(h.deleted){
+      if(!local||gone){setSyncRev(id,null);continue}
+      if(known&&local.rev===known){syncDropLocal(id);setSyncRev(id,null);continue}
+      /* deleted there, changed here: the changes are kept, and the board comes back for the other devices too */
+      setSyncRev(id,"!"+h.rev);continue;
+    }
+    if(known===h.rev)continue;
+    if(gone&&known)continue;   // deleted here; the push sends the delete, or brings the board back if it changed there
+    const r=await syncFetchBoard(id);const theirs=r.board;
+    if(!theirs||!Array.isArray(theirs.nodes))continue;
+    if(local&&!gone&&local.rev===r.rev){setSyncRev(id,r.rev);await setSyncBase(id,theirs);continue}
+    if(!local||gone||local.rev===known||(theirs.revs||[]).includes(local.rev)){
+      syncStore(theirs);setSyncRev(id,r.rev);await setSyncBase(id,theirs);syncPullMedia(theirs);continue}
+    if((local.revs||[]).includes(r.rev)){setSyncRev(id,r.rev);await setSyncBase(id,theirs);continue}   // this device is ahead: the push sends it
+    const m=syncMerge(await syncBase(id),local,theirs);
+    syncStore(m.board,{conflicts:m.conflicts});setSyncRev(id,r.rev);await setSyncBase(id,theirs);syncPullMedia(m.board);
+  }
+  const cfg=syncCfg();if(cfg){cfg.seq=res.seq||cfg.seq||0;store.set(".sync",cfg)}
+}
+async function syncPushBoard(id){
+  for(let round=0;round<4;round++){
+    const local=store.get(BOARD_P+id,null);if(!local||!Array.isArray(local.nodes))return;
+    if(!local.rev){local.rev=uid();local.revs=[...(local.revs||[]),local.rev];store.set(BOARD_P+id,local)}
+    let known=syncRevs()[id]||"";const revive=known.startsWith("!");if(revive)known=known.slice(1);
+    if(!revive&&known===local.rev)return;
+    const text=JSON.stringify(local);let body=text,gz=false;
+    try{if(typeof CompressionStream==="function"&&text.length>2048){body=await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"))).arrayBuffer();gz=true}}catch{body=text;gz=false}
+    const res=await syncApi("/boards/"+encodeURIComponent(id),{method:"PUT",body,timeout:120000,headers:{"Content-Type":"application/json","x-base":known,"x-rev":local.rev,"x-revs":(local.revs||[]).slice(-32).join(","),"x-title":encodeURIComponent((local.title||"").slice(0,200)),"x-updated":String(local.updated||0),...(gz?{"x-body":"gzip"}:{})}});
+    if(res._status!==409){setSyncRev(id,res.rev||local.rev);await setSyncBase(id,local);syncPushMedia(local);return}
+    if(res.deleted){
+      /* deleted on another device while this one still had it open or changed: keep it, it comes back everywhere */
+      setSyncRev(id,"!"+res.rev);
+      if(round===0)toast(L(`“${clip(local.title||"Untitled board",32)}” was deleted on another device, but it had changes here, so it was kept.`,`「${clip(local.title||"未命名画板",32)}」已在另一台设备上删除，但这里有改动，所以保留了。`),{ms:7000});
+      continue;
+    }
+    const r=await syncFetchBoard(id),theirs=r.board;
+    if(!theirs||!Array.isArray(theirs.nodes))return;
+    const cur=store.get(BOARD_P+id,null)||local;
+    if((theirs.revs||[]).includes(cur.rev)){syncStore(theirs);setSyncRev(id,r.rev);await setSyncBase(id,theirs);syncPullMedia(theirs);return}
+    const m=syncMerge(await syncBase(id),cur,theirs);
+    syncStore(m.board,{conflicts:m.conflicts});setSyncRev(id,r.rev);await setSyncBase(id,theirs);syncPullMedia(m.board);
+  }
+}
+async function syncPush(){
+  const revs=syncRevs();
+  for(const t of store.get(".deleted",[])){const k=revs[t.id];if(!k||!syncCfg())continue;
+    const res=await syncApi("/boards/"+encodeURIComponent(t.id)+"?base="+encodeURIComponent(k.replace(/^!/,"")),{method:"DELETE"});
+    if(res._status!==409){setSyncRev(t.id,null);delBlob("sync:base:"+t.id);continue}
+    /* changed on another device after this one last saw it: the delete would throw that away, so the board comes back */
+    const r=await syncFetchBoard(t.id);
+    if(r.board&&Array.isArray(r.board.nodes)){syncStore(r.board);setSyncRev(t.id,r.rev);await setSyncBase(t.id,r.board);syncPullMedia(r.board);
+      toast(L(`“${clip(r.board.title||"Untitled board",32)}” changed on another device after you deleted it here, so it was kept.`,`「${clip(r.board.title||"未命名画板",32)}」在你删除后又在另一台设备上改过，所以保留了。`),{ms:7000})}
+  }
+  for(const b of store.get(".list",[])){if(!syncCfg())return;if(!b?.id||SYNC_SKIP.has(b.id))continue;await syncPushBoard(b.id)}
+}
+const syncMediaKeys=b=>[...new Set((b?.nodes||[]).flatMap(n=>[n?.media,n?.poster]).filter(k=>typeof k==="string"&&k.startsWith("u:")&&!k.startsWith("u:pr-")))];
+let syncMediaQ=Promise.resolve();
+function syncPushMedia(b){const keys=syncMediaKeys(b),known=syncMediaKnown(),todo=keys.filter(k=>!known.has(k));if(!todo.length)return;
+  syncMediaQ=syncMediaQ.then(async()=>{
+    const {have=[]}=await syncApi("/media/has",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({keys:todo})});
+    noteSyncMedia(have);
+    for(const k of todo){if(have.includes(k)||!syncCfg())continue;const v=await getBlob(k);if(v==null)continue;
+      const text=typeof v==="string",res=await syncApi("/media/"+encodeURIComponent(k),{method:"PUT",timeout:300000,body:text?v:v,headers:{"Content-Type":text?"text/plain;charset=utf-8":(v.type||"application/octet-stream"),"x-kind":text?"text":"blob"}}).catch(e=>({_err:e}));
+      if(!res._err)noteSyncMedia([k])}
+  }).catch(()=>{});
+}
+function syncPullMedia(b){const keys=syncMediaKeys(b);if(!keys.length)return;
+  syncMediaQ=syncMediaQ.then(async()=>{let got=false;
+    for(const k of keys){if(!syncCfg())return;if(await getBlob(k))continue;
+      try{const r=await syncApi("/media/"+encodeURIComponent(k),{raw:true,timeout:300000});const v=r.headers.get("x-kind")==="text"?await r.text():await r.blob();if(await putBlob(k,v)){got=true;noteSyncMedia([k])}}catch{}}
+    if(got&&board?.id===b.id)restoreMedia();
+  }).catch(()=>{});
+}
+async function syncRun(){
+  if(!syncCfg())return;
+  if(syncBusy){syncAgain=true;return syncBusy}
+  /* one window per device syncs at a time (two windows sending the same board would only make work for each other) */
+  const step=async()=>{await syncPull();await syncPush()};
+  const once=()=>navigator.locks?.request?navigator.locks.request("sympo-sync",{ifAvailable:true},lock=>lock?step():(syncSoon(4000),null)):step();
+  syncBusy=(async()=>{
+    try{await once();syncFails=0;syncLast={at:NOW(),ok:true,msg:""}}
+    catch(e){syncFails++;syncLast={at:NOW(),ok:false,msg:e?.status===401?"removed":e?.status?String(e.message||e.status):"offline"}}
+    finally{syncBusy=null;syncRenderStatus()}
+    if(syncAgain){syncAgain=false;return syncRun()}
+  })();
+  return syncBusy;
+}
+function syncSoon(ms=3000){if(!syncCfg())return;clearTimeout(syncT);syncT=setTimeout(()=>{syncT=0;syncRun()},ms)}
+/* leaving the page (or iOS putting it away) sends what is waiting now rather than in a moment */
+function syncFlush(){if(syncCfg()&&syncT){clearTimeout(syncT);syncT=0;syncRun()}}
+/* a quiet socket that only says "something changed"; without it, a look every half minute while the page is in view */
+function syncLive(){
+  const c=syncCfg();if(!c||syncWs||document.visibilityState==="hidden"||typeof WebSocket!=="function")return;
+  let ws;try{ws=new WebSocket(c.server.replace(/^http/,"ws")+"/v1/live",["sympo.v1","t."+c.token])}catch{return}
+  syncWs=ws;
+  ws.onopen=()=>{syncWsTries=0};
+  ws.onmessage=e=>{let m=null;try{m=JSON.parse(e.data)}catch{}if(m?.t==="seq"&&m.seq>(Number(syncCfg()?.seq)||0))syncSoon(400)};
+  ws.onclose=e=>{if(syncWs===ws)syncWs=null;if(e.code===4001){syncLost();return}if(!syncCfg()||document.visibilityState==="hidden")return;
+    clearTimeout(syncWsT);syncWsT=setTimeout(syncLive,[2e3,5e3,15e3,60e3][Math.min(syncWsTries++,3)])};
+}
+function syncStop(){clearTimeout(syncT);clearTimeout(syncWsT);clearInterval(syncPollT);syncPollT=0;if(syncWs){const w=syncWs;syncWs=null;try{w.close(1000)}catch{}}}
+function initSync(){
+  if(DEMO||!syncCfg())return;
+  syncStop();syncRun();syncLive();
+  syncPollT=setInterval(()=>{if(document.visibilityState==="visible"&&(!syncWs||syncWs.readyState!==1))syncRun()},30000);
+}
+document.addEventListener("visibilitychange",()=>{if(!syncCfg())return;if(document.visibilityState==="visible"){syncRun();syncLive()}else syncFlush()});
+addEventListener("online",()=>{if(syncCfg()){syncRun();syncLive()}});
+addEventListener("pagehide",syncFlush);
+
+/* ── settings ── */
+function syncAgo(t){const s=Math.round((NOW()-t)/1000);if(s<45)return L("just now","刚刚");const m=Math.round(s/60);if(m<60)return L(`${m} min ago`,`${m} 分钟前`);const h=Math.round(m/60);if(h<24)return L(`${h} h ago`,`${h} 小时前`);return new Date(t).toLocaleDateString(uiLang()==="zh"?"zh-CN":"en")}
+function syncStatusLine(){
+  if(!syncCfg())return L("Off","未开启");
+  if(syncBusy&&!syncLast.at)return L("Syncing…","正在同步…");
+  if(syncLast.ok===false)return syncLast.msg==="offline"?L("Can't reach the server. Saved here; it syncs when it can.","连不上服务器。已存在本机，能连上时自动同步。"):L("Sync stopped: ","同步出错：")+syncLast.msg;
+  return syncLast.at?L("Synced ","已同步 · ")+syncAgo(syncLast.at):L("On","已开启");
+}
+function syncRenderStatus(){const el=document.querySelector("[data-sync-status]");if(el)el.textContent=syncStatusLine();const n=document.querySelector("[data-sync-note]");if(n)n.textContent=syncCfg()?L("Saved in this browser and synced","保存在这个浏览器里，并已同步"):L("Saved in this browser","保存在这个浏览器里")}
+async function syncConnect(server,code,name){
+  const s=syncUrl(server);if(!s)throw new Error(L("Enter the server address.","请填写服务器地址。"));
+  let r;try{r=await fetch(s+"/v1/pair",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code,name}),signal:timeoutSignal(20000)})}
+  catch{throw new Error(L("Can't reach that server. Check the address and the network.","连不上这个服务器。检查地址和网络。"))}
+  let j=null;try{j=await r.json()}catch{}
+  if(r.status===403)throw new Error(L("That code didn't work. One-time codes last 10 minutes.","这个代码不对。一次性代码 10 分钟内有效。"));
+  if(r.status===429)throw new Error(L("Too many wrong codes. Try again in 10 minutes.","错误次数太多，请 10 分钟后再试。"));
+  if(!r.ok||!j?.token)throw new Error(L("That address isn't a Sympo sync server.","这个地址不是 Sympo 同步服务器。"));
+  store.set(".sync",{server:s,token:j.token,device:j.device,seq:0,since:NOW()});store.set(".syncRevs",{});
+  initSync();
+}
+function syncDialog(opts={}){
+  const onBack=typeof opts.onBack==="function"?opts.onBack:null,c=syncCfg();
+  dlg.className="sheet sys-sheet sync-sheet"+(onBack?" in-settings":"");
+  const back=shBackBtn(onBack);
+  const head=`<header class="sh-head">${back}<div class="sh-id"><h2>${L("Sync across devices","多设备同步")}</h2></div><button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>`;
+  if(!c){
+    dlg.innerHTML=`${head}<div class="sh-main">
+      <p class="sync-lede">${L("The same boards on your computer, tablet and phone. Each device keeps its own copy and works offline; sync goes through a server on your own Cloudflare account.","电脑、平板、手机上是同样的画板。每台设备都存一份，离线也能用；同步走你自己 Cloudflare 账号上的服务器。")}</p>
+      <section class="sh-sec"><div class="sys-group">
+        <label class="sys-pref-row"><span class="sys-pref-lbl">${L("Server","服务器")}</span><input type="url" class="sys-name sync-in" data-sync-server spellcheck="false" autocomplete="url" autocapitalize="off" placeholder="sync.example.com" value="${esc(store.get(".syncServer","")||window.SYMPO_SYNC_SERVER||"")}"></label>
+        <label class="sys-pref-row"><span class="sys-pref-lbl">${L("Code","代码")}</span><input type="text" class="sys-name sync-in mono" data-sync-code spellcheck="false" autocomplete="one-time-code" autocapitalize="characters" placeholder="XXXX-XXXX"></label>
+        <label class="sys-pref-row"><span class="sys-pref-lbl">${L("This device","这台设备")}</span><input type="text" class="sys-name sync-in" data-sync-name maxlength="60" spellcheck="false" value="${esc(syncDeviceName())}"></label>
+      </div>
+      <p class="sys-note">${L("The code is the setup code from your server, or a one-time code from a device that already syncs (Add a device).","代码是服务器的设置代码，或者已同步的设备上「添加设备」给的一次性代码。")}</p>
+      <p class="sync-err" data-sync-err role="alert" hidden></p></section>
+    </div>
+    <footer class="sh-foot"><span class="sp"></span><button type="button" class="cbtn solid" data-sync-go style="height:32px;padding:0 16px;font-size:13px">${L("Connect","连接")}</button></footer>`;
+  }else{
+    dlg.innerHTML=`${head}<div class="sh-main">
+      <div class="sys-group">
+        <div class="sys-row" style="cursor:default"><span class="sys-row-txt"><b>${esc(c.server.replace(/^https?:\/\//,""))}</b><small data-sync-status>${esc(syncStatusLine())}</small></span><button type="button" class="sys-act-btn" data-sync-now>${L("Sync now","立即同步")}</button></div>
+      </div>
+      <section class="sh-sec"><h3>${L("Devices","设备")}</h3><div class="sys-group" data-sync-devices><div class="sys-row" style="cursor:default"><span class="sys-row-txt"><small>${L("Loading…","正在读取…")}</small></span></div></div>
+        <div class="sync-add" data-sync-add hidden></div>
+      </section>
+    </div>
+    <footer class="sh-foot"><button type="button" class="sh-link" data-sync-off>${L("Stop syncing this device","这台设备停止同步")}</button><span class="sp"></span><button type="button" class="cbtn solid" data-sync-pair style="height:32px;padding:0 16px;font-size:13px">${L("Add a device","添加设备")}</button></footer>`;
+  }
+  if(!dlg.open)dlg.showModal();const d=dlg;d.focus();
+  if(onBack)qs("[data-sh-back]",d)?.addEventListener("click",()=>onBack());
+  if(!c){
+    const go=qs("[data-sync-go]",d),err=qs("[data-sync-err]",d),srv=qs("[data-sync-server]",d),code=qs("[data-sync-code]",d),nm=qs("[data-sync-name]",d);
+    (srv.value?code:srv).focus();
+    const submit=async()=>{err.hidden=true;go.disabled=true;go.textContent=L("Connecting…","正在连接…");
+      try{store.set(".syncServer",syncUrl(srv.value));await syncConnect(srv.value,code.value,nm.value.trim()||syncDeviceName());toast(L("Sync is on. Your boards are on their way.","同步已开启，画板正在上传。"));syncDialog(opts)}
+      catch(e){err.textContent=e.message;err.hidden=false;go.disabled=false;go.textContent=L("Connect","连接")}};
+    go.onclick=submit;for(const i of [srv,code,nm])i.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();submit()}};
+    return;
+  }
+  const list=qs("[data-sync-devices]",d);
+  const drawDevices=async()=>{try{const r=await syncApi("/devices");if(!list.isConnected)return;
+      list.innerHTML=r.devices.map(v=>`<div class="sys-row" style="cursor:default"><span class="sys-row-txt"><b>${esc(v.name||L("Device","设备"))}</b><small>${v.id===r.me?L("This device","这台设备"):L("Last seen ","最近 · ")+syncAgo(v.seen||v.created)}</small></span>${v.id===r.me?"":`<button type="button" class="sys-act-btn" data-revoke="${esc(v.id)}">${L("Remove","移除")}</button>`}</div>`).join("");
+      qsa("[data-revoke]",list).forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent=L("Remove?","确认移除？");setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=L("Remove","移除")}},4000);return}
+        b.disabled=true;try{await syncApi("/devices/"+encodeURIComponent(b.dataset.revoke),{method:"DELETE"});drawDevices()}catch{b.disabled=false}})}
+    catch{if(list.isConnected)list.innerHTML=`<div class="sys-row" style="cursor:default"><span class="sys-row-txt"><small>${L("Can't reach the server right now.","现在连不上服务器。")}</small></span></div>`}};
+  drawDevices();
+  qs("[data-sync-now]",d).onclick=async e=>{const b=e.currentTarget;b.disabled=true;await syncRun();b.disabled=false;syncRenderStatus()};
+  qs("[data-sync-pair]",d).onclick=async e=>{const b=e.currentTarget,box=qs("[data-sync-add]",d);b.disabled=true;
+    try{const r=await syncApi("/pair/new",{method:"POST"});
+      box.innerHTML=`<p>${L("On the other device, open Settings › Sync across devices and enter:","在另一台设备上打开 设置 › 多设备同步，填写：")}</p>
+        <div class="sync-code"><span>${L("Server","服务器")}</span><b>${esc(c.server.replace(/^https?:\/\//,""))}</b></div>
+        <div class="sync-code"><span>${L("Code","代码")}</span><b class="mono">${esc(r.code)}</b></div>
+        <small>${L("The code works once, for 10 minutes.","代码只能用一次，10 分钟内有效。")}</small>`;
+      box.hidden=false}
+    catch{toast(L("Can't reach the server right now.","现在连不上服务器。"))}
+    b.disabled=false};
+  const off=qs("[data-sync-off]",d);off.onclick=async()=>{
+    if(!off.dataset.sure){off.dataset.sure=1;off.textContent=L("Stop syncing? Boards here stay.","确认停止？这里的画板会保留。");setTimeout(()=>{if(off.isConnected){delete off.dataset.sure;off.textContent=L("Stop syncing this device","这台设备停止同步")}},4000);return}
+    const me=c.device?.id;try{if(me)await syncApi("/devices/"+encodeURIComponent(me),{method:"DELETE",timeout:8000})}catch{}
+    syncStop();store.del(".sync");store.del(".syncRevs");syncLast={at:0,ok:null,msg:""};syncDialog(opts)};
+}
 async function boot(){
   // the board never scrolls; focus moving to an off-screen control must not shift it under the floating UI
   for(const el of [wall,$("app")])el.addEventListener("scroll",()=>{if(el.scrollLeft||el.scrollTop){el.scrollLeft=0;el.scrollTop=0}});
@@ -27481,7 +27862,7 @@ applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";
   if(board.cam&&!firstRun){cam={...board.cam};paintCam()}else{openingShot(true);store.set(".seen",true)}
   if(firstRun&&!DEMO)setTimeout(showWelcome,900);
   addEventListener("resize",()=>{paintCam();renderBars();placeStrip();autoGrow();syncLineClearance()});
-  restoreMedia();hydrateBoardFromIdb();initIsland();initCrewBub();resumePendingVideoJobs();initClaude();refreshImageService();if(hasApi()&&apiHealthNow().k==="unknown"&&!cloudDailyLimit())setTimeout(()=>testApi({quiet:true}),1500);setupVoice();renderStages();syncStaticLang();paintMap();initCopilot?.();initDemo();
+  restoreMedia();hydrateBoardFromIdb();initSync();initIsland();initCrewBub();resumePendingVideoJobs();initClaude();refreshImageService();if(hasApi()&&apiHealthNow().k==="unknown"&&!cloudDailyLimit())setTimeout(()=>testApi({quiet:true}),1500);setupVoice();renderStages();syncStaticLang();paintMap();initCopilot?.();initDemo();
   setInterval(()=>{if(!gesture&&!stageOpen)qsa(".card time").length&&renderNodes()},60000);
 }
 /* ════ Design pass, 27 Nov 2026 ═════════════════════════════════════════════════════════════════════════════ */

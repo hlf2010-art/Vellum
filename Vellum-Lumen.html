@@ -11471,21 +11471,21 @@ function openApiDialog(){
   const presets=API_PRESETS;
   const detectProv=u=>Object.keys(presets).find(k=>k!=="custom"&&u.replace(/\/+$/,"")===presets[k].url)||"custom";
   let curProv=detectProv(apiCfg.baseUrl||"");
-  openDialog("Cloud API",`<div style="display:grid;gap:10px">
+  openDialog(L("Cloud API","云端 API"),`<div style="display:grid;gap:10px">
     <div style="display:flex;gap:6px;flex-wrap:wrap">
       <button type="button" class="sh-btn" data-ap="openai">OpenAI</button>
       <button type="button" class="sh-btn" data-ap="openrouter">OpenRouter</button>
       <button type="button" class="sh-btn" data-ap="gemini">Gemini</button>
-      <button type="button" class="sh-btn" data-ap="custom">Custom</button>
+      <button type="button" class="sh-btn" data-ap="custom">${L("Custom","自定义")}</button>
     </div>
-    <label style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">Base URL
+    <label style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">${L("Base URL","接口地址")}
       <input id="apiUrlIn" class="mem-box" style="min-height:36px;height:36px;padding:7px 10px" value="${esc(apiCfg.baseUrl)}" placeholder="https://api.openai.com/v1">
     </label>
-    <div style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">Model
+    <div style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">${L("Model","模型")}
       <select id="apiModelSel" class="mem-box" style="min-height:36px;height:36px;padding:6px 10px"></select>
-      <input id="apiModelCustom" class="mem-box" style="min-height:36px;height:36px;padding:7px 10px;display:none" value="${esc(apiCfg.model)}" placeholder="Enter custom model ID">
+      <input id="apiModelCustom" class="mem-box" style="min-height:36px;height:36px;padding:7px 10px;display:none" value="${esc(apiCfg.model)}" placeholder="${esc(L("Model ID","模型 ID"))}">
     </div>
-    <label style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">API Key (stored locally in this browser)
+    <label style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">${L("API key (kept on this device only)","API 密钥（只存在这台设备上）")}
       <input id="apiKeyIn" type="password" class="mem-box" style="min-height:36px;height:36px;padding:7px 10px" value="${esc(apiCfg.key)}" placeholder="sk-...">
     </label>
     <label style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">${L("Daily call limit","每日调用上限")}
@@ -11493,13 +11493,13 @@ function openApiDialog(){
       <span style="font:500 11px/1.35 var(--ui);color:var(--label-3)">${L("Paid plan? Enter its limit.","付费方案请填上限。")}</span>
     </label>
     <label style="display:flex;align-items:center;gap:8px;font:500 13px/1 var(--ui);color:var(--label)">
-      <input id="apiEnIn" type="checkbox" ${apiCfg.enabled?"checked":""}> Enable Cloud API fallback / routing
+      <input id="apiEnIn" type="checkbox" ${apiCfg.enabled?"checked":""}> ${L("Use the cloud API when local can’t, or for heavy work","本地不行或重活时用云端 API")}
     </label>
     <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:4px">
       <span id="apiTestOut" role="status" aria-live="polite" style="margin-right:auto;font:500 12px/1.3 var(--ui);color:var(--label-3)"></span>
       <button type="button" class="sh-btn" data-api-test>${L("Test connection","检测连接")}</button>
-      <button type="button" class="sh-btn" data-api-clear>Clear</button>
-      <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-api-save>Save</button>
+      <button type="button" class="sh-btn" data-api-clear>${L("Clear","清除")}</button>
+      <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-api-save>${L("Save","保存")}</button>
     </div>
   </div>`,d=>{
     const sel=$("apiModelSel"),customIn=$("apiModelCustom"),urlIn=$("apiUrlIn");
@@ -11516,7 +11516,7 @@ function openApiDialog(){
         b.style.color=active?"var(--on-act)":"";
       });
       const list=presets[prov]?.models||[];
-      sel.innerHTML=list.map(m=>`<option value="${esc(m.id)}">${esc(m.label)} — ${esc(m.id)}</option>`).join("")+`<option value="__custom__">Custom model ID…</option>`;
+      sel.innerHTML=list.map(m=>`<option value="${esc(m.id)}">${esc(m.label)} — ${esc(m.id)}</option>`).join("")+`<option value="__custom__">${esc(L("Other model ID…","其他模型 ID…"))}</option>`;
       if(prov==="custom"){
         sel.value="__custom__";
         if(preferred)customIn.value=preferred;

@@ -245,7 +245,8 @@ async function shot(p, name) { if (SHOTS) await p.screenshot({ path: path.join(S
       }, lang === 'zh');
       await q.waitForTimeout(700);
       const tr = await q.evaluate(() => [...document.querySelectorAll('.cp-trace-step')].map(e => e.dataset.s + ':' + !!e.querySelector('.vstep-i')).join(','));
-      check(`${theme} ${lang}: Copilot's helper steps use the same icons`, tr === 'done:true,run:true', tr);
+      /* a finished step carries no tick (the answer is right below it; 8 Dec, PR 182), a working one keeps the shared mark */
+      check(`${theme} ${lang}: Copilot's helper steps use the same icons`, tr === 'done:false,run:true', tr);
       if (SHOTS) { const bx = await q.locator('.cp-trace').first().boundingBox(); if (bx) await q.screenshot({ path: path.join(SHOTS, `${theme}-${lang}-3-copilot-steps.png`), clip: { x: bx.x - 16, y: bx.y - 16, width: bx.width + 32, height: bx.height + 32 } }); }
       await q.evaluate(() => { openCopilot(false); });
       /* the crew cursor on a card: one word */

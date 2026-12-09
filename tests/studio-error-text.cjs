@@ -5,7 +5,8 @@ const html = fs.readFileSync(path.join(__dirname, "..", "Vellum-Lumen.html"), "u
 const src = html.match(/function studioErrorText\(raw\)\{[\s\S]*?\n\}/)[0];
 for (const lang of ["en", "zh"]) {
   const L = (en, zh) => (lang === "zh" ? zh : en);
-  const f = new Function("L", src + "\nreturn studioErrorText;")(L);
+  /* the app's name comes from one place (APP_NAME); the message only needs some name */
+  const f = new Function("L", "appBrand", "zhBrand", src + "\nreturn studioErrorText;")(L, () => "Sympo", () => "Sympo");
   const metal = "{'text_generation': {'model': '/Users/jordan/Library/Caches/InfiniteCanvas/models/Qwen3.5-9B-4bit', 'error': 'Failed to load model: [metal::Device] Unable to load kernel arangeint32\\nUnable to reach MTLCompilerService.'}}";
   const out = [
     f(metal),

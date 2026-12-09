@@ -1,0 +1,17 @@
+# Sympo board sync: one Worker in front of one Durable Object that holds every board, its past versions and media.
+# No secrets live here. The setup code is a Worker secret: tools/sync/deploy.sh makes one and sets it.
+name = "sympo-sync"
+main = "src/index.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[[durable_objects.bindings]]
+name = "VAULT"
+class_name = "Vault"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Vault"]
+
+# A custom domain (needed for mainland China, where workers.dev does not load) is added after the first deploy:
+# routes = [{ pattern = "sync.sympoai.com", custom_domain = true }]

@@ -32,7 +32,9 @@ function serve() {
 
 (async () => {
   const srv = await serve(), base = `http://127.0.0.1:${srv.address().port}/Vellum-Lumen.html`;
-  const browser = await chromium.launch({ headless: !process.argv.includes('--headed') });
+  /* behind an HTTPS proxy (a cloud session), the browser goes through it too; the page itself is served locally */
+  const proxy = process.env.HTTPS_PROXY || process.env.https_proxy;
+  const browser = await chromium.launch({ headless: !process.argv.includes('--headed'), ...(proxy ? { proxy: { server: proxy, bypass: '127.0.0.1,localhost' } } : {}) });
   const out = fs.existsSync(OUTF) ? JSON.parse(fs.readFileSync(OUTF, 'utf8')) : {};
   const runs = out.real ? { ...(out.runs || {}) } : {};
   let ok = true;

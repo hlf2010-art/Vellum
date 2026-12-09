@@ -4,8 +4,8 @@ The website's "Try the demo" opens a static build of the app in demo mode. It is
 
 What a visitor gets:
 
-- The demo board: an AI video-editing agent that has already made its decision (the same story as the home page).
-- One cue: add the new evidence (Beta test), watch the crew re-check the decision, then open the decision and keep or reopen it.
+- The demo board: a small team pricing its meeting-notes app, decided five weeks ago (freemium, reopen if a free user costs over $0.50 a month). The same story as the website's hero and the app's own sample (`samplePricing()` builds both).
+- One cue: add the new evidence (Week 6, the first bill). It counters the estimate the decision rests on, which hits the reopen condition; watch the crew re-check the decision, then open the decision and keep or reopen it.
 - The crew replays one real run, recorded beforehand. The note says "recorded re-check", the decision view says "Crew re-check · recorded", and the crew menu says which model it was and when.
 - Everything that needs no model works for real: cards, relations, snapping, the decision view, board checks, Undo.
 - Nothing leaves the browser. Boards, settings and files live in memory, and a refresh starts over. The headers (`site/_headers`) only allow requests to the page's own origin.
@@ -17,7 +17,7 @@ What a visitor gets:
 |---|---|
 | `config.json` | Page title, the website link for "Join the waitlist" (`site`), media file names, what the build strips |
 | `recording.json` | The crew run the demo replays. `real: true` only when written by `tools/demo/record-run.cjs` |
-| `media/` | Real media, when it exists: `beta-clip.mp4`, `editor-quote-en.m4a`, `editor-quote-zh.m4a`. Without them the board draws stand-ins in code |
+| `media/` | Real media for the demo board, when a story needs any (`media` in `config.json`). The pricing story needs none: its screenshots (the beta feedback inbox, the invoice email) are painted in code, in the board's language |
 | `site/` | Copied into the build as is: `terms.html`, `_headers`, `robots.txt` |
 | `fonts/` | The app's Chinese font cut in two: `sc-ui.woff2` (the ~900 characters the interface and demo board show) and `sc-rest.woff2` (the rest, for what visitors type). Made by `../tools/demo/slice-sc-font.py`; re-run it after Chinese copy changes or the app's font is re-subset. The build warns when they are out of date and falls back to the one full file |
 | `../tools/demo/build.mjs` | The build: `npm run build:demo` (release) or `npm run build:demo:dev` |
@@ -29,7 +29,7 @@ What a visitor gets:
 
 ## Recording the real run
 
-The current `recording.json` is a placeholder written by hand to build the replay. A release build refuses it.
+The current `recording.json` is a real run of the pricing story, recorded 2026-12-09 with Gemini 3.5 Flash through Google's OpenAI-compatible endpoint (`API_BASE=https://generativelanguage.googleapis.com/v1beta/openai`). A placeholder (`real` not `true`) is refused by a release build.
 
 On the Mac mini with the local model running (Qwen 3.5 9B):
 
@@ -43,6 +43,8 @@ Or with any OpenAI-compatible API:
 ```bash
 API_BASE=https://openrouter.ai/api/v1 API_MODEL=qwen/qwen3.5-9b API_KEY=… node tools/demo/record-run.cjs
 ```
+
+Behind an HTTPS proxy (a cloud session), the recorder sends the browser through `HTTPS_PROXY` too.
 
 It records English and Chinese, keeps the answers exactly as the model gave them, and writes nothing if the app's watchdog rejects an answer. Commit the new `recording.json`. Change the board's cards and the recording no longer matches (the replay is keyed to the cards the crew read): record again after any change to the demo board.
 

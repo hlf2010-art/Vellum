@@ -1,120 +1,123 @@
 {
   "real": true,
-  "recordedAt": "2026-11-29T11:07:07.009Z",
-  "model": "Qwen3.5-9B-4bit",
+  "recordedAt": "2026-12-09T03:44:54.564Z",
+  "model": "gemini-3.5-flash",
   "tool": "tools/demo/record-run.cjs",
   "runs": {
     "en": {
-      "model": "Qwen3.5-9B-4bit",
+      "model": "gemini-3.5-flash",
       "engine": "api",
-      "verdict": "weaker",
+      "verdict": "reopen",
       "critic": "quiet",
       "calls": [
         {
           "tag": "rc.strategist",
-          "key": "18kt0dt",
+          "key": "111dxmi",
           "v": {
-            "verdict": "weaker",
-            "why": "New evidence shows a specific failure mode (long clips) where the chosen direction is slower than manual cutting, but this doesn't negate the overall time savings or control benefits for shorter clips.",
+            "verdict": "reopen",
+            "why": "The November invoice shows actual free user costs reached $0.72 per month, exceeding the $0.50 threshold set to reopen the pricing decision.",
             "cites": [
-              "N1",
-              "S1",
-              "S2",
-              "D"
+              "N1"
             ],
-            "next": "Check if the 'picking moments' step can be automated or if long clips are a small fraction of total usage."
+            "next": "Test capping free meetings at 3 per month or limiting audio duration per free meeting."
           },
           "live": true,
           "engine": "api",
-          "ms": 11971
+          "ms": 4327
         },
         {
           "tag": "rc.critic.survey",
-          "key": "18kt0dt",
+          "key": "111dxmi",
           "v": {
-            ".conflicts": [],
+            "conflicts": [
+              {
+                "id": "N1",
+                "how": "November invoice shows free users cost $0.72 per month, exceeding the $0.50 threshold."
+              }
+            ],
             "assumptions": [
               {
-                "text": "Picking moments manually is faster than using the agent on long clips",
-                "rests_on": [
-                  "N1"
-                ],
-                "status": "observed"
-              },
-              {
-                "text": "Editors prefer the agent to do the cutting while keeping moments",
+                "text": "A free user's monthly transcription cost stays under $0.50",
                 "rests_on": [
                   "S1",
                   "S2",
-                  "S3"
+                  "S4",
+                  "N1"
                 ],
                 "status": "contradicted"
+              },
+              {
+                "text": "Users need free meetings to test the product before paying",
+                "rests_on": [
+                  "S2",
+                  "S3"
+                ],
+                "status": "observed"
               }
             ],
-            "my_verdict": "weaker"
+            "my_verdict": "reopen"
           },
           "live": true,
           "engine": "api",
-          "ms": 9238
+          "ms": 6347
         }
       ]
     },
     "zh": {
-      "model": "Qwen3.5-9B-4bit",
+      "model": "gemini-3.5-flash",
       "engine": "api",
-      "verdict": "weaker",
+      "verdict": "reopen",
       "critic": "quiet",
       "calls": [
         {
           "tag": "rc.strategist",
-          "key": "20mz7s",
+          "key": "zcjcsp",
           "v": {
-            "verdict": "weaker",
-            "why": "新证据显示长素材下挑瞬间比人工慢，这削弱了‘留瞬间’在耗时场景下的效率优势，但未否定短素材或特定场景的可用性。",
+            "verdict": "reopen",
+            "why": "11月账单显示免费用户人均成本高达 ¥5.0，已突破 ¥3.5 的重开红线。",
             "cites": [
-              "N1",
-              "S2"
+              "N1"
             ],
-            "next": "测试不同时长素材下，AI 挑瞬间与人工挑瞬间的耗时对比。"
+            "next": "测试限制单场免费时长或减少免费场次。"
           },
           "live": true,
           "engine": "api",
-          "ms": 10317
+          "ms": 4596
         },
         {
           "tag": "rc.critic.survey",
-          "key": "20mz7s",
+          "key": "zcjcsp",
           "v": {
-            ", ": "conflicts",
-            "id": "N1",
-            "how": "实测显示，AI 挑瞬间比人工慢，直接违背了‘省时间’的核心收益。"
+            "conflicts": [
+              {
+                "id": "N1",
+                "how": "1000名免费用户月均成本为5.0元，已超过3.5元的重开线"
+              }
+            ],
+            "assumptions": [
+              {
+                "text": "每个免费用户每月的成本能控制在3.5元以内",
+                "rests_on": [
+                  "S1",
+                  "S2",
+                  "S4",
+                  "N1"
+                ],
+                "status": "contradicted"
+              },
+              {
+                "text": "用户必须先用真实会议免费试用才会愿意付费",
+                "rests_on": [
+                  "S3"
+                ],
+                "status": "reported"
+              }
+            ],
+            "my_verdict": "reopen"
           },
           "live": true,
           "engine": "api",
-          "ms": 7647
-        },
-        {
-          "tag": "rc.critic.survey.fix",
-          "key": "20mz7s",
-          "v": {
-            ", ": "conflicts",
-            "id": "N1",
-            "how": "实测显示 AI 挑瞬间比人工慢，违背了‘初剪+标出瞬间’节省时间的假设。"
-          },
-          "live": true,
-          "engine": "api",
-          "ms": 8496
-        },
-        {
-          "tag": "rc.critic",
-          "key": "20mz7s",
-          "v": {
-            "my_verdict": "holds",
-            "stance": "none"
-          },
-          "live": true,
-          "engine": "api",
-          "ms": 7035
+          "ms": 6869
         }
       ]
     }

@@ -940,7 +940,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 
 /* threads */
 #wires path{fill:none;stroke-width:1.6;stroke-linecap:round}
-#wires path.w{stroke:var(--thread);transition:stroke .16s,stroke-width .16s,opacity .16s}
+#wires path.w{stroke:var(--thread);transition:stroke .16s,opacity .16s}
 #wires path.w.pgA{stroke:color-mix(in srgb,var(--A-fill) 70%,transparent)}#wires path.w.pgB{stroke:color-mix(in srgb,var(--B-fill) 70%,transparent)}#wires path.w.pgC{stroke:color-mix(in srgb,var(--C-fill) 70%,transparent)}#wires path.w.pgD{stroke:color-mix(in srgb,var(--D-fill) 70%,transparent)}
 #wires path.w-root{fill:var(--thread);stroke:none;transition:fill .16s,opacity .16s}
 #wires path.w-root.pgA{fill:color-mix(in srgb,var(--A-fill) 70%,transparent)}#wires path.w-root.pgB{fill:color-mix(in srgb,var(--B-fill) 70%,transparent)}#wires path.w-root.pgC{fill:color-mix(in srgb,var(--C-fill) 70%,transparent)}#wires path.w-root.pgD{fill:color-mix(in srgb,var(--D-fill) 70%,transparent)}
@@ -4147,6 +4147,8 @@ ol.cp-ref-l li>.cp-ref-go,ol.cp-ref-l li>.cp-ref-src{font-size:11.5px;font-weigh
 #blankWrite:focus{box-shadow:0 0 0 .5px rgba(122,94,18,.34),0 1px 2px rgba(20,16,8,.20),0 10px 22px -8px rgba(20,16,8,.26),inset 0 1px 0 rgba(255,255,255,.82)}
 #tour[hidden]{display:none}
 .tour-hole{position:fixed;box-shadow:0 0 36px 200vmax var(--tour-dim);transition:left .36s cubic-bezier(.2,.8,.2,1),top .36s cubic-bezier(.2,.8,.2,1),width .36s cubic-bezier(.2,.8,.2,1),height .36s cubic-bezier(.2,.8,.2,1),border-radius .36s,opacity .2s}
+.tour-hole.is-spot{border:1.5px dashed color-mix(in srgb,var(--label) 32%,transparent);box-sizing:border-box}
+.tour-hole.is-round{corner-shape:round}
 .tour-card{position:fixed;width:300px;max-width:calc(100vw - 32px);padding:16px 16px 12px;border-radius:calc(16px*var(--sq,1));background:var(--card);box-shadow:var(--card-shadow-up),0 24px 60px -24px rgba(0,0,0,.4);pointer-events:auto;transition:left .36s cubic-bezier(.2,.8,.2,1),top .36s cubic-bezier(.2,.8,.2,1),opacity .2s}
 .tour-card.tour-in{animation:tourIn .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes tourIn{from{opacity:0;transform:translateY(4px)}}
@@ -8724,7 +8726,7 @@ function commitBlankWrite(ta){
   caps.forEach(c=>{c.nodeId=n.id;c.detached=true;vxStop(c)});  /* anything still being said joins the new card */
   ta.value="";ta._done=false;ta.blur();
   renderAll();persist();select([n.id],{menus:false});
-  if(typeof tourOn==="function"&&tourOn()&&TOUR_STEPS[tourAt].k==="sticky")setTimeout(tourNext,350);  /* writing the first card is that step done */
+  if(typeof tourOn==="function"&&tourOn()&&TOUR_STEPS[tourAt].k==="sticky")tourAdvance(260);  /* writing the first card is that step done */
 }
 function renderBays(){
   const off=lanesHidden();$("bays").hidden=off;renderBlankInvite();if(off)return;
@@ -27904,11 +27906,19 @@ const TOUR_STEPS=[
   /* no lanes step: Start anywhere. The lanes explain themselves by their names; the first thing taught is writing (review 12-06 B) */
   {k:"sticky",t:["Double-click for a sticky","双击，新建便签"],b:["Try it on any empty spot. Write whatever is on your mind.","在任意空白处试一下，想到什么写什么。"],
    /* a blank board already holds an empty card ready for typing: point at it instead of teaching a gesture first */
-   tw:["Just start typing","直接打字就行"],bw:["Enter puts it on the board. After that, double-click any empty spot for another.","回车放上画板。之后在任意空白处双击，再写一张。"],
-   rect:()=>{if(blankInviteOn()){const r=$("blankWrite")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null}const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true}:null}},
-  /* the board's grammar, in the words the cards use: evidence, claim, direction, decision; snaps and lines are the only relations */
+   tw:["Just start typing","直接打字就行"],bw:["Write your first thought and press Enter to place it on the board.","写下想法，按回车放到画板上。"],
+   rect:()=>{if(blankInviteOn()){const r=$("blankWrite")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null}const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true,spot:true}:null}},
+  /* the board's grammar, in the words the cards use: snaps and lines are the only relations.
+     On a blank board with <2 cards, teach adding the second card right beside the first, then live-switch to Snap once 2 cards exist. */
   {k:"snap",t:["Snap one card onto another","把卡片吸附到另一张上"],b:["That relates them. Cards that only sit close count for nothing.","这样它们就有了关系。只是放得近，不算数。"],
-   rect:()=>{const on=e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b),e=board?.edges?.find(e=>on(e)&&isBonded(e))||board?.edges?.find(on);if(!e)return null;
+   tr:["Snap one card onto another","把卡片吸附到另一张上"],br:["Drag one card onto the edge of the other to relate them. Sitting close counts for nothing.","把一张拖到另一张边缘即可建立关系。只是放得近，不算数。"],
+   t2:["Double-click for a second card","双击空白处，再建一张卡片"],b2:["Snap connects two cards. Double-click the dashed spot to add a second one, then drag it onto the first.","先有两张卡片才能吸附建立关系。双击虚线框写下第二张，再把一张拖到另一张边缘。"],
+   t0:["Add two cards, then snap them","先建两张卡片，再吸附在一起"],b0:["Snap relates two cards. Write your first card here, double-click anywhere for a second, then drag one onto the other.","吸附需要两张卡片。先在这里写第一张，再双击空白处建第二张，把一张拖到另一张上即可建立关系。"],
+   rect:()=>{const mode=tourSnapState();
+     if(mode==="need0"){if(blankInviteOn()){const r=$("blankWrite")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null}const pt=tourSpot();return pt?{l:pt.x-44,t:pt.y-44,r:pt.x+44,b:pt.y+44,round:true,spot:true}:null}
+     if(mode==="need2"){const pt=tourSecondSpot();return pt?{l:pt.l,t:pt.t,r:pt.r,b:pt.b,exact:true,spot:true,avoid:pt.card}:null}
+     if(mode==="ready")return null;
+     const on=e=>isRelEdge(e)&&nodeEl(e.a)&&nodeEl(e.b),e=board?.edges?.find(e=>on(e)&&isBonded(e))||board?.edges?.find(on);if(!e)return null;
      const rs=[nodeEl(e.a),nodeEl(e.b)].map(x=>x.getBoundingClientRect());const r={l:Math.min(...rs.map(r=>r.left)),t:Math.min(...rs.map(r=>r.top)),r:Math.max(...rs.map(r=>r.right)),b:Math.max(...rs.map(r=>r.bottom))};
      /* the whole pair on screen; part of it only once the glide below has had its go */
      const whole=r.l>=8&&r.r<=innerWidth-8&&r.t>=64&&r.b<=innerHeight-8;if(!whole&&tourBrought!==tourAt)return null;
@@ -27925,8 +27935,14 @@ const TOUR_STEPS=[
    tn:["Connect AI when you want help","需要帮手时，连接 AI"],bn:["Then Scout, Strategist, Wright and Critic join in. Until then the board still checks itself, and says so.","连上后，Scout、Strategist、Wright 和 Critic 会加入。在那之前，画板仍会自己检查，并会说明。"],
    rect:()=>{const r=$("crewSetBtn")?.getBoundingClientRect();return r&&r.width?{l:r.left,t:r.top,r:r.right,b:r.bottom,pill:true}:null}}
 ];
-let tourAt=-1,tourBrought=-1,tourTick=0,tourSpotPt=null,tourDirty=false,tourRels=0;
+let tourAt=-1,tourBrought=-1,tourTick=0,tourSpotPt=null,tourDirty=false,tourRels=0,tourSub="",tourAdvT=0;
 const tourOn=()=>tourAt>=0;
+function tourAdvance(ms=260){if(!tourOn()||tourAdvT)return;tourAdvT=setTimeout(()=>{tourAdvT=0;tourNext()},ms)}
+function tourSnapState(){
+  if((board?.edges||[]).some(e=>isRelEdge(e)&&byId(e.a)&&byId(e.b)))return "pair";
+  const n=visibleNodes().filter(x=>x.type!=="group"&&nodeEl(x.id)).length;
+  return n>=2?"ready":n===1?"need2":"need0";
+}
 function tourWhenClear(){setTimeout(()=>{if(tourOn()||store.get(".tourDone",false))return;if(dlg.open){dlg.addEventListener("close",()=>setTimeout(tourWhenClear,420),{once:true});return}startTour()},60)}
 function tourSpot(){
   /* an empty patch of board near the middle of the screen, kept while the step lasts so the spotlight doesn't hop */
@@ -27939,34 +27955,103 @@ function tourSpot(){
   }
   return tourSpotPt=null;
 }
+function tourSecondSpot(){
+  /* an empty card-shaped double-click slot right beside the first card, so the user can add a second card and snap them together */
+  const vis=visibleNodes().filter(n=>n.type!=="group").map(n=>nodeEl(n.id)?.getBoundingClientRect()).filter(r=>r&&r.width>1&&r.height>1&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight);
+  const c=vis[0];
+  if(c){
+    const sw=clamp(Math.round(c.width),96,156),sh=clamp(Math.round(c.height),96,156),gap=32;
+    const t=Math.round((c.top+c.bottom)/2-sh/2),cy=t+sh/2;
+    for(const l of [Math.round(c.right+gap),Math.round(c.left-gap-sw)]){
+      const cx=l+sw/2;
+      if(l<70||l+sw>innerWidth-24||t<72||t+sh>innerHeight-180)continue;
+      const el=document.elementFromPoint(cx,cy);
+      if(el&&wall.contains(el)&&!el.closest(".card,button,.bay-start,.bay-head,[class^='bs-']"))return {l,t,r:l+sw,b:t+sh,card:c};
+    }
+  }
+  const pt=tourSpot();return pt?{l:pt.x-54,t:pt.y-54,r:pt.x+54,b:pt.y+54,card:c||null}:null;
+}
 function startTour({force=false}={}){
   if(!force&&store.get(".tourDone",false))return;
   let root=$("tour");
   if(!root){root=document.createElement("div");root.id="tour";root.innerHTML=`<div class="tour-hole" aria-hidden="true"></div><div class="tour-card" role="dialog" aria-live="polite"></div>`;document.body.appendChild(root)}
-  tourAt=0;tourBrought=-1;tourSpotPt=null;root.hidden=false;root.classList.remove("tour-out");
+  clearTimeout(tourAdvT);tourAdvT=0;tourAt=0;tourBrought=-1;tourSpotPt=null;tourSub="";root.hidden=false;root.classList.remove("tour-out");
   paintTour(true);clearInterval(tourTick);tourTick=setInterval(()=>paintTour(),200);
 }
 function endTour(){
-  if(!tourOn())return;tourAt=-1;clearInterval(tourTick);store.set(".tourDone",true);
+  if(!tourOn())return;clearTimeout(tourAdvT);tourAdvT=0;tourAt=-1;tourSub="";clearInterval(tourTick);store.set(".tourDone",true);
   const root=$("tour");if(!root)return;
   if(calm()){root.hidden=true;return}
   root.classList.add("tour-out");setTimeout(()=>{if(!tourOn())root.hidden=true},220);
 }
-function tourNext(){if(!tourOn())return;if(tourAt>=TOUR_STEPS.length-1)return endTour();tourAt++;tourSpotPt=null;paintTour(true)}
+function tourNext(){if(!tourOn())return;clearTimeout(tourAdvT);tourAdvT=0;if(tourAt>=TOUR_STEPS.length-1)return endTour();tourAt++;tourSpotPt=null;tourSub="";paintTour(true)}
+function tourPlaceFree(card){
+  const cw=card.offsetWidth||300,ch=card.offsetHeight||120,gap=24;
+  const visRect=el=>{if(!el||el.hidden)return null;const r=el.getBoundingClientRect();return r.width>1&&r.height>1&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null};
+  const topR=visRect(qs("header.top")),toolsR=visRect($("topTools")),lineR=!$("line")?.classList.contains("palette")?visRect($("line")):null,mapR=visRect($("map"));
+  const vr=viewRect();
+  let safeL=Math.max(16,toolsR&&toolsR.r<innerWidth*.3?Math.round(toolsR.r+14):16);
+  let safeT=Math.max(16,topR?Math.round(topR.b+14):72);
+  let safeR=innerWidth-Math.max(16,vr.right);
+  let safeB=Math.min(innerHeight-16,lineR?Math.round(lineR.t-14):innerHeight-16);
+  if(safeR-safeL<cw){safeL=16;safeR=innerWidth-16}
+  if(safeB-safeT<ch){safeT=16;safeB=innerHeight-16}
+  /* keep the walkthrough card off the user's active cards, blank invitation card, selection bar and chrome */
+  const obs=[];
+  if(blankInviteOn()){const br=visRect($("blankWrite"));if(br)obs.push({r:br,sel:true})}
+  for(const el of document.querySelectorAll("#nodes .card")){const r=visRect(el);if(r)obs.push({r,sel:el.classList.contains("sel")})}
+  const sbR=visRect($("selbar"));if(sbR)obs.push({r:sbR,sel:false});
+  const obsRects=obs.map(o=>o.r).concat(mapR?[mapR]:[]);
+  const hitArea=(l,t)=>{let a=0;const r2=l+cw,b2=t+ch;for(const o of obsRects){const ox=Math.min(r2,o.r+8)-Math.max(l,o.l-8),oy=Math.min(b2,o.b+8)-Math.max(t,o.t-8);if(ox>0&&oy>0)a+=ox*oy}return a};
+  const focus=obs.filter(o=>o.sel).map(o=>o.r),pool=focus.length?focus:obs.map(o=>o.r);
+  let anchor=null;
+  if(pool.length){
+    const cx0=innerWidth/2,cy0=innerHeight/2;
+    const near=focus.length?focus:pool.length<=2?pool:[pool.slice().sort((a,b)=>Math.hypot((a.l+a.r)/2-cx0,(a.t+a.b)/2-cy0)-Math.hypot((b.l+b.r)/2-cx0,(b.t+b.b)/2-cy0))[0]];
+    anchor={l:Math.min(...near.map(x=>x.l)),t:Math.min(...near.map(x=>x.t)),r:Math.max(...near.map(x=>x.r)),b:Math.max(...near.map(x=>x.b))};
+  }
+  const cands=[],add=(l,t)=>{if(l>=safeL&&l+cw<=safeR&&t>=safeT&&t+ch<=safeB)cands.push({l,t})};
+  const midX=clamp(Math.round(innerWidth/2-cw/2),safeL,safeR-cw);
+  if(anchor){
+    const ax=clamp(Math.round((anchor.l+anchor.r)/2-cw/2),safeL,safeR-cw),ay=clamp(Math.round((anchor.t+anchor.b)/2-ch/2),safeT,safeB-ch);
+    add(ax,Math.round(anchor.b+gap));
+    add(Math.round(anchor.r+gap),ay);
+    add(Math.round(anchor.l-gap-cw),ay);
+    add(ax,Math.round(anchor.t-gap-ch));
+  }else{
+    add(midX,Math.min(safeB-ch,Math.round(innerHeight*.58)));
+  }
+  add(midX,safeB-ch);add(safeR-cw,safeB-ch);add(safeL,safeB-ch);add(safeR-cw,safeT);add(safeL,safeT);
+  let best=null,bestScore=Infinity;
+  for(const c of cands){const sc=hitArea(c.l,c.t);if(sc===0){best=c;break}if(sc<bestScore){bestScore=sc;best=c}}
+  if(!best)best={l:midX,t:safeB-ch};
+  card.style.left=Math.round(clamp(best.l,16,innerWidth-16-cw))+"px";
+  card.style.top=Math.round(clamp(best.t,16,innerHeight-16-ch))+"px";
+}
 function paintTour(fresh){
-  const root=$("tour");if(!root||!tourOn())return;
+  const root=$("tour");if(!root||!tourOn()||tourAdvT)return;
   let st=TOUR_STEPS[tourAt];const card=qs(".tour-card",root),hole=qs(".tour-hole",root);
-  /* step it out of the way while something else has the stage: a dialog, the palette, or a sticky being written */
-  const busy=dlg.open||(typeof palOpen!=="undefined"&&palOpen);
-  if(st.k==="palette"&&busy&&!dlg.open){tourAt++;tourSpotPt=null;tourDirty=true;root.classList.add("tour-away");return}  /* opening ⌘K is the step done */
-  root.classList.toggle("tour-away",busy);if(busy)return;
+  /* step it out of the way while something else has the stage: a dialog, the palette, or a card being dragged */
+  const dragNow=typeof dragging==="function"&&dragging();
+  const busy=dlg.open||(typeof palOpen!=="undefined"&&palOpen)||dragNow;
+  if(st.k==="palette"&&busy&&!dlg.open&&!dragNow){tourAt++;tourSpotPt=null;tourSub="";tourDirty=true;root.classList.add("tour-away");return}  /* opening ⌘K is the step done */
+  if(busy){if(fresh)tourDirty=true;root.classList.add("tour-away");return}
+  root.classList.remove("tour-away");
   if(tourDirty){fresh=true;tourDirty=false}
-  /* doing the step for real is the step done: making a relation, or opening the decisions */
+  /* doing the step for real is the step done: making a relation */
   const rels=()=>board?.edges?.filter(e=>e.by==="you").length||0;
-  if(st.k==="snap"){if(fresh)tourRels=rels();else if(rels()>tourRels){tourNext();return}}
+  if(st.k==="snap"){if(fresh&&!tourSub)tourRels=rels();else if(rels()>tourRels){tourNext();return}}
+  const sub=st.k==="snap"?tourSnapState():st.k==="sticky"?(blankInviteOn()?"write":"spot"):st.k==="crew"?($("crewSetBtn")?.classList.contains("nomk")?"nomk":"def"):"def";
+  if(sub!==tourSub){tourSub=sub;fresh=true}
   if(fresh){
     const n=TOUR_STEPS.length,last=tourAt===n-1;
-    const w=st.tw&&blankInviteOn(),nm=st.tn&&$("crewSetBtn")?.classList.contains("nomk"),tt=w?st.tw:nm?st.tn:st.t,tb=w?st.bw:nm?st.bn:st.b;
+    let tt=st.t,tb=st.b;
+    if(st.k==="sticky"&&sub==="write"){tt=st.tw;tb=st.bw}
+    else if(st.k==="snap"){
+      if(sub==="need0"){tt=st.t0;tb=st.b0}
+      else if(sub==="need2"){tt=st.t2;tb=st.b2}
+      else if(sub==="ready"){tt=st.tr;tb=st.br}
+    }else if(st.k==="crew"&&sub==="nomk"){tt=st.tn;tb=st.bn}
     card.innerHTML=`<p class="tour-t">${esc(L(tt[0],tt[1]))}</p><p class="tour-b">${esc(L(tb[0],tb[1]))}</p>
       <div class="tour-foot"><span class="tour-dots" aria-label="${esc(L(`Step ${tourAt+1} of ${n}`,`第 ${tourAt+1} 步，共 ${n} 步`))}">${TOUR_STEPS.map((_,i)=>`<i${i===tourAt?' class="on"':""}></i>`).join("")}</span><span class="sp"></span>
       ${last?"":`<button type="button" class="sh-btn" data-tour="skip">${L("Skip","跳过")}</button>`}<button type="button" class="sh-btn solid" data-tour="next">${last?L("Done","完成"):L("Next","下一步")}</button></div>`;
@@ -27975,20 +28060,33 @@ function paintTour(fresh){
   const r=st.rect();
   if(!r&&st.bring&&tourBrought!==tourAt){tourBrought=tourAt;if(st.bring()){hole.style.opacity="0";card.style.opacity="0";return}}
   card.style.opacity="";
-  if(!r){hole.style.opacity="0";card.style.left=Math.round(innerWidth/2-card.offsetWidth/2)+"px";card.style.top=Math.round(innerHeight/2-card.offsetHeight/2)+"px";return}
-  const pad=r.round?0:10,hl=r.l-pad,ht=r.t-pad,hw=r.r-r.l+pad*2,hh=r.b-r.t+pad*2;
-  Object.assign(hole.style,{opacity:"1",left:hl+"px",top:ht+"px",width:hw+"px",height:hh+"px",borderRadius:r.round||r.pill?"999px":"16px"});
-  /* the card sits beside its target: below when there's room, else above, clamped to a 16px gutter */
+  hole.classList.toggle("is-spot",!!r?.spot);
+  hole.classList.toggle("is-round",!!(r?.round||r?.pill));
+  if(!r){hole.style.opacity="0";tourPlaceFree(card);return}
+  const pad=r.round||r.exact?0:10,hl=r.l-pad,ht=r.t-pad,hw=r.r-r.l+pad*2,hh=r.b-r.t+pad*2;
+  Object.assign(hole.style,{opacity:"1",left:hl+"px",top:ht+"px",width:hw+"px",height:hh+"px",borderRadius:r.round||r.pill?"999px":r.exact?"12px":"16px"});
+  /* the card sits beside its target: below when there's room, else above, right or left, avoiding any companion card */
   const cw=card.offsetWidth,ch=card.offsetHeight,gap=14;
-  let top=ht+hh+gap;if(top+ch>innerHeight-16)top=Math.max(16,ht-gap-ch);
-  let left=hl+hw/2-cw/2;
-  left=clamp(left,16,innerWidth-16-cw);
-  card.style.left=Math.round(left)+"px";card.style.top=Math.round(top)+"px";
+  const lineR=!$("line")?.classList.contains("palette")?$("line")?.getBoundingClientRect():null;
+  const botLim=lineR&&lineR.height?Math.min(innerHeight-16,Math.round(lineR.top-12)):innerHeight-16;
+  const av=r.avoid,gl=av?Math.min(hl,av.left):hl,gt=av?Math.min(ht,av.top):ht,gr=av?Math.max(hl+hw,av.right):hl+hw,gb=av?Math.max(ht+hh,av.bottom):ht+hh;
+  const cx=clamp((gl+gr)/2-cw/2,16,innerWidth-16-cw),cy=clamp((gt+gb)/2-ch/2,64,Math.max(64,botLim-ch));
+  const cands=[
+    {l:cx,t:gb+(av?20:gap),ok:gb+(av?20:gap)+ch<=botLim},
+    {l:cx,t:gt-gap-ch,ok:gt-gap-ch>=64},
+    {l:gr+gap,t:cy,ok:gr+gap+cw<=innerWidth-16},
+    {l:gl-gap-cw,t:cy,ok:gl-gap-cw>=16},
+    {l:cx,t:gb+(av?20:gap),ok:gb+(av?20:gap)+ch<=innerHeight-16},
+    {l:cx,t:gt-gap-ch,ok:gt-gap-ch>=16}
+  ];
+  const pick=cands.find(c=>c.ok)||{l:cx,t:clamp(innerHeight-gb>=gt?gb+gap:gt-gap-ch,16,Math.max(16,innerHeight-16-ch))};
+  card.style.left=Math.round(clamp(pick.l,16,innerWidth-16-cw))+"px";
+  card.style.top=Math.round(clamp(pick.t,16,innerHeight-16-ch))+"px";
 }
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-tour]");if(!b)return;b.dataset.tour==="next"?tourNext():endTour()});
 document.addEventListener("click",e=>{if(!e.target.closest?.("[data-tour-again]"))return;dlg.open&&dlg.close();setTimeout(()=>startTour({force:true}),260)});
 /* doing the step for real counts as finishing it */
-addEventListener("dblclick",e=>{if(tourOn()&&TOUR_STEPS[tourAt].k==="sticky"&&wall.contains(e.target))setTimeout(tourNext,350)},true);
+addEventListener("dblclick",e=>{if(tourOn()&&TOUR_STEPS[tourAt].k==="sticky"&&wall.contains(e.target))tourAdvance(350)},true);
 addEventListener("keydown",e=>{if(!tourOn()||e.key!=="Escape")return;const t=e.target;if(dlg.open||(typeof palOpen!=="undefined"&&palOpen)||t?.isContentEditable||/^(INPUT|TEXTAREA)$/.test(t?.tagName))return;endTour()},true);
 /* ════ Sync across devices ═══════════════════════════════════════════════════════════════════════════════════════
    One person's boards, the same on their computer, tablet and phone. Off until the person connects this device to their

@@ -204,6 +204,8 @@ const around = (pt, r) => ({ x: Math.max(0, pt.x - 120), y: Math.max(0, pt.y - 1
       await p.keyboard.type('First thought'); await p.keyboard.press('Enter'); await p.waitForTimeout(700); s = await step();
       check('typing for real makes the first card and moves on to step 2', s.at === 1 && await p.evaluate(n => board.nodes.length > n, before), JSON.stringify(s));
       check('step 2 teaches the one relation gesture: snap, and nearness counts for nothing', s.at === 1 && /Snap/.test(s.t), JSON.stringify(s));
+      const noCover = await p.evaluate(() => { const tc = document.querySelector('.tour-card')?.getBoundingClientRect(); const cs = [...document.querySelectorAll('#nodes .card')].map(e => e.getBoundingClientRect()); return !!tc && cs.length > 0 && cs.every(c => tc.right <= c.left || tc.left >= c.right || tc.bottom <= c.top || tc.top >= c.bottom); });
+      check('step 2 on a blank board never covers the card you just wrote', noCover && s.inView, JSON.stringify(s));
       await p.mouse.click(8, 450); await p.waitForTimeout(300);
       await p.click('[data-tour="next"]'); await p.waitForTimeout(500); s = await step();
       check('the last step (3: nothing is decided on a new board, so no decisions step) points at the crew (Connect AI with no model) and ends with Done', s.at === 2 && /crew|Connect AI/i.test(s.t) && s.btns === 'next' && !s.skip, JSON.stringify(s));

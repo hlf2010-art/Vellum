@@ -940,7 +940,7 @@ button.weight.illustrative:hover{color:var(--label-2);background:var(--hover)}
 
 /* threads */
 #wires path{fill:none;stroke-width:1.6;stroke-linecap:round}
-#wires path.w{stroke:var(--thread);transition:stroke .16s,stroke-width .16s,opacity .16s}
+#wires path.w{stroke:var(--thread);transition:stroke .16s,opacity .16s}
 #wires path.w.pgA{stroke:color-mix(in srgb,var(--A-fill) 70%,transparent)}#wires path.w.pgB{stroke:color-mix(in srgb,var(--B-fill) 70%,transparent)}#wires path.w.pgC{stroke:color-mix(in srgb,var(--C-fill) 70%,transparent)}#wires path.w.pgD{stroke:color-mix(in srgb,var(--D-fill) 70%,transparent)}
 #wires path.w-root{fill:var(--thread);stroke:none;transition:fill .16s,opacity .16s}
 #wires path.w-root.pgA{fill:color-mix(in srgb,var(--A-fill) 70%,transparent)}#wires path.w-root.pgB{fill:color-mix(in srgb,var(--B-fill) 70%,transparent)}#wires path.w-root.pgC{fill:color-mix(in srgb,var(--C-fill) 70%,transparent)}#wires path.w-root.pgD{fill:color-mix(in srgb,var(--D-fill) 70%,transparent)}
@@ -27933,13 +27933,58 @@ function endTour(){
   root.classList.add("tour-out");setTimeout(()=>{if(!tourOn())root.hidden=true},220);
 }
 function tourNext(){if(!tourOn())return;if(tourAt>=TOUR_STEPS.length-1)return endTour();tourAt++;tourSpotPt=null;paintTour(true)}
+function tourPlaceFree(card){
+  const cw=card.offsetWidth||300,ch=card.offsetHeight||120,gap=24;
+  const visRect=el=>{if(!el||el.hidden)return null;const r=el.getBoundingClientRect();return r.width>1&&r.height>1&&r.right>0&&r.left<innerWidth&&r.bottom>0&&r.top<innerHeight?{l:r.left,t:r.top,r:r.right,b:r.bottom}:null};
+  const topR=visRect(qs("header.top")),toolsR=visRect($("topTools")),lineR=!$("line")?.classList.contains("palette")?visRect($("line")):null,mapR=visRect($("map"));
+  const vr=viewRect();
+  let safeL=Math.max(16,toolsR&&toolsR.r<innerWidth*.3?Math.round(toolsR.r+14):16);
+  let safeT=Math.max(16,topR?Math.round(topR.b+14):72);
+  let safeR=innerWidth-Math.max(16,vr.right);
+  let safeB=Math.min(innerHeight-16,lineR?Math.round(lineR.t-14):innerHeight-16);
+  if(safeR-safeL<cw){safeL=16;safeR=innerWidth-16}
+  if(safeB-safeT<ch){safeT=16;safeB=innerHeight-16}
+  /* keep the walkthrough card off the user's active cards, blank invitation card, selection bar and chrome */
+  const obs=[];
+  if(blankInviteOn()){const br=visRect($("blankWrite"));if(br)obs.push({r:br,sel:true})}
+  for(const el of document.querySelectorAll("#nodes .card")){const r=visRect(el);if(r)obs.push({r,sel:el.classList.contains("sel")})}
+  const sbR=visRect($("selbar"));if(sbR)obs.push({r:sbR,sel:false});
+  const obsRects=obs.map(o=>o.r).concat(mapR?[mapR]:[]);
+  const hitArea=(l,t)=>{let a=0;const r2=l+cw,b2=t+ch;for(const o of obsRects){const ox=Math.min(r2,o.r+8)-Math.max(l,o.l-8),oy=Math.min(b2,o.b+8)-Math.max(t,o.t-8);if(ox>0&&oy>0)a+=ox*oy}return a};
+  const focus=obs.filter(o=>o.sel).map(o=>o.r),pool=focus.length?focus:obs.map(o=>o.r);
+  let anchor=null;
+  if(pool.length){
+    const cx0=innerWidth/2,cy0=innerHeight/2;
+    const near=focus.length?focus:[pool.slice().sort((a,b)=>Math.hypot((a.l+a.r)/2-cx0,(a.t+a.b)/2-cy0)-Math.hypot((b.l+b.r)/2-cx0,(b.t+b.b)/2-cy0))[0]];
+    anchor={l:Math.min(...near.map(x=>x.l)),t:Math.min(...near.map(x=>x.t)),r:Math.max(...near.map(x=>x.r)),b:Math.max(...near.map(x=>x.b))};
+  }
+  const cands=[],add=(l,t)=>{if(l>=safeL&&l+cw<=safeR&&t>=safeT&&t+ch<=safeB)cands.push({l,t})};
+  const midX=clamp(Math.round(innerWidth/2-cw/2),safeL,safeR-cw);
+  if(anchor){
+    const ax=clamp(Math.round((anchor.l+anchor.r)/2-cw/2),safeL,safeR-cw),ay=clamp(Math.round((anchor.t+anchor.b)/2-ch/2),safeT,safeB-ch);
+    add(ax,Math.round(anchor.b+gap));
+    add(Math.round(anchor.r+gap),ay);
+    add(Math.round(anchor.l-gap-cw),ay);
+    add(ax,Math.round(anchor.t-gap-ch));
+  }else{
+    add(midX,Math.min(safeB-ch,Math.round(innerHeight*.58)));
+  }
+  add(midX,safeB-ch);add(safeR-cw,safeB-ch);add(safeL,safeB-ch);add(safeR-cw,safeT);add(safeL,safeT);
+  let best=null,bestScore=Infinity;
+  for(const c of cands){const sc=hitArea(c.l,c.t);if(sc===0){best=c;break}if(sc<bestScore){bestScore=sc;best=c}}
+  if(!best)best={l:midX,t:safeB-ch};
+  card.style.left=Math.round(clamp(best.l,16,innerWidth-16-cw))+"px";
+  card.style.top=Math.round(clamp(best.t,16,innerHeight-16-ch))+"px";
+}
 function paintTour(fresh){
   const root=$("tour");if(!root||!tourOn())return;
   let st=TOUR_STEPS[tourAt];const card=qs(".tour-card",root),hole=qs(".tour-hole",root);
-  /* step it out of the way while something else has the stage: a dialog, the palette, or a sticky being written */
-  const busy=dlg.open||(typeof palOpen!=="undefined"&&palOpen);
-  if(st.k==="palette"&&busy&&!dlg.open){tourAt++;tourSpotPt=null;tourDirty=true;root.classList.add("tour-away");return}  /* opening ⌘K is the step done */
-  root.classList.toggle("tour-away",busy);if(busy)return;
+  /* step it out of the way while something else has the stage: a dialog, the palette, or a card being dragged */
+  const dragNow=typeof dragging==="function"&&dragging();
+  const busy=dlg.open||(typeof palOpen!=="undefined"&&palOpen)||dragNow;
+  if(st.k==="palette"&&busy&&!dlg.open&&!dragNow){tourAt++;tourSpotPt=null;tourDirty=true;root.classList.add("tour-away");return}  /* opening ⌘K is the step done */
+  if(busy){if(fresh)tourDirty=true;root.classList.add("tour-away");return}
+  root.classList.remove("tour-away");
   if(tourDirty){fresh=true;tourDirty=false}
   /* doing the step for real is the step done: making a relation, or opening the decisions */
   const rels=()=>board?.edges?.filter(e=>e.by==="you").length||0;
@@ -27955,15 +28000,25 @@ function paintTour(fresh){
   const r=st.rect();
   if(!r&&st.bring&&tourBrought!==tourAt){tourBrought=tourAt;if(st.bring()){hole.style.opacity="0";card.style.opacity="0";return}}
   card.style.opacity="";
-  if(!r){hole.style.opacity="0";card.style.left=Math.round(innerWidth/2-card.offsetWidth/2)+"px";card.style.top=Math.round(innerHeight/2-card.offsetHeight/2)+"px";return}
+  if(!r){hole.style.opacity="0";tourPlaceFree(card);return}
   const pad=r.round?0:10,hl=r.l-pad,ht=r.t-pad,hw=r.r-r.l+pad*2,hh=r.b-r.t+pad*2;
   Object.assign(hole.style,{opacity:"1",left:hl+"px",top:ht+"px",width:hw+"px",height:hh+"px",borderRadius:r.round||r.pill?"999px":"16px"});
-  /* the card sits beside its target: below when there's room, else above, clamped to a 16px gutter */
+  /* the card sits beside its target: below when there's room, else above, right or left, clamped to a 16px gutter */
   const cw=card.offsetWidth,ch=card.offsetHeight,gap=14;
-  let top=ht+hh+gap;if(top+ch>innerHeight-16)top=Math.max(16,ht-gap-ch);
-  let left=hl+hw/2-cw/2;
-  left=clamp(left,16,innerWidth-16-cw);
-  card.style.left=Math.round(left)+"px";card.style.top=Math.round(top)+"px";
+  const lineR=!$("line")?.classList.contains("palette")?$("line")?.getBoundingClientRect():null;
+  const botLim=lineR&&lineR.height?Math.min(innerHeight-16,Math.round(lineR.top-12)):innerHeight-16;
+  const cx=clamp(hl+hw/2-cw/2,16,innerWidth-16-cw),cy=clamp(ht+hh/2-ch/2,64,Math.max(64,botLim-ch));
+  const cands=[
+    {l:cx,t:ht+hh+gap,ok:ht+hh+gap+ch<=botLim},
+    {l:cx,t:ht-gap-ch,ok:ht-gap-ch>=64},
+    {l:hl+hw+gap,t:cy,ok:hl+hw+gap+cw<=innerWidth-16},
+    {l:hl-gap-cw,t:cy,ok:hl-gap-cw>=16},
+    {l:cx,t:ht+hh+gap,ok:ht+hh+gap+ch<=innerHeight-16},
+    {l:cx,t:ht-gap-ch,ok:ht-gap-ch>=16}
+  ];
+  const pick=cands.find(c=>c.ok)||{l:cx,t:clamp(innerHeight-(ht+hh)>=ht?ht+hh+gap:ht-gap-ch,16,Math.max(16,innerHeight-16-ch))};
+  card.style.left=Math.round(clamp(pick.l,16,innerWidth-16-cw))+"px";
+  card.style.top=Math.round(clamp(pick.t,16,innerHeight-16-ch))+"px";
 }
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-tour]");if(!b)return;b.dataset.tour==="next"?tourNext():endTour()});
 document.addEventListener("click",e=>{if(!e.target.closest?.("[data-tour-again]"))return;dlg.open&&dlg.close();setTimeout(()=>startTour({force:true}),260)});

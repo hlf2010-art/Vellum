@@ -12085,7 +12085,7 @@ function renderMargin(){queueMicrotask(placeBars);
   const evidenceHTML=["source","image","recording","audio","link","notepad","frame"].includes(n.type)?`<div class="m-sec half m-evidence"><h5><span>${L("Evidence","证据等级")}</span><span>${esc(n.weight?weightLabel(n.weight):L("Unrated","未标注"))}</span></h5><div class="seg" role="group" aria-label="${esc(L("How much this source can carry","这条来源能支撑多少"))}">${WEIGHT_ORDER.map(k=>`<button type="button" data-m="weight" data-w="${k}" aria-pressed="${n.weight===k}" title="${esc(weightDesc(k))}">${weightGlyphHTML(k)}${esc(weightLabel(k))}</button>`).join("")}</div><p>${esc(n.weight?weightDesc(n.weight):L("How much can this source carry? Pick one; the crew weighs it by this.","这条来源能支撑多少？选一个，助手会据此权衡。"))}</p></div>`:"";
   const moreMenuHTML=`<div class="m-more-wrap"><button type="button" class="m-iconbtn" data-m="more-toggle" title="More actions" aria-label="More actions"><svg class="ico" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.75" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.75" fill="currentColor" stroke="none"/></svg></button><div class="m-more-pop" id="mMorePop" hidden>${moreActs?`<div class="m-more-sec">${moreActs}</div><div class="m-more-div"></div>`:""}<div class="m-more-sec"><button type="button" class="cbtn" data-m="hide-card">${ic("eyeOff")}Hide from canvas</button><button type="button" class="cbtn" data-m="archive">${ic("archive")}Archive</button><button type="button" class="cbtn danger" data-m="delete-card">${ic("trash")}Delete</button></div></div></div>`;
   const notesHTML=thread.length?`<div class="m-sec"><h5><span>Notes</span><span class="m-hmeta"><span>${thread.length}</span>${thread.length>1?`<button type="button" class="m-clear" data-m="clear-msgs" title="Clear all notes">Clear all</button>`:""}</span></h5><div class="thread" id="mThread">${thread.map((msg,idx)=>msgHTML(msg,idx)).join("")}</div></div>`:"";
-  m.innerHTML=`<div class="grabber" data-m="close"></div><div class="m-head"><div class="m-head-bar"><div class="m-head-main">${focusTitle(n)}${sublineHTML}</div><div class="m-head-tools">${dlBtn}${moreMenuHTML}<button type="button" class="m-iconbtn" data-m="close" title="Close (Esc)" aria-label="Close">${ic("x")}</button></div></div></div>
+  m.innerHTML=`<div class="grabber" data-m="close"></div><div class="m-head"><div class="m-head-bar"><div class="m-head-main">${focusTitle(n)}${sublineHTML}</div><div class="m-head-tools">${dlBtn}${moreMenuHTML}<button type="button" class="m-iconbtn" data-m="close" title="${Lang("Close · Esc","关闭 · Esc")}" aria-label="${Lang("Close","关闭")}">${ic("x")}</button></div></div></div>
    <div class="m-body">${htmlMain}${resultSheetHTML(n)}${pathsSheetHTML(n)}${padHTML}${listHTML}${synHTML}${evidenceHTML}${fullHTML}${attachHTML}${plHTML}${srcs}${relHTML}${notesHTML}</div>
    <div class="m-foot">${n.type==="proof"?`<div class="m-acts-row">${acts}</div>`:""}<div class="m-chips">${["critic","scout","muse","wright"].map(k=>`<button type="button" data-m="mention" data-k="${k}">@${AGENTS[k].name.toLowerCase()}</button>`).join("")}</div><div class="m-write"><label for="mInput" class="sr">${L("Add a note","添加备注")}</label><textarea id="mInput" rows="1" placeholder="Add a note, or ask @${AGENTS[defaultAgentFor(n)].name.toLowerCase()}">${esc(draft)}</textarea><button type="button" class="send" id="mSendBtn" data-m="post" aria-label="Post"${draft.trim()?"":" disabled"}><svg class="ico" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button></div></div>`;
   const ta=qs("#mInput",m),sb=qs("#mSendBtn",m);
@@ -12504,7 +12504,7 @@ function renderAdvPop(){
   const a=AGENTS[p.agent]||AGENTS.critic;
   const body=(p.note||[p.take,p.edge].filter(Boolean).join(" ")).trim();
   const kws=(p.keywords&&p.keywords.length)?p.keywords:extractNodeKeywords(n);
-  const tools=`${p.check?"":`<button type="button" class="ib" data-adv-reroll title="${esc(L("Ask crew for a fresh angle","重新生成一条建议"))}" aria-label="Ask crew for a fresh angle">${ic("redo")}</button>`}<button type="button" class="ib" data-adv-close title="${esc(L("Close","关闭"))}" aria-label="Close">${ic("x")}</button>`;
+  const tools=`${p.check?"":`<button type="button" class="ib" data-adv-reroll title="${esc(L("Ask crew for a fresh angle","重新生成一条建议"))}" aria-label="Ask crew for a fresh angle">${ic("redo")}</button>`}<button type="button" class="ib" data-adv-close title="${esc(L("Close","关闭"))}" aria-label="${Lang("Close","关闭")}">${ic("x")}</button>`;
   const reps=Array.isArray(p.replies)?p.replies:[];
   const repsHTML=reps.length?`<div class="adv-replies">${reps.map(r=>{const isYou=r.who==="you",ra=isYou?null:(AGENTS[r.who]||a),tm=exactTime(r.t);return `<div class="adv-rep${isYou?" you":""}" data-adv-rep="${esc(r.id||"")}"><div class="adv-rep-h"><span>${esc(isYou?L("You","我"):ra.name)}</span>${tm?`<time>${esc(tm)}</time>`:""}</div><div class="adv-rep-tx${r.typing?" typing":""}${r.typing&&!r.text?" waiting":""}"${r.typing&&!r.text?` aria-label="${esc(L(`${ra.name} is replying`,`${ra.name} 正在回复`))}"`:""}>${mdLite(r.text||"")}</div></div>`}).join("")}</div>`:"";
   const relWord={conflicts:L("Conflicts","相矛盾"),supports:L("Supports","支持"),extends:L("Builds on","延伸")};
@@ -21693,7 +21693,7 @@ function renderStageHtml(n,fr,animateZoom=false){
   const body=stageHtmlMode==="code"?edPane:stageHtmlMode==="split"?`<div class="s-split">${edPane}${frPane}</div>`:frPane;
   const note=stageHtmlMode==="code"?"Editing HTML · changes auto-save and sync to card preview":"Interactive HTML preview · sandboxed from workspace state";
   st.className="stage"+(L?" pg-"+L:"");
-  st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="Close" title="Close (Esc)" style="width:48px;height:48px">${ic("x")}</button>
+  st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="${Lang("Close","关闭")}" title="${Lang("Close · Esc","关闭 · Esc")}" style="width:48px;height:48px">${ic("x")}</button>
     <div class="s-title glass">${L?`<span class="chip">${L}</span>`:""}<b>${esc(titleOf(n))}</b><span class="mono">${esc(sub)}</span></div>
     ${modeGrp}${devGrp}<div class="s-grp glass">${acts}</div></div>
     <div class="s-body">${body}<span class="s-note">${note}</span></div>`;
@@ -21727,7 +21727,7 @@ function openStage(n){
   if(isHtmlSource(n)){stageHtmlMode="preview";return renderStageHtml(n,fr,true)}
   if(n.type==="source"&&fileFormatOf(n)?.id==="pdf"&&mediaSrc(n.media)){
     st.className="stage"+(L?" pg-"+L:"");
-    st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="Close" title="Close (Esc)" style="width:48px;height:48px">${ic("x")}</button>
+    st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="${Lang("Close","关闭")}" title="${Lang("Close · Esc","关闭 · Esc")}" style="width:48px;height:48px">${ic("x")}</button>
       <div class="s-title glass"><b>${esc(n.title||n.path||"PDF Document")}</b><span class="mono">PDF${n.size?" · "+fmtFileSize(n.size):""}</span></div>
       <div class="s-grp glass"><button type="button" class="s-btn solid" data-s="download-attach">${ic("down")}Download</button></div></div>
       <div class="s-body"><iframe class="s-frame" src="${esc(mediaSrc(n.media))}" title="${esc(n.title||"PDF Preview")}"></iframe></div>`;
@@ -21740,7 +21740,7 @@ function openStage(n){
     st.className="stage"+(L?" pg-"+L:"");
     const acts=`<button type="button" class="s-btn" data-s="copy-url">${ic("copy")}Copy URL</button><a class="s-btn solid" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${ic("link")}Open in Tab</a>`;
     const fallbackCard=`<div class="s-link-card"><span class="sl-badge">${ic("link")}${esc(host)}</span><h3>${esc(n.title||host)}</h3><div class="sl-url">${esc(href)}</div>${n.text?`<p>${esc(clip(n.text,260))}</p>`:`<p>${blocked?`${esc(host)} prevents embedded previews inside external apps (`+"`X-Frame-Options`"+`), so open it directly in a browser tab.`:`If this preview stays blank, ${esc(host)} blocks embedded frames.`}</p>`}<div class="sl-acts"><a class="s-btn solid" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${ic("link")}Open in New Tab</a><button type="button" class="s-btn" data-s="copy-url">${ic("copy")}Copy URL</button>${blocked?`<button type="button" class="s-btn" data-s="try-embed">Try inline frame</button>`:""}</div></div>`;
-    st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="Close" title="Close (Esc)" style="width:48px;height:48px">${ic("x")}</button>
+    st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="${Lang("Close","关闭")}" title="${Lang("Close · Esc","关闭 · Esc")}" style="width:48px;height:48px">${ic("x")}</button>
       <div class="s-title glass"><b>${esc(n.title||host)}</b><span class="mono">${esc(host)}</span></div>
       <div class="s-grp glass">${acts}</div></div>
       <div class="s-body" id="stageLinkBody">${blocked?fallbackCard:`<div class="s-link-wrap"><div class="s-link-behind">${fallbackCard}</div><iframe class="s-frame" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" src="${esc(href)}" title="${esc(n.title||host)}"></iframe></div>`}</div>`;
@@ -21755,7 +21755,7 @@ function openStage(n){
   if(n.type==="proof")acts=sk?`<button type="button" class="s-btn" data-s="erase">Discard</button><button type="button" class="s-btn solid" data-s="ink">Keep</button>`:`<button type="button" class="s-btn round" data-s="download" title="Download HTML" aria-label="Download HTML">${ic("down")}</button><button type="button" class="s-btn solid" data-s="print">${ic("print")}Snapshot</button>`;
   if(n.type==="print")acts=`<button type="button" class="s-btn solid" data-s="download">${ic("down")}Download</button>`;
   st.className="stage"+(L?" pg-"+L:"");
-  st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="Close" title="Close (Esc)" style="width:48px;height:48px">${ic("x")}</button>
+  st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="${Lang("Close","关闭")}" title="${Lang("Close · Esc","关闭 · Esc")}" style="width:48px;height:48px">${ic("x")}</button>
     <div class="s-title glass">${L?`<span class="chip">${L}</span>`:""}<b>${esc(spec.title||titleOf(n))}</b><span class="mono">${esc(sub)}</span></div>
     <div class="s-grp glass"><div class="seg-d" role="group" aria-label="Width"><button type="button" data-s="desk" aria-pressed="${stageDevice==="desk"}" aria-label="Desktop width">${ic("desk")}</button><button type="button" data-s="phone" aria-pressed="${stageDevice==="phone"}" aria-label="Phone width">${ic("phone")}</button></div></div>
     <div class="s-grp glass">${acts}</div></div>
@@ -21783,7 +21783,7 @@ function roomImage(n,fr){
   const acts=sk?`<button type="button" class="s-btn" data-s="erase">Discard</button><button type="button" class="s-btn solid" data-s="ink">Keep</button>`
     :`<button type="button" class="s-btn" data-s="download-attach">${ic("down")}Download</button><button type="button" class="s-btn" data-s="reverse-prompt">${ic("sparkles")}${n.plPack?"Re-reverse":"Reverse Prompt"}</button>${n.gen?.format==="gif"?`<button type="button" class="s-btn" data-s="to-video">${ic("video")}Make Video</button>`:`<button type="button" class="s-btn" data-s="to-gif">${ic("gif")}Make GIF</button><button type="button" class="s-btn" data-s="to-video">${ic("video")}Make Video</button>`}<button type="button" class="s-btn" data-s="variations">${ic("redo")}Variations</button><button type="button" class="s-btn" data-s="ref">${ic("sparkles")}Use as ref</button><button type="button" class="s-btn solid" data-s="copilot">${ic("ask")}Ask Copilot</button>`;
   const plStageHTML=plPackPanelHTML(n,"stage");
-  st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="Close" title="Close (Esc)" style="width:48px;height:48px">${ic("x")}</button>
+  st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="${Lang("Close","关闭")}" title="${Lang("Close · Esc","关闭 · Esc")}" style="width:48px;height:48px">${ic("x")}</button>
     <div class="s-title glass">${L?`<span class="chip">${L}</span>`:""}<b>${esc(titleOf(n))}</b><span class="mono">${esc(sub)}</span></div>
     <div class="s-grp glass">${acts}</div></div>
     <div class="s-body"><div class="s-imgview">${src?`<img id="stageImg" class="canzoom" src="${esc(src)}" alt="${esc(titleOf(n))}">`:`<span class="s-note">No image payload</span>`}${parts.length?`<div class="s-meta glass">${parts.join("<span>·</span>")}</div>`:""}${plStageHTML}</div></div>`;
@@ -21794,7 +21794,7 @@ function roomRecording(n){
   const st=$("stage");st.className="stage";
   const lifted=outputsOf(n.id).filter(o=>o.type==="frame"),sk=n.status==="sketch";
   const rActs=`<button type="button" class="s-btn" data-s="download-attach">${ic("down")}${esc(actLabel("Download"))}</button><button type="button" class="s-btn" data-s="shot-split">${ic("frame")}${esc(actLabel("Split Shots"))}</button><button type="button" class="s-btn" data-s="to-gif">${ic("gif")}${esc(actLabel("Make GIF"))}</button><button type="button" class="s-btn${sk?"":" solid"}" data-s="lift">${ic("frame")}${esc(actLabel("Lift Frame"))}</button>`+(sk?`<button type="button" class="s-btn" data-s="erase">${esc(actLabel("Discard"))}</button><button type="button" class="s-btn solid" data-s="ink">${esc(actLabel("Keep"))}</button>`:"");
-  st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="Close" title="Close (Esc)" style="width:48px;height:48px">${ic("x")}</button>
+  st.innerHTML=`<div class="s-bar"><button type="button" class="glass circle" data-s="close" aria-label="${Lang("Close","关闭")}" title="${Lang("Close · Esc","关闭 · Esc")}" style="width:48px;height:48px">${ic("x")}</button>
     <div class="s-title glass"><b>${esc(n.title)}</b><span class="mono">${n.gen?`${esc(n.gen.ratio||"16:9")} · ${esc(n.gen.model||"Motion")}`:(WEIGHTS[n.weight]?.label||"Unmarked")} · ${lifted.length} frame${lifted.length===1?"":"s"} lifted</span></div>
     <div class="s-grp glass">${rActs}</div></div>
    <div class="s-body" style="padding-bottom:170px"><div class="s-video"><video id="vid" playsinline preload="auto" muted src="${mediaSrc(n.media)}" poster="${mediaSrc(n.poster)}"></video></div></div>
@@ -23718,7 +23718,7 @@ document.addEventListener("pointerdown",e=>{
 
 /* ── dialogs ────────────────────────────────────────────────────────── */
 const dlg=$("dlg");
-function openDialog(title,html,bind){dlg.className="";dlg.innerHTML=`<div class="d-head"><h2>${title}</h2><button type="button" class="ibtn" data-d="close" aria-label="Close">${ic("x")}</button></div><div class="d-body">${html}</div>`;dlg.showModal();bind&&bind(dlg)}
+function openDialog(title,html,bind){dlg.className="";dlg.innerHTML=`<div class="d-head"><h2>${title}</h2><button type="button" class="ibtn" data-d="close" aria-label="${Lang("Close","关闭")}">${ic("x")}</button></div><div class="d-body">${html}</div>`;dlg.showModal();bind&&bind(dlg)}
 let dlgBackdropDown=false;
 dlg.addEventListener("pointerdown",e=>{dlgBackdropDown=e.target===dlg});
 dlg.addEventListener("click",e=>{if((e.target===dlg&&dlgBackdropDown)||e.target.closest('[data-d="close"]'))dlg.close();dlgBackdropDown=false});
@@ -23816,7 +23816,7 @@ function systemSettingsDialog(){
   dlg.innerHTML=`<header class="sh-head">
     <span class="sys-ico" aria-hidden="true">${ic("settings")}</span>
     <div class="sh-id"><h2>${L("Settings","设置")}</h2></div>
-    <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button>
+    <button type="button" class="sh-x" data-d="close" aria-label="${Lang("Close","关闭")}">${ic("x")}</button>
   </header>
   <div class="sh-main">
     <section class="sh-sec"><h3>${L("General","通用设置")}</h3>
@@ -24274,7 +24274,7 @@ function activitySettingsDialog(opts={}){
   dlg.className="sheet mem-sheet"+(onBack?" in-settings":"");
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="sys-ico" aria-hidden="true">${ic("list")}</span>`}
     <div class="sh-id"><h2>${L("Activity","活动记录")}</h2></div>
-    <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
+    <button type="button" class="sh-x" data-d="close" aria-label="${Lang("Close","关闭")}">${ic("x")}</button></header>
   <div class="sh-main" style="gap:8px">
     ${rows.length?`<div class="sys-group">${rows.map(r=>{const t=byId(r.node);const ag=AGENTS[r.who];return `<button type="button" class="sys-row" ${t?`data-act-go="${esc(t.id)}"`:"disabled style=\"cursor:default\""}><span class="sys-row-txt"><b>${ag?esc(ag.name):r.who==="you"?L("You","你"):esc(r.who||L("System","系统"))}</b><small>${logHtml(r.html)} · ${ago(r.t)}</small></span>${t?`<svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg>`:""}</button>`}).join("")}</div>`:`<p class="sys-note" style="margin:24px auto;text-align:center">${L("No activity recorded on this board yet.","当前画板暂无活动记录。")}</p>`}
   </div>
@@ -24310,7 +24310,7 @@ function helpDialog(opts={}){
   dlg.className="sheet mem-sheet in-settings";
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="sys-ico" aria-hidden="true">${ic("question")}</span>`}
     <div class="sh-id"><h2>${L("Shortcuts & tutorial","快捷键与教程")}</h2></div>
-    <button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>
+    <button type="button" class="sh-x" data-d="close" aria-label="${Lang("Close","关闭")}">${ic("x")}</button></header>
   <div class="sh-main">${body}</div>
   <footer class="sh-foot"><span class="sp"></span><button type="button" class="cbtn solid" data-d="close" style="height:32px;padding:0 16px;font-size:13px">${L("Done","完成")}</button></footer>`;
   if(!dlg.open)dlg.showModal();
@@ -27931,7 +27931,7 @@ function syncDialog(opts={}){
   const onBack=typeof opts.onBack==="function"?opts.onBack:null,c=syncCfg();
   dlg.className="sheet sys-sheet sync-sheet"+(onBack?" in-settings":"");
   const back=shBackBtn(onBack);
-  const head=`<header class="sh-head">${back}<div class="sh-id"><h2>${L("Sync across devices","多设备同步")}</h2></div><button type="button" class="sh-x" data-d="close" aria-label="Close">${ic("x")}</button></header>`;
+  const head=`<header class="sh-head">${back}<div class="sh-id"><h2>${L("Sync across devices","多设备同步")}</h2></div><button type="button" class="sh-x" data-d="close" aria-label="${Lang("Close","关闭")}">${ic("x")}</button></header>`;
   if(!c){
     dlg.innerHTML=`${head}<div class="sh-main">
       <p class="sync-lede">${L("The same boards on your computer, tablet and phone. Each device keeps its own copy and works offline; sync goes through a server on your own Cloudflare account.","电脑、平板、手机上是同样的画板。每台设备都存一份，离线也能用；同步走你自己 Cloudflare 账号上的服务器。")}</p>

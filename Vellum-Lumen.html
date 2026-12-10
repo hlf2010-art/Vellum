@@ -21103,6 +21103,9 @@ function dispatchCanvasActionsRun(rawActions, opts={}){
   const ruleFor=k=>opts.userIntent?"direct":perm(k);
   const gate=n=>!opts.userIntent&&n&&n.status==="ink"&&!createdNodes.includes(n);
   const lockedOut=n=>!opts.userIntent&&isLocked(n)&&!createdNodes.includes(n);
+  /* what the person decided (an adopted direction and the claim it answers) is theirs: the crew may challenge it, never
+     replace it, so its edits there stay suggestions even when "Edit" is set to do it directly */
+  const decided=n=>!!n&&((n.type==="direction"&&!!n.idea&&board.adopted?.[n.idea]===n.id)||!!board.adopted?.[n.id]);
   checkpoint();
   for(const act of list){
     if(!act||typeof act!=="object")continue;
@@ -21193,7 +21196,7 @@ function dispatchCanvasActionsRun(rawActions, opts={}){
         if(!n){failed.push({action:"edit",target:act.target,error:"Target node not found"});continue}
         if(lockedOut(n)){skipped.push({action:"edit",id:n.id,title:titleOf(n),locked:true});continue}
         if(gate(n)&&perm("edit")==="never"){skipped.push({action:"edit",id:n.id,title:titleOf(n)});continue}
-        if(gate(n)&&perm("edit")==="suggest"){
+        if(gate(n)&&(perm("edit")==="suggest"||decided(n))){
           const change={};
           if(act.field){const mf=act.value!==undefined&&modelField(act.field,act.value);if(mf){change.field=mf.f;change.value=mf.v}else{failed.push({action:"edit",id:n.id,error:`Field "${clip(String(act.field),30)}" can't be changed by the crew`});continue}}
           else{if(act.title!==undefined)change.title=cleanCopilotField(act.title);if(act.text!==undefined||act.body!==undefined||act.content!==undefined)change.text=cleanCopilotField(act.text??act.body??act.content);if(act.tag!==undefined)change.tag=cleanCopilotField(act.tag);if(act.tone!==undefined)change.tone=act.tone}

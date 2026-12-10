@@ -1415,7 +1415,8 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .sh-choices button b{font:600 12px/1 var(--ui);color:var(--C)}
 .sh-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sh-bar .sp{flex:1}
-.sh-btn{height:28px;padding:0 11px;border-radius:var(--radius-pill);font:600 12px/1 var(--ui);color:var(--label-2);background:var(--hover);display:inline-flex;align-items:center;gap:5px;transition:background var(--d-quick),color var(--d-quick);corner-shape:round}
+.sh-btn{height:28px;padding:0 11px;border-radius:var(--radius-pill);font:600 12px/1 var(--ui);color:var(--label-2);background:var(--hover);display:inline-flex;align-items:center;justify-content:center;gap:5px;white-space:nowrap;flex-shrink:0;transition:background var(--d-quick),color var(--d-quick);corner-shape:round}
+#apiTestOut:empty,#srTestOut:empty{display:none}
 .sh-btn:hover{color:var(--label);background:var(--press)}
 .sh-btn.solid{background:var(--act);color:var(--on-act)}
 .sh-btn.solid kbd{padding:2px 5px;border-radius:var(--radius-chip);font:600 11px/1 var(--ui);background:color-mix(in srgb,var(--on-act) 14%,transparent);color:var(--on-act);opacity:.82}
@@ -11342,11 +11343,13 @@ async function probeApi(cfg){
   if(NOAI)return {k:"error",ms:0,detail:"demo"};
   const t0=performance.now();
   try{
-    const r=await fetch(`${String(cfg.baseUrl).replace(/\/+$/,"")}/chat/completions`,{
+    const go=()=>fetch(`${String(cfg.baseUrl).replace(/\/+$/,"")}/chat/completions`,{
       method:"POST",signal:timeoutSignal(12000),
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},
       body:JSON.stringify({model:cfg.model,messages:[{role:"user",content:"ping"}],max_tokens:1,stream:false})
     });
+    let r=await go();
+    if(r.status===503){await new Promise(ok=>setTimeout(ok,900));r=await go()}
     const ms=Math.round(performance.now()-t0);
     if(r.ok&&apiCfgSig(cfg)===apiCfgSig())countCloudCall();
     return {k:classifyApiStatus(r.status),ms,detail:r.ok?"":"HTTP "+r.status};
@@ -11555,10 +11558,12 @@ function openSearchDialog(){
         </select>
       </label>
     </div>
-    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:4px">
-      <span id="srTestOut" role="status" aria-live="polite" style="margin-right:auto;font:500 12px/1.3 var(--ui);color:var(--label-3)"></span>
-      <button type="button" class="sh-btn" data-sr-test>${L("Test","测试")}</button>
-      <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-sr-save>${L("Save","保存")}</button>
+    <div style="display:grid;gap:8px;padding-top:4px">
+      <span id="srTestOut" role="status" aria-live="polite" style="font:500 12px/1.45 var(--ui);color:var(--label-3);overflow-wrap:anywhere"></span>
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap">
+        <button type="button" class="sh-btn" data-sr-test>${L("Test","测试")}</button>
+        <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-sr-save>${L("Save","保存")}</button>
+      </div>
     </div>
   </div>`,d=>{
     const paint=()=>{d.querySelectorAll("[data-sr]").forEach(b=>{const on=b.dataset.sr===prov;b.style.background=on?"var(--act)":"";b.style.color=on?"var(--on-act)":"";b.setAttribute("aria-pressed",String(on))});$("srKeen").style.display=prov==="keenable"?"grid":"none"};
@@ -11585,6 +11590,7 @@ function openSearchDialog(){
 const API_BILLING={"openrouter.ai":"https://openrouter.ai/settings/credits","api.openai.com":"https://platform.openai.com/settings/organization/billing","generativelanguage.googleapis.com":"https://aistudio.google.com/"};
 function apiTestMessage(r,cfg){
   const host=apiHostOf(cfg.baseUrl),bill=API_BILLING[host]||"";
+  if(r.detail==="HTTP 503")return {txt:L(`${host} is temporarily busy (HTTP 503). Your key may be fine — retry in a moment or try another model.`,`${host} 服务暂时繁忙（HTTP 503），通常不是密钥问题——稍等几秒重试，或先换一个模型。`)};
   const m={
     ok:{txt:L(`Connected · ${r.ms} ms`,`已连接 · ${r.ms} ms`)},
     auth:{txt:L("Key rejected. Check that you pasted the whole key.","密钥被拒绝，请确认粘贴了完整的密钥。")},
@@ -11653,11 +11659,13 @@ function openApiDialog(){
     <label style="display:flex;align-items:center;gap:8px;font:500 13px/1 var(--ui);color:var(--label)">
       <input id="apiEnIn" type="checkbox" ${apiCfg.enabled?"checked":""}> ${L("Use the cloud API when local can’t, or for heavy work","本地不行或重活时用云端 API")}
     </label>
-    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:4px">
-      <span id="apiTestOut" role="status" aria-live="polite" style="margin-right:auto;font:500 12px/1.3 var(--ui);color:var(--label-3)"></span>
-      <button type="button" class="sh-btn" data-api-test>${L("Test connection","检测连接")}</button>
-      <button type="button" class="sh-btn" data-api-clear>${L("Clear","清除")}</button>
-      <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-api-save>${L("Save","保存")}</button>
+    <div style="display:grid;gap:8px;padding-top:4px">
+      <span id="apiTestOut" role="status" aria-live="polite" style="font:500 12px/1.45 var(--ui);color:var(--label-3);overflow-wrap:anywhere"></span>
+      <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap">
+        <button type="button" class="sh-btn" data-api-test>${L("Test connection","检测连接")}</button>
+        <button type="button" class="sh-btn" data-api-clear>${L("Clear","清除")}</button>
+        <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-api-save>${L("Save","保存")}</button>
+      </div>
     </div>
   </div>`,d=>{
     const sel=$("apiModelSel"),customIn=$("apiModelCustom"),urlIn=$("apiUrlIn");
@@ -11716,7 +11724,7 @@ function openApiDialog(){
       const msg=apiTestMessage(r,cfg);
       out.textContent=msg.txt;
       if(msg.href){out.append(" ");const a=document.createElement("a");a.href=msg.href;a.target="_blank";a.rel="noopener";a.textContent=msg.link;a.style.color="inherit";a.style.textDecoration="underline";out.append(a)}
-      out.style.color=r.k==="ok"?"var(--C)":r.k==="ratelimit"?"var(--B)":"var(--D)";
+      out.style.color=r.k==="ok"?"var(--C)":(r.k==="ratelimit"||r.detail==="HTTP 503")?"var(--B)":"var(--D)";
     };
     qs("[data-api-save]",d).onclick=()=>{
       apiCfg=formCfg();
@@ -13388,6 +13396,7 @@ async function readChatStream(res,ctrl,{json,onText,timedOut=()=>false,timeoutMs
 /* A model call that failed for a reason the designer should hear about (no credits, refused key, ...). */
 function aiFailError(reason){const e=new Error(reason);e.reason=reason;return e}
 function apiStatusError(status,k,sec=0){
+  if(status===503)return aiFailError(L("Cloud API is temporarily busy (HTTP 503); try again in a moment","云端 API 服务暂时繁忙（HTTP 503），请稍后重试"));
   const hrs=sec>0?Math.max(1,Math.round(sec/3600)):0;
   const m={credits:L(`Cloud API is out of credits (HTTP ${status})`,`云端 API 额度用尽（HTTP ${status}）`),
     auth:L(`Cloud API rejected the key (HTTP ${status})`,`云端 API 拒绝了密钥（HTTP ${status}）`),
@@ -13690,10 +13699,10 @@ async function apiChatOnce({system,prompt,messages,images=[],json=false,maxToken
     /* Free tiers (Gemini's especially) cap requests per minute as well as per day. A per-minute 429 clears in
        seconds, so wait as long as the server asks (up to 30 s, inside the time limit) and try again, twice at
        most. A daily cap does not clear today: say so instead of waiting. */
-    for(let tries=0;res.status===429&&tries<2;tries++){
+    for(let tries=0;(res.status===429||res.status===503)&&tries<2;tries++){
       const txt=await res.text().catch(()=>"");
-      if(/PerDay|per day|daily/i.test(txt)){const sec=Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||0;markCloudOut(sec);throw apiStatusError(429,"daily",sec)}
-      const ra=Number(res.headers.get("retry-after"))||Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||6;
+      if(res.status===429&&/PerDay|per day|daily/i.test(txt)){const sec=Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||0;markCloudOut(sec);throw apiStatusError(429,"daily",sec)}
+      const ra=Number(res.headers.get("retry-after"))||Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||(res.status===503?1.2*(tries+1):6);
       const ms=Math.min(30000,Math.ceil(ra*1000)+500);
       if(performance.now()-t0+ms>timeoutMs-15000)break;
       await new Promise((ok,no)=>{const h=setTimeout(ok,ms);ctrl.signal.addEventListener("abort",()=>{clearTimeout(h);no(new DOMException("Aborted","AbortError"))},{once:true})});

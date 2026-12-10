@@ -151,15 +151,20 @@ async function open(browser, base, { theme = 'light', lang = 'en' } = {}) {
     // P7. zoomed out: a relation line stays at least ~1.4 screen px, and a table keeps its grid
     {
       const p = await open(browser, base);
-      const r = await p.evaluate(() => {
+      const ids = await p.evaluate(() => {
         const t = makeTableCard({ columns: [{ name: 'Q', type: 'text' }, { name: 'Pay', type: 'text' }], rows: [['Notion', '$5'], ['None', '0']] }, { title: 'Pricing Survey', at: { x: 400, y: 400 } }); t.status = 'ink';
         const out = dispatchCanvasActionsRun([{ action: 'create', cardType: 'note', text: 'Interview non-respondents', from: t.id, by: 'critic' }], { userIntent: true });
         select([]); selectedEdgeId = null; cam = { x: 100, y: 60, s: .3 }; paintCam(); renderAll();
-        const e = relBetween(t.id, out.createdNodes[0].id), path = document.querySelector(`#wires path.w.rel[d]`);
+        return [t.id, out.createdNodes[0].id];
+      });
+      // wires keep their DOM across redraws now, so the width eases to its zoomed-out value (.16s stroke-width transition)
+      await p.waitForTimeout(400);
+      const r = await p.evaluate(([tid]) => {
+        const t = byId(tid), path = document.querySelector(`#wires path.w.rel[d]`);
         const w = parseFloat(getComputedStyle(path).strokeWidth) * cam.s;
         const grid = getComputedStyle(nodeEl(t.id).querySelector('.tbl-wrap')).visibility;
         return { w, grid, far: world.classList.contains('far') };
-      });
+      }, ids);
       check('zoomed out to 30%, a relation line is still at least 1.4 screen px wide', r.far && r.w >= 1.4, JSON.stringify(r));
       check('zoomed out, a table card still shows its grid', r.grid === 'visible', JSON.stringify(r));
       check('no page errors (P7)', p.errors.length === 0, p.errors.join(' | '));

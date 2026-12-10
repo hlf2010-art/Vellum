@@ -1,7 +1,7 @@
 <!-- Generated from components/index.d.ts by scripts/build_api.py. -->
 # AvatarGroup
 
-Who worked on a card, beside its time: one avatar alone, up to three stacked, and more than three as two avatars plus “+N”.
+Who worked on a card: one avatar alone (beside the card's time), up to three stacked, and more than three as two avatars plus “+N”.
 
 `Vellum.AvatarGroup` · Crew
 

@@ -1288,6 +1288,11 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
         check('a per-minute 429 waits the retryDelay and tries again', r.v === 'pong' && r.ms >= 1000 && asked.join() === 'busy,pong', JSON.stringify({ ...r, asked }));
         const last429 = requests.slice(n0).filter(q => /ping429/.test(q.full)).at(-1);
         check('and leaves room for a thinking model (max_tokens + 4096)', last429?.max === 2200 + 4096, String(last429?.max));
+        const n503 = requests.length;
+        queue = [{ id: 'overloaded', match: 'ping503', status: 503, body: JSON.stringify({ error: { code: 503, status: 'UNAVAILABLE', message: 'This model is currently experiencing high demand.' } }) }, { id: 'pong503', match: 'ping503', text: 'pong503' }];
+        const r503 = await p.evaluate(async () => { const t = performance.now(); const v = await apiChat({ prompt: 'ping503' }); return { v, ms: performance.now() - t }; });
+        const asked503 = requests.slice(n503).filter(q => /ping503/.test(q.full)).map(q => q.matched);
+        check('a transient 503 overloaded response waits and tries again', r503.v === 'pong503' && r503.ms >= 1100 && asked503.join() === 'overloaded,pong503', JSON.stringify({ ...r503, asked503 }));
         queue = [{ id: 'short1', match: 'short-check', text: 'ok' }];
         await p.evaluate(() => apiChat({ prompt: 'short-check', maxTokens: 300 }));
         check('a short reply keeps its limit as a length cap', requests.at(-1).max === 300, String(requests.at(-1).max));
@@ -1429,7 +1434,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       sreply = b => b.json ? JSON.stringify(dirs('Local')) : 'Local reply.';
       await forkIdea();
       r = await isl();
-      check('when the cloud fails a heavy task, Local model answers and the toast says why', r.titles === 'Local A,Local B,Local C' && r.toasts.includes('Cloud API returned HTTP 503, so Local model answered instead.') && r.note === 'Local model · smoke-local', JSON.stringify(r));
+      check('when the cloud fails a heavy task, Local model answers and the toast says why', r.titles === 'Local A,Local B,Local C' && r.toasts.includes('Cloud API is temporarily overloaded (HTTP 503), so Local model answered instead.') && r.note === 'Local model · smoke-local', JSON.stringify(r));
       // light: Copilot chat on Local model, a merge on the cloud
       n0 = requests.length;
       await p.evaluate(() => sendCopilotMessage('Which of these feels most like an RPG to you?'));
@@ -1456,7 +1461,7 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       queue = [{ id: 'nope', match: '"directions"', status: 503 }];
       await forkIdea();
       r = await isl();
-      check("if the cloud can't redo it, the local draft stays (not built-in rules) and the toast says so", /^Beat A,Northern Ledger,Dock Clerk$/.test(r.titles) && r.toasts.some(t => /^The local model's draft had problems \(.*\), and Cloud API returned HTTP 503, so the local draft stays\.$/.test(t)), JSON.stringify(r));
+      check("if the cloud can't redo it, the local draft stays (not built-in rules) and the toast says so", /^Beat A,Northern Ledger,Dock Clerk$/.test(r.titles) && r.toasts.some(t => /^The local model's draft had problems \(.*\), and Cloud API is temporarily overloaded \(HTTP 503\), so the local draft stays\.$/.test(t)), JSON.stringify(r));
       // light work never spends the reserve
       n0 = requests.length;
       await p.evaluate(() => { cloudBudget = { day: '', by: {} }; cloudUse().used = 3; });
@@ -1648,7 +1653,27 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       await p.click('dialog[open] [data-ap="openrouter"]'); await p.fill('#apiKeyIn', 'sk-or-zero'); await p.click('dialog[open] [data-api-test]'); await p.waitForTimeout(800);
       const t = await p.evaluate(() => ({ txt: $('apiTestOut').innerText, href: $('apiTestOut').querySelector('a')?.href || '' }));
       check('Test connection on a 402 says the key works but the account is out of credits, with a link to add credits', /Key works, but the account is out of credits/.test(t.txt) && /openrouter\.ai\/settings\/credits/.test(t.href), JSON.stringify(t));
-      check('Test connection has a message for every status the classifier can return', await p.evaluate(() => [200, 401, 402, 404, 429, 500].map(classifyApiStatus).concat(['unreachable']).every(k => !!apiTestMessage({ k, ms: 1, detail: 'HTTP 500' }, { baseUrl: 'https://openrouter.ai/api/v1' }).txt)));
+      check('Test connection has a message for every status the classifier can return', await p.evaluate(() => [200, 401, 402, 404, 429, 500, 503, 529].map(classifyApiStatus).concat(['unreachable']).every(k => !!apiTestMessage({ k, ms: 1, detail: 'HTTP 503' }, { baseUrl: 'https://openrouter.ai/api/v1' }).txt)));
+      check('Test connection on a 503 says the server is overloaded and the setup is fine (EN + ZH)', await p.evaluate(() => {
+        const cfg = { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' };
+        const en = inLang('en', () => apiTestMessage({ k: classifyApiStatus(503), ms: 120, detail: 'HTTP 503' }, cfg).txt);
+        const zh = inLang('zh', () => apiTestMessage({ k: classifyApiStatus(503), ms: 120, detail: 'HTTP 503' }, cfg).txt);
+        return /overloaded.*HTTP 503.*save/i.test(en) && /繁忙.*HTTP 503.*配置没问题/.test(zh);
+      }));
+      {
+        const prevVp = p.viewportSize();
+        await p.setViewportSize({ width: 375, height: 812 });
+        const lay = await p.evaluate(() => {
+          const dlgEl = document.querySelector('dialog[open]');
+          const btns = [...dlgEl.querySelectorAll('.dlg-foot-acts .sh-btn')];
+          const maxH = Math.max(...btns.map(b => Math.round(b.getBoundingClientRect().height)));
+          const clipped = btns.some(b => b.scrollWidth > b.clientWidth + 1);
+          const overflow = dlgEl.scrollWidth > dlgEl.clientWidth + 2;
+          return { n: btns.length, maxH, clipped, overflow };
+        });
+        if (prevVp) await p.setViewportSize(prevVp);
+        check('on a narrow screen a long status line never wraps or clips the Cloud API footer buttons', lay.n === 3 && lay.maxH <= 30 && !lay.clipped && !lay.overflow, JSON.stringify(lay));
+      }
       await p.click('dialog[open] [data-api-save]'); await p.waitForTimeout(500);
       let pl = await pill();
       check('after the 402 the entry says "Out of credits" (a red dot on the model row), not "API error"', pl.t === 'Out of credits' && pl.entry === 'Out of credits' && /\berr\b/.test(pl.c), JSON.stringify(pl));

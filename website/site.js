@@ -310,7 +310,8 @@
       var k = el.getAttribute("data-i18n"), v = t(k);
       if (!v && !has(k)) return;
       setCopy(el, v, el.hasAttribute("data-words") ? "w" : el.hasAttribute("data-clauses"));
-      if (!/^H[12]$/.test(el.tagName)) zhWords(el);
+      // Button labels stay in one piece so flex gap only separates icons.
+      if (!/^H[12]$/.test(el.tagName) && !el.closest(".btn")) zhWords(el);
     });
     $("langSel").value = lang;
     document.title = t("title");

@@ -1415,12 +1415,16 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .sh-choices button b{font:600 12px/1 var(--ui);color:var(--C)}
 .sh-bar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .sh-bar .sp{flex:1}
-.sh-btn{height:28px;padding:0 11px;border-radius:var(--radius-pill);font:600 12px/1 var(--ui);color:var(--label-2);background:var(--hover);display:inline-flex;align-items:center;gap:5px;transition:background var(--d-quick),color var(--d-quick);corner-shape:round}
+.sh-btn{height:28px;padding:0 11px;border-radius:var(--radius-pill);font:600 12px/1 var(--ui);color:var(--label-2);background:var(--hover);display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex-shrink:0;transition:background var(--d-quick),color var(--d-quick);corner-shape:round}
 .sh-btn:hover{color:var(--label);background:var(--press)}
 .sh-btn.solid{background:var(--act);color:var(--on-act)}
 .sh-btn.solid kbd{padding:2px 5px;border-radius:var(--radius-chip);font:600 11px/1 var(--ui);background:color-mix(in srgb,var(--on-act) 14%,transparent);color:var(--on-act);opacity:.82}
 .sh-btn.ico-only{width:28px;padding:0;justify-content:center}
 .sh-btn.ico-only .ico{width:14px;height:14px}
+.dlg-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px 10px;padding-top:4px}
+.dlg-foot-status{flex:1 1 200px;min-width:0;font:500 12px/1.4 var(--ui);color:var(--label-3);overflow-wrap:anywhere}
+.dlg-foot-status:empty{display:none}
+.dlg-foot-acts{display:flex;align-items:center;gap:8px;margin-left:auto;flex-shrink:0}
 
 /* agents on the board: they are light */
 #cursors{position:fixed;inset:0;z-index:90;pointer-events:none}
@@ -11295,10 +11299,10 @@ let apiCfg=(()=>{const d=store.get(".api",null)||{};return {enabled:!!d.enabled,
   ...(d.daily===""||Number(d.daily)>0?{daily:d.daily===""?"":Math.floor(+d.daily)}:{}),...(typeof d.embedModel==="string"&&d.embedModel?{embedModel:d.embedModel}:{})}})();
 const hasApi=()=>!!(apiCfg.enabled&&apiCfg.key.trim()&&apiCfg.baseUrl.trim()&&apiCfg.model.trim());
 /* Cloud API health: what we actually observed, not what is configured.
-   k: unknown | checking | ok | auth | notfound | ratelimit | unreachable | error */
+   k: unknown | checking | ok | auth | credits | notfound | ratelimit | busy | unreachable | error */
 const apiCfgSig=(c=apiCfg)=>[c.baseUrl,c.model,c.key].join("\u0001");
 function apiSigHash(c=apiCfg){let h=5381;for(const ch of apiCfgSig(c))h=(h*33^ch.charCodeAt(0))>>>0;return h.toString(36)}
-let apiHealth=(()=>{try{const r=store.get(".apiHealth",null);if(r&&r.h===apiSigHash()&&Date.now()-r.at<6*3600e3&&r.k!=="unreachable")return {k:r.k,sig:apiCfgSig(),at:r.at,ms:null,detail:r.detail||""}}catch{}return {k:"unknown",sig:"",at:0,ms:null,detail:""}})();
+let apiHealth=(()=>{try{const r=store.get(".apiHealth",null);if(r&&r.h===apiSigHash()&&Date.now()-r.at<6*3600e3&&r.k!=="unreachable"&&r.k!=="busy")return {k:r.k,sig:apiCfgSig(),at:r.at,ms:null,detail:r.detail||""}}catch{}return {k:"unknown",sig:"",at:0,ms:null,detail:""}})();
 const API_BAD=new Set(["auth","notfound","credits","unreachable","error"]);
 const apiHostOf=u=>{try{return new URL(u).host}catch{return String(u||"").replace(/^https?:\/\//,"").split("/")[0]||"server"}};
 function apiHealthNow(){return apiHealth.sig===apiCfgSig()?apiHealth:{k:"unknown",sig:"",at:0,ms:null,detail:""}}
@@ -11321,6 +11325,7 @@ function classifyApiStatus(status){
   if(status===402)return "credits";
   if(status===404)return "notfound";
   if(status===429)return "ratelimit";
+  if(status===503||status===529)return "busy";
   return "error";
 }
 function setApiHealth(k,{cfg=apiCfg,ms=null,detail=""}={}){
@@ -11370,6 +11375,7 @@ function apiHealthLabel(h=apiHealthNow()){
     auth:{cls:"err",txt:L("Authentication failed","认证失败"),detail:`${model} · ${host}`,tip:L(`${host} rejected the API key`,`${host} 拒绝了 API 密钥`)},
     notfound:{cls:"err",txt:L("Model not found","找不到模型"),detail:`${model} · ${host}`,tip:L(`${host} doesn't know “${apiCfg.model}”, or the URL is wrong`,`${host} 不认识「${apiCfg.model}」，或地址有误`)},
     ratelimit:{cls:"busy",txt:L("Rate limited","被限流"),detail:`${model} · ${host}`,tip:L(`${host} is reachable but asked us to slow down`,`${host} 可以连通，但要求降低请求频率`)},
+    busy:{cls:"busy",txt:L("Server busy","服务器繁忙"),detail:`${model} · ${host}`,tip:L(`${host} is temporarily overloaded (${h.detail||"HTTP 503"}). Your setup looks fine; try again shortly`,`${host} 暂时过载（${h.detail||"HTTP 503"}），配置没问题，请稍后再试`)},
     unreachable:{cls:"err",txt:L("Unreachable","无法连接"),detail:`${model} · ${host}`,tip:L(`Offline, wrong URL, or blocked by the browser`,`离线、地址有误或被浏览器拦截`)},
     credits:{cls:"err",txt:L("Out of credits","额度用尽"),detail:`${model} · ${host}`,tip:L(`${host} says the account has no credits left. Top up, then test again`,`${host} 表示账户额度已用尽，充值后再检测`)},
     error:{cls:"err",txt:L("Error","出错"),detail:`${model} · ${host}`,tip:L(`${host} returned ${h.detail||"an error"}`,`${host} 返回 ${h.detail||"错误"}`)}
@@ -11393,6 +11399,7 @@ function connSummary(){
   else if(localPref()&&starting){issue=L("Local model starting…","本地模型启动中…");tone="busy"}
   else if(engine==="api"&&h.k==="checking"){issue=L("Checking Cloud API…","正在检测云端 API…");tone="busy"}
   else if(engine==="api"&&h.k==="ratelimit"){issue=L("Cloud API rate limited","云端 API 被限流");tone="warn"}
+  else if(engine==="api"&&h.k==="busy"){issue=L("Cloud API server is busy","云端 API 服务器繁忙");tone="warn"}
   else if(engine==="rules"){issue=L("No AI connected","未连接 AI");tone="warn"}
   const dot=engine==="rules"?"warn":"ok"; // the dot describes the mode; the issue line carries its own color
   return {engine,dot,mode:L(`Using ${name}`,`正在使用${name}`)+(model?` · ${model}`:""),issue,tone};
@@ -11553,10 +11560,12 @@ function openSearchDialog(){
         </select>
       </label>
     </div>
-    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:4px">
-      <span id="srTestOut" role="status" aria-live="polite" style="margin-right:auto;font:500 12px/1.3 var(--ui);color:var(--label-3)"></span>
-      <button type="button" class="sh-btn" data-sr-test>${L("Test","测试")}</button>
-      <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-sr-save>${L("Save","保存")}</button>
+    <div class="dlg-foot">
+      <span id="srTestOut" class="dlg-foot-status" role="status" aria-live="polite"></span>
+      <div class="dlg-foot-acts">
+        <button type="button" class="sh-btn" data-sr-test>${L("Test","测试")}</button>
+        <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-sr-save>${L("Save","保存")}</button>
+      </div>
     </div>
   </div>`,d=>{
     const paint=()=>{d.querySelectorAll("[data-sr]").forEach(b=>{const on=b.dataset.sr===prov;b.style.background=on?"var(--act)":"";b.style.color=on?"var(--on-act)":"";b.setAttribute("aria-pressed",String(on))});$("srKeen").style.display=prov==="keenable"?"grid":"none"};
@@ -11589,6 +11598,7 @@ function apiTestMessage(r,cfg){
     credits:{txt:L(`Key works, but the account is out of credits. Add credits on ${host}, then test again.`,`密钥有效，但账户额度已用尽。请在 ${host} 充值后再检测。`),href:bill,link:L("Add credits","去充值")},
     notfound:{txt:L(`Model not found on ${host}`,`${host} 上找不到这个模型`)},
     ratelimit:{txt:L("Reachable, but rate limited. Try again in a minute.","可以连通，但被限流，请稍后再试。")},
+    busy:{txt:L(`Reachable, but the server is temporarily overloaded (${r.detail||"HTTP 503"}). Your setup looks fine — you can save and try again shortly.`,`可以连通，但对方服务器暂时繁忙（${r.detail||"HTTP 503"}）。配置没问题，可直接保存，稍后再试。`)},
     unreachable:{txt:r.detail==="timeout"?L(`${host} didn't answer`,`${host} 没有响应`):L(`Can't reach ${host}`,`无法连接 ${host}`)},
     error:{txt:L(`${host} returned ${r.detail||"an error"}`,`${host} 返回 ${r.detail||"错误"}`)}
   }[r.k];
@@ -11651,11 +11661,13 @@ function openApiDialog(){
     <label style="display:flex;align-items:center;gap:8px;font:500 13px/1 var(--ui);color:var(--label)">
       <input id="apiEnIn" type="checkbox" ${apiCfg.enabled?"checked":""}> ${L("Use the cloud API when local can’t, or for heavy work","本地不行或重活时用云端 API")}
     </label>
-    <div style="display:flex;justify-content:flex-end;align-items:center;gap:8px;padding-top:4px">
-      <span id="apiTestOut" role="status" aria-live="polite" style="margin-right:auto;font:500 12px/1.3 var(--ui);color:var(--label-3)"></span>
-      <button type="button" class="sh-btn" data-api-test>${L("Test connection","检测连接")}</button>
-      <button type="button" class="sh-btn" data-api-clear>${L("Clear","清除")}</button>
-      <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-api-save>${L("Save","保存")}</button>
+    <div class="dlg-foot">
+      <span id="apiTestOut" class="dlg-foot-status" role="status" aria-live="polite"></span>
+      <div class="dlg-foot-acts">
+        <button type="button" class="sh-btn" data-api-test>${L("Test connection","检测连接")}</button>
+        <button type="button" class="sh-btn" data-api-clear>${L("Clear","清除")}</button>
+        <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-api-save>${L("Save","保存")}</button>
+      </div>
     </div>
   </div>`,d=>{
     const sel=$("apiModelSel"),customIn=$("apiModelCustom"),urlIn=$("apiUrlIn");
@@ -11714,7 +11726,7 @@ function openApiDialog(){
       const msg=apiTestMessage(r,cfg);
       out.textContent=msg.txt;
       if(msg.href){out.append(" ");const a=document.createElement("a");a.href=msg.href;a.target="_blank";a.rel="noopener";a.textContent=msg.link;a.style.color="inherit";a.style.textDecoration="underline";out.append(a)}
-      out.style.color=r.k==="ok"?"var(--C)":r.k==="ratelimit"?"var(--B)":"var(--D)";
+      out.style.color=r.k==="ok"?"var(--C)":(r.k==="ratelimit"||r.k==="busy")?"var(--B)":"var(--D)";
     };
     qs("[data-api-save]",d).onclick=()=>{
       apiCfg=formCfg();
@@ -11806,7 +11818,7 @@ function renderStudioPop(){
     :apiCase==="off"?btn("api",L("Turn on","开启"),{kind:apiNext?"primary":""})
     :apiCase==="auth"?btn("api",L("Fix key","修正密钥"),{kind:"primary"})
     :(apiCase==="notfound"||apiCase==="unreachable")?btn("api",L("Edit","编辑"),{kind:"primary",tip:L("Check the URL and model","检查地址和模型")})
-    :(apiCase==="error"||apiCase==="ratelimit")?btn("test-api",L("Retry","重试"))
+    :(apiCase==="error"||apiCase==="ratelimit"||apiCase==="busy")?btn("test-api",L("Retry","重试"))
     :btn("api",L("Edit","编辑"),{tip:L("Change URL, model or key","修改地址、模型或密钥")});
   const chosenImg=pickImageModel();
   const imgModelsHtml=avImgs.length>1?`<div class="sp-models">${avImgs.map(m=>{
@@ -13391,6 +13403,7 @@ function apiStatusError(status,k,sec=0){
     auth:L(`Cloud API rejected the key (HTTP ${status})`,`云端 API 拒绝了密钥（HTTP ${status}）`),
     notfound:L(`Cloud API doesn't know this model (HTTP ${status})`,`云端 API 找不到该模型（HTTP ${status}）`),
     ratelimit:L(`Cloud API is rate limited (HTTP ${status})`,`云端 API 被限流（HTTP ${status}）`),
+    busy:L(`Cloud API is temporarily overloaded (HTTP ${status})`,`云端 API 服务器繁忙（HTTP ${status}）`),
     daily:hrs?L(`Cloud API's daily quota is used up (HTTP ${status}); it resets in about ${hrs} h`,`云端 API 今日额度已用完（HTTP ${status}），约 ${hrs} 小时后重置`):L(`Cloud API's daily quota is used up (HTTP ${status}); it resets tomorrow`,`云端 API 今日额度已用完（HTTP ${status}），明天重置`)}[k];
   return aiFailError(m||L(`Cloud API returned HTTP ${status}`,`云端 API 返回 HTTP ${status}`));
 }
@@ -13683,20 +13696,27 @@ async function apiChatOnce({system,prompt,messages,images=[],json=false,maxToken
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiCfg.key},
       body:JSON.stringify(body)
     });
-    let res=await send();
-    gotHeaders=true;
-    /* Free tiers (Gemini's especially) cap requests per minute as well as per day. A per-minute 429 clears in
-       seconds, so wait as long as the server asks (up to 30 s, inside the time limit) and try again, twice at
-       most. A daily cap does not clear today: say so instead of waiting. */
-    for(let tries=0;res.status===429&&tries<2;tries++){
-      const txt=await res.text().catch(()=>"");
-      if(/PerDay|per day|daily/i.test(txt)){const sec=Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||0;markCloudOut(sec);throw apiStatusError(429,"daily",sec)}
-      const ra=Number(res.headers.get("retry-after"))||Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||6;
-      const ms=Math.min(30000,Math.ceil(ra*1000)+500);
-      if(performance.now()-t0+ms>timeoutMs-15000)break;
-      await new Promise((ok,no)=>{const h=setTimeout(ok,ms);ctrl.signal.addEventListener("abort",()=>{clearTimeout(h);no(new DOMException("Aborted","AbortError"))},{once:true})});
-      res=await send();
-    }
+    const sendWithRetry=async()=>{
+      let r=await send();
+      gotHeaders=true;
+      /* Free tiers (Gemini's especially) cap requests per minute as well as per day, and busy models return
+         transient 503/529 overloaded responses. Wait and try again, twice at most, inside the time limit.
+         A daily 429 does not clear today: say so instead of waiting. */
+      for(let tries=0;(r.status===429||r.status===503||r.status===529)&&tries<2;tries++){
+        const busy=r.status===503||r.status===529;
+        const txt=await r.text().catch(()=>"");
+        if(!busy&&/PerDay|per day|daily/i.test(txt)){const sec=Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||0;markCloudOut(sec);throw apiStatusError(429,"daily",sec)}
+        const ra=Number(r.headers.get("retry-after"))||Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||0;
+        // a silent empty 503 on loopback (no body, no Retry-After) means an unavailable local stub, not transient cloud load
+        if(busy&&!ra&&!txt.trim()&&isLocalBase(apiCfg.baseUrl))break;
+        const ms=ra>0?Math.min(30000,Math.ceil(ra*1000)+500):(busy?(1200*(tries+1)+Math.round(Math.random()*300)):6500);
+        if(performance.now()-t0+ms>timeoutMs-15000)break;
+        await new Promise((ok,no)=>{const onA=()=>{clearTimeout(h);no(new DOMException("Aborted","AbortError"))};const h=setTimeout(()=>{ctrl.signal.removeEventListener("abort",onA);ok()},ms);ctrl.signal.addEventListener("abort",onA,{once:true})});
+        r=await send();
+      }
+      return r;
+    };
+    let res=await sendWithRetry();
     if(!res.ok){
       // Only definite setup problems change the connection status; a passing 5xx/429 is the call's own error.
       const k=classifyApiStatus(res.status);
@@ -13709,7 +13729,7 @@ async function apiChatOnce({system,prompt,messages,images=[],json=false,maxToken
     catch(e){
       // a short reply's limit doubles as a length cap; only if a thinking model spent it all before answering, ask once more with room
       if(!e?.budget||room)throw e;
-      body.max_tokens=Math.min(8192,maxTokens+4096);res=await send();
+      body.max_tokens=Math.min(8192,maxTokens+4096);res=await sendWithRetry();
       if(!res.ok)throw apiStatusError(res.status,classifyApiStatus(res.status));
       countCloudCall();
       return await readChatStream(res,ctrl,{json,onText,timedOut:()=>timedOut,timeoutMs});

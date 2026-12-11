@@ -1300,11 +1300,16 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
         const tb = await p.evaluate(async () => apiChat({ prompt: 'think-check', maxTokens: 300 }));
         check('if thinking spends a short limit before any answer, it asks once more with room', tb === 'answered' && requests.slice(-2).map(x => x.max).join() === '300,4396', JSON.stringify({ tb, max: requests.slice(-2).map(x => x.max) }));
         check('the daily budget is not keyed by the API key', await p.evaluate(() => Object.keys(cloudBudget.by).length > 0 && Object.keys(cloudBudget.by).every(k => k.split('\u0001').length === 2)));
-        queue = [{ id: 'daily', match: 'ping429', status: 429, body: JSON.stringify({ error: { code: 429, message: 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 0, quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier' } }) }, { id: 'nope', match: 'ping429', text: 'should not be asked' }];
+        queue = [{ id: 'daily', match: 'ping429', status: 429, body: JSON.stringify({ error: { code: 429, message: 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 20, quotaId: GenerateRequestsPerDayPerProjectPerModel-FreeTier' } }) }, { id: 'nope', match: 'ping429', text: 'should not be asked' }];
         const d = await p.evaluate(async () => { try { await apiChat({ prompt: 'ping429' }); return 'answered'; } catch (e) { return e.reason || e.message; } });
         check('a daily 429 is not retried and says the quota resets tomorrow', d === "Cloud API's daily quota is used up (HTTP 429); it resets tomorrow" && queue.length === 1, d);
         check('and Vellum stops asking the Cloud API until it resets', await p.evaluate(() => cloudState() === 'out' && cloudLeft() === 0 && autoPlan('heavy').order.join() === ''));
         queue = []; await p.evaluate(() => { cloudBudget = { day: '', by: {} }; });
+        /* limit: 0 is a model the plan has no quota for (Gemini 4 Carbon on a free key, 2026-12-11): other models still work, so the day is not out */
+        queue = [{ id: 'zero', match: 'ping-zero', status: 429, body: JSON.stringify([{ error: { code: 429, message: 'Quota exceeded for metric: generate_content_free_tier_requests, limit: 0, model: gemini-4-carbon. Generate content requests per day limit exceeded on Free Tier.', details: [{ quotaId: 'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] } }]) }, { id: 'nope0', match: 'ping-zero', text: 'should not be asked' }];
+        const z = await p.evaluate(async () => { try { await apiChat({ prompt: 'ping-zero' }); return 'answered'; } catch (e) { return e.reason || e.message; } });
+        check('a model with no quota on the plan (429 limit: 0) says to pick another model, is not retried, and does not end the day', /no quota for this model.*pick another/.test(z) && queue.length === 1 && await p.evaluate(() => cloudState() !== 'out' && apiHealthNow().k === 'noquota'), z);
+        queue = []; await p.evaluate(() => { cloudBudget = { day: '', by: {} }; setApiHealth('ok', {}); });
       }
       // drafts from a working model, kept
       await p.evaluate(id => { board.nodes = board.nodes.filter(n => n.type !== 'direction'); board.edges = board.edges.filter(e => e.a !== id); renderAll(); select([id]); }, idea);
@@ -1650,15 +1655,31 @@ async function page(browser, base, { model = true, theme = 'dark' } = {}) {
       const ms = await p.evaluate(() => { const r = [...document.querySelectorAll('#studioPop .sp-svc')].find(e => /Media Studio/.test(e.innerText)); return { txt: r.innerText, tip: r.querySelector('.sp-svc-sub')?.title || '' }; });
       check('Media Studio says what it is and what it needs, and never sends a Mac user to "your Windows PC"', !/Windows/.test(ms.txt + ms.tip) && /GPU PC/.test(ms.txt) && /NVIDIA GPU/.test(ms.tip), JSON.stringify(ms));
       await p.evaluate(() => { studioPopOpen = false; renderStudioPop(); openApiDialog(); }); await p.waitForTimeout(200);
-      await p.click('dialog[open] [data-ap="openrouter"]'); await p.fill('#apiKeyIn', 'sk-or-zero'); await p.click('dialog[open] [data-api-test]'); await p.waitForTimeout(800);
+      check('the Cloud API dialog uses the app\'s own menus, no native select', await p.evaluate(() => !document.querySelector('dialog[open] select') && !!document.querySelector('dialog[open] [data-api-sel="prov"] .v-sel-btn')));
+      await p.click('dialog[open] [data-api-sel="prov"] .v-sel-btn'); await p.waitForTimeout(150);
+      check('the provider menu lists Claude, DeepSeek and both Qwen regions, each with a mark, and says which work in mainland China', await p.evaluate(() => { const pop = document.querySelector('[data-api-sel="prov"] .v-sel-pop'); const t = pop.innerText; return !pop.hidden && /Claude/.test(t) && /DeepSeek/.test(t) && /Qwen · China/.test(t) && /Qwen · International/.test(t) && pop.querySelectorAll('.api-logo').length === 8 && (t.match(/Works in mainland China/g) || []).length === 2; }));
+      await p.keyboard.press('Escape'); await p.waitForTimeout(150);
+      check('Escape closes the open menu, not the dialog', await p.evaluate(() => dlg.open && document.querySelector('[data-api-sel="prov"] .v-sel-pop').hidden));
+      await p.click('dialog[open] [data-api-sel="prov"] .v-sel-btn'); await p.click('dialog[open] [data-api-sel="prov"] [data-v="openrouter"]'); await p.fill('#apiKeyIn', 'sk-or-zero'); await p.click('dialog[open] [data-api-test]'); await p.waitForTimeout(800);
       const t = await p.evaluate(() => ({ txt: $('apiTestOut').innerText, href: $('apiTestOut').querySelector('a')?.href || '' }));
       check('Test connection on a 402 says the key works but the account is out of credits, with a link to add credits', /Key works, but the account is out of credits/.test(t.txt) && /openrouter\.ai\/settings\/credits/.test(t.href), JSON.stringify(t));
       check('Test connection has a message for every status the classifier can return', await p.evaluate(() => [200, 401, 402, 404, 429, 500, 503, 529].map(classifyApiStatus).concat(['unreachable']).every(k => !!apiTestMessage({ k, ms: 1, detail: 'HTTP 503' }, { baseUrl: 'https://openrouter.ai/api/v1' }).txt)));
+      check('Test connection reads the error body: a bad Gemini key (400), a retired model (404), a model with no free quota (429 limit: 0), a used-up day (429 PerDay)', await p.evaluate(() => {
+        const g = (status, message, extra = '') => classifyApiError(status, JSON.stringify([{ error: { code: status, message, status: 'X' } }]) + extra);
+        const bad = g(400, 'API key not valid. Please pass a valid API key.'), gone = g(404, 'This model models/gemini-4-argon is no longer available to new users.'),
+          zero = g(429, 'Quota exceeded for metric: x, limit: 0, model: gemini-4-carbon'), day = g(429, 'Quota exceeded: GenerateRequestsPerDayPerProjectPerModel-FreeTier, limit: 20', '"retryDelay": "7200s"'),
+          claude = g(400, 'Your credit balance is too low to access the Anthropic API.'), minute = g(429, 'Too many requests');
+        const cfg = { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', model: 'gemini-4-carbon' };
+        const zt = inLang('en', () => apiTestMessage({ ...zero, ms: 1 }, cfg).txt), dt = inLang('zh', () => apiTestMessage({ ...day, ms: 1 }, cfg).txt);
+        return bad.k === 'auth' && gone.k === 'notfound' && gone.detail === 'retired' && zero.k === 'noquota' && day.k === 'ratelimit' && day.detail === 'daily' && day.sec === 7200 && claude.k === 'credits' && minute.k === 'ratelimit' && minute.detail !== 'daily'
+          && /no quota for Gemini 4 Carbon.*another model/.test(zt) && !/a minute/.test(zt) && /今天的额度已用完.*约 2 小时后重置/.test(dt);
+      }));
+      check('a host the firewall blocks says it needs a proxy from mainland China; DeepSeek does not', await p.evaluate(() => inLang('zh', () => /中国大陆需要代理/.test(apiTestMessage({ k: 'unreachable', detail: 'network' }, { baseUrl: 'https://api.anthropic.com/v1' }).txt) && !/代理/.test(apiTestMessage({ k: 'unreachable', detail: 'network' }, { baseUrl: 'https://api.deepseek.com' }).txt))));
       check('Test connection on a 503 says the server is overloaded and the setup is fine (EN + ZH)', await p.evaluate(() => {
         const cfg = { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai' };
         const en = inLang('en', () => apiTestMessage({ k: classifyApiStatus(503), ms: 120, detail: 'HTTP 503' }, cfg).txt);
         const zh = inLang('zh', () => apiTestMessage({ k: classifyApiStatus(503), ms: 120, detail: 'HTTP 503' }, cfg).txt);
-        return /overloaded.*HTTP 503.*save/i.test(en) && /繁忙.*HTTP 503.*配置没问题/.test(zh);
+        return /fine.*overloaded.*HTTP 503.*Save/i.test(en) && /没问题.*太忙.*HTTP 503.*保存/.test(zh);
       }));
       {
         const prevVp = p.viewportSize();

@@ -254,7 +254,8 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
       await p.mouse.move(a.x + a.w / 2 + 3, a.y + a.h + 150); await p.waitForTimeout(450);
       m = await markState();
       check('moving the pointer then lights it', m.hot && !m.hoverOff, JSON.stringify(m));
-      // the contributors' hover card
+      // the contributors' hover card (keeping a crew card adds no face, so edit one to make a group)
+      await p.evaluate(() => { const n = board.nodes.find(x => x.type === 'synthesis' && x.status === 'ink'); if (n) { asActor({ who: 'you' }, () => { n.text += ' (checked)'; }); persist(); renderAll(); } });
       const g = await p.evaluate(() => { const e = document.querySelector('#nodes .by-group'); if (!e) return null; const r = wall.getBoundingClientRect(); let q = e.getBoundingClientRect(); cam.x += r.width * .55 - (q.left + q.width / 2); cam.y += r.height * .4 - (q.top + q.height / 2); paintCam(); q = e.getBoundingClientRect(); return { x: q.left + q.width / 2, y: q.top + q.height / 2 }; });
       if (g) {
         await p.mouse.move(g.x, g.y - 160); await p.waitForTimeout(400);

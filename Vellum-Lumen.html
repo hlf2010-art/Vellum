@@ -11347,14 +11347,20 @@ async function probeApi(cfg){
   if(NOAI)return {k:"error",ms:0,detail:"demo"};
   const t0=performance.now();
   try{
-    const r=await fetch(`${String(cfg.baseUrl).replace(/\/+$/,"")}/chat/completions`,{
-      method:"POST",signal:timeoutSignal(12000),
+    const body={model:cfg.model,messages:[{role:"user",content:"ping"}],max_tokens:1,stream:false};
+    if(/generativelanguage\.googleapis\.com/i.test(cfg.baseUrl)&&/^gemini-[34]/i.test(cfg.model))body.reasoning_effort="low";
+    const go=()=>fetch(`${String(cfg.baseUrl).replace(/\/+$/,"")}/chat/completions`,{
+      method:"POST",signal:timeoutSignal(25000),
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},
-      body:JSON.stringify({model:cfg.model,messages:[{role:"user",content:"ping"}],max_tokens:1,stream:false})
+      body:JSON.stringify(body)
     });
+    let r=await go();
+    if((r.status===503||r.status===529)&&!isLocalBase(cfg.baseUrl)){await new Promise(ok=>setTimeout(ok,900));r=await go()}
     const ms=Math.round(performance.now()-t0);
+    let errMsg="";
+    if(!r.ok){try{const j=await r.json();errMsg=String((Array.isArray(j)?j[0]:j)?.error?.message||j?.message||"").trim().slice(0,160)}catch{}}
     if(r.ok&&apiCfgSig(cfg)===apiCfgSig())countCloudCall();
-    return {k:classifyApiStatus(r.status),ms,detail:r.ok?"":"HTTP "+r.status};
+    return {k:classifyApiStatus(r.status),ms,detail:r.ok?"":"HTTP "+r.status,msg:errMsg};
   }catch(e){
     return {k:"unreachable",ms:null,detail:e?.name==="TimeoutError"||e?.name==="AbortError"?"timeout":"network"};
   }
@@ -11593,7 +11599,9 @@ function openSearchDialog(){
    a missing one used to leave the line blank (a 402 said nothing at all). */
 const API_BILLING={"openrouter.ai":"https://openrouter.ai/settings/credits","api.openai.com":"https://platform.openai.com/settings/organization/billing","generativelanguage.googleapis.com":"https://aistudio.google.com/"};
 function apiTestMessage(r,cfg){
-  const host=apiHostOf(cfg.baseUrl),bill=API_BILLING[host]||"";
+  const host=apiHostOf(cfg.baseUrl),bill=API_BILLING[host]||"",raw=String(r.msg||"").trim();
+  if(/location is not supported/i.test(raw))return {txt:L(`${host} doesn't support your current proxy region. Switch to a US/JP/SG node and retry.`,`当前代理地区不支持该接口（如香港节点），请切换到美国/日本/新加坡节点后重试。`)};
+  if(/VERIFICATION_REQUIRED/i.test(raw))return {txt:L("This Google Cloud project needs verification in AI Studio before API calls work.","该 Google 项目需先在 AI Studio 完成验证才能调用 API。"),href:bill||"https://aistudio.google.com/",link:L("Open AI Studio","打开 AI Studio")};
   const m={
     ok:{txt:L(`Connected · ${r.ms} ms`,`已连接 · ${r.ms} ms`)},
     auth:{txt:L("Key rejected. Check that you pasted the whole key.","密钥被拒绝，请确认粘贴了完整的密钥。")},
@@ -11601,8 +11609,8 @@ function apiTestMessage(r,cfg){
     notfound:{txt:L(`Model not found on ${host}`,`${host} 上找不到这个模型`)},
     ratelimit:{txt:L("Reachable, but rate limited. Try again in a minute.","可以连通，但被限流，请稍后再试。")},
     busy:{txt:L(`Reachable, but the server is temporarily overloaded (${r.detail||"HTTP 503"}). Your setup looks fine — you can save and try again shortly.`,`可以连通，但对方服务器暂时繁忙（${r.detail||"HTTP 503"}）。配置没问题，可直接保存，稍后再试。`)},
-    unreachable:{txt:r.detail==="timeout"?L(`${host} didn't answer`,`${host} 没有响应`):L(`Can't reach ${host}`,`无法连接 ${host}`)},
-    error:{txt:L(`${host} returned ${r.detail||"an error"}`,`${host} 返回 ${r.detail||"错误"}`)}
+    unreachable:{txt:r.detail==="timeout"?L(`${host} timed out (25 s). Check your system proxy/TUN node, or try Gemini 3.8 Flash.`,`${host} 请求超时（25 秒未响应）。请检查系统代理/TUN 模式节点是否畅通，或换用 Gemini 3.8 Flash。`):L(`Can't reach ${host}. Check your system proxy or URL.`,`无法连接 ${host}，请检查系统代理设置或接口地址。`)},
+    error:{txt:raw?L(`${host} returned ${r.detail||"an error"}: ${raw}`,`${host} 返回 ${r.detail||"错误"}：${raw}`):L(`${host} returned ${r.detail||"an error"}`,`${host} 返回 ${r.detail||"错误"}`)}
   }[r.k];
   return m||{txt:L(`${host} returned ${r.detail||r.k}`,`${host} 返回 ${r.detail||r.k}`)};
 }
@@ -13692,6 +13700,7 @@ async function apiChatOnce({system,prompt,messages,images=[],json=false,maxToken
        leaving no answer. The limit is a ceiling, billed by use, so leave thinking room. */
     const room=json||maxTokens>=1200;
     const body={model:apiCfg.model,messages:msgs,stream:true,temperature:STANCE_TEMP[stance]?.[json?"json":"text"]??0.45,max_tokens:Math.min(8192,maxTokens+(room?4096:0))};
+    if(/generativelanguage\.googleapis\.com/i.test(apiCfg.baseUrl)&&/^gemini-4/i.test(apiCfg.model))body.reasoning_effort=room?"medium":"low";
     if(json)body.response_format={type:"json_object"};
     const send=()=>fetch(`${apiCfg.baseUrl.replace(/\/+$/,"")}/chat/completions`,{
       method:"POST",signal:ctrl.signal,

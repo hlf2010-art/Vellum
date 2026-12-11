@@ -14419,7 +14419,7 @@ function restoreMemorySnap(snap,{silent=false}={}){
 }
 function shBackBtn(onBack){return onBack?`<button type="button" class="sh-back" data-sh-back aria-label="${L("Back to Settings","返回设置")}" title="${L("Back to Settings","返回设置")}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>`:""}
 function memoryDialog(opts={}){
-  const onBack=typeof opts.onBack==="function"?opts.onBack:null;
+  const onBack=typeof opts.onBack==="function"?opts.onBack:systemSettingsDialog;
   const projList=[{id:board.id,title:board.title||"Untitled board",cur:true}];
   for(const item of store.get(".list",[])){
     if(!item||item.id===board.id)continue;
@@ -19292,7 +19292,7 @@ function detectConnectorUrls(text){
   return out.slice(0,2);
 }
 function mcpDialog(startProv="",opts={}){
-  const onBack=typeof opts.onBack==="function"?opts.onBack:null;
+  const onBack=typeof opts.onBack==="function"?opts.onBack:systemSettingsDialog;
   if(startProv&&MCP_MAP[startProv])mcpActiveTab=startProv;
   dlg.className="sheet mem-sheet mcp-sheet"+(onBack?" in-settings":"");
   const render=()=>{
@@ -24683,7 +24683,7 @@ async function deleteCurrentBoard({later=false}={}){
   await dropFiles();
 }
 function activitySettingsDialog(opts={}){
-  const onBack=typeof opts.onBack==="function"?opts.onBack:null;
+  const onBack=typeof opts.onBack==="function"?opts.onBack:systemSettingsDialog;
   const rows=[...(board.log||[])].reverse();
   dlg.className="sheet mem-sheet"+(onBack?" in-settings":"");
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="sys-ico" aria-hidden="true">${ic("list")}</span>`}
@@ -24698,7 +24698,7 @@ function activitySettingsDialog(opts={}){
   qsa("[data-act-go]",dlg).forEach(b=>b.onclick=()=>{const t=byId(b.dataset.actGo);dlg.close();if(t){select([t.id]);focusNodes([t],1)}});
 }
 function helpDialog(opts={}){
-  const onBack=typeof opts.onBack==="function"?opts.onBack:null;
+  const onBack=typeof opts.onBack==="function"?opts.onBack:systemSettingsDialog;
   const orb='<i style="background:radial-gradient(circle at 40% 35%,#fff,#FFF6E6 55%,#FFE2B8);box-shadow:0 0 14px 3px var(--bloom)"></i>';
   /* every line in both languages; the crew has its own colours, so colour here is only about directions */
   const P=(icon,en,zh)=>`<div class="principle">${icon}<span>${L(en,zh)}</span></div>`;
@@ -28617,7 +28617,7 @@ async function syncConnect(server,code,name){
   initSync();
 }
 function syncDialog(opts={}){
-  const onBack=typeof opts.onBack==="function"?opts.onBack:null,c=syncCfg();
+  const onBack=typeof opts.onBack==="function"?opts.onBack:systemSettingsDialog,c=syncCfg();
   dlg.className="sheet sys-sheet sync-sheet"+(onBack?" in-settings":"");
   const back=shBackBtn(onBack);
   const head=`<header class="sh-head">${back}<div class="sh-id"><h2>${L("Sync across devices","多设备同步")}</h2></div><button type="button" class="sh-x" data-d="close" aria-label="${Lang("Close","关闭")}">${ic("x")}</button></header>`;

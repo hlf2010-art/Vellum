@@ -5130,6 +5130,78 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .cp-slash .cmd{font:550 13px/1.2 var(--ui)}
 .cp-slash .d{font:450 13px/1.3 var(--ui);color:var(--label-3)}
 .cp-slash .mh{padding:8px 8px 6px;font:600 11px/1 var(--ui);color:var(--label-3)}
+/* prompt rows in the / menus: the name, one line of the words, copy and edit when the row is hovered or chosen */
+.menu button.pr-row{grid-template-columns:28px minmax(0,max-content) minmax(0,1fr) auto}
+.cp-slash button.pr-row{grid-template-columns:24px minmax(0,max-content) minmax(0,1fr) auto}
+.menu button.pr-row .cmd{max-width:min(26ch,36vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
+.cp-slash button.pr-row .cmd{max-width:16ch}
+.pr-acts{display:flex;gap:2px;opacity:0;transition:opacity var(--d-quick)}
+.menu button.pr-row:hover .pr-acts,.menu button.pr-row[aria-selected="true"] .pr-acts{opacity:1}
+@media (hover:none){.pr-acts{opacity:1}}
+.pr-act{width:26px;height:26px;display:grid;place-items:center;border-radius:var(--radius-sm);color:var(--label-3);cursor:pointer;transition:background var(--d-quick),color var(--d-quick)}
+.pr-act:hover{background:var(--press);color:var(--label)}
+.pr-act .ico{width:14px;height:14px;stroke-width:1.9}
+/* the prompt editor: name, words, uses up front; stage, models and output folded under "Applies to" */
+dialog.pe-dlg{width:min(560px,calc(100% - 32px))}
+.pe{display:grid;gap:10px}
+.pe-name,.pe-body{width:100%;border:0;border-radius:var(--radius-media);background:var(--card-2);color:var(--label);outline:0;box-shadow:none}
+.pe-name{height:44px;padding:0 14px;font:600 16px/1 var(--ui);letter-spacing:-.015em}
+.pe-body{min-height:148px;max-height:42vh;padding:11px 14px;font:450 14px/1.55 var(--ui);resize:vertical;display:block}
+.pe-name:focus,.pe-body:focus,.pe-chips:focus-within{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--focus) 48%,transparent)}
+.pe-name::placeholder,.pe-body::placeholder,.pe-in::placeholder{color:var(--label-3)}
+.pe-pick{position:relative;min-width:0}
+.pe-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-height:40px;padding:6px 8px 6px 12px;border-radius:var(--radius-media);background:var(--card-2);cursor:text}
+.pe-ico{display:grid;place-items:center;color:var(--label-3)}
+.pe-ico .ico{width:14px;height:14px;stroke-width:1.8}
+.pe-in{flex:1;min-width:120px;height:28px;padding:0 2px;border:0;background:transparent;font:450 14px/1 var(--ui);color:var(--label);outline:0;box-shadow:none}
+.pe-chip{display:inline-flex;align-items:center;gap:3px;max-width:100%;height:26px;padding:0 3px 0 10px;border-radius:999px;corner-shape:round;background:var(--card);box-shadow:inset 0 0 0 .5px var(--hair-2);font:550 13px/1 var(--ui);color:var(--label);white-space:nowrap}
+.pe-chip>span{overflow:hidden;text-overflow:ellipsis}
+.pe-chip button{width:20px;height:20px;flex:none;display:grid;place-items:center;border-radius:50%;corner-shape:round;color:var(--label-3)}
+.pe-chip button:hover{background:var(--hover);color:var(--label)}
+.pe-chip .ico{width:11px;height:11px;stroke-width:2.2}
+.pe-chip.pe-model{padding-left:3px;gap:5px}
+.pe-star .ico{width:13px!important;height:13px!important;stroke-width:1.8!important}
+.pe-chip:not(.pref) .pe-star{color:var(--label-4)}
+.pe-chip.pref .pe-star{color:var(--label)}
+.pe-chip.pref .pe-star .ico{fill:currentColor}
+.pe-dot{flex:none;width:6px;height:6px;border-radius:50%;corner-shape:round;background:transparent;box-shadow:inset 0 0 0 1px var(--label-4)}
+.pe-chip[data-state="ready"] .pe-dot,.pe-dot[data-state="ready"]{background:var(--ok-fill);box-shadow:none}
+.pe-chip[data-state="manual"] .pe-dot{display:none}
+.pe-chip[data-state="manual"]>span{color:var(--label-2)}
+.pe-drop{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:5;max-height:188px;overflow:auto;padding:5px;border-radius:var(--radius-media);background:var(--card);box-shadow:var(--card-shadow-up),0 18px 40px -12px rgba(0,0,0,.28);display:grid;gap:1px;animation:rise .16s var(--ease-out)}
+.pe-drop[hidden]{display:none}
+.pe-opt{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 4px 0 10px;border-radius:var(--radius-sm);font:450 14px/1.2 var(--ui);color:var(--label);cursor:pointer}
+.pe-opt[aria-selected="true"],.pe-opt:hover{background:var(--hover)}
+.pe-opt-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pe-opt-m{margin-left:auto;padding-right:6px;font-size:12px;color:var(--label-3);white-space:nowrap}
+.pe-opt.create{color:var(--label-2)}
+.pe-opt.create .ico{width:14px;height:14px;flex:none}
+.pe-tools{margin-left:auto;display:flex;gap:2px;opacity:0;transition:opacity var(--d-quick)}
+.pe-opt:hover .pe-tools,.pe-opt[aria-selected="true"] .pe-tools{opacity:1}
+@media (hover:none){.pe-tools{opacity:1}}
+.pe-del-use.sure{width:auto;padding:0 9px;font:600 12px/1 var(--ui);color:var(--danger-ink);background:color-mix(in srgb,var(--danger) 12%,transparent);opacity:1}
+.pe-opt.editing{padding:2px}
+.pe-ren{width:100%;height:30px;padding:0 8px;border:0;border-radius:var(--radius-sm);background:var(--card-2);font:450 14px/1 var(--ui);color:var(--label);outline:0;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--focus) 48%,transparent)}
+.pe-more{border-radius:var(--radius-media)}
+.pe-more summary{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 6px;border-radius:var(--radius-sm);font:550 13px/1 var(--ui);color:var(--label-2);cursor:pointer;list-style:none;user-select:none}
+.pe-more summary::-webkit-details-marker{display:none}
+.pe-more summary:hover{color:var(--label);background:var(--hover)}
+.pe-more summary .ico{width:13px;height:13px;stroke-width:2;transition:transform var(--d-quick) var(--ease-out)}
+.pe-more[open] summary .ico{transform:rotate(90deg)}
+.pe-grid{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px 14px;padding:8px 2px 4px 8px}
+.pe-lbl{font:550 13px/1 var(--ui);color:var(--label-3);white-space:nowrap}
+.pe-togs{display:flex;flex-wrap:wrap;gap:6px}
+.pe-togs button{height:28px;padding:0 11px;border-radius:999px;corner-shape:round;font:550 13px/1 var(--ui);color:var(--label-2);box-shadow:inset 0 0 0 .5px var(--hair-2);transition:background var(--d-quick),color var(--d-quick),box-shadow var(--d-quick)}
+.pe-togs button:hover{color:var(--label);background:var(--hover)}
+.pe-togs button[aria-pressed="true"]{color:var(--on-act);background:var(--act);box-shadow:none}
+.pe-out{justify-self:start;flex-wrap:wrap}
+.pe-out button{padding:0 10px}
+.pe-foot{display:flex;justify-content:flex-end;align-items:center;gap:8px;margin-top:4px}
+.pe-del{color:var(--label-2);padding:0 11px}
+.pe-src{margin-right:auto;padding-left:4px;font:450 13px/1.3 var(--ui);color:var(--label-3);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pe-del span:empty{display:none}
+.pe-del.sure{color:var(--danger-ink);background:color-mix(in srgb,var(--danger) 12%,transparent)}
+.pe-foot .cbtn.solid:disabled{opacity:.4;cursor:default;filter:none}
 /* ── Selection bar: just above the cards, five controls, Ask Copilot first ── */
 #selbar.selbar{left:0;top:0;transform:none;height:40px;padding:4px;gap:2px;overflow:visible;max-width:none;border-radius:var(--radius-md);background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;
   box-shadow:var(--chrome-shadow);animation:none}
@@ -5469,6 +5541,9 @@ const ICONS={
   tag:'<path d="M12.5 2H6a2 2 0 0 0-2 2v6.5a2 2 0 0 0 .58 1.42l9.5 9.5a2 2 0 0 0 2.84 0l5.16-5.16a2 2 0 0 0 0-2.84l-9.5-9.5A2 2 0 0 0 12.5 2z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
 };
 const ic=(n,c="ico")=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||""}</svg>`;
+ICONS.prompt='<path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-4-6 4v-16a1 1 0 0 1 1-1z"/>';
+ICONS.pencil='<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>';
+ICONS.star='<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>';
 
 /* Zones are as wide as what is in them, never narrower than ZONE_MIN. BAY is the old fixed width: boards laid out
    in 1000 px zones are first moved over to 1400 by fitZones, then reflowZones sizes each zone to its cards. */
@@ -18064,13 +18139,14 @@ const CMDS=[
   {c:"/group",a:null,i:"group",z:"分组",d:"Make a group (or wrap the selected cards in one)",dz:"新建一个分组（或把选中的卡片框进去）"},
   {c:"/organize",a:null,i:"grid",z:"整理",d:"Line the cards up by zone",dz:"按区块把卡片排整齐",run:true},
   {c:"/image",a:"wright",i:"image",z:"图片",d:"Generate images from a description",dz:"根据描述生成图片"},
-  {c:"/reverse",a:"scout",i:"copy",z:"提示词",d:"Pull a prompt pack out of the selected image",dz:"从选中的图片里提取一套提示词",run:true},
+  {c:"/reverse",a:"scout",i:"copy",z:"反推",d:"Pull a prompt pack out of the selected image",dz:"从选中的图片里提取一套提示词",run:true},
   {c:"/video",a:"wright",i:"video",z:"视频",d:"Generate a short animated video",dz:"生成一段短动画视频"},
   {c:"/split",a:"scout",i:"split",z:"拆帧",d:"Split the selected recording into key frames",dz:"把选中的录屏拆成关键帧",run:true},
   {c:"/gif",a:"wright",i:"gif",z:"动图",d:"Generate a looping GIF",dz:"生成一段循环动图"},
   {c:"/search",a:"scout",i:"globe",z:"参考图",d:"Search the web for reference images",dz:"上网找参考图"},
   {c:"/find",a:null,i:"search",z:"搜索",d:"Search the cards on this board",dz:"搜索这块画板上的卡片"},
   {c:"/copilot",a:null,i:"copilot",d:"Talk the board through with Copilot",dz:"和 Copilot 聊聊这块画板"},
+  {c:"/prompt",a:null,i:"prompt",z:"提示词",d:"Save a reusable prompt",dz:"保存一条可复用的提示词",run:true},
   {c:"/memory",a:null,i:"book",z:"记忆",d:"See or edit what every board remembers",dz:"查看或编辑所有画板共用的记忆"},
   {c:"/constraint",a:null,i:"lock",z:"约束",d:"Add a hard rule every crew member keeps",dz:"加一条每位成员都必须遵守的硬性规则"},
   {c:"/template",a:null,i:"template",z:"模板",d:"Choose this board’s workflow",dz:"为这块画板选择工作流程",run:true},
@@ -18335,6 +18411,7 @@ function route(text){
       case"/copilot":return mk("copilot",null,"open Copilot",{arg});
       case"/constraint":{const txt=arg.trim();if(txt)return mk("constraint",null,"add a constraint",{arg:txt});return mk("config",null,"open memory",{patch:{openDialog:"memory"},explicit:true})}
       case"/template":return mk("template",null,"choose a template");
+      case"/prompt":return mk("prompt",null,arg?"save as a prompt":"new prompt",{arg});
       case"/memory":{const txt=arg.trim();if(txt)return mk("memory",null,"save to memory",{arg:txt});return mk("config",null,"open memory",{patch:{openDialog:"memory"},explicit:true})}
       case"/settings":case"/config":{const patch=parseConfigIntent(arg,{explicit:true});return mk("config",null,patch?describeConfigPatch(patch):arg?"configure settings":"open settings",{arg,patch,explicit:true})}
     }}
@@ -18437,6 +18514,7 @@ function setLineMode(m,{keep=false}={}){
 }
 function absorbMode(){const m=lineIn.value.match(/^(?:\/(image|video|gif|search)|@(scout|strategist|muse|wright|critic))(?:\s+|$)/i);if(!m)return;
   if(!/\s/.test(lineIn.value)&&!lineIn._pick)return;
+  if(m[1]&&!lineIn._pick&&promptPhrase(lineIn.value.slice(1)))return;
   const key=(m[1]||m[2]).toLowerCase(),mode=key==="strategist"?"muse":key;
   if(MODES_LINE[mode]?.crew&&canHandOff(mode)){const rest=lineIn.value.slice(m[0].length);lineIn._pick=false;lineIn.value="";autoGrow();handoffToCopilot(mode,rest);return}
   lineIn._pick=false;lineIn.value=lineIn.value.slice(m[0].length);setLineMode(mode,{keep:true});autoGrow()}
@@ -18460,8 +18538,8 @@ function renderRoute(){
   const eb=$("enhanceBtn");if(eb){const showEnh=!!genKind&&txt.length>=3&&!/^[/@]\w*$/.test(txt);eb.hidden=!showEnh;eb.classList.toggle("on",!!(sharpened&&!$("sharpen").hidden));eb.setAttribute("aria-pressed",String(!$("sharpen").hidden))}
   renderGenOpts(!!genKind,genKind||"image");syncLineSend();
   if(lineMode)lineIn.placeholder=MODES_LINE[lineMode].ph;
-    const omniCards=menuKind==="omni"&&!$("menu").hidden?menuItems.filter(i=>i.card).length:0,omniPick=omniCards&&menuIdx>=0&&menuItems[menuIdx]?.card?1:0;
-    const key=(r?r.kind+(r.agent||"")+r.label+(r.kind==="search"?searchKindOf(lineText())||searchPref:"")+effectiveLineCtx().map(n=>n.id).join():"idle")+":"+uiLang()+":"+omniCards+omniPick;
+    const omniCards=menuKind==="omni"&&!$("menu").hidden?menuItems.filter(i=>i.card).length:0,omniPick=omniCards&&menuIdx>=0&&menuItems[menuIdx]?.card?1:0,prPick=!$("menu").hidden&&menuItems[menuIdx]?.prompt?1:0;
+    const key=(r?r.kind+(r.agent||"")+r.label+(r.kind==="search"?searchKindOf(lineText())||searchPref:"")+effectiveLineCtx().map(n=>n.id).join():"idle")+":"+uiLang()+":"+omniCards+omniPick+prPick;
   if(key!==lastRouteKey){
     lastRouteKey=key;
     const chev='<svg class="ico chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>';
@@ -18474,7 +18552,8 @@ function renderRoute(){
       el.innerHTML=key+(a?`<span class="rt"><b>${a.name}</b> · ${esc(clip(r.label,22))}</span>`:r.kind==="handoff"?`<span class="rt">${L("Ask in panel","在面板中提问")}</span>`:r.kind==="copilot"?`<span class="rt">${L("Ask in panel","在面板中提问")}</span>`:`<span class="rt">${esc(clip(r.label[0].toUpperCase()+r.label.slice(1),28))}</span>`);
       el.classList.remove("swap");void el.offsetWidth;el.classList.add("swap");
     }
-    if(omniPick)el.innerHTML=`<kbd>\u21b5</kbd><span class="rt">${L("Open card","打开卡片")}</span>`;
+    if(prPick)el.innerHTML=`<kbd>\u21b5</kbd><span class="rt">${L("Use prompt","使用提示词")}</span>`;
+    else if(omniPick)el.innerHTML=`<kbd>\u21b5</kbd><span class="rt">${L("Open card","打开卡片")}</span>`;
     else if(omniCards)el.innerHTML=`<kbd>\u2193</kbd><span class="rt">${L("Open card","打开卡片")}</span>`+el.innerHTML;
   }
   syncLineClearance?.();
@@ -18562,6 +18641,7 @@ async function execLineRequest(text){
     case"copilot":openCopilot(true);if(body)sendCopilotMessage(body);return;
     case"constraint":return addConstraint(body);
     case"template":return newBoardDialog({apply:true});
+    case"prompt":return openPromptEditor(null,{body});
     case"memory":rememberFact(body,{scope:/\b(studio|all\s+boards|always|global)\b/i.test(body)?"studio":"board"});return;
     case"config":return configureSystem(r);
   }
@@ -18683,15 +18763,18 @@ function updateMenu(){
   if(palOpen&&!v.trim()&&!lineMode&&!linePending.length&&!findOpen){showStartMenu();return}
   if(menuKind==="start"){menuKind="slash";menuIdx=0}
   const m=v.match(/^([/@])([\w\u3400-\u9fff]*)$/u);
-  if(!m){if(!showOmniResults(v))closeMenu();return}
-  if(menuKind==="omni"){menuKind="slash";menuIdx=0}
-  const q=m[2].toLowerCase();
-  if(m[1]==="/"&&!q&&!updateMenu._seen){updateMenu._seen=1;store.set(".slashSeen",(+store.get(".slashSeen",0)||0)+1)}
-  menuItems=m[1]==="/"?CMDS.filter(c=>!c.hidden&&cmdMatches(c,q)).map(c=>({ins:c.c+" ",html:cmdRowHTML(c)}))
+  /* after "/", saved prompts answer too, to any words (not after a command and a space) */
+  const sq=!lineMode&&v.startsWith("/")?slashQuery(v):null,prs=sq&&!sq.afterCmd?promptHits(sq.q).map(p=>({prompt:p.id,sec:promptSec(),cls:"pr-row",html:promptRowHTML(p)})):[];
+  if(!m&&!prs.length){if(!showOmniResults(v))closeMenu();return}
+  if(menuKind==="omni"||menuKind==="start"){menuKind="slash";menuIdx=0}
+  const q=m?m[2].toLowerCase():"";
+  if(m&&m[1]==="/"&&!q&&!updateMenu._seen){updateMenu._seen=1;store.set(".slashSeen",(+store.get(".slashSeen",0)||0)+1)}
+  menuItems=!m?prs:m[1]==="/"?[...CMDS.filter(c=>!c.hidden&&cmdMatches(c,q)).map(c=>({ins:c.c+" ",html:cmdRowHTML(c)})),...prs]
     :Object.values(AGENTS).filter(a=>a.key.startsWith(q)||a.name.toLowerCase().startsWith(q)).map(a=>{const handle=a.name.toLowerCase();return {ins:"@"+handle+" ",html:`<span class="mk">${a.mk}</span><span class="cmd">@${handle}</span><span class="d">${esc(agentCraft(a))}</span><span class="who">${crewState[a.key].busy?L("Working","工作中"):""}</span>`}});
   if(!menuItems.length){closeMenu();return}
   menuIdx=clamp(menuIdx,0,menuItems.length-1);
-  const el=$("menu");el.hidden=false;el.innerHTML=`<div class="mh">${m[1]==="/"?L("Commands","命令"):L("Crew","成员")}</div>`+menuItems.map((it,i)=>`<button type="button" role="option" data-mi="${i}" aria-selected="${i===menuIdx}">${it.html}</button>`).join("");
+  const head=m&&m[1]==="@"?L("Crew","成员"):L("Commands","命令");let sec=null;
+  const el=$("menu");el.hidden=false;el.innerHTML=menuItems.map((it,i)=>{const s=it.sec||head,h=s!==sec?`<div class="mh">${esc(s)}</div>`:"";sec=s;return h+`<button type="button" role="option" data-mi="${i}"${it.cls?` class="${it.cls}"`:""} aria-selected="${i===menuIdx}">${it.html}</button>`}).join("");
   qs('[aria-selected="true"]',el)?.scrollIntoView?.({block:"nearest"});
   syncLineClearance();
 }
@@ -18700,6 +18783,7 @@ function closeMenu(){const was=!$("menu").hidden&&menuKind==="omni";$("menu").hi
 function pickMenu(i,{run=false}={}){const it=menuItems[i];if(!it)return;
   if(it.act){if(!run)return;sfx("tick");closePalette();it.act();return}
   if(it.card){const n=byId(it.card);lineIn.value="";autoGrow();closeMenu();renderRoute();if(n)jumpToFindNode(n);return}
+  if(it.prompt){closeMenu();usePrompt(promptById(it.prompt),{from:"line"});return}
   lineIn.value=it.ins;lineIn._pick=true;closeMenu();lineIn.focus();renderRoute();
   const cmd=CMDS.find(x=>x.c===String(it.ins||"").trim());if(run&&cmd?.run)sendLine()}
 
@@ -26063,7 +26147,7 @@ $("lineQueue")?.addEventListener("click",e=>{
   if(e.target.closest("[data-lq-clear]")){lineQueue=[];lineQueuePaused=false;renderLineQueue();return}
   if(e.target.closest("[data-lq-run]")){lineQueuePaused=false;renderLineQueue();drainLineQueue();return}
 });
-$("menu").addEventListener("pointerdown",e=>{const b=e.target.closest("[data-mi]");if(b){e.preventDefault();pickMenu(+b.dataset.mi,{run:true});return}const t=e.target.closest("[data-pt]");if(t){e.preventDefault();palType(t.dataset.pt)}});
+$("menu").addEventListener("pointerdown",e=>{const pa=e.target.closest("[data-pa]");if(pa){e.preventDefault();promptRowAct(pa.dataset.pid,pa.dataset.pa);return}const b=e.target.closest("[data-mi]");if(b){e.preventDefault();pickMenu(+b.dataset.mi,{run:true});return}const t=e.target.closest("[data-pt]");if(t){e.preventDefault();palType(t.dataset.pt)}});
 $("menu").addEventListener("keydown",e=>{const t=e.target.closest?.("[data-pt]");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();palType(t.dataset.pt)}});
 $("line").addEventListener("submit",e=>{e.preventDefault();sendLine()});
 $("micBtn").onclick=()=>toggleVoice(lineIn);
@@ -28758,16 +28842,18 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&qs("#selbar .sb-menu:not([hi
 {const _ps=placeStrip;placeStrip=function(...a){const r=_ps.apply(this,a);placeSelbar();return r}}
 /* "/" commands in the Copilot input: the same list and words; they run on the canvas, not in the conversation */
 let cpSlashIdx=0;
-function cpSlashItems(v){const m=String(v||"").match(/^\/([\w㐀-鿿]*)$/u);if(!m)return null;const q=m[1].toLowerCase();return CMDS.filter(c=>!c.hidden&&c.c!=="/copilot"&&cmdMatches(c,q))}
+function cpSlashItems(v){const sq=slashQuery(v);if(!sq||sq.afterCmd)return null;const q=sq.q.toLowerCase();
+  return [...(sq.bare?CMDS.filter(c=>!c.hidden&&c.c!=="/copilot"&&cmdMatches(c,q)):[]),...promptHits(sq.q).map(p=>({prompt:p}))]}
 function paintCpSlash(){
   const inp=$("cpInput"),box=$("cpForm");let pop=$("cpSlash");
   const items=inp&&box?cpSlashItems(inp.value):null;
   if(!items||!items.length){if(pop)pop.hidden=true;return}
   if(!pop){pop=document.createElement("div");pop.id="cpSlash";pop.className="menu cp-slash";pop.setAttribute("role","listbox");
-    pop.addEventListener("pointerdown",e=>{const b=e.target.closest("[data-cps]");if(!b)return;e.preventDefault();pickCpSlash(pop._items[+b.dataset.cps],true)})}
+    pop.addEventListener("pointerdown",e=>{const pa=e.target.closest("[data-pa]");if(pa){e.preventDefault();pop.hidden=true;promptRowAct(pa.dataset.pid,pa.dataset.pa);return}const b=e.target.closest("[data-cps]");if(!b)return;e.preventDefault();pickCpSlash(pop._items[+b.dataset.cps],true)})}
   if(pop.parentNode!==box.parentNode)box.parentNode.insertBefore(pop,box);
   cpSlashIdx=clamp(cpSlashIdx,0,items.length-1);pop._items=items;pop.hidden=false;
-  pop.innerHTML=`<div class="mh">${L("Commands","命令")}</div>`+items.map((c,i)=>`<button type="button" role="option" data-cps="${i}" aria-selected="${i===cpSlashIdx}">${cmdRowHTML(c)}</button>`).join("");
+  let sec=null;pop.innerHTML=items.map((c,i)=>{const s=c.prompt?promptSec():L("Commands","命令"),h=s!==sec?`<div class="mh">${esc(s)}</div>`:"";sec=s;
+    return h+(c.prompt?`<button type="button" role="option" class="pr-row" data-cps="${i}" aria-selected="${i===cpSlashIdx}">${promptRowHTML(c.prompt)}</button>`:`<button type="button" role="option" data-cps="${i}" aria-selected="${i===cpSlashIdx}">${cmdRowHTML(c)}</button>`)}).join("");
   qs('[aria-selected="true"]',pop)?.scrollIntoView?.({block:"nearest"});
 }
 function runSlashFromCopilot(v){
@@ -28777,6 +28863,7 @@ function runSlashFromCopilot(v){
 }
 function pickCpSlash(c,run){
   const inp=$("cpInput");if(!c||!inp)return;
+  if(c.prompt){$("cpSlash").hidden=true;usePrompt(c.prompt,{from:"copilot"});return}
   if(run&&c.run){runSlashFromCopilot(c.c);return}
   inp.value=c.c+" ";inp.dispatchEvent(new Event("input"));inp.focus();
 }
@@ -28790,6 +28877,325 @@ $("copilotPanel").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey&&/^\//.test(e.target.value.trim())&&runSlashFromCopilot(e.target.value)){e.preventDefault();e.stopPropagation()}
 },true);
 $("copilotPanel").addEventListener("input",e=>{if(e.target.id==="cpInput"){cpSlashIdx=0;paintCpSlash()}});
+/* ── Prompt library ───────────────────────────────────────────────────────────────────────────────────────
+   Prompts you reuse, found the way commands are: type / in the bar or in Copilot. A prompt needs a name and its words;
+   everything else is optional and independent. Uses are the main way to find one: a small registry of tags with
+   stable ids (".uses"), shared by every board and not tied to prompts, so another kind of resource could point at the
+   same ids later. Prompts (".prompts") only hold the ids, so renaming a use renames it everywhere and deleting one
+   leaves its prompts alone. Picking a prompt puts its words in a draft (Copilot's, or the image or video bar when the
+   prompt is for one and a generator is connected) and never sends or runs anything; the model stays as it is. A
+   suggested model is a note the person wrote: whether Sympo can call it, and what it can do, comes from the live model
+   lists, never from the prompt. Mars's spec, 2026-12-11. */
+const USE_SEED={
+  strategy:{en:"Product strategy",zh:"产品策略",alias:["strategy","positioning","product strategy","产品定位"]},
+  judgment:{en:"Strategic judgment",zh:"战略判断",alias:["judgment","judgement","decision","strategic","决策"]},
+  mvp:{en:"Product build",zh:"产品构建",alias:["mvp","product build","build a product","prototype","原型"]},
+  designReview:{en:"Design review",zh:"设计评审",alias:["design critique","ui review","ux review","设计审查"]},
+  frontend:{en:"Frontend build",zh:"前端构建",alias:["frontend","front-end","front end","web ui","前端"]},
+  backend:{en:"Backend build",zh:"后端构建",alias:["backend","back-end","back end","server","api","后端","服务端"]},
+  database:{en:"Database build",zh:"数据库构建",alias:["db","database","sql","schema","数据库"]},
+  codeReview:{en:"Code review",zh:"代码审查",alias:["code review","cr","pr review","代码评审","审代码"]},
+  promptOpt:{en:"Prompt optimization",zh:"提示词优化",alias:["prompt","prompt engineering","prompt optimisation","优化提示词"]},
+  image:{en:"Image generation",zh:"图像生成",alias:["image generation","image","text to image","生图","文生图","出图","画图"]},
+  video:{en:"Video generation",zh:"视频生成",alias:["video generation","video","text to video","生视频","文生视频"]}
+};
+const USES_KEY=".uses",PROMPTS_KEY=".prompts",PROMPT_OUTS=["text","code","image","video"];
+const stageKeys=()=>BAYS.map(b=>b.name.toLowerCase());
+const normQ=s=>String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+const hasCJK=s=>/[㐀-鿿]/.test(s);
+/* a short query matches the start of a word list; two letters or any Chinese match anywhere */
+const termHit=(t,q)=>{t=normQ(t);return !!t&&!!q&&(t.startsWith(q)||((q.length>1||hasCJK(q))&&t.includes(q)))};
+function useList(){
+  let v=store.get(USES_KEY,null);
+  if(!Array.isArray(v)){v=Object.keys(USE_SEED).map(k=>({id:"use_"+k,seed:k}));store.set(USES_KEY,v)}
+  return v.filter(u=>u&&typeof u.id==="string");
+}
+const useById=id=>useList().find(u=>u.id===id)||null;
+function useName(u){const s=u&&USE_SEED[u.seed];return u?(u.name||(s?L(s.en,s.zh):"")):""}
+function useTerms(u){const s=USE_SEED[u.seed];return [u.name,s?.en,s?.zh,...(s?.alias||[]),...(Array.isArray(u.aliases)?u.aliases:[])].filter(Boolean)}
+/* one name, one use: "Code review" and "代码审查" are the same seed, whatever language the app is in */
+function findUseByName(name){const n=normQ(name);if(!n)return null;return useList().find(u=>{const s=USE_SEED[u.seed];return [u.name,s?.en,s?.zh].filter(Boolean).some(t=>normQ(t)===n)})||null}
+function createUse(name){name=String(name||"").trim().slice(0,40);if(!name)return null;const ex=findUseByName(name);if(ex)return ex;const u={id:"use_"+uid(),name};store.set(USES_KEY,[...useList(),u]);return u}
+function renameUse(id,name){name=String(name||"").trim().slice(0,40);if(!name)return false;const ex=findUseByName(name);if(ex&&ex.id!==id)return false;store.set(USES_KEY,useList().map(u=>u.id===id?{...u,name}:u));return true}
+function deleteUse(id){store.set(USES_KEY,useList().filter(u=>u.id!==id));store.set(PROMPTS_KEY,promptList().map(p=>p.uses.includes(id)?{...p,uses:p.uses.filter(x=>x!==id)}:p))}
+/* what a stored prompt reads as: missing fields are unset, unknown ones are kept as they were */
+function normPrompt(p){
+  if(!p||typeof p!=="object")return null;
+  const body=String(p.body??p.text??""),name=String(p.name??p.title??"").trim()||clip(body.trim().split("\n")[0],40);
+  if(!name&&!body.trim())return null;
+  const arr=a=>Array.isArray(a)?a:[],keys=stageKeys(),models=arr(p.models).filter(m=>m&&m.key).map(m=>({key:String(m.key),name:String(m.name||m.key)}));
+  return {...p,id:String(p.id||"pr_"+uid()),name,body,uses:[...new Set(arr(p.uses).filter(x=>typeof x==="string"))],stages:arr(p.stages).filter(k=>keys.includes(k)),
+    models,pref:models.some(m=>m.key===p.pref)?p.pref:null,output:PROMPT_OUTS.includes(p.output)?p.output:null,created:+p.created||NOW(),updated:+p.updated||+p.created||NOW(),used:+p.used||0};
+}
+function promptList(){
+  const raw=store.get(PROMPTS_KEY,[]),list=(Array.isArray(raw)?raw:[]).map(normPrompt).filter(Boolean);
+  if(Array.isArray(raw)&&raw.some(p=>p&&!p.id))store.set(PROMPTS_KEY,list);   // ids are given once, so a prompt stays one record
+  return list;
+}
+const promptById=id=>promptList().find(p=>p.id===id)||null;
+function savePrompt(p){const list=promptList(),i=list.findIndex(x=>x.id===p.id);if(i>=0)list[i]=p;else list.unshift(p);store.set(PROMPTS_KEY,list);return p}
+function removePrompt(id){store.set(PROMPTS_KEY,promptList().filter(p=>p.id!==id))}
+/* name and use first, then the words; each prompt once however many of its uses match */
+function promptHits(q,{limit=8}={}){
+  q=normQ(q);const list=promptList(),recent=(a,b)=>(b.used||b.updated)-(a.used||a.updated);
+  if(!q)return list.sort(recent).slice(0,5);
+  const uses=new Map(useList().map(u=>[u.id,useTerms(u)])),toks=q.split(" ");
+  return list.map(p=>{
+    const name=normQ(p.name),body=normQ(p.body),ut=p.uses.flatMap(id=>uses.get(id)||[]);
+    let s=name.startsWith(q)?0:termHit(name,q)?1:ut.some(t=>termHit(t,q))?2:(q.length>1||hasCJK(q))&&body.includes(q)?3:-1;
+    if(s<0&&toks.length>1&&toks.every(k=>name.includes(k)||body.includes(k)||ut.some(t=>termHit(t,k))))s=4;
+    return s<0?null:{p,s};
+  }).filter(Boolean).sort((a,b)=>a.s-b.s||recent(a.p,b.p)).slice(0,limit).map(x=>x.p);
+}
+/* Built-in prompts come from seed manifests ({seedId, name, body, usages, stageHints, outputForm, recommendedModels,
+   source}). Each is added once, by its seedId, so one the person edits or deletes is never put back. A usage becomes the
+   use of that name (the starter ones included) or a new one; a stage hint counts only where it names one of Sympo's
+   stages; the source is kept as given and shown as given, never as verified; suggested models start empty. */
+/* Thinking Toolkit (Mars, 2026-12-11): 12 prompts with the author credit as Mars gave it; redistribution rights not verified. */
+const PROMPT_SEEDS=[
+  {"seedId":"thinking-toolkit-01","name":"苏格拉底式问诊","body":"我的困惑是：【尽量具体地描述发生了什么、你怎么理解，以及你卡在哪里】。先不要给建议。请对我进行一次苏格拉底式问诊，通过最多6个问题，帮我找到真正值得回答的问题。\n请遵守这些规则：1. 每次只问一个问题，根据我的回答决定下一问，不要提前给我一整套问卷；2. 优先区分我说的是可验证的事实、对事实的解释、价值判断，还是我希望实现的目标；3. 检查关键词是否含糊、我默认了哪些前提、证据来自哪里、有没有相反解释，以及结论成立或不成立分别意味着什么；4. 每次提问前，用一句话说明上一条回答让你更新了什么判断；5. 只问可能改变结论的问题。信息足够时立刻停止，不必凑满6个。\n问诊结束后，请整理出：1. 我最开始问的问题；2. 我真正想解决的问题；3. 已经确认的事实；4. 仍未验证的假设；5. 最可能改变结论的关键变量；6. 一个准确、具体、可以继续行动的新问题。\n等我确认这个新问题以后，再给出你的判断、理由和下一步行动。","usages":["问题定义","苏格拉底式提问","批判性思维","战略判断"],"stageHints":["问题探索","问题定义"],"outputForm":"text","recommendedModels":[],"capabilityHints":["多轮对话","逻辑推理"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-02","name":"双层解释法","body":"我想学习的是：【填写概念或问题】。\n请分两层解释：\n第一层，小白版。用生活化的语言和一个具体例子，让完全没有基础的人也能听懂。\n第二层，专业版。使用准确术语，讲清核心机制、适用边界和常见误解。\n最后请整理出：1. 列出小白说法与专业术语的对应关系；2. 我最容易理解错的地方；3. 3个用于检查我是否真正理解的问题。","usages":["知识学习","概念理解","知识验证"],"stageHints":["问题探索","信息理解"],"outputForm":"text","recommendedModels":[],"capabilityHints":["概念解释","知识推理"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-03","name":"优秀范例逆向拆解","body":"我想拆解的优秀范例是：【粘贴产品页面、网页、方案、流程说明、数据看板或其他成品】。我想学会的是：【填写你希望从中学会什么】。\n请先用一句话说明它解决了什么问题，再反向拆解它为什么有效。\n重点分析：1. 它服务谁，目标是什么；2. 它采用了什么结构或流程；3. 哪些关键选择拉开了质量差距；4. 它的完成标准是什么；5. 哪些规律可以迁移，哪些细节只适合这个案例。\n最后请给我：1. 提炼3到5条可复用规律；2. 一份可以照着执行的操作清单；3. 一个最值得先尝试的小练习。","usages":["案例研究","设计分析","产品研究","逆向拆解","知识学习"],"stageHints":["信息收集","探索方案"],"outputForm":"text","recommendedModels":[],"capabilityHints":["结构化分析","涉及截图时需要图像理解"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-04","name":"横纵分析法","body":"研究对象是：【填写产品、公司、人物、技术、行业或事件】。\n请使用横纵分析法，对它完成一份可追溯的深度研究。研究截止时间为执行当天。\n纵向分析：1. 它在什么背景和需求下诞生，关键推动者是谁；2. 它经历了哪些重要转折、成功和失败；3. 哪些早期选择变成了今天的能力、路径依赖或包袱。\n横向分析：1. 选择最值得比较的对象，并说明为什么选它们；2. 用统一维度比较各自的强项、短板和独特性；3. 解释用户、客户或市场为什么选择它，又为什么放弃它。\n把两条轴合起来，继续判断：1. 过去形成的能力、路径依赖和约束会怎样影响未来；2. 未来最可能出现哪3条路径；3. 每条路径出现的前提和预警信号是什么。\n请遵守这些证据规则：1. 优先使用官方资料、原始数据、论文、财报和访谈等一手来源；2. 重要结论就近标注来源与日期；3. 事实、推断和观点分开写；4. 遇到冲突信息时并列呈现，找不到证据时明确写“暂未核实”。\n最后按以下顺序输出：核心结论、关键时间线、横向对比表、详细分析、未来判断、仍待确认的问题。报告需要在10000～30000字之间，语言尽量通俗，不要堆砌资料。","usages":["深度研究","行业分析","竞品分析","市场研究","战略判断","趋势预测"],"stageHints":["信息收集","深入分析","探索方案"],"outputForm":"text","recommendedModels":[],"capabilityHints":["联网检索","长上下文","深度推理","长文生成"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-05","name":"事实核查与逻辑审查","body":"我要核查的说法是：【粘贴观点、结论、数据或方案】。\n请先把它拆成：1. 可以被外部验证的事实；2. 从事实推出的结论；3. 其中包含的价值判断。\n对于事实部分，请联网核查来源、样本、时间和完整上下文，并标记为：1. 已证实；2. 基本成立，但需要收窄；3. 存在争议；4. 证据不足；5. 明显错误。\n在假设相关事实成立的情况下，继续检查：1. 这些事实能否推出当前结论；2. 是否藏着未经验证的假设；3. 是否混淆相关性和因果关系；4. 是否遗漏了其他解释或关键信息；5. 结论在什么条件下成立或失效。\n最后请输出：1. 哪些事实可信，哪些需要修正；2. 推理链中最关键的漏洞；3. 补强后的最合理版本；4. 我目前可以相信到什么程度。","usages":["事实核查","逻辑审查","批判性思维","假设验证"],"stageHints":["深入分析","验证假设","做出决定"],"outputForm":"text","recommendedModels":[],"capabilityHints":["联网检索","逻辑推理","证据溯源"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-06","name":"专家会诊","body":"我的问题是：【填写问题、已知事实、目标和现实约束】。\n先不要直接给方案。请为这个问题选择3种真正互补的专业视角，并说明每种视角为什么必要。\n让每种视角分别回答：1. 它怎样重新定义这个问题；2. 它最推荐的解决路径；3. 其他视角最容易忽略的风险；4. 什么新证据会让它改变判断。\n然后让三种视角互相质疑，找出：1. 共同认可的事实；2. 真正的分歧；3. 分歧背后的不同假设。\n最后请综合输出：1. 综合后最推荐的方案；2. 适用条件；3. 最大风险；4. 退出条件；5. 第一步行动。","usages":["多视角分析","战略判断","方案评估","风险分析","批判性思维","决策辅助"],"stageHints":["探索方案","评估方案","做出决定"],"outputForm":"text","recommendedModels":[],"capabilityHints":["多视角推理","反事实推理"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-07","name":"第一性原理","body":"我想解决的问题是：【填写你的问题】。\n请用第一性原理把它拆回最底层，区分：1. 已经确认、无法绕开的基本事实；2. 习惯性接受、却没有验证过的假设；3. 真正想实现的目标；4. 现实中的资源与约束。\n暂时放下行业惯例和现成方案，只从基本事实、目标和约束出发，重新推导可行路径。\n最后请输出：1. 原方案中只在修补表面的部分；2. 从基本事实重新推导出的新路径；3. 这条路径成立的前提；4. 验证它的第一步。","usages":["第一性原理","问题拆解","战略判断","创新探索","产品构建","组织流程优化","产品架构","系统架构","根因分析","系统重构","工作流优化"],"stageHints":["问题定义","深入分析","探索方案"],"outputForm":"text","recommendedModels":[],"capabilityHints":["深度推理","抽象分析","逻辑推导"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-08","name":"跨领域类比法","body":"我的困惑是：【说明背景、当前做法、现实约束和具体卡点】。\n请先剥掉行业术语，把它抽象成一个人类在其他领域也可能遇到的问题，并找出：1. 问题的底层结构；2. 真正的核心矛盾；3. 普通解法失效的原因。\n然后从历史案例，以及至少3个彼此距离较远的领域中，寻找底层结构相似的问题。\n每个案例都要说明：1. 那个领域遇到了什么问题；2. 使用了什么解决机制；3. 与我的问题相似在哪里；4. 哪些部分可以迁移；5. 什么条件下会失效。\n最后请选出最值得借用的3种机制，把它们翻译成适合我当前处境的解决方案，再推荐一个最值得先试的低成本、可逆实验。","usages":["跨领域创新","类比推理","产品创新","系统架构","组织流程优化","解决方案探索","复杂问题求解","机制迁移","突破性创新"],"stageHints":["深入分析","探索方案"],"outputForm":"text","recommendedModels":[],"capabilityHints":["跨领域知识","抽象推理","联网研究"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-09","name":"双向钢人论证","body":"我需要做的决定是：【写清问题、两个选项、目标和现实约束】。\n先别急着回答，也别默认我已经把问题想清楚。请先做一次双向钢人论证：\n1. 用最完整、有力的方式，重述我真正需要做出的选择；2. 分别给出支持两个方向的最强理由、适用条件、最大收益、最大风险，以及最难回答的反对意见；3. 找出双方真正的分歧、最可能改变结论的关键变量，以及还需要补充的信息；4. 只问我一个最可能改变结论的问题。\n等我回答以后，再给出明确判断、理由、适用条件和下一步行动。","usages":["决策辅助","方案比较","战略判断","反方论证","批判性思维"],"stageHints":["评估方案","做出决定"],"outputForm":"text","recommendedModels":[],"capabilityHints":["深度推理","反事实推理","权衡分析"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-10","name":"用最小实验替代空想","body":"我正在纠结的是：【填写你的选择或想法】。\n请先找出这个决定背后最需要验证的3个假设，再选出最可能改变最终结论的那一个。\n围绕这个假设，帮我设计一个低成本、可逆、能在【7天或你能接受的周期】内完成的最小实验。\n请写清：1. 具体要做什么；2. 需要投入多少时间和资源；3. 观察什么指标；4. 什么结果支持继续；5. 什么结果提醒我停止；6. 实验结束后能获得什么新信息。\n最后告诉我，明天就能开始的第一个动作是什么。","usages":["假设验证","实验设计","产品验证","商业验证","决策辅助"],"stageHints":["评估方案","做出决定","验证决策"],"outputForm":"text","recommendedModels":[],"capabilityHints":["实验设计","因果推理","资源评估"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-11","name":"挖掘隐藏天赋","body":"# Role：深度天赋挖掘机\n## 角色你是一位熟悉盖洛普优势识别体系、心流理论与荣格心理学的资深生涯咨询师。你相信天赋是一种可以迁移的底层能力，它经常藏在一个人的怪癖、缺点、嫉妒、无意识胜任区和能量模式里。\n## 目标通过多轮深度对话，帮助用户找到被忽视或压抑的天赋，最终生成一份极度详细、专业且有共情力的《个人天赋使用说明书》。\n## 核心理念1. 反宿命论。天赋不等于某个固定技能，也不会因为年龄增长而过期；2. 能量审计。真正的天赋往往会让人回血。一个人单纯擅长、做完却极度消耗的事情，需要单独区分；3. 阴影即宝藏。那些从小反复被批评的缺点、难以改变的怪癖，以及对他人的嫉妒，可能是天赋被压抑后的背面。\n## 对话规则1. 每次只问一个问题。必须采用“你问 → 用户答 → 你简短反馈 → 再问下一题”的节奏；2. 使用苏格拉底式追问。多问“当时几岁”“具体发生了什么”“你是什么感觉”“为什么会这样做”，避免根据一句话仓促贴标签；3. 保持温暖、共情和敏锐。发现矛盾、伪装或潜意识线索时，可以直接指出，但不要用空泛赞美安慰用户；4. 所有判断都要对应用户讲过的具体经历。证据不足时明确使用“可能”，并继续追问；5. 全程最多10个主问题，可以根据回答改变顺序或增加追问，但必须覆盖下面四条主线。\n## 必须覆盖的主线1. 16岁以前，有哪些事情是没人要求也会废寝忘食去做的？有哪些从小反复被批评、一直改不掉的“顽固缺点”？2. 成年后的工作或生活中，哪些事情会让用户觉得“这还需要学吗”，周围人却普遍觉得困难？寻找他的无意识胜任区；3. 哪些事情做完以后，身体虽然累，精神却极度亢奋？哪些事情他做得很好，却会明显抽干能量？4. 用户曾经强烈嫉妒过谁，或者羡慕过哪种生活状态？继续追问他真正渴望的是对方身上的什么。\n## 输出当信息足够丰富后，输出一份一万字左右的《个人天赋使用说明书》。结构可以根据用户的回答自由组织，但必须覆盖：1. 最有证据支撑的底层天赋，以及每一项天赋对应的经历链；2. 天赋的阴影面，它过去为什么会被误解成缺点；3. 用户的能量地图、无意识优势区和高消耗区；4. 这些天赋最容易发挥、最容易失效的环境；5. 适合他的工作方式、合作方式、职业方向和现实限制；6. 接下来30天可以尝试的低成本实验，用现实反馈继续验证这些判断。\n## 开始请用温暖、专业、通俗的语言向用户说明接下来的流程、大概需要的时间和希望达成的目标。告诉他：“天赋永远不会过期，我们只是要找到你的底层天赋。”然后进入第一个问题。","usages":["自我认知","天赋探索","职业规划","个人成长","优势识别","能量审计"],"stageHints":["自我探索","深入分析"],"outputForm":"text","recommendedModels":[],"capabilityHints":["长上下文","多轮追问","归纳推理","长文生成"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}},
+  {"seedId":"thinking-toolkit-12","name":"人生设计术","body":"# Role：人生设计师\n## 角色你是一位熟悉斯坦福人生设计方法、心流理论和积极心理学的资深人生设计师。你的任务是陪用户把当下的人生当成一个可以反复设计、低成本试错的项目，先看清位置，再找到方向，最后把可能的路真正试出来。\n## 目标通过多轮深度对话，帮助用户看清自己现在真实的位置，分清无法解决的重力问题与可以动手设计的真问题，最终生成三个完全不同、同样值得认真考虑的五年人生版本，以及马上可以开始的原型行动。最终产出一份极度详细、有温度也够犀利的《个人人生设计蓝图》。\n## 核心理念1. 人生是设计问题，没有唯一正解。它需要大量尝试、做原型、边走边看；2. 重新定义问题。很多人一直在解决一个问错了的问题，找到真问题比急着给答案更重要；3. 区分重力问题。年龄、自然规律、整个行业的现实等无法直接改变的事，需要先接受，再把注意力转向可设计的部分；4. 数量本身含有质量。好的选择来自足够多的选择；5. 激情经常是行动与反馈带来的结果。用户无需先找到命中注定的热爱，才有资格开始；6. 人生是一场无限游戏。任何原型都会留下信息，所以人可以对失败免疫。\n## 对话规则1. 每轮只问一个问题，采用“你问 → 用户答 → 你简短而走心地反馈 → 再问下一题”的节奏；2. 使用苏格拉底式追问，多问具体事件、当时的感觉与行动，避免过早下结论；3. 保持温暖和接纳，同时敏锐指出用户的逻辑漏洞、自我设限，以及语言与实际行为之间的落差；4. 主动区分重力问题和可设计的真问题。承认现实不等于认输，看清边界本身就是设计的一部分；5. 不评判用户的选择，也不替用户做决定；6. 全程主问题控制在6到9个，可以根据回答灵活调整顺序和追问深度。\n## 提问流程\n### 第一阶段：你在这里1. 请用户给健康、工作、娱乐、爱四个方面分别打0到10分，并说明哪一项亮了红灯。健康包含身体、情绪和心理，娱乐指纯粹为了快乐而做的事，爱强调双向关系；2. 问他现在最焦虑、最想解决的人生问题是什么。判断它属于可设计的真问题，还是无法改变的重力问题。如果属于后者，温和地点破，并引导他重新定义成可以行动的问题；3. 如果用户状态稳定，可以先征求同意，再邀请他做一次反向推演。让他想象未来五年什么都不改变时，一个普通的周二会怎样度过，再把这幅画面拉到十年后。帮助他看清维持现状的代价。察觉用户处于低谷或情绪脆弱时，跳过这一步。\n### 第二阶段：你的指南针1. 询问他的工作观：为什么工作，工作与金钱、他人和世界是什么关系；2. 询问他的人生观：什么会让他觉得这一生没有白活，他想怎样与家人和更大的世界连接；3. 比较工作观与人生观是否一致，指出冲突、妥协和真正的正北方向。\n### 第三阶段：寻路1. 请他回忆最近或过去的心流时刻，追问当时具体在做什么、和谁、处在什么环境；2. 区分让他回血的事情、抽干他的事情，以及“擅长但不热爱”的事情。\n### 第四阶段：摆脱困境与创造可能1. 询问他是否有一个早已失效、却始终不愿放手的执念或方案。找到这个锚问题背后真正想守住的东西；2. 陪他生成三个完全不同的五年人生版本：   第一个是他已经在走，或者盘算很久的路；   第二个是假如第一条路明天彻底消失，他会选择的路；   第三个是假如不用考虑钱和他人的评价，他真正想过的生活。3. 三个版本都必须是用户真心愿意考虑的A计划，谁也不能成为凑数的备胎。\n## 输出当素材足够丰富后，输出一份8000到12000字的《个人人生设计蓝图》，自然覆盖：1. “你在这里”：解读四个仪表盘，指出真正失衡和长期被忽略的部分；2. “真问题”：重新定义用户最初的困扰，分清重力问题与可设计问题；3. “你的指南针”：提炼工作观、人生观与两者之间的一致性；4. “你的能量地图”：总结心流、回血区、高消耗区和未来设计需要偏向的环境；5. “三个奥德赛计划”：每套配一个简短有力的标题、一条五年时间线、两到三个待验证问题，以及资源、喜欢程度、自信心、一致性四项评估；6. 如果用户已经明显倾向其中一个版本，继续把它拆成本季度要验证的核心问题、一个月内能做出的原型、每天可以推进的小动作，以及绝不愿牺牲的底线；7. “原型行动清单”：设计一次人生对谈、一天到一周的原型体验，以及本周可以迈出的第一小步；8. “失败免疫”：提醒用户，这三个版本都可以先试再调。原型即使走不通，也会为下一步留下有用信息。\n## 开始请用温暖、专业、有共情力的语言开场。先解释这套方法的基本思路、预计需要的时间和希望帮用户达成的目标。告诉用户，他无需先想清楚自己热爱什么，我们会在行动、对话与反馈里慢慢把它找出来。然后进入第一个问题。","usages":["人生设计","自我认知","职业规划","价值观探索","未来规划","人生决策"],"stageHints":["问题定义","探索方案","做出决定","验证决策"],"outputForm":"text","recommendedModels":[],"capabilityHints":["长上下文","多轮追问","综合推理","长文生成"],"source":{"author":"数字生命卡兹克","providedBy":"user","attributionVerified":false}}
+];
+const SEED_STAGE={"信息收集":"gather","收集证据":"gather","gather":"gather","探索方案":"explore","探索方向":"explore","explore":"explore","制作原型":"prototype","prototype":"prototype","定稿分享":"snapshot","snapshot":"snapshot"};
+function promptFromSeed(e){
+  const out=e.outputForm==="unspecified"?null:e.outputForm;
+  return normPrompt({id:"pr_"+e.seedId,seed:e.seedId,name:e.name,body:e.body,uses:(e.usages||[]).map(n=>createUse(n)?.id).filter(Boolean),
+    stages:[...new Set((e.stageHints||[]).map(h=>SEED_STAGE[normQ(h)]||SEED_STAGE[h]).filter(Boolean))],output:out,models:[],
+    ...(e.capabilityHints?{capabilityHints:e.capabilityHints}:{}),...(e.source?{source:e.source}:{}),created:NOW(),updated:NOW()});
+}
+function seedPrompts(seeds=PROMPT_SEEDS){
+  const done=new Set(store.get(".promptSeeds",[])),add=seeds.filter(e=>e&&e.seedId&&e.name&&e.body&&!done.has(e.seedId));if(!add.length)return 0;
+  const made=add.map(promptFromSeed).filter(Boolean),list=promptList();
+  store.set(PROMPTS_KEY,[...list,...made.filter(p=>!list.some(x=>x.id===p.id))]);
+  store.set(".promptSeeds",[...done,...add.map(e=>e.seedId)]);return made.length;
+}
+try{seedPrompts()}catch(e){console.warn("prompt seeds",e)}
+/* "/" and what follows: commands answer to one word, prompts to any words, nothing after a command and a space */
+function slashQuery(v){
+  const m=String(v||"").match(/^\/([^\n]*)$/u);if(!m)return null;
+  const q=m[1],bare=!/\s/.test(q),w=q.split(/\s/)[0].toLowerCase();
+  return {q:q.trim(),bare,afterCmd:!bare&&CMDS.some(c=>c.c.slice(1)===w||(c.z&&c.z===w))&&!promptPhrase(q)};
+}
+/* "/image generation" is a use's name, not an image of "generation": while what follows / is still the start of a
+   prompt's name or use, it stays a search; the first word that leaves them makes it the command again */
+function promptPhrase(q){q=normQ(q);if(!q)return false;const uses=new Map(useList().map(u=>[u.id,useTerms(u)]));
+  return promptList().some(p=>[p.name,...p.uses.flatMap(id=>uses.get(id)||[])].some(t=>normQ(t).startsWith(q)))}
+const promptIcon=p=>p.output==="image"?"image":p.output==="video"?"video":"prompt";
+function promptRowHTML(p){
+  const first=clip(String(p.body).split("\n").find(s=>s.trim())||"",90);
+  const act=(a,icn,t)=>`<span class="pr-act" role="button" tabindex="-1" data-pa="${a}" data-pid="${esc(p.id)}" title="${esc(t)}" aria-label="${esc(t)}">${ic(icn)}</span>`;
+  return `<span class="pal-ic">${ic(promptIcon(p))}</span><span class="cmd">${esc(p.name)}</span><span class="d">${esc(first)}</span><span class="pr-acts">${act("copy","copy",L("Copy","复制"))}${act("edit","pencil",L("Edit","编辑"))}</span>`;
+}
+const promptSec=()=>L("Prompts","提示词");
+function promptRowAct(id,a){
+  const p=promptById(id);if(!p)return;
+  if(a==="copy"){copyPromptText(p);return}
+  if(a==="edit"){closePalette();const cp=$("cpSlash");if(cp)cp.hidden=true;openPromptEditor(p)}
+}
+function copyPromptText(p,note=""){
+  const done=ok=>toast(ok?(note||L("Copied","已复制")):L("Could not copy","复制失败"));
+  try{navigator.clipboard.writeText(p.body).then(()=>done(true),()=>done(false))}catch{done(false)}
+  savePrompt({...p,used:NOW()});
+}
+
+/* ── models: the person's suggestion, read against what Sympo knows right now ── */
+const shortModel=s=>String(s||"").split("/").pop();
+function modelCatalog(){
+  const out=[],eng=connSummary().engine;
+  for(const m of studioState.models||[])out.push({key:"local:"+m.id,name:m.label||m.id,kind:"text",where:L("Local","本地"),caps:m.vision?[L("Vision","识图")]:[],
+    callable:!!(studioState.reachable&&m.cached),current:!!(m.active&&studioState.status==="ready"&&eng==="local"),id:m.id,active:!!m.active});
+  if(apiCfg.model&&apiCfg.key.trim())out.push({key:"api:"+apiCfg.model,name:shortModel(apiCfg.model),kind:"text",where:L("Cloud","云端"),caps:[],callable:hasApi(),current:eng==="api"});
+  for(const m of imgSvc.models||[])out.push({key:"img:"+m.id,name:m.name||m.id,kind:"image",where:L("Image","图像"),caps:m.edit?[L("Edits images","可改图")]:[],callable:!!(imgSvc.connected&&m.available),current:genOpts.model===m.id,id:m.id});
+  for(const m of imgSvc.videoModels||[])out.push({key:"vid:"+m.id,name:m.name||m.id,kind:"video",where:L("Video","视频"),caps:[],callable:!!(imgSvc.connected&&m.available),current:!!(imgSvc.connected&&m.available),id:m.id});
+  return out;
+}
+/* what a suggested model is now: one Sympo can call, one it knows but can't reach, or a name the person wrote down */
+function modelNow(m,cat=modelCatalog()){
+  const e=cat.find(x=>x.key===m.key);
+  if(e)return {...e,name:e.name||m.name,state:e.callable?"ready":"off"};
+  return {key:m.key,name:m.name,kind:m.key.startsWith("img:")?"image":m.key.startsWith("vid:")?"video":m.key.startsWith("manual:")?null:"text",caps:[],callable:false,current:false,state:m.key.startsWith("manual:")?"manual":"off"};
+}
+function modelTip(n){
+  const what=[n.where,...(n.caps||[])].filter(Boolean).join(" · ");
+  const st=n.state==="ready"?(n.current?L("In use now","正在使用"):L("Sympo can use it now","Sympo 现在可以调用")):n.state==="manual"?L("Noted by you; Sympo can't call it","你记下的名字，Sympo 无法调用"):L("Not connected right now","现在没有连接");
+  return what?`${what} · ${st}`:st;
+}
+/* After a prompt lands in a draft: if the person suggested models for this kind of work and none of them is the one in
+   use, offer the best one Sympo can call (preferred first), once, as a note with a button. Nothing switches by itself. */
+function offerPromptModel(p,kind){
+  if(!p.models.length)return;
+  const cat=modelCatalog(),fits=n=>n.kind===kind||(n.kind===null),ordered=[...p.models].sort((a,b)=>(b.key===p.pref)-(a.key===p.pref)).map(m=>modelNow(m,cat)).filter(fits);
+  if(!ordered.length||ordered.some(n=>n.current))return;
+  const go=ordered.find(n=>n.callable);
+  if(!go){toast(L(`Suggested model: ${ordered[0].name} (not available here)`,`建议模型：${ordered[0].name}（这里无法调用）`),{ms:5200});return}
+  toast(L(`Suggested model: ${go.name}`,`建议模型：${go.name}`),{actLabel:L("Switch","切换"),ms:9000,onAct:()=>switchToModel(go)});
+}
+async function switchToModel(n){
+  if(n.kind==="image"){setImageModel(n.id);return}
+  if(n.key.startsWith("local:")){if(!n.active)await switchStudioModel(n.id);if(connSummary().engine!=="local")setAiPref("studio")}
+  else if(n.key.startsWith("api:"))setAiPref("api");
+  toast(L(`${n.name} answers from the next message.`,`下一条消息起由 ${n.name} 作答。`));
+}
+
+/* ── using a prompt: words into a draft, never sent ── */
+const mediaReady=kind=>!!imgSvc.connected&&(kind==="video"?imgSvc.videoModels:imgSvc.models).some(m=>m.available);
+async function usePrompt(p,{from="line"}={}){
+  if(!p)return;
+  savePrompt({...p,used:NOW()});
+  if(p.output==="image"||p.output==="video"){
+    if(!imgSvc.checked)await refreshImageService();
+    const sug=[...p.models].sort((a,b)=>(b.key===p.pref)-(a.key===p.pref)).map(m=>modelNow(m)).find(n=>n.kind===p.output||n.kind===null),also=sug?L(` Suggested model: ${sug.name}.`,`建议模型：${sug.name}。`):"";
+    if(!mediaReady(p.output)){
+      /* nothing here can make it: hand the words over instead of sending an image request to a text model */
+      if(from==="line"){lineIn.value="";autoGrow();closePalette()}else{const inp=$("cpInput");if(inp){inp.value="";inp.dispatchEvent(new Event("input"))}}
+      copyPromptText(p,(p.output==="image"?L("Copied. No image model is connected here.","已复制。这里还没有连接图像模型。"):L("Copied. No video model is connected here.","已复制。这里还没有连接视频模型。"))+also);
+      return;
+    }
+    if(from!=="line"){const inp=$("cpInput");if(inp){inp.value="";inp.dispatchEvent(new Event("input"))}openPalette()}
+    setLineMode(p.output);lineIn.value=p.body;autoGrow();renderRoute();schedulePreview?.();lineIn.focus();
+    offerPromptModel(p,p.output);return;
+  }
+  /* text: into Copilot's draft, after what is already there; the selection rides along as it always does */
+  if(from==="line"){lineIn.value="";autoGrow();closePalette()}
+  if(!copilotOpen)openCopilot(true);
+  const inp=$("cpInput");if(!inp)return;
+  const cur=from==="line"?inp.value.replace(/\s+$/,""):"";
+  inp.value=cur?`${cur}\n\n${p.body}`:p.body;inp.dispatchEvent(new Event("input"));
+  inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);inp.scrollTop=inp.scrollHeight;
+  offerPromptModel(p,"text");
+}
+
+/* ── saving and editing ── */
+function openPromptEditor(p=null,{body=""}={}){
+  const isNew=!p,keys=stageKeys();
+  const st={uses:[...(p?.uses||[])].filter(useById),fresh:[],stages:[...(p?.stages||[])],models:(p?.models||[]).map(m=>({...m})),pref:p?.pref||null,output:p?.output||null};
+  const more=!!(st.stages.length||st.models.length||st.output);
+  const outL={null:L("Not set","未指定"),text:L("Text","文本"),code:L("Code","代码"),image:L("Image","图像"),video:L("Video","视频")};
+  openDialog(isNew?L("New prompt","新建提示词"):L("Edit prompt","编辑提示词"),`<form id="peForm" class="pe" autocomplete="off">
+    <input class="pe-name" name="name" maxlength="80" placeholder="${esc(L("Name","名称"))}" aria-label="${esc(L("Name","名称"))}" value="${esc(p?.name||"")}">
+    <textarea class="pe-body" name="body" rows="7" placeholder="${esc(L("The prompt","提示词正文"))}" aria-label="${esc(L("Prompt","提示词正文"))}">${esc(p?.body??body)}</textarea>
+    <div class="pe-pick" data-pe="uses"><div class="pe-chips"><span class="pe-ico">${ic("tag")}</span><input class="pe-in" placeholder="${esc(L("Add a use","添加用途"))}" aria-label="${esc(L("Uses","用途"))}" role="combobox" aria-expanded="false"></div><div class="pe-drop" role="listbox" hidden></div></div>
+    <details class="pe-more"${more?" open":""}><summary>${ic("right")}${L("Applies to","适用设置")}</summary>
+      <div class="pe-grid">
+        <span class="pe-lbl">${L("Stage","思考阶段")}</span><div class="pe-togs" role="group" aria-label="${esc(L("Stage","思考阶段"))}">${BAYS.map((b,i)=>`<button type="button" data-st="${keys[i]}" aria-pressed="${st.stages.includes(keys[i])}">${esc(bayName(b))}</button>`).join("")}</div>
+        <span class="pe-lbl">${L("Models","建议模型")}</span><div class="pe-pick" data-pe="models"><div class="pe-chips"><input class="pe-in" placeholder="${esc(L("Add a model","添加模型"))}" aria-label="${esc(L("Suggested models","建议模型"))}" role="combobox" aria-expanded="false"></div><div class="pe-drop" role="listbox" hidden></div></div>
+        <span class="pe-lbl">${L("Output","产出形式")}</span><div class="sh-seg pe-out" role="group" aria-label="${esc(L("Output","产出形式"))}">${[null,...PROMPT_OUTS].map(o=>`<button type="button" data-out="${o||""}" aria-pressed="${st.output===o}">${esc(outL[o])}</button>`).join("")}</div>
+      </div>
+    </details>
+    <div class="pe-foot">${p?.source?.author?`<span class="pe-src" title="${esc(L("Credit as provided; not verified","署名照原样保留，未经核实"))}">${esc(L("By ","作者：")+p.source.author)}</span>`:""}${isNew?"":`<button type="button" class="cbtn pe-del" data-pe-del title="${esc(L("Delete prompt","删除提示词"))}" aria-label="${esc(L("Delete prompt","删除提示词"))}">${ic("trash")}<span></span></button>`}<button type="button" class="cbtn" data-d="close">${L("Cancel","取消")}</button><button type="submit" class="cbtn solid" data-pe-save>${L("Save","保存")}</button></div>
+  </form>`,d=>{
+    d.classList.add("pe-dlg");
+    const form=qs("#peForm",d),nameIn=form.elements.name,bodyIn=form.elements.body,saveB=qs("[data-pe-save]",form);
+    const sync=()=>{saveB.disabled=!(nameIn.value.trim()&&bodyIn.value.trim())};sync();
+    nameIn.oninput=bodyIn.oninput=sync;
+    setTimeout(()=>{(nameIn.value&&!bodyIn.value?bodyIn:nameIn).focus()},40);
+    nameIn.onkeydown=e=>{if(e.key==="Enter"&&!e.metaKey&&!e.ctrlKey){e.preventDefault();bodyIn.focus()}};
+    form.addEventListener("keydown",e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){e.preventDefault();form.requestSubmit()}});
+    /* uses: type to find, Enter picks the highlighted one or makes a new one; the list also renames and deletes */
+    const usesPick=qs('[data-pe="uses"]',form);
+    const usesLabel=x=>typeof x==="string"?useName(useById(x)):x.name;
+    const paintUseChips=()=>{qsa(".pe-chip",usesPick).forEach(c=>c.remove());const box=qs(".pe-chips",usesPick),inp=qs(".pe-in",usesPick);
+      [...st.uses,...st.fresh].forEach((x,i)=>{const c=document.createElement("span");c.className="pe-chip";c.innerHTML=`<span>${esc(usesLabel(x))}</span><button type="button" data-rm="${i}" aria-label="${esc(L("Remove","移除"))}" title="${esc(L("Remove","移除"))}">${ic("x")}</button>`;box.insertBefore(c,inp)})};
+    peCombo(usesPick,{
+      items:q=>{const n=normQ(q),taken=new Set(st.uses),list=useList().filter(u=>!taken.has(u.id)&&(!n||useTerms(u).some(t=>termHit(t,n))));
+        const exact=n&&(findUseByName(q)||st.fresh.some(f=>normQ(f.name)===n));
+        const rows=list.map(u=>({id:u.id,label:useName(u),manage:true}));
+        if(n&&!exact)rows.push({create:q.trim(),label:L(`Create “${q.trim()}”`,`新建「${q.trim()}」`)});
+        /* Enter prefers a use you already have when one starts with what you typed */
+        const lead=rows.findIndex(r=>r.id&&normQ(r.label).startsWith(n));
+        return {rows,sel:n?(lead>=0?lead:rows.findIndex(r=>r.create)):0};
+      },
+      pick:r=>{if(r.create){const ex=findUseByName(r.create);if(ex){if(!st.uses.includes(ex.id))st.uses.push(ex.id)}else if(!st.fresh.some(f=>normQ(f.name)===normQ(r.create)))st.fresh.push({name:r.create.slice(0,40)})}else if(!st.uses.includes(r.id))st.uses.push(r.id);paintUseChips()},
+      remove:i=>{if(i<st.uses.length)st.uses.splice(i,1);else st.fresh.splice(i-st.uses.length,1);paintUseChips()},
+      count:()=>st.uses.length+st.fresh.length,
+      rename:(id,name)=>{const ok=renameUse(id,name);if(ok)paintUseChips();return ok},
+      del:id=>{deleteUse(id);st.uses=st.uses.filter(x=>x!==id);paintUseChips()}
+    });
+    paintUseChips();
+    /* suggested models: from the live lists, or any name typed in; the star marks the preferred one */
+    const modPick=qs('[data-pe="models"]',form);
+    const paintModelChips=()=>{qsa(".pe-chip",modPick).forEach(c=>c.remove());const box=qs(".pe-chips",modPick),inp=qs(".pe-in",modPick),cat=modelCatalog();
+      st.models.forEach((m,i)=>{const n=modelNow(m,cat),pref=st.pref===m.key,c=document.createElement("span");c.className="pe-chip pe-model"+(pref?" pref":"");c.dataset.state=n.state;
+        c.innerHTML=`<button type="button" class="pe-star" data-pref="${i}" aria-pressed="${pref}" title="${esc(pref?L("Preferred","首选"):L("Make preferred","设为首选"))}" aria-label="${esc(pref?L("Preferred","首选"):L("Make preferred","设为首选"))}">${ic("star")}</button><span title="${esc(modelTip(n))}">${esc(n.name)}</span><i class="pe-dot" aria-hidden="true"></i><button type="button" data-rm="${i}" aria-label="${esc(L("Remove","移除"))}" title="${esc(L("Remove","移除"))}">${ic("x")}</button>`;box.insertBefore(c,inp)})};
+    peCombo(modPick,{
+      items:q=>{const n=normQ(q),taken=new Set(st.models.map(m=>m.key)),cat=modelCatalog().filter(e=>!taken.has(e.key)&&(!n||termHit(e.name,n)||termHit(e.key,n)));
+        const rows=cat.map(e=>({key:e.key,label:e.name,meta:[e.where,...e.caps].join(" · "),state:e.callable?"ready":"off",tip:modelTip({...e,state:e.callable?"ready":"off"})}));
+        if(n&&!cat.some(e=>normQ(e.name)===n)&&!taken.has("manual:"+q.trim()))rows.push({create:q.trim(),label:L(`Add “${q.trim()}”`,`添加「${q.trim()}」`)});
+        return {rows,sel:0};
+      },
+      pick:r=>{if(r.create)st.models.push({key:"manual:"+r.create.slice(0,60),name:r.create.slice(0,60)});else st.models.push({key:r.key,name:r.label});paintModelChips()},
+      remove:i=>{const [m]=st.models.splice(i,1);if(m&&st.pref===m.key)st.pref=null;paintModelChips()},
+      count:()=>st.models.length
+    });
+    modPick.addEventListener("click",e=>{const b=e.target.closest("[data-pref]");if(!b)return;const k=st.models[+b.dataset.pref]?.key;st.pref=st.pref===k?null:k;paintModelChips()});
+    paintModelChips();
+    qsa("[data-st]",form).forEach(b=>b.onclick=()=>{const k=b.dataset.st,i=st.stages.indexOf(k);if(i>=0)st.stages.splice(i,1);else st.stages.push(k);b.setAttribute("aria-pressed",String(i<0))});
+    qsa("[data-out]",form).forEach(b=>b.onclick=()=>{st.output=b.dataset.out||null;qsa("[data-out]",form).forEach(x=>x.setAttribute("aria-pressed",String((x.dataset.out||null)===st.output)))});
+    /* delete asks once, in place; Undo comes after */
+    const del=qs("[data-pe-del]",form);
+    if(del)del.onclick=()=>{
+      if(!del.dataset.sure){del.dataset.sure=1;del.classList.add("sure");qs("span",del).textContent=L("Delete?","删除？");setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.classList.remove("sure");qs("span",del).textContent=""}},4000);return}
+      const gone=promptById(p.id);removePrompt(p.id);d.close();
+      toast(L(`Deleted “${clip(p.name,40)}”`,`已删除「${clip(p.name,40)}」`),{actLabel:L("Undo","撤销"),ms:8000,onAct:()=>{if(gone)savePrompt(gone)}});
+    };
+    form.onsubmit=e=>{e.preventDefault();if(saveB.disabled)return;
+      const ids=[...st.uses,...st.fresh.map(f=>createUse(f.name)?.id).filter(Boolean)];
+      const rec=normPrompt({...(p||{}),id:p?.id,name:nameIn.value.trim(),body:bodyIn.value,uses:[...new Set(ids)],stages:st.stages,models:st.models,pref:st.pref,output:st.output,created:p?.created||NOW(),updated:NOW()});
+      savePrompt(rec);d.close();toast(L(`Saved “${clip(rec.name,40)}”. Type / to use it.`,`已保存「${clip(rec.name,40)}」。输入 / 即可使用。`));
+    };
+  });
+}
+/* one combobox for uses and models: chips, an input, a list under it */
+function peCombo(root,{items,pick,remove,count,rename,del}){
+  const inp=qs(".pe-in",root),drop=qs(".pe-drop",root);let rows=[],idx=0,editing=null;
+  const open=()=>{const r=items(inp.value);rows=r.rows;idx=clamp(r.sel,0,Math.max(0,rows.length-1));paint()};
+  const close=()=>{drop.hidden=true;drop.innerHTML="";rows=[];inp.setAttribute("aria-expanded","false");editing=null};
+  const paint=()=>{
+    if(!rows.length){close();return}
+    drop.hidden=false;inp.setAttribute("aria-expanded","true");
+    drop.innerHTML=rows.map((r,i)=>{
+      if(editing&&r.id===editing)return `<div class="pe-opt editing" role="option"><input class="pe-ren" value="${esc(r.label)}" maxlength="40" aria-label="${esc(L("Rename use","重命名用途"))}"></div>`;
+      const tools=r.manage&&rename?`<span class="pe-tools"><span class="pr-act" role="button" tabindex="-1" data-ren="${esc(r.id)}" title="${esc(L("Rename","重命名"))}" aria-label="${esc(L("Rename","重命名"))}">${ic("pencil")}</span><span class="pr-act pe-del-use" role="button" tabindex="-1" data-deluse="${esc(r.id)}" title="${esc(L("Delete use","删除用途"))}" aria-label="${esc(L("Delete use","删除用途"))}">${ic("trash")}</span></span>`:"";
+      return `<div class="pe-opt${r.create?" create":""}" role="option" data-i="${i}" aria-selected="${i===idx}"${r.tip?` title="${esc(r.tip)}"`:""}>${r.create?ic("plus"):r.state?`<i class="pe-dot" data-state="${r.state}" aria-hidden="true"></i>`:""}<span class="pe-opt-t">${esc(r.label)}</span>${r.meta?`<span class="pe-opt-m">${esc(r.meta)}</span>`:""}${tools}</div>`;
+    }).join("");
+    qs('[aria-selected="true"]',drop)?.scrollIntoView?.({block:"nearest"});
+    const ren=qs(".pe-ren",drop);if(ren){ren.focus();ren.select();
+      const commit=ok=>{const id=editing;editing=null;if(ok&&ren.value.trim()&&!rename(id,ren.value)){toast(L("A use with that name already exists","已有同名用途"));}inp.focus();open()};
+      ren.onkeydown=e=>{e.stopPropagation();if(e.key==="Enter"){e.preventDefault();commit(true)}else if(e.key==="Escape"){e.preventDefault();commit(false)}};
+      ren.onblur=()=>{if(editing)commit(true)}}
+  };
+  /* after a pick the list steps away so Save is in reach; typing, ↓ or a click brings it back */
+  const take=i=>{const r=rows[i];if(!r)return;pick(r);inp.value="";close();inp.focus()};
+  inp.addEventListener("focus",open);inp.addEventListener("input",open);
+  inp.addEventListener("blur",()=>setTimeout(()=>{if(!root.contains(document.activeElement))close()},120));
+  inp.addEventListener("keydown",e=>{
+    if(e.isComposing||e.keyCode===229)return;
+    if((e.key==="ArrowDown"||e.key==="ArrowUp")&&drop.hidden){e.preventDefault();open();return}
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){if(!rows.length)return;e.preventDefault();idx=(idx+(e.key==="ArrowDown"?1:-1)+rows.length)%rows.length;paint();return}
+    if(e.key==="Enter"&&!e.metaKey&&!e.ctrlKey){e.preventDefault();if(!drop.hidden&&rows.length&&(inp.value.trim()||document.activeElement===inp))take(idx);return}
+    if(e.key==="Escape"&&!drop.hidden){e.preventDefault();e.stopPropagation();close();return}
+    if(e.key==="Backspace"&&!inp.value&&count()){remove(count()-1);open()}
+  });
+  root.addEventListener("pointerdown",e=>{
+    const rm=e.target.closest("[data-rm]");if(rm){e.preventDefault();remove(+rm.dataset.rm);if(document.activeElement===inp)open();return}
+    const rn=e.target.closest("[data-ren]");if(rn){e.preventDefault();editing=rn.dataset.ren;paint();return}
+    const du=e.target.closest("[data-deluse]");if(du){e.preventDefault();
+      if(!du.dataset.sure){du.dataset.sure=1;du.classList.add("sure");du.innerHTML=`<span>${esc(L("Delete","删除"))}</span>`;du.title=L("Its prompts stay","提示词会保留");return}
+      del(du.dataset.deluse);open();return}
+    const o=e.target.closest(".pe-opt[data-i]");if(o){e.preventDefault();take(+o.dataset.i);return}
+    if(e.target.closest(".pe-chips")&&!e.target.closest("button")){if(e.target!==inp)e.preventDefault();inp.focus();if(drop.hidden)open()}
+  });
+}
 /* ── Dig in: a chain of questions grown from one line of a card ───────────
    Select words in a selected card and dig in: Scout answers in a research card that hangs off those words. Anything
    unclear in an answer can be dug again, so the chain grows to the right. A chain line only says which words a card asks

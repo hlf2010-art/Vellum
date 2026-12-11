@@ -311,6 +311,14 @@ const save = async p => { await p.click('#peForm [data-pe-save]'); await p.waitF
       check('their usages made no duplicate uses', r.dupUses === 0, JSON.stringify(r));
       check('苏格拉底 finds 苏格拉底式问诊 first (name before words); 战略判断 finds the five tagged with it', r.socr[0] === '苏格拉底式问诊' && r.judg === 5, JSON.stringify(r));
       await p.bar('/第一性'); check('/第一性 lists 第一性原理 in the bar', (await p.rows())[0] === '第一性原理', JSON.stringify(await p.rows()));
+      await p.keyboard.press('Enter'); await p.waitForTimeout(350);
+      const cpLay = await p.evaluate(() => {
+        const box = $('cpForm')?.getBoundingClientRect(), ta = $('cpInput')?.getBoundingClientRect(), send = $('cpSendBtn')?.getBoundingClientRect();
+        return { multi: $('cpForm')?.classList.contains('multi'), ratio: box && ta ? ta.width / box.width : 0, above: !!(ta && send && ta.bottom <= send.top + 2) };
+      });
+      check('a multi-line prompt in Copilot gives the textarea full width above the controls', cpLay.multi && cpLay.ratio >= 0.9 && cpLay.above, JSON.stringify(cpLay));
+      await p.evaluate(() => { const inp = $('cpInput'); inp.value = ''; inp.dispatchEvent(new Event('input')); });
+      check('clearing Copilot collapses it back to one row', await p.evaluate(() => !$('cpForm')?.classList.contains('multi')));
       await p.reload(); await p.waitForTimeout(1800);
       check('a restart does not add them again', (await p.evaluate(() => promptList().length)) === 12);
       check('nothing broke', !p.errors.length, p.errors.join(' | '));

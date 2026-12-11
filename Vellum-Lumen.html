@@ -1317,7 +1317,7 @@ button.sp-m-tag{padding:6px 8px 6px 4px;background:transparent;border-radius:0 c
 .line .inplus{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--radius-control);color:var(--label-2);flex:none;transition:transform .15s var(--ease-out)}
 .line .inplus:hover{background:var(--hover);color:var(--label)}
 .line .inplus .ico{width:19px;height:19px;stroke-width:2}
-.line textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;font:450 16px/1.4 var(--ui);color:var(--label);padding:11px 4px 11px 6px;max-height:150px;letter-spacing:-.016em}
+.line textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;font:450 16px/1.4 var(--ui);color:var(--label);padding:11px 4px 11px 6px;max-height:150px;letter-spacing:-.016em;scrollbar-width:thin;scrollbar-color:var(--label-4) transparent}
 .line textarea::placeholder{color:var(--label-3)}
 .route{display:flex;align-items:center;gap:7px;height:44px;padding:0 8px;font:500 13px/1 var(--ui);color:var(--label-3);white-space:nowrap}
 .route .mk{width:20px;height:20px;font-size:10px}
@@ -1670,7 +1670,7 @@ body.ring-open #strip,body.ring-open #selbar{visibility:hidden}
 .m-chips button:active{transform:scale(.96)}
 .m-write{display:flex;gap:6px;align-items:flex-end;margin:0;padding:5px 5px 5px 14px;border-radius:var(--radius-card);background:var(--card-2);box-shadow:none;transition:box-shadow var(--d-quick),background var(--d-quick)}
 .m-write:focus-within{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--focus) 32%,transparent),0 0 24px -10px var(--bloom)}
-.m-write textarea{flex:1;border:0;outline:0;background:transparent;resize:none;font:450 14px/1.4 var(--ui);color:var(--label);padding:7px 2px;max-height:110px;min-width:0}
+.m-write textarea{flex:1;border:0;outline:0;background:transparent;resize:none;font:450 14px/1.4 var(--ui);color:var(--label);padding:7px 2px;max-height:110px;min-width:0;scrollbar-width:thin;scrollbar-color:var(--label-4) transparent}
 .m-write textarea::placeholder{color:var(--label-3)}
 .m-write .send{width:var(--size-md);height:var(--size-md);border-radius:50%;corner-shape:round;display:grid;place-items:center;flex:none;background:var(--act);color:var(--on-act);transition:transform var(--d-press),background var(--d-quick),color var(--d-quick),opacity var(--d-quick)}
 .m-write .send:disabled{background:transparent;color:var(--label-4);opacity:1;animation:none}
@@ -2229,9 +2229,15 @@ html[data-theme="dark"] .cp-ui{box-shadow:0 0 0 .5px var(--hair-2),0 6px 18px rg
 .cp-foot{padding:8px calc(var(--cp-x) - 2px) 12px;border-top:0;display:grid;gap:7px}
 .cp-box{display:flex;align-items:flex-end;gap:4px;padding:5px;border-radius:var(--radius-card);background:var(--card-2);box-shadow:none;transition:box-shadow var(--d-quick)}
 .cp-box:focus-within{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--focus) 32%,transparent),0 0 24px -10px var(--bloom)}
-.cp-box textarea{flex:1;min-width:0;border:0;outline:0;resize:none;background:transparent;font:450 14px/1.4 var(--ui);color:var(--label);padding:7px 6px 7px 8px;max-height:110px;overflow-y:auto}
+.cp-box textarea{flex:1;min-width:0;box-sizing:border-box;border:0;outline:0;resize:none;background:transparent;font:450 14px/1.4 var(--ui);color:var(--label);padding:7px 6px 7px 8px;max-height:160px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--label-4) transparent}
 .cp-box textarea:placeholder-shown{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cp-box textarea::placeholder{color:var(--label-3)}
+/* two rows once the text wraps: words get the full width, controls sit neatly underneath (same pattern as .line.multi) */
+.cp-box.multi{flex-wrap:wrap;align-items:center;row-gap:4px;padding:7px 7px 5px}
+.cp-box.multi textarea{order:-1;flex:1 0 100%;width:100%;padding:4px 7px 4px}
+.cp-box.multi .cp-plus-wrap{margin-right:auto}
+.cp-box.multi .cp-model-wrap{align-self:center}
+.cp-box.multi .stop-mini{margin:0}
 .cp-box .lbtn,.cp-box .send{width:var(--size-md);height:var(--size-md);border-radius:50%;corner-shape:round}
 .cp-box .stop-mini{width:var(--size-md);height:var(--size-md);margin:0 1px 2px 0}
 .cp-box .send .ico,.cp-box .lbtn .ico{width:15px;height:15px}
@@ -19694,7 +19700,7 @@ function syncCopilotBoard(){
   cpQueue=[];cpQueuePaused=false;cpTarget=null;
   /* commands queued in the composer were meant for the board they were typed on */
   lineQueue=[];lineQueuePaused=false;renderLineQueue?.();
-  const inp=$("cpInput");if(inp){inp.value="";inp.style.height="auto"}
+  const inp=$("cpInput");if(inp){inp.value="";cpGrow()}
   if(copilotOpen&&!$("copilotPanel")?.hidden){renderCopilot();cpBoardTransition()}else syncCpSend();
 }
 function cpBoardTransition(){
@@ -19780,9 +19786,9 @@ function renderCopilot(){
   const box=$("cpMsgs");if(box)box.scrollTop=box.scrollHeight;
   const inp=$("cpInput");
   if(inp){
-    if(draft){inp.value=draft;inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,110)+"px";syncCpSend()}
+    if(draft){inp.value=draft;cpGrow();syncCpSend()}
     if(hadFocus)inp.focus();
-    inp.oninput=()=>{inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,110)+"px";syncCpSend()};
+    inp.oninput=()=>{cpGrow();syncCpSend()};
     inp.onkeydown=e=>{if(e.key==="Escape"){e.preventDefault();openCopilot(false);return}if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();if(inp.value.trim())sendCopilotMessage(inp.value)}if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="e"){e.preventDefault();polishCopilotInput()}};
   }
   if($("cpForm"))$("cpForm").onsubmit=e=>{e.preventDefault();const v=$("cpInput")?.value||"";if(copilotStreaming&&!v.trim()){stopCopilot();return}sendCopilotMessage(v)};
@@ -19796,6 +19802,29 @@ function renderCopilot(){
   if($("cpMicBtn"))$("cpMicBtn").onclick=()=>toggleVoice($("cpInput"));
   if($("cpEnhBtn"))$("cpEnhBtn").onclick=()=>polishCopilotInput();
 }
+let cpRowW=0;
+function syncCpRows(inp){
+  const box=$("cpForm");if(!box||!inp)return false;
+  const was=box.classList.contains("multi"),v=inp.value;
+  let multi=was;
+  if(!v)multi=false;
+  else if(!was){if(v.includes("\n")||inp.scrollHeight>42){if(inp.clientWidth)cpRowW=inp.clientWidth;multi=true}}
+  else if(!v.includes("\n")){
+    const cs=getComputedStyle(inp);lineMeasure.font=`${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
+    const w=lineMeasure.measureText(v).width+(parseFloat(cs.letterSpacing)||0)*v.length;
+    const lim=cpRowW||Math.max(120,box.clientWidth-160);
+    if(w<lim-24)multi=false;
+  }
+  if(multi!==was)box.classList.toggle("multi",multi);
+  return multi!==was;
+}
+function cpGrow(){
+  const inp=$("cpInput");if(!inp)return;
+  const size=()=>{inp.style.height="auto";inp.style.height=Math.min(inp.scrollHeight,160)+"px"};
+  if(!inp.value){syncCpRows(inp);inp.style.height="";return}
+  size();if(syncCpRows(inp))size();
+}
+addEventListener("resize",()=>{const box=$("cpForm");if(box?.classList.contains("multi")){box.classList.remove("multi");cpRowW=0;cpGrow()}});
 function syncCpSend(){syncSendOrStop($("cpSendBtn"),$("cpStopBtn"),{busy:copilotStreaming,hasText:!!$("cpInput")?.value.trim(),stopLabel:Lang("Stop response","停止回答"),queueLabel:Lang("Queue message","排队发送")})}
 function renderCopilotQueue(){
   const host=$("cpQueue");if(!host)return;

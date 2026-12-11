@@ -201,6 +201,22 @@ const save = async p => { await p.click('#peForm [data-pe-save]'); await p.waitF
       check('Copilot’s / menu lists prompts under their own heading', await p.evaluate(() => { const c = document.getElementById('cpSlash'); return c && !c.hidden && /Prompts/.test(c.textContent) && c.querySelectorAll('.pr-row').length === 1; }));
       await p.keyboard.press('Enter'); await p.waitForTimeout(300);
       check('picking it in Copilot fills the draft and sends nothing', (await p.evaluate(() => [document.getElementById('cpInput').value, (board.copilot || []).length])).join('|') === `Check this schema for missing indexes.|${before.msgs}`);
+      // "/" mid-draft: prompts only, the pick lands where the "/…" was and the words around it stay
+      const cpType = async (t) => { await p.evaluate(() => { const i = document.getElementById('cpInput'); i.value = ''; i.dispatchEvent(new Event('input')); }); await p.click('#cpInput'); await p.keyboard.type(t, { delay: 10 }); await p.waitForTimeout(200); };
+      const cpMenu = () => p.evaluate(() => { const c = document.getElementById('cpSlash'); return c && !c.hidden ? { prompts: c.querySelectorAll('.pr-row').length, all: c.querySelectorAll('button').length } : null; });
+      await cpType('研究一下 /prompt');
+      const mid = await cpMenu(), total = await p.evaluate(() => promptList().length);
+      check('"/prompt" mid-draft lists every prompt and no commands', mid && mid.prompts === total && mid.all === total, JSON.stringify({ mid, total }));
+      await cpType('研究一下/DB');
+      check('…also right after Chinese text with no space', (await cpMenu())?.prompts === 1);
+      await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+      check('picking mid-draft replaces only the "/…" and keeps what came before', (await p.evaluate(() => document.getElementById('cpInput').value)) === '研究一下Check this schema for missing indexes.' && (await p.evaluate(() => (board.copilot || []).length)) === before.msgs);
+      await cpType('first  then'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft'); await p.keyboard.press('ArrowLeft');
+      await p.keyboard.type('/DB', { delay: 10 }); await p.waitForTimeout(200); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+      const both = await p.evaluate(() => { const i = document.getElementById('cpInput'); return [i.value, i.selectionStart]; });
+      check('…and what comes after the caret, with the caret after the prompt', both[0] === 'first Check this schema for missing indexes. then' && both[1] === 'first Check this schema for missing indexes.'.length, JSON.stringify(both));
+      await cpType('see https://example.com/db and a/b');
+      check('a "/" inside a link or a word opens nothing', !(await cpMenu()));
       check('nothing broke', !p.errors.length, p.errors.join(' | '));
       await p.context().close();
     }

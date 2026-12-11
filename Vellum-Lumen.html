@@ -28842,16 +28842,29 @@ addEventListener("keydown",e=>{if(e.key==="Escape"&&qs("#selbar .sb-menu:not([hi
 {const _ps=placeStrip;placeStrip=function(...a){const r=_ps.apply(this,a);placeSelbar();return r}}
 /* "/" commands in the Copilot input: the same list and words; they run on the canvas, not in the conversation */
 let cpSlashIdx=0;
-function cpSlashItems(v){const sq=slashQuery(v);if(!sq||sq.afterCmd)return null;const q=sq.q.toLowerCase();
+/* "/" mid-draft ("研究一下 /prompt") opens prompts only, for the words between that "/" and the caret; a pick lands
+   there and keeps the rest of the draft. A "/" that starts the draft also offers commands, as before */
+function cpSlashToken(inp){
+  if(!inp||inp.selectionStart!==inp.selectionEnd)return null;
+  const v=inp.value,at=inp.selectionStart;
+  if(/^\//.test(v)&&at===v.length&&!v.includes("\n"))return {start:0,end:at,lead:true};
+  const m=v.slice(0,at).match(/(^|[\s\p{Script=Han}\u3000-\u303f\uff00-\uffef])\/([^\/\n]{0,40})$/u);
+  return m?{start:at-m[2].length-1,end:at,q:m[2]}:null;
+}
+const PROMPT_WORDS=new Set(["prompt","prompts","提示词"]);
+function cpSlashItems(v,tok){
+  if(tok&&!tok.lead){const q=tok.q.trim();if(/\s{2}/.test(tok.q))return null;
+    return (PROMPT_WORDS.has(q.toLowerCase())&&!promptPhrase(q)?promptHits("",{recent:50}):promptHits(q)).map(p=>({prompt:p}))}
+  const sq=slashQuery(v);if(!sq||sq.afterCmd)return null;const q=sq.q.toLowerCase();
   return [...(sq.bare?CMDS.filter(c=>!c.hidden&&c.c!=="/copilot"&&cmdMatches(c,q)):[]),...promptHits(sq.q).map(p=>({prompt:p}))]}
 function paintCpSlash(){
   const inp=$("cpInput"),box=$("cpForm");let pop=$("cpSlash");
-  const items=inp&&box?cpSlashItems(inp.value):null;
+  const tok=inp&&box?cpSlashToken(inp):null,items=tok?cpSlashItems(inp.value,tok):null;
   if(!items||!items.length){if(pop)pop.hidden=true;return}
   if(!pop){pop=document.createElement("div");pop.id="cpSlash";pop.className="menu cp-slash";pop.setAttribute("role","listbox");
     pop.addEventListener("pointerdown",e=>{const pa=e.target.closest("[data-pa]");if(pa){e.preventDefault();pop.hidden=true;promptRowAct(pa.dataset.pid,pa.dataset.pa);return}const b=e.target.closest("[data-cps]");if(!b)return;e.preventDefault();pickCpSlash(pop._items[+b.dataset.cps],true)})}
   if(pop.parentNode!==box.parentNode)box.parentNode.insertBefore(pop,box);
-  cpSlashIdx=clamp(cpSlashIdx,0,items.length-1);pop._items=items;pop.hidden=false;
+  cpSlashIdx=clamp(cpSlashIdx,0,items.length-1);pop._items=items;pop._tok=tok;pop.hidden=false;
   let sec=null;pop.innerHTML=items.map((c,i)=>{const s=c.prompt?promptSec():L("Commands","命令"),h=s!==sec?`<div class="mh">${esc(s)}</div>`:"";sec=s;
     return h+(c.prompt?`<button type="button" role="option" class="pr-row" data-cps="${i}" aria-selected="${i===cpSlashIdx}">${promptRowHTML(c.prompt)}</button>`:`<button type="button" role="option" data-cps="${i}" aria-selected="${i===cpSlashIdx}">${cmdRowHTML(c)}</button>`)}).join("");
   qs('[aria-selected="true"]',pop)?.scrollIntoView?.({block:"nearest"});
@@ -28863,7 +28876,7 @@ function runSlashFromCopilot(v){
 }
 function pickCpSlash(c,run){
   const inp=$("cpInput");if(!c||!inp)return;
-  if(c.prompt){$("cpSlash").hidden=true;usePrompt(c.prompt,{from:"copilot"});return}
+  if(c.prompt){const pop=$("cpSlash");pop.hidden=true;usePrompt(c.prompt,{from:"copilot",at:pop._tok});return}
   if(run&&c.run){runSlashFromCopilot(c.c);return}
   inp.value=c.c+" ";inp.dispatchEvent(new Event("input"));inp.focus();
 }
@@ -28936,9 +28949,9 @@ const promptById=id=>promptList().find(p=>p.id===id)||null;
 function savePrompt(p){const list=promptList(),i=list.findIndex(x=>x.id===p.id);if(i>=0)list[i]=p;else list.unshift(p);store.set(PROMPTS_KEY,list);return p}
 function removePrompt(id){store.set(PROMPTS_KEY,promptList().filter(p=>p.id!==id))}
 /* name and use first, then the words; each prompt once however many of its uses match */
-function promptHits(q,{limit=8}={}){
+function promptHits(q,{limit=8,recent:few=5}={}){
   q=normQ(q);const list=promptList(),recent=(a,b)=>(b.used||b.updated)-(a.used||a.updated);
-  if(!q)return list.sort(recent).slice(0,5);
+  if(!q)return list.sort(recent).slice(0,few);
   const uses=new Map(useList().map(u=>[u.id,useTerms(u)])),toks=q.split(" ");
   return list.map(p=>{
     const name=normQ(p.name),body=normQ(p.body),ut=p.uses.flatMap(id=>uses.get(id)||[]);
@@ -29050,19 +29063,22 @@ async function switchToModel(n){
 
 /* ── using a prompt: words into a draft, never sent ── */
 const mediaReady=kind=>!!imgSvc.connected&&(kind==="video"?imgSvc.videoModels:imgSvc.models).some(m=>m.available);
-async function usePrompt(p,{from="line"}={}){
+async function usePrompt(p,{from="line",at=null}={}){
   if(!p)return;
+  /* from Copilot: take out only the "/words" that found it, keep the rest of the draft */
+  const cpIn=$("cpInput"),tok=from!=="line"&&cpIn&&at&&at.end<=cpIn.value.length?at:{start:0,end:cpIn?.value.length||0};
+  const cpRest=()=>{if(!cpIn)return;const v=cpIn.value,b=v.slice(0,tok.start),a=v.slice(tok.end);cpIn.value=(b+a).trim()?b+a:"";cpIn.dispatchEvent(new Event("input"))};
   savePrompt({...p,used:NOW()});
   if(p.output==="image"||p.output==="video"){
     if(!imgSvc.checked)await refreshImageService();
     const sug=[...p.models].sort((a,b)=>(b.key===p.pref)-(a.key===p.pref)).map(m=>modelNow(m)).find(n=>n.kind===p.output||n.kind===null),also=sug?L(` Suggested model: ${sug.name}.`,`建议模型：${sug.name}。`):"";
     if(!mediaReady(p.output)){
       /* nothing here can make it: hand the words over instead of sending an image request to a text model */
-      if(from==="line"){lineIn.value="";autoGrow();closePalette()}else{const inp=$("cpInput");if(inp){inp.value="";inp.dispatchEvent(new Event("input"))}}
+      if(from==="line"){lineIn.value="";autoGrow();closePalette()}else cpRest();
       copyPromptText(p,(p.output==="image"?L("Copied. No image model is connected here.","已复制。这里还没有连接图像模型。"):L("Copied. No video model is connected here.","已复制。这里还没有连接视频模型。"))+also);
       return;
     }
-    if(from!=="line"){const inp=$("cpInput");if(inp){inp.value="";inp.dispatchEvent(new Event("input"))}openPalette()}
+    if(from!=="line"){cpRest();openPalette()}
     setLineMode(p.output);lineIn.value=p.body;autoGrow();renderRoute();schedulePreview?.();lineIn.focus();
     offerPromptModel(p,p.output);return;
   }
@@ -29070,9 +29086,11 @@ async function usePrompt(p,{from="line"}={}){
   if(from==="line"){lineIn.value="";autoGrow();closePalette()}
   if(!copilotOpen)openCopilot(true);
   const inp=$("cpInput");if(!inp)return;
-  const cur=from==="line"?inp.value.replace(/\s+$/,""):"";
-  inp.value=cur?`${cur}\n\n${p.body}`:p.body;inp.dispatchEvent(new Event("input"));
-  inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);inp.scrollTop=inp.scrollHeight;
+  let caret;
+  if(from==="line"){const cur=inp.value.replace(/\s+$/,"");inp.value=cur?`${cur}\n\n${p.body}`:p.body;caret=inp.value.length}
+  else{const v=inp.value,b=v.slice(0,tok.start),a=v.slice(tok.end);inp.value=b+p.body+a;caret=b.length+p.body.length}
+  inp.dispatchEvent(new Event("input"));
+  inp.focus();inp.setSelectionRange(caret,caret);if(caret===inp.value.length)inp.scrollTop=inp.scrollHeight;
   offerPromptModel(p,"text");
 }
 

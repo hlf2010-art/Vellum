@@ -1136,6 +1136,15 @@ header.top .copilot-btn .cp-ear-orb svg{stroke-width:1.6}
 .sp-refresh:hover{background:var(--hover);color:var(--label)}
 .sp-refresh:active{transform:scale(.95)}
 .sp-refresh.spin .ico{animation:spSpin .8s linear infinite}
+/* Connection as a Settings page: the panel loses its popover chrome and sits in the sheet */
+.studio-pop.in-sheet{position:static;width:auto;padding:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-radius:0;animation:none;z-index:auto}
+.conn-sheet .sh-head,.conn-sheet .sh-head:has(>.sh-back){grid-template-columns:auto 1fr auto auto}
+.conn-sheet .sh-head>.sh-x{grid-column:auto}
+.conn-sheet .conn-refresh{background:transparent;margin-right:-8px}
+.conn-sheet .conn-refresh:hover{background:var(--hover)}
+.conn-sheet .conn-refresh.spin .ico{animation:spSpin .8s linear infinite}
+.conn-sheet .sh-main{flex:1;min-height:0;align-content:start}
+.d-head .d-back{margin-right:12px}
 @keyframes spSpin{to{transform:rotate(360deg)}}
 .sp-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
 .sp-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;padding:3px;border-radius:var(--radius-sm);background:var(--seg-track);box-shadow:inset 0 0 0 .5px var(--hair);width:100%}
@@ -11677,7 +11686,7 @@ function setAiPref(pref){
   renderCrew();
   renderCopilot?.();
 }
-function openSearchDialog(){
+function openSearchDialog({onBack=null}={}){
   let prov=searchCfg.provider==="keenable"?"keenable":"wikipedia";
   openDialog(L("Scout search","Scout 搜索"),`<div style="display:grid;gap:10px">
     <div style="display:flex;gap:6px;flex-wrap:wrap">
@@ -11702,7 +11711,7 @@ function openSearchDialog(){
         <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-sr-save>${L("Save","保存")}</button>
       </div>
     </div>
-  </div>`,d=>{
+  </div>`,d=>{dlgBack(onBack);
     const paint=()=>{d.querySelectorAll("[data-sr]").forEach(b=>{const on=b.dataset.sr===prov;b.style.background=on?"var(--act)":"";b.style.color=on?"var(--on-act)":"";b.setAttribute("aria-pressed",String(on))});$("srKeen").style.display=prov==="keenable"?"grid":"none"};
     d.querySelectorAll("[data-sr]").forEach(b=>b.onclick=()=>{prov=b.dataset.sr;paint()});
     const form=()=>({provider:prov,key:$("srKeyIn").value.trim(),mode:$("srModeSel").value==="realtime"?"realtime":"pro"});
@@ -11717,7 +11726,7 @@ function openSearchDialog(){
     d.querySelector("[data-sr-save]").onclick=()=>{
       const c=form();if(c.provider==="keenable"&&!c.key){$("srTestOut").textContent=L("Enter your Keenable API key first.","请先填写 Keenable API 密钥。");return}
       searchCfg=c;store.set(".searchCfg",searchCfg);toast(c.provider==="keenable"?L(`Scout will search with Keenable (${c.mode}).`,`Scout 将使用 Keenable（${c.mode}）搜索。`):L("Scout will search Wikipedia.","Scout 将使用维基百科搜索。"));
-      if(dlg.open)dlg.close();if(studioPopOpen)renderStudioPop();
+      if(onBack)onBack();else if(dlg.open)dlg.close();if(studioPopOpen)renderStudioPop();
     };
     paint();
   });
@@ -11793,10 +11802,11 @@ const API_PRESETS={
   custom:{name:["Custom","自定义"],family:["Any OpenAI-compatible API","任何兼容 OpenAI 的接口"],url:"",models:[]}
 };
 /* Provider marks: monochrome, drawn in the text colour (Simple Icons, CC0 paths; the names stay the owners' marks). */
-const API_LOGOS={"openai":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z","anthropic":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z","deepseek":"M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45","openrouter":"M16.778 1.844v1.919q-.569-.026-1.138-.032-.708-.008-1.415.037c-1.93.126-4.023.728-6.149 2.237-2.911 2.066-2.731 1.95-4.14 2.75-.396.223-1.342.574-2.185.798-.841.225-1.753.333-1.751.333v4.229s.768.108 1.61.333c.842.224 1.789.575 2.185.799 1.41.798 1.228.683 4.14 2.75 2.126 1.509 4.22 2.11 6.148 2.236.88.058 1.716.041 2.555.005v1.918l7.222-4.168-7.222-4.17v2.176c-.86.038-1.611.065-2.278.021-1.364-.09-2.417-.357-3.979-1.465-2.244-1.593-2.866-2.027-3.68-2.508.889-.518 1.449-.906 3.822-2.59 1.56-1.109 2.614-1.377 3.978-1.466.667-.044 1.418-.017 2.278.02v2.176L24 6.014Z","google":"M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z","alibaba":"M3.996 4.517h5.291L8.01 6.324 4.153 7.506a1.668 1.668 0 0 0-1.165 1.601v5.786a1.668 1.668 0 0 0 1.165 1.6l3.857 1.183 1.277 1.807H3.996A3.996 3.996 0 0 1 0 15.487V8.513a3.996 3.996 0 0 1 3.996-3.996m16.008 0h-5.291l1.277 1.807 3.857 1.182c.715.227 1.17.889 1.165 1.601v5.786a1.668 1.668 0 0 1-1.165 1.6l-3.857 1.183-1.277 1.807h5.291A3.996 3.996 0 0 0 24 15.487V8.513a3.996 3.996 0 0 0-3.996-3.996m-4.007 8.345H8.002v-1.804h7.995Z"};
+/* a function so the web demo, which has no Cloud API dialog, can leave the paths out */
+function apiLogoPaths(){return {"openai":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z","anthropic":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z","deepseek":"M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45","openrouter":"M16.778 1.844v1.919q-.569-.026-1.138-.032-.708-.008-1.415.037c-1.93.126-4.023.728-6.149 2.237-2.911 2.066-2.731 1.95-4.14 2.75-.396.223-1.342.574-2.185.798-.841.225-1.753.333-1.751.333v4.229s.768.108 1.61.333c.842.224 1.789.575 2.185.799 1.41.798 1.228.683 4.14 2.75 2.126 1.509 4.22 2.11 6.148 2.236.88.058 1.716.041 2.555.005v1.918l7.222-4.168-7.222-4.17v2.176c-.86.038-1.611.065-2.278.021-1.364-.09-2.417-.357-3.979-1.465-2.244-1.593-2.866-2.027-3.68-2.508.889-.518 1.449-.906 3.822-2.59 1.56-1.109 2.614-1.377 3.978-1.466.667-.044 1.418-.017 2.278.02v2.176L24 6.014Z","google":"M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z","alibaba":"M3.996 4.517h5.291L8.01 6.324 4.153 7.506a1.668 1.668 0 0 0-1.165 1.601v5.786a1.668 1.668 0 0 0 1.165 1.6l3.857 1.183 1.277 1.807H3.996A3.996 3.996 0 0 1 0 15.487V8.513a3.996 3.996 0 0 1 3.996-3.996m16.008 0h-5.291l1.277 1.807 3.857 1.182c.715.227 1.17.889 1.165 1.601v5.786a1.668 1.668 0 0 1-1.165 1.6l-3.857 1.183-1.277 1.807h5.291A3.996 3.996 0 0 0 24 15.487V8.513a3.996 3.996 0 0 0-3.996-3.996m-4.007 8.345H8.002v-1.804h7.995Z"}}
 const apiTxt=n=>Array.isArray(n)?L(n[0],n[1]):n||"";
 const apiProvName=p=>apiTxt(API_PRESETS[p]?.name);
-const apiLogo=p=>{const k=API_PRESETS[p]?.logo||p,d=API_LOGOS[k];return d?`<svg class="api-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`:ic("plug","api-logo api-logo-line")};
+const apiLogo=p=>{const k=API_PRESETS[p]?.logo||p,d=(apiLogoPaths()||{})[k];return d?`<svg class="api-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`:ic("plug","api-logo api-logo-line")};
 const apiProviderOf=u=>{const s=String(u||"").replace(/\/+$/,"");return Object.keys(API_PRESETS).find(k=>k!=="custom"&&s===API_PRESETS[k].url)||"custom"};
 /* The name people know a model by ("OpenRouter Auto", not "auto"). */
 function apiModelName(id=apiCfg.model){
@@ -11818,7 +11828,7 @@ function bindApiSel(wrap,{options,value,onPick}){
      more room above */
   const place=()=>{const r=btn.getBoundingClientRect(),w=Math.min(Math.max(r.width,280),innerWidth-24),below=innerHeight-r.bottom-16,above=r.top-16,need=Math.min(pop.scrollHeight,320),up=below<need&&above>below;
     Object.assign(pop.style,{position:"fixed",left:Math.round(clamp(r.left,8,innerWidth-w-8))+"px",right:"auto",width:Math.round(w)+"px",top:up?"auto":Math.round(r.bottom+5)+"px",bottom:up?Math.round(innerHeight-r.top+5)+"px":"auto",maxHeight:Math.round(Math.max(140,Math.min(320,up?above:below)))+"px"})};
-  wrap.closest("dialog")?.addEventListener("scroll",()=>{if(!pop.hidden)close()},true);
+  wrap.closest("dialog")?.addEventListener("scroll",e=>{if(!pop.hidden&&!pop.contains(e.target))close()},true);   /* the dialog scrolling, not the list itself */
   btn.onclick=e=>{e.stopPropagation();pop.hidden?open():close()};
   btn.onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();open()}};
   pop.onclick=e=>{const o=e.target.closest(".api-opt");if(!o)return;e.stopPropagation();cur=o.dataset.v;paint();close(true);onPick?.(cur)};
@@ -11829,7 +11839,7 @@ function bindApiSel(wrap,{options,value,onPick}){
   paint();
   return {get:()=>cur,set:(v,o)=>{if(o)opts=o;cur=v;paint()},close};
 }
-function openApiDialog(){
+function openApiDialog({onBack=null}={}){
   const presets=API_PRESETS,order=["openai","anthropic","gemini","deepseek","qwen","qwenIntl","openrouter","custom"];
   let curProv=apiProviderOf(apiCfg.baseUrl||"");
   /* nothing set up yet: start on the provider's first model, not on the stored default's ID under "Other model ID…" */
@@ -11857,7 +11867,7 @@ function openApiDialog(){
         <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-api-save>${L("Save","保存")}</button>
       </div>
     </div>
-  </div>`,d=>{
+  </div>`,d=>{dlgBack(onBack);
     const urlIn=$("apiUrlIn"),keyIn=$("apiKeyIn"),customIn=$("apiModelCustom"),enIn=$("apiEnIn"),out=$("apiTestOut");
     const OTHER="__custom__";
     const modelOpts=prov=>[...(presets[prov]?.models||[]).map(m=>({v:m.id,label:m.label,sub:m.note?L(m.note[0],m.note[1]):"",tail:""})),{v:OTHER,label:L("Other model ID…","其他模型 ID…")}];
@@ -11892,7 +11902,7 @@ function openApiDialog(){
     enIn.onclick=()=>enIn.setAttribute("aria-checked",String(enIn.getAttribute("aria-checked")!=="true"));
     d.addEventListener("click",e=>{if(!e.target.closest(".api-sel"))qsa(".api-sel-pop",d).forEach(p=>{p.hidden=true;p.previousElementSibling?.setAttribute("aria-expanded","false")})});
     setModels(curProv,fresh?"":apiCfg.model);syncVis();
-    qs("[data-api-clear]",d).onclick=()=>{apiCfg={enabled:false,baseUrl:"https://api.openai.com/v1",model:"gpt-6.1-sol",key:""};store.set(".api",apiCfg);if(aiPref==="api")setAiPref("auto");else renderCrew();d.close()};
+    qs("[data-api-clear]",d).onclick=()=>{apiCfg={enabled:false,baseUrl:"https://api.openai.com/v1",model:"gpt-6.1-sol",key:""};store.set(".api",apiCfg);if(aiPref==="api")setAiPref("auto");else renderCrew();onBack?onBack():d.close()};
     const formCfg=()=>{const dl=parseInt($("apiDailyIn").value,10),mv=modelSel.get();return {enabled:enIn.getAttribute("aria-checked")==="true",baseUrl:urlIn.value.trim().replace(/\/+$/,""),model:(curProv==="custom"||mv===OTHER)?customIn.value.trim():mv,key:keyIn.value.trim(),...(dl>0?{daily:dl}:{}),...(apiCfg.embedModel?{embedModel:apiCfg.embedModel}:{})}};
     let lastTest=null;
     qs("[data-api-test]",d).onclick=async()=>{
@@ -11912,7 +11922,7 @@ function openApiDialog(){
       store.set(".api",apiCfg);
       if(lastTest&&lastTest.sig===apiCfgSig())setApiHealth(lastTest.r.k,{ms:lastTest.r.ms,detail:lastTest.r.detail});
       else if(hasApi())testApi();
-      renderCrew();renderCopilot?.();d.close();
+      renderCrew();renderCopilot?.();onBack?onBack():d.close();
     };
   });
 }
@@ -11949,7 +11959,6 @@ function renderStudioPop(){
   const avVids=allVids.filter(m=>m.available);
   const mediaUp=imgSvc.connected&&(avImgs.length||avVids.length);
   const svcStopped=imgSvc.serviceStatus==="stopped";
-  const headTitle=L("Connection","连接");
   /* One answer up top: what actually answers the crew, then anything wrong underneath. */
   const sum=connSummary();
   const apiH=apiHealthNow(),apiLab=apiHealthLabel(apiH);
@@ -12023,11 +12032,8 @@ function renderStudioPop(){
     :imgSvc.connected?(imReason||L("Connected, but no models are available","已连接，但没有可用模型")):mediaStudioHint().txt;
   const imAct=(imgSvc.connected&&!svcStopped)?btn("stop-svc",L("Stop","停止"),{tip:L("Stop ComfyUI (image & video) on the GPU computer and free its memory","停止 GPU 电脑上的 ComfyUI（出图和出视频都会停止）并释放显存")}):"";
   const idle=aiPref==="local";
-  pop.innerHTML=`<div class="sp-head">
-      <div class="sp-htxt"><b>${esc(headTitle)}</b></div>
-      <button type="button" class="sp-refresh ${studioChecking?"spin":""}" data-sp="refresh" title="${L("Test all connections","测试全部连接")}" aria-label="${L("Test all connections","测试全部连接")}">${ic("redo")}</button>
-    </div>
-    <div class="sp-ai">
+  qs("[data-conn-refresh]",dlg)?.classList.toggle("spin",!!studioChecking);
+  pop.innerHTML=`<div class="sp-ai">
       <span class="sp-ai-txt"><b id="sp-ai-l">${L("AI models","AI 模型")}</b>${!idle&&sum.engine==="rules"?`<small>${L("Using built-in rules for now","暂时使用内置规则")}</small>`:""}</span>
       <button type="button" class="sys-sw" role="switch" aria-checked="${!idle}" aria-labelledby="sp-ai-l" data-sp="ai"></button>
     </div>
@@ -12052,11 +12058,28 @@ function renderStudioPop(){
     ${$("crewSetBtn")?.classList.contains("nomk")?`<button type="button" class="sp-crewlink" data-sp="crew"><span>${L("Crew and what it may do","成员和它们能做什么")}</span>${ic("chev","ico")}</button>`:""}
 `;
 }
-function toggleStudioPopover(force){
+/* Connection has one home: Settings › Connection (Mars, 2026-12-11). It used to be a popover under the top-right
+   "Connect AI" button while nothing was set up, then only a Settings row, which closed Settings and popped the same
+   panel top-right again. Every entry (that button, the Settings row, Copilot, a crew note) now opens this one sheet,
+   with Back to Settings, so it is always found in the same place. The panel itself (#studioPop) moves into the sheet. */
+const studioPopNode=$("studioPop"),studioPopHome=studioPopNode?.parentNode;
+function dockStudioPop(){if(!studioPopNode)return;studioPopNode.hidden=true;studioPopNode.classList.remove("in-sheet");if(studioPopNode.parentNode!==studioPopHome)studioPopHome?.appendChild(studioPopNode)}
+function connectionDialog(){
+  if(!studioPopNode)return;
+  dlg.className="sheet sys-sheet conn-sheet in-settings";
+  dlg.innerHTML=`<header class="sh-head">${shBackBtn(true)}<div class="sh-id"><h2>${L("Connection","连接")}</h2></div><button type="button" class="sh-x conn-refresh" data-conn-refresh title="${L("Test all connections","测试全部连接")}" aria-label="${L("Test all connections","测试全部连接")}">${ic("redo")}</button><button type="button" class="sh-x" data-d="close" aria-label="${Lang("Close","关闭")}">${ic("x")}</button></header><div class="sh-main" data-conn-body></div>`;
+  studioPopNode.classList.add("in-sheet");qs("[data-conn-body]",dlg).appendChild(studioPopNode);
+  if(!dlg.open)dlg.showModal();dlg.focus();
+  qs("[data-sh-back]",dlg).onclick=()=>{toggleStudioPopover(false,{stay:true});systemSettingsDialog()};
+  const rf=qs("[data-conn-refresh]",dlg);rf.onclick=async()=>{if(rf.classList.contains("spin"))return;rf.classList.add("spin");connManualCheck=true;try{await refreshStudioFromPop({wake:false})}finally{connManualCheck=false;rf.classList.remove("spin");renderStudioPop()}};
+  dlg.addEventListener("close",()=>{if(studioPopOpen&&studioPopNode.parentNode!==studioPopHome)toggleStudioPopover(false)},{once:true});
+}
+function toggleStudioPopover(force,{stay=false}={}){
   const next=force===undefined?!studioPopOpen:!!force;
   if(next===studioPopOpen)return;
   studioPopOpen=next;
-  if(studioPopOpen){if(typeof agentPopKey!=="undefined"&&agentPopKey)toggleAgentPop(null);sfx("pop");}
+  if(studioPopOpen){if(typeof agentPopKey!=="undefined"&&agentPopKey)toggleAgentPop(null);if(typeof crewPopOpen!=="undefined"&&crewPopOpen)toggleCrewPop(false);connectionDialog()}
+  else{const inSheet=studioPopNode?.parentNode!==studioPopHome;dockStudioPop();if(inSheet&&!stay&&dlg.open&&dlg.classList.contains("conn-sheet"))dlg.close()}
   hideTip();
   $("crewModeBtn")?.setAttribute("aria-expanded",String(studioPopOpen));
   renderStudioPop();
@@ -24069,15 +24092,15 @@ $("studioPop")?.addEventListener("click",async e=>{
   if(act==="stop-local"){await stopLocalStudio();return}
   if(act==="stop-svc"){await stopModelService(false);return}
   if(act==="img-model"){setImageModel(b.dataset.id);return}
-  if(act==="api"){toggleStudioPopover(false);openApiDialog();return}
-  if(act==="search"){toggleStudioPopover(false);openSearchDialog();return}
+  if(act==="api"){toggleStudioPopover(false,{stay:true});openApiDialog({onBack:()=>toggleStudioPopover(true)});return}
+  if(act==="search"){toggleStudioPopover(false,{stay:true});openSearchDialog({onBack:()=>toggleStudioPopover(true)});return}
   if(act==="test-api"){await testApi();return}
   if(act==="launch-studio"){await launchStudio();return}
   if(act==="adv-mode"){toggleAdvisorMode();return}
   if(act==="adv-level"){setAdvisorLevel(b.dataset.level);return}
   if(act==="autonomy"){toggleStudioPopover(false);openAutonomyDialog();return}
   if(act==="adv-auto"){toggleAdvisorAuto();return}
-  if(act==="memory"){toggleStudioPopover(false);memoryDialog();return}
+  if(act==="memory"){toggleStudioPopover(false,{stay:true});memoryDialog({onBack:()=>toggleStudioPopover(true)});return}
   if(act==="crew"){toggleStudioPopover(false);toggleCrewPop(true);return}
   if(act==="copilot"){toggleStudioPopover(false);openCopilot(true)}
 });
@@ -24085,7 +24108,7 @@ $("crew").addEventListener("pointerover",e=>{const b=e.target.closest("[data-age
 $("crew").addEventListener("pointerout",e=>{if(!e.relatedTarget||!e.relatedTarget.closest?.("[data-agent]"))hideTip()});
 document.addEventListener("pointerdown",e=>{
   if(!e.target.closest?.("[data-agent]"))hideTip();
-  if(studioPopOpen&&!e.target.closest?.("#studioPop")&&!e.target.closest?.("#crewModeBtn")&&!e.target.closest?.("#crewSetBtn.nomk"))toggleStudioPopover(false);
+  if(studioPopOpen&&!e.target.closest?.("#studioPop")&&!e.target.closest?.("dialog")&&!e.target.closest?.("#crewModeBtn")&&!e.target.closest?.("#crewSetBtn.nomk"))toggleStudioPopover(false);
   if(reviewPopOpen&&!e.target.closest?.("#reviewPop")&&!e.target.closest?.("#reviewBtn"))toggleReviewPop(false);
   if(catchUpOpen&&!e.target.closest?.("#catchUp")&&!e.target.closest?.("#partSw")&&!e.target.closest?.("#advPop")&&!e.target.closest?.(".adv-pin")&&!e.target.closest?.("#nodes"))toggleCatchUp(false);
   if(crewPopOpen&&!e.target.closest?.("#crewPop")&&!e.target.closest?.("#crewSetBtn")&&!e.target.closest?.("dialog"))toggleCrewPop(false);
@@ -24096,6 +24119,8 @@ document.addEventListener("pointerdown",e=>{
 
 /* ── dialogs ────────────────────────────────────────────────────────── */
 const dlg=$("dlg");
+/* a small dialog opened from a Settings page (Cloud API, Scout search) gets the same Back as Settings' own pages */
+function dlgBack(onBack){if(typeof onBack!=="function")return;const h=qs(".d-head",dlg);if(!h)return;h.insertAdjacentHTML("afterbegin",`<button type="button" class="sh-back d-back" data-sh-back aria-label="${L("Back","返回")}" title="${L("Back","返回")}"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>`);qs("[data-sh-back]",h).onclick=()=>onBack()}
 function openDialog(title,html,bind){dlg.className="";dlg.innerHTML=`<div class="d-head"><h2>${title}</h2><button type="button" class="ibtn" data-d="close" aria-label="${Lang("Close","关闭")}">${ic("x")}</button></div><div class="d-body">${html}</div>`;dlg.showModal();bind&&bind(dlg)}
 let dlgBackdropDown=false;
 dlg.addEventListener("pointerdown",e=>{dlgBackdropDown=e.target===dlg});
@@ -24207,7 +24232,7 @@ function systemSettingsDialog(){
     </section>
     <section class="sh-sec"><h3>${L("AI & workspace","AI 与工作区")}</h3>
       <div class="sys-group">
-        ${NOAI?"":(()=>{const m=aiSource();return `<button type="button" id="crewModeBtn" class="sys-row sys-model ${m.cls||""}" data-act2="model" aria-haspopup="dialog" title="${esc(m.title||"")}"><span class="sys-row-txt"><b>${L("Model","模型")}</b><small><i aria-hidden="true"></i>${esc(m.label)}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>`})()}
+        ${NOAI?"":(()=>{const m=aiSource();return `<button type="button" id="crewModeBtn" class="sys-row sys-model ${m.cls||""}" data-act2="model" title="${esc(m.title||"")}"><span class="sys-row-txt"><b>${L("Connection","连接")}</b><small><i aria-hidden="true"></i>${esc(m.label)}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>`})()}
         <button type="button" class="sys-row" data-act2="memory"><span class="sys-row-txt"><b>${L("Memory","记忆")}</b></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
         <button type="button" class="sys-row" data-act2="mcp"><span class="sys-row-txt"><b>${L("Connected sources","外部来源")}</b><small>${esc(mcpSub)}</small></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
         <button type="button" class="sys-row" data-act2="ledger"><span class="sys-row-txt"><b>${L("Activity","动态")}</b></span><svg class="ico chev" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
@@ -24235,7 +24260,7 @@ function systemSettingsDialog(){
   {const nm=qs("#sysMyName",d);if(nm){const save=()=>{const v=nm.value.trim().slice(0,40);if(v)store.set(".me",v);else store.del(".me");renderNodes()};nm.oninput=save;nm.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();nm.blur()}}}}
   d.querySelectorAll("[data-act2]").forEach(b=>b.onclick=()=>{
     const a=b.dataset.act2;
-    if(a==="model"){d.close();toggleStudioPopover(true);return}
+    if(a==="model"){toggleStudioPopover(true);return}
     if(a==="memory")memoryDialog({onBack:systemSettingsDialog});
     else if(a==="mcp")mcpDialog("",{onBack:systemSettingsDialog});
     else if(a==="ledger")activitySettingsDialog({onBack:systemSettingsDialog});

@@ -19347,7 +19347,7 @@ function syncCopilotContext(){
   if(cc)cc.innerHTML=renderCopilotCompCards(ctx);
   if(!(board.copilot||[]).length){
     const ch=qs("#copilotPanel .cp-chips");
-    if(ch)ch.innerHTML=copilotStarterChips().map(c=>`<button type="button" class="cp-chip" data-cp-chip="${esc(c)}">${esc(c)}</button>`).join("");
+    if(ch)ch.innerHTML=cpChipsHTML(cpChipsNow());
   }
 }
 function paintCopilotHeader(){
@@ -19741,9 +19741,7 @@ function renderCopilot(){
   const prevInp=$("cpInput"),draft=prevInp?prevInp.value:"",hadFocus=prevInp===document.activeElement;
   const ctx=ctxNodes(),src=aiSource(),msgs=board.copilot||[],extAll=mcpBoardCtx(),extActive=mcpActiveItems();
   const ctxLabel=ctx.length?(ctx.length===1?titleOf(ctx[0]):`${ctx.length} cards selected`):`Whole board · ${board.nodes.filter(n=>n.status==="ink").length} cards`;
-  const lastAi=[...msgs].reverse().find(m=>m.role==="ai"&&m.chips?.some(isValidCopilotChip));
-  const validSavedChips=lastAi?.chips?.filter(isValidCopilotChip)||[];
-  const chips=(msgs.length&&validSavedChips.length?validSavedChips:null)||copilotStarterChips();
+  const chips=cpChipsNow(msgs);
   const compCards= `<div class="cp-comp-cards" id="cpCompCards">${renderCopilotCompCards(ctx)}</div>`;
   const extPills=extAll.length?`<div class="cp-ext" id="cpExtCtx"><span class="cp-ext-lbl">MCP (${extActive.length})</span>${extAll.map(it=>{const m=mcpMeta(it.provider),on=it.active!==false;return `<div class="cp-ext-pill${on?"":" muted"}" style="--mc:${m.color}"><span class="cp-ext-dot"></span><button type="button" class="cp-ext-tog" data-cp-ext-tog="${esc(it.id)}" title="${esc(`${m.name}: ${it.title} — click to ${on?"mute":"activate"}`)}"><span>${esc(m.short)}: ${esc(it.title)}</span></button><button type="button" class="cp-ext-act" data-cp-ext-view="${esc(it.id)}" title="Preview">${ic("eye")}</button><button type="button" class="cp-ext-act" data-cp-ext-pin="${esc(it.id)}" title="Pin to canvas">${ic("plus")}</button><button type="button" class="cp-ext-act" data-cp-ext-del="${esc(it.id)}" title="Detach">${ic("x")}</button></div>`}).join("")}</div>`:`<div class="cp-ext" id="cpExtCtx"></div>`;
   p.setAttribute("aria-label",`Copilot · ${board.title||L("Untitled board","未命名画板")}`);p.innerHTML=`<header class="cp-head">
@@ -19755,7 +19753,7 @@ function renderCopilot(){
       <button type="button" class="cp-iconbtn" data-cp="close" title="${Lang("Close · ⌘.","关闭 · ⌘.")}" aria-label="${Lang("Close Copilot","关闭 Copilot")}">${ic("x")}</button>
     </header>
     <div class="cp-msgs" id="cpMsgs">${msgs.length?msgs.map(m=>cpMarkNew(renderCopilotMsg(m),cpRiseAt(m))).join(""):copilotEmptyHTML()}</div>
-    <div class="cp-chips">${chips.map(c=>`<button type="button" class="cp-chip" data-cp-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <div class="cp-chips">${cpChipsHTML(chips)}</div>
     <footer class="cp-foot">${cpTarget?`<div class="cp-target" id="cpTarget"><span class="mk">${AGENTS[cpTarget].mk}</span><span>${L("Asking","正在问")} <b>${esc(AGENTS[cpTarget].name)}</b></span><button type="button" data-cp-untarget aria-label="${L("Ask Copilot instead","改问 Copilot")}" title="${L("Ask Copilot instead","改问 Copilot")}">${ic("x")}</button></div>`:""}${compCards}${extPills}<div id="cpQueue" class="q-list cp-q" aria-live="polite"></div><form id="cpForm" class="cp-box" autocomplete="off">
       <span class="cp-plus-wrap"><button type="button" class="lbtn" id="cpFileBtn" title="${Lang("Add","添加")}" aria-label="${Lang("Add files or sources","添加文件或数据源")}" aria-haspopup="menu">${ic("plus")}</button>
         <div class="cp-plus-pop" role="menu" hidden><button type="button" role="menuitem" data-cp-plus="files">${ic("fileImg")}${L("Upload files or images","上传文件或图片")}</button><button type="button" role="menuitem" data-cp-plus="source">${ic("plug")}${L("Add from Notion, GitHub or Figma","从 Notion、GitHub 或 Figma 添加")}</button></div></span>
@@ -19788,9 +19786,21 @@ function renderCopilot(){
   if($("cpEnhBtn"))$("cpEnhBtn").onclick=()=>polishCopilotInput();
 }
 function syncCpSend(){syncSendOrStop($("cpSendBtn"),$("cpStopBtn"),{busy:copilotStreaming,hasText:!!$("cpInput")?.value.trim(),stopLabel:Lang("Stop response","停止回答"),queueLabel:Lang("Queue message","排队发送")})}
+/* quick replies answer the newest reply only: once one is picked (or anything is sent or queued) they go, and while
+   an answer is on its way there are none. Taking a queued message back brings them back, since nothing was sent.
+   A reply with none of its own falls back to the board's starters, minus anything the person already sent. */
+function cpChipsNow(msgs=board.copilot||[]){
+  if(copilotStreaming||cpQueue.length||msgs.at(-1)?.streaming)return [];
+  const last=msgs.at(-1),own=last?.role==="ai"?(last.chips||[]).filter(isValidCopilotChip):[];
+  const sent=new Set(msgs.filter(m=>m.role==="user").map(m=>String(m.text||"").trim()));
+  return (own.length?own:copilotStarterChips()).filter(c=>!sent.has(String(c).trim()));
+}
+function cpChipsHTML(chips){return chips.map(c=>`<button type="button" class="cp-chip" data-cp-chip="${esc(c)}">${esc(c)}</button>`).join("")}
+function paintCpChips(){const ch=qs("#copilotPanel .cp-chips");if(ch)ch.innerHTML=cpChipsHTML(cpChipsNow())}
 function renderCopilotQueue(){
   const host=$("cpQueue");if(!host)return;
   host.innerHTML=renderQueueHTML(cpQueue,{attr:"cpq",paused:cpQueuePaused&&!copilotStreaming,showRun:cpQueuePaused&&!copilotStreaming});
+  paintCpChips();
 }
 function stopCopilot(){
   if(cpQueue.length)cpQueuePaused=true;
@@ -20292,7 +20302,7 @@ function cpAckLine(steps){
   const parts=steps.filter(s=>!s.handoff).map(s=>`${traceActorInfo(s.to).name} ${verb(s.to)}`);
   const rev=steps.find(s=>s.handoff);if(rev)parts.push(L(`${traceActorInfo(rev.to).name} reviews it`,`${traceActorInfo(rev.to).name} 复核`));
   const en=parts.length>1?parts.slice(0,-1).join(", ")+", then "+parts.at(-1):parts[0]||"";
-  return L(`On it: ${en}. I'll report back here.`,`好，我来安排：${parts.join("，然后")}。做完在这里告诉你。`);
+  return L(`On it: ${en}. I'll report back here.`,`好，我来安排：${parts.map((p,i)=>i?"，然后"+(/^[A-Za-z0-9]/.test(p)?" ":"")+p:p).join("")}。做完在这里告诉你。`);
 }
 function cpIsLocal(){return autoPlan("light").order[0]==="studio"}
 const CP_REVIEW_PROTOCOL=`Review protocol: after your bullets, end with exactly these four lines:
@@ -20889,7 +20899,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
     cpTask?.done();
     if(left()){saveBoardQuiet(home);syncCpSend();return} // the queue was this board's and was cleared on the way out
     renderCopilot();persist();
-    if(!cpQueuePaused&&cpQueue.length){const next=cpQueue.shift();renderCopilotQueue();setTimeout(()=>sendCopilotMessage(next.text,next.ctxIds),60)}
+    if(!cpQueuePaused&&cpQueue.length){const next=cpQueue.shift();setTimeout(()=>{sendCopilotMessage(next.text,next.ctxIds);renderCopilotQueue()},60)} // repaint once it is sent: now would flash the chips for 60 ms
   }
 }
 async function applyCopilotProposal(msgId,idx){

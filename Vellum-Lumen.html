@@ -9175,7 +9175,11 @@ function choseHTML(n){if(board.adopted[n.idea]!==n.id)return "";const zh=uiLang(
   return `<div class="chose${why?"":" empty"}"><span class="chose-k">${zh?"为什么选它":"Why this one"}</span><p class="aside-why" data-edit="whyYes" data-ph="${zh?"为什么选它？":"Why this one?"}" title="${zh?"双击修改":"Double-click to edit"}">${esc(why)}</p>${why?"":`<button type="button" class="aside-add" data-a="why-yes">${zh?"为什么选它？":"Why this one?"}</button>`}</div>`}
 function setAsideHTML(n){const w=setAsideFor(n);if(!w)return "";const zh=uiLang()==="zh",why=String(n.whyNot||"").trim();
   return `<div class="aside"><div class="aside-h"><span>${zh?"已搁置，选了":"Set aside for"}</span><span class="chip${lin(w)?" pg-"+lin(w):""}">${esc(w.letter||"")}</span><span class="aside-w">${esc(clip(w.title||"",48))}</span></div><p class="aside-why" data-edit="whyNot" data-ph="${zh?"为什么不选它？":"Why not this one?"}" title="${zh?"双击修改":"Double-click to edit"}">${esc(why)}</p>${why?"":`<button type="button" class="aside-add" data-a="why-not">${zh?"为什么不选它？":"Why not this one?"}</button>`}</div>`}
-function proofResults(n){const items=(n?.spec?.items||[]).filter(it=>/^(passed|failed|waiting)$/i.test(String(it.tag||"").trim()));if(!items.length)return null;const t=k=>items.filter(it=>String(it.tag).trim().toLowerCase()===k);return {passed:t("passed").length,failed:t("failed").length,waiting:t("waiting").length,failedTitles:t("failed").map(it=>it.title)}}
+/* a check's tag in either language: a Chinese proof says 通过 / 未通过 / 待测, and those count the same as Passed / Failed /
+   Waiting (the Chinese sample used to read "还没测试" with two checks passed) */
+const PROOF_TAG={passed:"passed",failed:"failed",waiting:"waiting","通过":"passed","已通过":"passed","失败":"failed","未通过":"failed","待测":"waiting","待测试":"waiting","待验证":"waiting"};
+const proofTag=it=>PROOF_TAG[String(it?.tag||"").trim().toLowerCase()]||"";
+function proofResults(n){const items=(n?.spec?.items||[]).filter(proofTag);if(!items.length)return null;const t=k=>items.filter(it=>proofTag(it)===k);return {passed:t("passed").length,failed:t("failed").length,waiting:t("waiting").length,failedTitles:t("failed").map(it=>it.title)}}
 /* Versions live inside the card (Mars, 6 Dec): an edited card keeps its earlier words and says so with one quiet "v3"
    in its footer. It opens the list; Restore puts old words back in place (today's become a version, so nothing is lost),
    Compare beside is only for when you want both on the board at once. */

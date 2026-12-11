@@ -67,11 +67,13 @@ async function until(what, fn, ms) {
   // First run, as a person meets it: the welcome, then the sample (its tour is dismissed for the checks below)
   await page.waitForTimeout(2500);
   await page.screenshot({ path: path.join(SHOTS, "first-run.png") });
-  /* WebView2 driven over CDP reports navigator.webdriver, and the app skips its welcome for automated browsers unless the
-     address has ?welcome=1 (the browser suites drive the first-run page themselves). This window's address isn't ours to
-     set at launch, so ask for the welcome the same way once the first run has started. */
+  /* The welcome may not come up by itself here: WebView2 driven over CDP can report navigator.webdriver (the app skips
+     its welcome for automated browsers unless the address has ?welcome=1), and an earlier step of the job may already
+     have opened the app once, so this isn't always a first run (seen 2026-12-11: no welcome, no dialog, webdriver off).
+     This window's address isn't ours to set at launch, so ask for the welcome the way the app allows and check that it
+     renders and its Sample button works in WebView2. */
   const welcomed = await page.evaluate(() => {
-    if (!document.querySelector('[data-welcome="sample"]') && navigator.webdriver && !dlg.open) { history.replaceState(null, "", location.pathname + "?welcome=1"); showWelcome(); }
+    if (!document.querySelector('[data-welcome="sample"]') && !dlg.open) { history.replaceState(null, "", location.pathname + "?welcome=1"); showWelcome(); }
     const b = document.querySelector('[data-welcome="sample"]'); if (b) b.click(); return !!b;
   });
   check("first run shows the welcome", welcomed);

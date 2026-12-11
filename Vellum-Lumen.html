@@ -11442,7 +11442,7 @@ function paintRailView(){
 /* ── crew ────────────────────────────────────────────────────────────── */
 const crewState={scout:{},muse:{},wright:{},critic:{}};
 let aiPref=(()=>{const v=store.get(".aiPref","auto");return v==="local"||v==="api"||v==="studio"?v:"auto"})(),studioPopOpen=false,studioChecking=false,imgChecking=false;
-let apiCfg=(()=>{const d=store.get(".api",null)||{};return {enabled:!!d.enabled,baseUrl:String(d.baseUrl||"https://api.openai.com/v1"),model:String(d.model||"gpt-4o-mini"),key:String(d.key||""),
+let apiCfg=(()=>{const d=store.get(".api",null)||{};return {enabled:!!d.enabled,baseUrl:String(d.baseUrl||"https://api.openai.com/v1"),model:String(d.model||"gpt-6.2-sol"),key:String(d.key||""),
   /* the daily limit and embedding model survive a reload (a lost limit used to mean no limit) */
   ...(d.daily===""||Number(d.daily)>0?{daily:d.daily===""?"":Math.floor(+d.daily)}:{}),...(typeof d.embedModel==="string"&&d.embedModel?{embedModel:d.embedModel}:{})}})();
 const hasApi=()=>!!(apiCfg.enabled&&apiCfg.key.trim()&&apiCfg.baseUrl.trim()&&apiCfg.model.trim());
@@ -11513,8 +11513,9 @@ async function probeApi(cfg){
     });
   try{
     let r=await send(gem),txt=r.ok?"":await r.text().catch(()=>"");
-    // a model that can't stop thinking refuses "none": ask again without it
-    if(gem&&r.status===400&&/reason|thinking|budget/i.test(txt)&&!/API[_ ]?key/i.test(txt)){r=await send(false);txt=r.ok?"":await r.text().catch(()=>"")}
+    /* a model that can't stop thinking refuses "none": ask again without it. Gemini 3.5 Flash-Lite says only
+       "Request contains an invalid argument", so any 400 that isn't about the key gets the second try. */
+    if(gem&&r.status===400&&!/API[_ ]?key/i.test(txt)){r=await send(false);txt=r.ok?"":await r.text().catch(()=>"")}
     const ms=Math.round(performance.now()-t0);
     if(r.ok&&apiCfgSig(cfg)===apiCfgSig())countCloudCall();
     const c=classifyApiError(r.status,txt);
@@ -11778,14 +11779,14 @@ function apiTestMessage(r,cfg){
 }
 /* Providers = who issues the key and bills you (a company, or OpenRouter, which resells many), so the row is named by
    company and "family" says which models live there (Mars 2026-12-11: Google is the provider, Gemini the models).
-   Model lists are checked against each provider's own docs (2026-12-11); "note" is the
+   Model lists checked 2026-12-11 ~20:00Z against OpenAI's models page + the GPT-6.3 Astra launch, OpenRouter's model list and live calls on a free Gemini key; "note" is the
    one thing that helps choose. A model a plan can't use stays listed with that said, never silently dropped. */
 const API_PRESETS={
   openai:{name:"OpenAI",family:"GPT",url:"https://api.openai.com/v1",keyUrl:"https://platform.openai.com/api-keys",ph:"sk-...",models:[
-    {id:"gpt-6.1-sol",label:"GPT-6.1 Sol",note:["Balanced","均衡"]},
-    {id:"gpt-6-astra",label:"GPT-6 Astra",note:["Flagship","旗舰"]},
-    {id:"gpt-6.1-terra",label:"GPT-6.1 Terra",note:["Visual & writing","视觉与写作"]},
-    {id:"gpt-6-luna",label:"GPT-6 Luna",note:["Fast","快速"]}
+    {id:"gpt-6.2-sol",label:"GPT-6.2 Sol",note:["Balanced","均衡"]},
+    {id:"gpt-6.3-astra",label:"GPT-6.3 Astra",note:["Most capable","最强"]},
+    {id:"gpt-6.1-terra",label:"GPT-6.1 Terra",note:["Fast, low cost","快速、低价"]},
+    {id:"gpt-6-luna",label:"GPT-6 Luna",note:["Lowest cost","最便宜"]}
   ]},
   anthropic:{name:"Anthropic",family:"Claude",url:"https://api.anthropic.com/v1",keyUrl:"https://platform.claude.com/keys/api-keys",ph:"sk-ant-...",models:[
     {id:"claude-sonnet-5-5",label:"Claude Sonnet 5.5",note:["Balanced","均衡"]},
@@ -11795,7 +11796,7 @@ const API_PRESETS={
   ]},
   gemini:{name:"Google",family:["Gemini · AI Studio key","Gemini · AI Studio 密钥"],logo:"google",url:"https://generativelanguage.googleapis.com/v1beta/openai",keyUrl:"https://aistudio.google.com/apikey",ph:"AIza...",models:[
     {id:"gemini-3.5-flash",label:"Gemini 3.5 Flash",note:["Free tier","免费档可用"]},
-    {id:"gemini-3.1-flash-lite",label:"Gemini 3.1 Flash-Lite",note:["Free tier, fastest","免费档可用，最快"]},
+    {id:"gemini-3.5-flash-lite",label:"Gemini 3.5 Flash-Lite",note:["Free tier, fastest","免费档可用，最快"]},
     {id:"gemini-4-hydrogen",label:"Gemini 4 Hydrogen",note:["Often busy on free tier","免费档常繁忙"]},
     {id:"gemini-4-carbon",label:"Gemini 4 Carbon",note:["Paid plans only","仅付费方案"]}
   ]},
@@ -11817,8 +11818,8 @@ const API_PRESETS={
     {id:"openrouter/auto",label:"OpenRouter Auto",note:["Picks a model per request","按请求自动选模型"]},
     {id:"anthropic/claude-sonnet-5.5",label:"Claude Sonnet 5.5"},
     {id:"anthropic/claude-fable-5.2",label:"Claude Fable 5.2"},
-    {id:"openai/gpt-6-astra",label:"GPT-6 Astra"},
-    {id:"openai/gpt-6.1-sol",label:"GPT-6.1 Sol"},
+    {id:"openai/gpt-6.3-astra",label:"GPT-6.3 Astra"},
+    {id:"openai/gpt-6.2-sol",label:"GPT-6.2 Sol"},
     {id:"google/gemini-4-hydrogen",label:"Gemini 4 Hydrogen"},
     {id:"google/gemini-3.5-flash",label:"Gemini 3.5 Flash"}
   ]},
@@ -11925,7 +11926,7 @@ function openApiDialog({onBack=null}={}){
     enIn.onclick=()=>enIn.setAttribute("aria-checked",String(enIn.getAttribute("aria-checked")!=="true"));
     d.addEventListener("click",e=>{if(!e.target.closest(".api-sel"))qsa(".api-sel-pop",d).forEach(p=>{p.hidden=true;p.previousElementSibling?.setAttribute("aria-expanded","false")})});
     setModels(curProv,fresh?"":apiCfg.model);syncVis();
-    qs("[data-api-clear]",d).onclick=()=>{apiCfg={enabled:false,baseUrl:"https://api.openai.com/v1",model:"gpt-6.1-sol",key:""};store.set(".api",apiCfg);if(aiPref==="api")setAiPref("auto");else renderCrew();onBack?onBack():d.close()};
+    qs("[data-api-clear]",d).onclick=()=>{apiCfg={enabled:false,baseUrl:"https://api.openai.com/v1",model:"gpt-6.2-sol",key:""};store.set(".api",apiCfg);if(aiPref==="api")setAiPref("auto");else renderCrew();onBack?onBack():d.close()};
     const formCfg=()=>{const dl=parseInt($("apiDailyIn").value,10),mv=modelSel.get();return {enabled:enIn.getAttribute("aria-checked")==="true",baseUrl:urlIn.value.trim().replace(/\/+$/,""),model:(curProv==="custom"||mv===OTHER)?customIn.value.trim():mv,key:keyIn.value.trim(),...(dl>0?{daily:dl}:{}),...(apiCfg.embedModel?{embedModel:apiCfg.embedModel}:{})}};
     let lastTest=null;
     qs("[data-api-test]",d).onclick=async()=>{

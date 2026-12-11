@@ -8662,7 +8662,15 @@ function paintCam(fast=false){
   }
   board.cam={...cam};persistCamSoon();
 }
-let camSaveT=0;function persistCamSoon(){clearTimeout(camSaveT);camSaveT=setTimeout(persist,600)}
+/* Where you are looking is not something you made. The camera is kept on this device in a small key of its own, so a
+   pan or a zoom writes no board, makes no new version, uploads nothing to other devices and starts no backup (it used
+   to save and upload the whole board after every pan). A real save still carries the camera, as a starting view for a
+   device that has none of its own. */
+const VIEW_P=".view.";
+let camSaveT=0;function persistCamSoon(){clearTimeout(camSaveT);camSaveT=setTimeout(saveView,600)}
+function saveView(){clearTimeout(camSaveT);camSaveT=0;if(!board?.id||tv||!camOk(cam))return;store.set(VIEW_P+board.id,{x:cam.x,y:cam.y,s:cam.s,t:NOW()})}
+/* a board being opened takes this device's own view when it was left after the board's last save */
+function takeView(b){if(!b?.id)return b;const v=store.get(VIEW_P+b.id,null);if(camOk(v)&&(Number(v.t)||0)>=(b.updated||0))b.cam={x:v.x,y:v.y,s:v.s};return b}
 function stopCam(){cancelAnimationFrame(camAnim);camAnim=0;zoomGoal=null}
 /* a camera with a NaN or zero scale makes every render throw and the canvas impossible to move */
 const camOk=c=>!!c&&Number.isFinite(c.x)&&Number.isFinite(c.y)&&Number.isFinite(c.s)&&c.s>0;
@@ -10602,7 +10610,7 @@ function renderNodes(){
     const L=lin(n),passed=n.type==="direction"&&n.status==="ink"&&board.adopted[n.idea]&&board.adopted[n.idea]!==n.id;
     const fCls=hasFind?(hitIds.has(n.id)?(curId===n.id?"find-hit find-cur":"find-hit"):"find-dim"):"";
     const wasLong=el.classList.contains("long"),wasXp=el.classList.contains("xp");
-    {const lg=noteLong(n);if(lg!==wasLong){dirtyH.add(n.id);if(el.dataset.r&&!calm()){el._morphTo=nowPerf+460;clearTimeout(el._lmT);el._lmT=setTimeout(()=>el.classList.remove("note-morph"),470)}}el.dataset.r="1"}
+    {const lg=noteLong(n);if(lg!==wasLong){dirtyH.add(n.id);if(el.dataset.r&&!calm()){el._morphTo=nowPerf+460;clearTimeout(el._lmT);el._lmT=setTimeout(()=>el.classList.remove("note-morph"),470)}}if(!el.dataset.r)el.dataset.r="1"}
     const isXp=xpId===n.id;if(isXp!==wasXp)dirtyH.add(n.id);
     const cls=["card",n.type,n.type==="note"&&n._long?"long":"",el._morphTo>nowPerf?"note-morph":"",isHtmlSource(n)?"html":"",n.status==="sketch"?"sketch":"",L?"pg-"+L:"",selSet.has(n.id)?"sel":"",litNodes.has(n.id)?"lit":"",n.pid&&n.pid===curPid&&multiGrp?"current":"",n.type==="direction"&&board.adopted[n.idea]===n.id&&n.status==="ink"?"adopted":"",xpable(n)?"xpable":"",isXp?"xp":"",passed?"passed":"",n.type==="direction"&&n.status==="ink"&&n.outcome?.result==="failed"?"res-failed":"",n.type!=="direction"&&failedPath(n)?"closed":"",fCls,el.dataset.extra||"",...["is-editing","is-empty"].filter(c=>el.classList.contains(c))].filter(Boolean).join(" ");
     if(el.className!==cls)el.className=cls;
@@ -10799,8 +10807,14 @@ function relTagPoint(ep,a,b,taken=[],boxes=tagBoxes()){
   const pts=ts.map(at);
   return pts.find(pt=>!onCard(pt)&&!onTag(pt))||pts.find(pt=>!onCard(pt))||mid;
 }
+/* the cards a drag is moving right now (null when nothing is being dragged) */
+function liveDragIds(){try{const g=gesture;return g?.type==="drag"&&g.moved&&Array.isArray(g.orig)?new Set(g.orig.map(o=>o.n.id)):null}catch{return null}}
+/* where each relation's label last settled: while cards are dragged, labels on lines that do not touch them stay put
+   (they used to be placed again on every move, against every card) and the drop places them all again */
+const tagAtMemo=new Map();function tagMemoTidy(){if(tagAtMemo.size>3000)tagAtMemo.clear()}
 function drawWires(){
-  let h="",hits="",boxes=null;const outSide=new Map(),inSide=new Map();
+  let h="",hits="",hLive="",boxes=null;const outSide=new Map(),inSide=new Map();
+  const live=liveDragIds();tagMemoTidy();
   const visEdges=[],bonds=[],tags=[];
   for(const e of board.edges){
     const a=byId(e.a),b=byId(e.b);if(!a||!b||isNodeHidden(a)||isNodeHidden(b))continue;
@@ -10825,16 +10839,22 @@ function drawWires(){
     const faded=b.type==="direction"&&board.adopted[b.idea]&&board.adopted[b.idea]!==b.id;
     const ep=edgeEndpoints(a,b,...wireSides(a,b,outSide.get(a.id),inSide.get(b.id))),d=`M${ep.x1},${ep.y1} C${ep.cx1},${ep.cy1} ${ep.cx2},${ep.cy2} ${ep.x2},${ep.y2}`,dt=edgeDepType(e,a,b);
     const cls=["w",e.rel?"":"origin",e.kind==="src"||dt==="reference"?"src":"",L&&e.kind!=="src"?"pg"+L:"",sk?"sk":"",faded?"faded":"",selectedEdgeId===e.id?"edge-sel":"",freshEdges.has(e.id)?"grow":"",e.rel?"rel rel-"+e.rel:"",Math.abs(bayOf(a)-bayOf(b))>1?"far":""].filter(Boolean).join(" ");
-    if(e.rel&&(e.rel!=="related"||e.note))tags.push({e,...relTagPoint(ep,a,b,tags,boxes||(boxes=tagBoxes()))});
+    const moving=!!live&&(live.has(a.id)||live.has(b.id));
+    if(e.rel&&(e.rel!=="related"||e.note)){const kept=live&&!moving?tagAtMemo.get(e.id):null;
+      const at=kept||relTagPoint(ep,a,b,tags,boxes||(boxes=tagBoxes()));tagAtMemo.set(e.id,{x:at.x,y:at.y});tags.push({e,x:at.x,y:at.y})}
     const far=Math.abs(bayOf(a)-bayOf(b))>1?"far":"";
     const rcls=["w-root",L&&e.kind!=="src"?"pg"+L:"",faded?"faded":"",far].filter(Boolean).join(" ");
-    h+=`<path class="${cls}" data-dep="${dt}" d="${d}" ${e.rel?"":'marker-end="url(#originArrow)"'} ${freshEdges.has(e.id)?'style="--len:900"':""}/>`;
-    if(!freshEdges.has(e.id)&&e.rel)h+=`<path class="${rcls}" d="${taperRootPath(ep)}"/>`;
-    hits+=`<path class="w-hit" data-edge="${e.id}" d="${d}"/>`;
+    let o=`<path class="${cls}" data-dep="${dt}" d="${d}" ${e.rel?"":'marker-end="url(#originArrow)"'} ${freshEdges.has(e.id)?'style="--len:900"':""}/>`;
+    if(!freshEdges.has(e.id)&&e.rel)o+=`<path class="${rcls}" d="${taperRootPath(ep)}"/>`;
+    const hit=`<path class="w-hit" data-edge="${e.id}" d="${d}"/>`;
+    if(moving)hLive+=o+hit;else{h+=o;hits+=hit}
   }
   h=`<defs><marker id="originArrow" viewBox="0 0 10 10" refX="16" refY="5" markerWidth="7" markerHeight="7" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path class="origin-arrow" d="M1.5 1.5 L8.5 5 L1.5 8.5"/></marker></defs>`+h+digLinesSVG()+clothWiresSVG()+provenanceSVG()+hits;
-  if(wireDrag)h+=`<path class="w temp" d="${wireDrag.d}"/>`;
-  if(wiresEl._h!==h){wiresEl._h=h;wiresEl.innerHTML=h}
+  /* three layers, each rewritten only when its own lines changed: while a card is dragged only the lines that touch it
+     are rebuilt on each move, not every line on the board (the line being drawn by hand is the third layer) */
+  let gs=wiresEl._gs;if(!gs||gs[0].parentNode!==wiresEl){wiresEl.innerHTML='<g data-w="board"></g><g data-w="moving"></g><g data-w="drawing"></g>';gs=wiresEl._gs=[...wiresEl.children]}
+  const put=(g,x)=>{if(g._h!==x){g._h=x;g.innerHTML=x}};
+  put(gs[0],h);put(gs[1],hLive);put(gs[2],wireDrag?`<path class="w temp" d="${wireDrag.d}"/>`:"");
   renderCloths();
   for(const el of nodesEl.children){
     const id=el.dataset.id;if(!id)continue;
@@ -11304,7 +11324,7 @@ function paintRelLayer(bonds,tags){
   for(const {e,x,y} of tags){
     put("t"+e.id,()=>{const b=document.createElement("button");b.type="button";b.className="rel-tag";b.dataset.reltag=e.id;return b},el=>{
       const cls=`rel-tag rel-${e.rel}${selectedEdgeId===e.id?" sel":""}`;if(el.className!==cls)el.className=cls;
-      const t=relName(e.rel)+(e.note?" · "+clip(e.note,28):"");if(el.textContent!==t)el.textContent=t;el.title=relTitle(e);
+      const t=relName(e.rel)+(e.note?" · "+clip(e.note,28):"");if(el.textContent!==t)el.textContent=t;const tt=relTitle(e);if(el.title!==tt)el.title=tt;
       el.style.left=x+"px";el.style.top=y+"px";
     });
   }
@@ -11312,7 +11332,7 @@ function paintRelLayer(bonds,tags){
   const stars=new Set();for(const {e} of bonds){const st=starOf(e.a);if(st)stars.add(st)}
   for(const id of stars){const n=byId(id);if(!n)continue;
     put("s"+id,()=>{const d=document.createElement("span");d.className="star-mark";d.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.orbit}</svg>`;return d},el=>{
-      el.style.left=n.x+"px";el.style.top=n.y+"px";el.title=L("Focus of this group · drag it to move them all","这组的焦点 · 拖动它带着整组移动");
+      el.style.left=n.x+"px";el.style.top=n.y+"px";const tt=L("Focus of this group · drag it to move them all","这组的焦点 · 拖动它带着整组移动");if(el.title!==tt)el.title=tt;
     });
   }
   for(const [k,el] of els)if(!keep.has(k)){els.delete(k);if(k[0]==="c"&&!calm()){el.classList.add("gone");setTimeout(()=>el.remove(),220)}else el.remove()}
@@ -23857,7 +23877,7 @@ async function hydrateBoardFromIdb(){
   if(id==="showcase"&&fromIdb.sample!==PRICING_SAMPLE)return;   /* the sample before the pricing story: retireOldSample() kept it if it was worked on */
   idbBoardOk=true;storageOk=true;
   if(!store.get(".board."+id,null)||(fromIdb.updated||0)>(board?.updated||0)){
-    board=fromIdb;board.memory=typeof board.memory==="string"?board.memory:"";board.mcpContext=Array.isArray(board.mcpContext)?board.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(board.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=board.adopted||{};
+    board=takeView(fromIdb);board.memory=typeof board.memory==="string"?board.memory:"";board.mcpContext=Array.isArray(board.mcpContext)?board.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(board.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=board.adopted||{};
     renderAll();if(board.cam){cam=board.cam;paintCam()}else fitAll();restoreMedia();renderCopilot?.();markSaved();
   }
 }
@@ -24348,6 +24368,7 @@ function flushSave({commit=true}={}){
   if(DEMO||!board||tv)return Promise.resolve(true);
   if(commit)try{const a=document.activeElement;if(a&&a!==document.body&&(a.isContentEditable||/^(INPUT|TEXTAREA)$/.test(a.tagName))&&a.closest?.("#nodes,.card"))a.blur()}catch{}
   if(savePending)try{persistNow()}catch(e){console.warn("save",e)}
+  if(camSaveT)saveView();
   if(commit)spillUnlanded();
   return Promise.resolve(boardLast.get(board.id)).then(()=>true,()=>true);
 }
@@ -24506,13 +24527,13 @@ addEventListener("storage",e=>{
 const leaveHooks=new Set();
 function runLeaveHooks(){for(const h of [...leaveHooks]){leaveHooks.delete(h);try{h()}catch(e){console.warn("leave hook",e)}}}
 /* every way off a board (switch, new board, import, samples, delete) goes through here */
-function leaveBoard({save=true}={}){runLeaveHooks();if(save)persistNow();else clearTimeout(saveT);detachTalk(board)}
+function leaveBoard({save=true}={}){runLeaveHooks();if(camSaveT)saveView();if(save)persistNow();else clearTimeout(saveT);detachTalk(board)}
 async function switchBoard(id,{save=true}={}){
   markBoardSeen();leaveBoard({save});
   const ls=store.get(".board."+id,null),idbB=await getBoardIdb(id);
   const b=(!ls||(idbB&&(idbB.updated||0)>(ls.updated||0)))?idbB:ls;
   if(!b||!Array.isArray(b.nodes))return toast("That board could not be opened.");
-  board=b;board.memory=typeof b.memory==="string"?b.memory:"";board.mcpContext=Array.isArray(b.mcpContext)?b.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(b.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=b.adopted||{};
+  board=takeView(b);board.memory=typeof b.memory==="string"?b.memory:"";board.mcpContext=Array.isArray(b.mcpContext)?b.mcpContext:[];board.threads=board.threads||{};board.pins=board.pins||{};board.copilot=Array.isArray(b.copilot)?board.copilot:[];board.log=board.log||[];board.adopted=b.adopted||{};
   closeAdvPop?.();sel=[];undoStack=[];redoStack=[];selectedEdgeId=null;lineExtras=[];clearLineAttachments();syncHistoryBtns();renderAll();if(board.cam){cam=board.cam;paintCam()}else fitAll();restoreMedia();renderCopilot?.();markSaved();persist();
   resumePendingVideoJobs();setTimeout(greetReturn,700);
 }
@@ -24524,7 +24545,7 @@ async function deleteCurrentBoard({later=false}={}){
   const gone=board,goneId=gone.id;
   /* a tombstone first, so another window with this board open never saves it back */
   store.set(".deleted",[...store.get(".deleted",[]).filter(d=>d.id!==goneId),{id:goneId,t:NOW()}].slice(-50));
-  store.del(".board."+goneId);store.set(".list",store.get(".list",[]).filter(b=>b.id!==goneId));
+  store.del(".board."+goneId);store.del(VIEW_P+goneId);store.set(".list",store.get(".list",[]).filter(b=>b.id!==goneId));
   if(store.get(".active",null)===goneId)store.del(".active");
   const delDone=delBoardIdb(goneId);
   const nxt=store.get(".list",[])[0];
@@ -28325,7 +28346,7 @@ function syncConflictToast(b,conflicts){
 function syncDropLocal(id){
   store.set(".deleted",[...store.get(".deleted",[]).filter(d=>d.id!==id),{id,t:NOW()}].slice(-50));
   if(board&&board.id===id){syncFrom="device";try{boardGoneHere()}finally{syncFrom=""}}
-  store.del(BOARD_P+id);store.set(".list",store.get(".list",[]).filter(b=>b.id!==id));delBoardIdb(id);delBlob("sync:base:"+id);
+  store.del(BOARD_P+id);store.del(VIEW_P+id);store.set(".list",store.get(".list",[]).filter(b=>b.id!==id));delBoardIdb(id);delBlob("sync:base:"+id);
   if(boardsPopOpen)renderBoardsPop?.();
 }
 async function syncFetchBoard(id){
@@ -28542,7 +28563,7 @@ document.addEventListener("scroll",e=>{if(e.target&&e.target.classList&&e.target
 try{new MutationObserver(()=>requestAnimationFrame(syncMarginEdges)).observe(document.getElementById("margin"),{childList:true,subtree:true})}catch(e){}
 applyTheme();document.documentElement.lang=uiLang()==="zh"?"zh-CN":"en";
   try{await openBoards()}catch(e){console.warn("boards",e)} // boards are read from the database before the first one is shown
-  loadBoard();renderAll();markSaved();syncHistoryBtns();setTimeout(()=>{try{greetReturn()}catch{}},1600);
+  loadBoard();takeView(board);renderAll();markSaved();syncHistoryBtns();setTimeout(()=>{try{greetReturn()}catch{}},1600);
   document.fonts?.ready?.then(()=>{renderNodes();drawWires();placeBars();placeMargin()});
   const firstRun=!store.get(".seen",false);
   if(store.get(".palUses",0)>=3)$("line")?.classList.add("pal-learned");

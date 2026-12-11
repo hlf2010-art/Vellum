@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Every card names who worked on it, beside its time: one maker's avatar, or an avatar group when several
- * people or crew members made, edited or kept it. Drives the real Vellum-Lumen.html in headless Chromium.
+ * people or crew members made or edited it (keeping is a check on the maker, not a second face). Drives the real Vellum-Lumen.html in headless Chromium.
  *
  *   node tests/creator-badge.cjs            (from the repo root)
  *   node tests/creator-badge.cjs --headed   (watch it)
@@ -53,9 +53,14 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       check('drafts show nobody (their header already says who suggested them)', drafts.length >= 1 && drafts.every(c => !c.seal && !c.group), JSON.stringify(drafts));
       const syn = all.find(c => c.type === 'synthesis'), dirs = await p.evaluate(() => board.nodes.filter(n => n.type === 'direction' && n.status === 'ink').map(n => ({ id: n.id, adopted: board.adopted[n.idea] === n.id})));
       const sB = all.find(c => c.id === dirs.find(d => d.adopted).id), sA = all.find(c => c.id === dirs.find(d => !d.adopted).id);
-      check('a crew card you kept shows both of you: the crew member, then you', JSON.stringify(syn.group) === '["scout","you"]' && /2 contributors: Scout, You/.test(syn.groupLabel), JSON.stringify(syn));
-      check('an adopted direction counts as kept by you', JSON.stringify(sB.group) === '["muse","you"]', JSON.stringify(sB));
+      // keeping or adopting is a judgment, not authorship: one face, the maker's, with a check (Mars, 11 Dec)
+      check('a crew card you kept shows only its maker, with the kept check', syn.seal === 'scout' && !syn.group && /kept by you/.test(syn.tip), JSON.stringify(syn));
+      check('an adopted direction shows only its maker, with the kept check', sB.seal === 'muse' && !sB.group && /kept by you/.test(sB.tip), JSON.stringify(sB));
       check('a direction you set aside shows only its maker, not yet confirmed', sA.seal === 'muse' && !sA.group && /not yet confirmed/.test(sA.tip), JSON.stringify(sA));
+      // once you change what they say, you are a contributor
+      await p.evaluate(ids => { for (const id of ids) { const n = byId(id); asActor({ who: 'you' }, () => { n.text += ' (checked the 2024 numbers)'; }); persist(); } renderAll(); }, [syn.id, sB.id]);
+      const synE = (await p.marks()).find(c => c.id === syn.id);
+      check('a crew card you then edit shows both: the crew member, then you', JSON.stringify(synE.group) === '["scout","you"]' && /2 contributors: Scout, You/.test(synE.groupLabel), JSON.stringify(synE));
 
       // where it sits: in the foot; one maker sits right before the time, a group of contributors carries no time
       // (one time beside several faces reads as "all of them, then"; each person's time is in the hover card)
@@ -86,7 +91,7 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       await p.mouse.move(...Object.values(await p.center(`[data-id="${syn.id}"] .by-av`))); await p.waitForTimeout(800);
       const g1 = await gap(), pop = await p.pop();
       check('several: avatars overlap at rest and ease apart on hover', g0 < 0 && g1 > 0, JSON.stringify({ g0, g1 }));
-      check('hovering the group opens a card: who, and what each did', pop && /2 contributors/.test(pop.head) && pop.rows[0] === 'Scout | Drafted' && pop.rows[1] === 'You | Kept', JSON.stringify(pop));
+      check('hovering the group opens a card: who, and what each did', pop && /2 contributors/.test(pop.head) && pop.rows[0] === 'Scout | Drafted' && pop.rows[1] === 'You | Edited', JSON.stringify(pop));
       await p.mouse.move(5, 450); await p.waitForTimeout(500);
       check('moving away closes it', !(await p.pop()));
 
@@ -101,11 +106,22 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
       await p.mouse.move(5, 450);
       await p.evaluate(() => { cam = { s: .9, x: 0, y: 0 }; paintCam(); renderAll(); });
 
-      // keeping a draft adds you after its drafter
+      // keeping a draft does not make you a contributor: the drafter's avatar gets the check
       const draft = drafts[0];
       await p.evaluate(id => ink([id]), draft.id); await p.waitForTimeout(300);
       const kept = (await p.marks()).find(c => c.id === draft.id);
-      check('keep a draft: its drafter, then you', JSON.stringify(kept.group) === JSON.stringify([draft.by, 'you']), JSON.stringify(kept));
+      check('keep a draft: only its drafter, with the kept check', kept.seal === draft.by && !kept.group && /kept by you/.test(kept.tip), JSON.stringify(kept));
+      // a Copilot sticky you keep stays Scout's alone; moving it, linking it or keeping it again adds no one
+      const cp = await p.evaluate(() => {
+        const n = node('note', { title: 'Compare', text: 'Bear and Obsidian first', by: 'scout', status: 'sketch', pid: 'p-t' }, { x: 40, y: 40 }); persist();
+        ink([n.id]); n.x += 120; n.y += 60; persist();
+        const other = board.nodes.find(x => x.status === 'ink' && x.id !== n.id); edge(other.id, n.id, 'related'); persist(); renderAll();
+        return { who: contributorsOf(n).map(c => c.who), stored: n.contrib };
+      });
+      check('a kept Copilot sticky, moved and linked, still credits only Scout', JSON.stringify(cp.who) === '["scout"]', JSON.stringify(cp));
+      // boards saved before this change carry a kept-only entry for you; it no longer shows as a face
+      const old = await p.evaluate(id => { const n = byId(id); n.contrib = [{ who: 'you', edits: 0, t: Date.now(), kept: Date.now() }]; renderAll(); return contributorsOf(n).map(c => c.who); }, draft.id);
+      check('an old kept-only entry does not add you', JSON.stringify(old) === JSON.stringify([draft.by]), JSON.stringify(old));
 
       // a comment is not a contribution
       const mine = yours.find(c => c.type === 'source');
@@ -190,14 +206,17 @@ const firstOf = m => m.seal || (m.group && m.group[0]) || null;
     {
       const p = await open(browser, base, { zh: true, dark: true });
       const all = await p.marks();
-      const syn = all.find(c => c.type === 'synthesis'), other = all.find(c => c.seal && c.seal !== 'you'), me = all.find(c => c.seal === 'you');
+      const syn0 = all.find(c => c.type === 'synthesis'), other = all.find(c => c.seal && c.seal !== 'you' && /还没有人确认/.test(c.tip)), me = all.find(c => c.seal === 'you');
+      check('Chinese: a kept crew card reads "Scout 起草 · 你已确认", one face', syn0.seal === 'scout' && !syn0.group && syn0.label === 'Scout 起草 · 你已确认', JSON.stringify(syn0));
+      await p.evaluate(id => { const n = byId(id); asActor({ who: 'you' }, () => { n.text += '（核对了 2024 年数据）'; }); persist(); renderAll(); }, syn0.id);
+      const syn = (await p.marks()).find(c => c.id === syn0.id);
       check('Chinese: the group reads "2 位参与者"', /2 位参与者：Scout、你/.test(syn.groupLabel), JSON.stringify(syn));
       check('Chinese: an unconfirmed maker reads "创建"', /创建/.test(other.label) && /还没有人确认/.test(other.tip), JSON.stringify(other));
       check('Chinese: your own card reads "你"', me && me.label === '你', JSON.stringify(me));
       await p.frame(syn.id); await p.waitForTimeout(300);
       await p.focus(`[data-id="${syn.id}"] .by-group`); await p.waitForTimeout(450);
       const pop = await p.pop();
-      check('Chinese: the card says 起草 and 确认', pop && pop.rows[0] === 'Scout | 起草' && pop.rows[1] === '你 | 确认', JSON.stringify(pop));
+      check('Chinese: the card says 起草 and 编辑', pop && pop.rows[0] === 'Scout | 起草' && pop.rows[1] === '你 | 编辑', JSON.stringify(pop));
       const ink = await p.evaluate(() => {
         const n = board.nodes.find(n => n.type === 'note' && n.by === 'you'); sel = [n.id]; renderAll();
         const s = document.querySelector(`[data-id="${n.id}"] .by-seal`), t = s.querySelector('.by-seal-t');

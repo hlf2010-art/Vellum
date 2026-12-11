@@ -8968,14 +8968,15 @@ function creatorBadgeHTML(n,{foot=false}={}){
   return `<span class="by-seal${kept?" kept":""}${foot?" in-foot":""}" data-by="${a.key}" title="${esc(tip)}" aria-label="${esc(tip)}"><span class="by-seal-av"><span class="mk">${AV[a.key]}</span>${kept?'<i class="by-seal-ok" aria-hidden="true"><svg viewBox="0 0 12 12"><path d="M3.3 6.2 5.2 8 8.7 4.3"/></svg></i>':""}</span><span class="by-seal-t">${esc(label)}</span></span>`;
 }
 /* Everyone who worked on a card, maker first, then by most recent activity: a crew member or a person.
-   Each carries what they did (made, edited ×n, kept) and when, for the avatar group and its hover card. */
+   Working on it means making it or changing what it says. Keeping, adopting, accepting a suggestion, moving or linking
+   is a judgment about the card, not authorship (Mars, 11 Dec): it shows as the check on the maker's avatar, never as a
+   second face. "Kept" still shows in the hover card for someone who also edited. */
 function contributorsOf(n){
   if(!n)return[];
   const maker=n.prov?.author||n.by||"you",out=new Map();
   const add=(who,name)=>{let c=out.get(who);if(!c){c={who,name:"",made:0,edits:0,kept:0,t:0};out.set(who,c)}if(name&&!c.name)c.name=name;return c};
   {const m=add(maker,maker==="you"?personName(n):"");m.made=n.created||n.prov?.at||0;m.t=m.made}
-  for(const x of Array.isArray(n.contrib)?n.contrib:[]){if(!x||!x.who||!(x.who==="you"||AGENTS[x.who]||CREATORS[x.who]))continue;const c=add(x.who,x.name);c.edits+=x.edits||0;if(x.kept)c.kept=Math.max(c.kept,x.kept);c.t=Math.max(c.t,x.t||0)}
-  if(maker!=="you"&&creatorKept(n)&&!out.get("you")?.kept){const y=add("you",myName());y.kept=n.inked||y.t||n.updated||0;y.t=Math.max(y.t,y.kept)}
+  for(const x of Array.isArray(n.contrib)?n.contrib:[]){if(!x||!x.who||!(x.who==="you"||AGENTS[x.who]||CREATORS[x.who]))continue;if(!(x.edits>0)&&x.who!==maker)continue;const c=add(x.who,x.name);c.edits+=x.edits||0;if(x.kept)c.kept=Math.max(c.kept,x.kept);c.t=Math.max(c.t,x.t||0)}
   const [first,...rest]=[...out.values()];
   return [first,...rest.sort((a,b)=>b.t-a.t)];
 }

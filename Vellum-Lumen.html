@@ -1766,6 +1766,8 @@ dialog.sheet.mem-sheet[open]{display:flex;flex-direction:column}
 .mem-box:focus{background:var(--card);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--focus) 44%,transparent)}
 .mem-box::placeholder{color:var(--label-3);opacity:.72}
 .mem-status{display:inline-flex;align-items:center;gap:7px;margin-right:10px;font:500 12px/1 var(--ui);color:var(--label-3);white-space:nowrap}
+#memStatus{opacity:0;transition:opacity .4s var(--ease-out)}
+#memStatus.show{opacity:1;transition-duration:.12s}
 .mem-status i{width:6px;height:6px;border-radius:50%;corner-shape:round;background:var(--label-4);flex:none;transition:background var(--d-quick),box-shadow var(--d-quick)}
 .mem-status.on{color:var(--label-2)}
 .mem-status.on i{background:var(--B-fill);box-shadow:0 0 8px var(--B)}
@@ -12045,7 +12047,7 @@ function renderStudioPop(){
     <div class="sp-group">
       <div class="sp-subhdr">${L("Research","资料检索")}</div>
       <div class="sp-services">
-        ${row({name:L("Scout search","Scout 搜索"),state:st("ok",keenableOn()?"Keenable":L("Wikipedia","维基百科")),detail:keenableOn()?L(`Keenable ${searchCfg.mode} · falls back to Wikipedia`,`Keenable ${searchCfg.mode} · 失败时改用维基百科`):L("Free","免费"),acts:btn("search",keenableOn()?L("Edit","编辑"):L("Set up","设置"))})}
+        ${row({name:L("Scout search","Scout 搜索"),state:st("ok",keenableOn()?"Keenable":L("Wikipedia","维基百科")),detail:keenableOn()?L(`Keenable ${searchCfg.mode} · falls back to Wikipedia`,`Keenable ${searchCfg.mode} · 失败时改用维基百科`):L("Free","免费"),acts:btn("search",L("Edit","编辑"))})}
       </div>
     </div>
     <div class="sp-group">
@@ -14435,7 +14437,6 @@ function memoryDialog(opts={}){
   };
   const bMem=readProjMem(targetId);
   const sMem=String(store.get(".memory","")||"");
-  const active=hasAnyMemory();
   dlg.className="sheet mem-sheet"+(onBack?" in-settings":"");
   dlg.innerHTML=`<header class="sh-head">${onBack?shBackBtn(onBack):`<span class="mem-badge">${ic("book")}</span>`}
     <div class="sh-id"><h2>${L("Memory and brief","记忆与简述")}</h2></div>
@@ -14456,10 +14457,13 @@ function memoryDialog(opts={}){
       <textarea id="memStudio" class="mem-box" placeholder="${esc(L("Standing preferences for every project (like AGENTS.md): tone, conventions, research standards…","适用于所有项目的长期偏好（类似 AGENTS.md）：语气、惯例、研究标准…"))}">${esc(sMem)}</textarea>
     </div>
   </div>
-  <footer class="sh-foot">${onBack?"":`<button type="button" class="sh-link" data-act2="settings">${L("Settings","设置")}</button>`}<span class="sp"></span><span class="mem-status${active?" on":""}" id="memStatus" title="${esc(L("Saved in this browser and given to Copilot and the crew","保存在本浏览器，并提供给 Copilot 和团队成员"))}"><i></i><span>${active?L("Active · Saved","已生效 · 已保存"):L("Not set","未设置")}</span></span><button type="button" class="cbtn solid" data-d="close" title="${L("Done","完成")} (⌘↵)" style="height:32px;padding:0 16px;font-size:13px">${L("Done","完成")}</button></footer>`;
+  <footer class="sh-foot">${onBack?"":`<button type="button" class="sh-link" data-act2="settings">${L("Settings","设置")}</button>`}<span class="sp"></span><span class="mem-status" id="memStatus" role="status" aria-live="polite"><span></span></span><button type="button" class="cbtn solid" data-d="close" title="${L("Done","完成")} (⌘↵)" style="height:32px;padding:0 16px;font-size:13px">${L("Done","完成")}</button></footer>`;
   if(!dlg.open)dlg.showModal();const d=dlg;
   if(onBack)qs("[data-sh-back]",d)?.addEventListener("click",()=>onBack());
   const bIn=qs("#memBoard",d),sIn=qs("#memStudio",d),st=qs("#memStatus",d);
+  /* Every edit saves at once and is in use at once, so a standing "Active · Saved" said nothing (Mars, 2026-12-11).
+     The footer says "Saved" for a moment after an edit, and nothing otherwise. */
+  const flashSaved=()=>{if(!st)return;qs("span",st).textContent=L("Saved","已保存");st.classList.add("show");clearTimeout(st._t);st._t=setTimeout(()=>st.classList.remove("show"),1600)};
   const clrB=qs('[data-mem="clear-board"]',d),clrS=qs('[data-mem="clear-studio"]',d);
   const fitBox=(el,minH,maxH)=>{if(!el)return;el.style.height="auto";el.style.height=clamp(el.scrollHeight,minH,maxH)+"px"};
   const syncBtns=()=>{if(clrB)clrB.disabled=!bIn.value.trim();if(clrS)clrS.disabled=!sIn.value.trim()};
@@ -14468,8 +14472,7 @@ function memoryDialog(opts={}){
     store.set(".memory",sIn.value);
     syncBtns();fitBox(bIn,112,220);fitBox(sIn,92,170);
     renderCopilot?.();
-    const on=!!(bIn.value.trim()||sIn.value.trim());
-    if(st){st.classList.toggle("on",on);qs("span",st).textContent=on?"Saved":"Not set"}
+    flashSaved();
   };
   const projWrap=qs("[data-mem-proj]",d),projBtn=qs(".mem-proj-btn",projWrap),projPop=qs(".v-sel-pop",projWrap);
   const closeProjPop=()=>{if(projPop)projPop.hidden=true;projBtn?.setAttribute("aria-expanded","false")};
@@ -14484,12 +14487,10 @@ function memoryDialog(opts={}){
     closeProjPop();
     bIn.value=readProjMem(targetId);
     syncBtns();fitBox(bIn,112,220);
-    const on=!!(bIn.value.trim()||sIn.value.trim());
-    if(st){st.classList.toggle("on",on);qs("span",st).textContent=on?L("Active · Saved","已生效 · 已保存"):L("Not set","未设置")}
   });
   d.addEventListener("click",e=>{if(!e.target.closest("[data-mem-proj]"))closeProjPop()});
   bIn.oninput=syncMem;sIn.oninput=syncMem;
-  const consIn=qs("#memCons",d);if(consIn)consIn.onfocus=()=>checkpoint();if(consIn)consIn.oninput=()=>{board.constraints=consIn.value;board.updated=NOW();persist();fitBox(consIn,72,180)};
+  const consIn=qs("#memCons",d);if(consIn)consIn.onfocus=()=>checkpoint();if(consIn)consIn.oninput=()=>{board.constraints=consIn.value;board.updated=NOW();persist();fitBox(consIn,72,180);flashSaved()};
   qs('[data-mem="template"]',d)?.addEventListener("click",()=>newBoardDialog({apply:true}));
   [bIn,sIn].forEach(el=>el.onkeydown=e=>{if((e.metaKey||e.ctrlKey)&&e.key==="Enter"){e.preventDefault();d.close()}});
   clrB.onclick=()=>{if(!bIn.value.trim())return;if(targetId===board.id)checkpoint();bIn.value="";syncMem();toast("Cleared project memory",targetId===board.id?{undo:true}:undefined)};

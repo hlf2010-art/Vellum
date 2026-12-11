@@ -189,7 +189,7 @@ const save = async p => { await p.click('#peForm [data-pe-save]'); await p.waitF
       const t = await p.toast();
       check('the preferred model isn’t available, so the available alternative is offered with a Switch button', /Suggested model: Qwen B/.test(t) && /Switch/.test(t) && !/GPT-9/.test(t), t);
       // keep typing, then switch
-      await p.click('#cpInput'); await p.keyboard.press('Control+End'); await p.keyboard.type(' Keep the brand colours.');
+      await p.click('#cpInput'); await p.keyboard.press(process.platform==='darwin'?'Meta+ArrowDown':'Control+End'); await p.keyboard.type(' Keep the brand colours.');
       await p.evaluate(() => [...document.querySelectorAll('#toasts button')].find(b => /Switch/.test(b.textContent)).click());
       active = 'b'; await p.waitForTimeout(700);
       const sw = await p.evaluate(() => ({ v: document.getElementById('cpInput')?.value, ctx: ctxNodes().map(n => n.id), msgs: (board.copilot || []).length }));

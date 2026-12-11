@@ -109,8 +109,8 @@ const check = (name, ok, detail) => { results.push(`${ok ? 'PASS' : 'FAIL'}  ${n
   /* P0-6 cloud settings: another provider's address empties the key box */
   const p06 = await p.evaluate(async () => {
     apiCfg = { enabled: true, baseUrl: 'https://api.openai.com/v1', model: 'gpt-4o-mini', key: 'sk-secret' }; openApiDialog(); await new Promise(r => setTimeout(r, 200));
-    document.querySelector('[data-ap="openrouter"]').click(); const after = $('apiKeyIn').value;
-    document.querySelector('[data-ap="openai"]').click(); const back = $('apiKeyIn').value;
+    document.querySelector('[data-api-sel="prov"] [data-v="openrouter"]').click(); const after = $('apiKeyIn').value;
+    document.querySelector('[data-api-sel="prov"] [data-v="openai"]').click(); const back = $('apiKeyIn').value;
     const u = $('apiUrlIn'); u.value = 'https://evil.example/v1'; u.dispatchEvent(new Event('input')); const custom = $('apiKeyIn').value;
     dlg.close(); return { after, back, custom };
   });

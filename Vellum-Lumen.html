@@ -2211,6 +2211,40 @@ html[data-theme="dark"] .cp-ui{box-shadow:0 0 0 .5px var(--hair-2),0 6px 18px rg
 .v-sel-opt[aria-selected="true"]{color:var(--label);background:color-mix(in srgb,var(--focus) 14%,transparent)}
 .v-sel-opt .ico{width:13px;height:13px;color:var(--focus);flex:none;opacity:0}
 .v-sel-opt[aria-selected="true"] .ico{opacity:1}
+/* Cloud API dialog: app-drawn selects with provider marks, one field style, no native pickers or spinners */
+.api-form{display:grid;gap:14px}
+.api-row2{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:10px}
+@media (max-width:520px){.api-row2{grid-template-columns:minmax(0,1fr)}}
+.api-f{display:grid;gap:6px;align-content:start;min-width:0}
+.api-f[hidden]{display:none}
+.api-lab{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font:550 12px/1.2 var(--ui);color:var(--label-2)}
+.api-getkey{display:inline-flex;align-items:center;gap:2px;font:500 12px/1.2 var(--ui);color:var(--label-3);text-decoration:none;border-radius:var(--radius-xs);transition:color var(--d-quick)}
+.api-getkey:hover{color:var(--label)}
+.api-getkey[hidden]{display:none}
+.api-getkey .ico{width:13px;height:13px}
+.api-in{box-sizing:border-box;width:100%;height:36px;padding:0 11px;border:0;outline:0;border-radius:var(--radius-sm);background:var(--card-2);color:var(--label);font:450 13px/1.2 var(--ui);box-shadow:none;transition:box-shadow var(--d-quick),background var(--d-quick)}
+.api-in[hidden]{display:none}
+.api-in:focus,.api-in:focus-visible{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--focus) 42%,transparent)}
+.api-in::placeholder{color:var(--label-4)}
+.api-num{-moz-appearance:textfield;appearance:textfield}
+.api-num::-webkit-inner-spin-button,.api-num::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.api-hint{font:450 11.5px/1.35 var(--ui);color:var(--label-3)}
+.api-sel[hidden]{display:none}
+.api-sel .v-sel-btn{padding:0 10px 0 11px}
+.api-sel-v{display:flex;align-items:center;gap:8px;min-width:0}
+.api-sel-v b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.api-sel-v small{font:450 12px/1 var(--mono);color:var(--label-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.api-logo{width:15px;height:15px;flex:none;fill:currentColor;stroke:none;color:var(--label)}
+.api-logo-line{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;color:var(--label-2)}
+.api-sel-pop{max-height:min(320px,52vh);overflow-y:auto;scrollbar-width:thin;min-width:220px;animation:rise .16s var(--ease-out)}
+.api-opt{justify-content:flex-start;gap:9px}
+.api-opt>.ico{margin-left:auto}
+.api-opt-t{display:grid;gap:2px;min-width:0}
+.api-opt-t b{font-weight:500;color:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.api-opt-t small{font:450 11.5px/1.25 var(--ui);color:var(--label-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.api-opt:focus-visible{outline:0;background:var(--hover);color:var(--label)}
+.api-sw-row{display:flex;align-items:center;justify-content:space-between;gap:12px;font:500 13px/1.35 var(--ui);color:var(--label)}
+@media (prefers-reduced-motion:reduce){.api-sel-pop{animation:none}}
 .mem-proj-sel{position:relative;display:inline-flex;width:100%;max-width:100%}
 .mem-proj-btn{display:inline-flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:32px;padding:0 11px;border-radius:var(--radius-sm);font:500 13px/1 var(--ui);color:var(--label);background:var(--card-2);box-shadow:none;cursor:pointer;transition:background var(--d-quick),color var(--d-quick)}
 .mem-proj-btn:hover{background:var(--hover)}
@@ -5547,6 +5581,7 @@ const ICONS={
   tag:'<path d="M12.5 2H6a2 2 0 0 0-2 2v6.5a2 2 0 0 0 .58 1.42l9.5 9.5a2 2 0 0 0 2.84 0l5.16-5.16a2 2 0 0 0 0-2.84l-9.5-9.5A2 2 0 0 0 12.5 2z"/><circle cx="7.5" cy="7.5" r="1.5"/>',
 };
 const ic=(n,c="ico")=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||""}</svg>`;
+ICONS.ext='<path d="M8 16 16 8M10 8h6v6"/>';
 ICONS.prompt='<path d="M7 3.5h10a1 1 0 0 1 1 1v16l-6-4-6 4v-16a1 1 0 0 1 1-1z"/>';
 ICONS.pencil='<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>';
 ICONS.star='<path d="m12 3.8 2.5 5.1 5.6.8-4 3.9.9 5.6-5-2.6-5 2.6.9-5.6-4-3.9 5.6-.8z"/>';
@@ -9148,7 +9183,11 @@ function choseHTML(n){if(board.adopted[n.idea]!==n.id)return "";const zh=uiLang(
   return `<div class="chose${why?"":" empty"}"><span class="chose-k">${zh?"为什么选它":"Why this one"}</span><p class="aside-why" data-edit="whyYes" data-ph="${zh?"为什么选它？":"Why this one?"}" title="${zh?"双击修改":"Double-click to edit"}">${esc(why)}</p>${why?"":`<button type="button" class="aside-add" data-a="why-yes">${zh?"为什么选它？":"Why this one?"}</button>`}</div>`}
 function setAsideHTML(n){const w=setAsideFor(n);if(!w)return "";const zh=uiLang()==="zh",why=String(n.whyNot||"").trim();
   return `<div class="aside"><div class="aside-h"><span>${zh?"已搁置，选了":"Set aside for"}</span><span class="chip${lin(w)?" pg-"+lin(w):""}">${esc(w.letter||"")}</span><span class="aside-w">${esc(clip(w.title||"",48))}</span></div><p class="aside-why" data-edit="whyNot" data-ph="${zh?"为什么不选它？":"Why not this one?"}" title="${zh?"双击修改":"Double-click to edit"}">${esc(why)}</p>${why?"":`<button type="button" class="aside-add" data-a="why-not">${zh?"为什么不选它？":"Why not this one?"}</button>`}</div>`}
-function proofResults(n){const items=(n?.spec?.items||[]).filter(it=>/^(passed|failed|waiting)$/i.test(String(it.tag||"").trim()));if(!items.length)return null;const t=k=>items.filter(it=>String(it.tag).trim().toLowerCase()===k);return {passed:t("passed").length,failed:t("failed").length,waiting:t("waiting").length,failedTitles:t("failed").map(it=>it.title)}}
+/* a check's tag in either language: a Chinese proof says 通过 / 未通过 / 待测, and those count the same as Passed / Failed /
+   Waiting (the Chinese sample used to read "还没测试" with two checks passed) */
+const PROOF_TAG={passed:"passed",failed:"failed",waiting:"waiting","通过":"passed","已通过":"passed","失败":"failed","未通过":"failed","待测":"waiting","待测试":"waiting","待验证":"waiting"};
+const proofTag=it=>PROOF_TAG[String(it?.tag||"").trim().toLowerCase()]||"";
+function proofResults(n){const items=(n?.spec?.items||[]).filter(proofTag);if(!items.length)return null;const t=k=>items.filter(it=>proofTag(it)===k);return {passed:t("passed").length,failed:t("failed").length,waiting:t("waiting").length,failedTitles:t("failed").map(it=>it.title)}}
 /* Versions live inside the card (Mars, 6 Dec): an edited card keeps its earlier words and says so with one quiet "v3"
    in its footer. It opens the list; Restore puts old words back in place (today's become a version, so nothing is lost),
    Compare beside is only for when you want both on the board at once. */
@@ -11396,11 +11435,11 @@ let apiCfg=(()=>{const d=store.get(".api",null)||{};return {enabled:!!d.enabled,
   ...(d.daily===""||Number(d.daily)>0?{daily:d.daily===""?"":Math.floor(+d.daily)}:{}),...(typeof d.embedModel==="string"&&d.embedModel?{embedModel:d.embedModel}:{})}})();
 const hasApi=()=>!!(apiCfg.enabled&&apiCfg.key.trim()&&apiCfg.baseUrl.trim()&&apiCfg.model.trim());
 /* Cloud API health: what we actually observed, not what is configured.
-   k: unknown | checking | ok | auth | credits | notfound | ratelimit | busy | unreachable | error */
+   k: unknown | checking | ok | auth | credits | noquota | notfound | ratelimit | busy | unreachable | error */
 const apiCfgSig=(c=apiCfg)=>[c.baseUrl,c.model,c.key].join("\u0001");
 function apiSigHash(c=apiCfg){let h=5381;for(const ch of apiCfgSig(c))h=(h*33^ch.charCodeAt(0))>>>0;return h.toString(36)}
 let apiHealth=(()=>{try{const r=store.get(".apiHealth",null);if(r&&r.h===apiSigHash()&&Date.now()-r.at<6*3600e3&&r.k!=="unreachable"&&r.k!=="busy")return {k:r.k,sig:apiCfgSig(),at:r.at,ms:null,detail:r.detail||""}}catch{}return {k:"unknown",sig:"",at:0,ms:null,detail:""}})();
-const API_BAD=new Set(["auth","notfound","credits","unreachable","error"]);
+const API_BAD=new Set(["auth","notfound","credits","noquota","unreachable","error"]);
 const apiHostOf=u=>{try{return new URL(u).host}catch{return String(u||"").replace(/^https?:\/\//,"").split("/")[0]||"server"}};
 function apiHealthNow(){return apiHealth.sig===apiCfgSig()?apiHealth:{k:"unknown",sig:"",at:0,ms:null,detail:""}}
 const apiBad=()=>hasApi()&&API_BAD.has(apiHealthNow().k);
@@ -11412,7 +11451,7 @@ const localPref=()=>aiPref==="auto"||aiPref==="studio";
 function apiRoutable(){
   if(!hasApi()||aiPref==="studio")return false;
   const h=apiHealthNow();
-  if(h.k==="auth"||h.k==="notfound"||h.k==="credits")return false;
+  if(h.k==="auth"||h.k==="notfound"||h.k==="credits"||h.k==="noquota")return false;
   if(h.k==="unreachable"&&Date.now()-h.at<60000)return false;
   return true;
 }
@@ -11424,6 +11463,18 @@ function classifyApiStatus(status){
   if(status===429)return "ratelimit";
   if(status===503||status===529)return "busy";
   return "error";
+}
+/* The status alone misreads several real answers (2026-12-11, a Gemini free-tier key): Google says a bad key with a 400,
+   a model it no longer gives new keys with a 404, and a model the plan has no quota for (limit: 0) with a 429 that
+   used to read "rate limited, try again in a minute". Read the body too. */
+function classifyApiError(status,txt=""){
+  const t=String(txt||""),k=classifyApiStatus(status),sec=Number((t.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||0;
+  if((status===400||status===401||status===403)&&/API[_ ]?key[_ ]not[_ ]valid|API_KEY_INVALID|invalid[_ ]api[_ ]key|incorrect api key|invalid x-api-key|authentication_error/i.test(t))return {k:"auth"};
+  if((status===400||status===402||status===403||status===429)&&/credit balance|insufficient[_ ](?:balance|credits?|quota)|Arrearage|good standing/i.test(t))return {k:"credits"};
+  if(status===404&&/no longer available/i.test(t))return {k:"notfound",detail:"retired"};
+  if(status===429&&/limit:\s*0\b/.test(t))return {k:"noquota",detail:"HTTP 429"};
+  if(status===429&&/PerDay|per day|daily/i.test(t))return {k:"ratelimit",detail:"daily",sec};
+  return {k,detail:status>=200&&status<300?"":"HTTP "+status,sec};
 }
 function setApiHealth(k,{cfg=apiCfg,ms=null,detail=""}={}){
   if(apiCfgSig(cfg)!==apiCfgSig())return; // a result for settings that are no longer current
@@ -11437,19 +11488,25 @@ function setApiHealth(k,{cfg=apiCfg,ms=null,detail=""}={}){
   if(k==="unreachable")setApiHealth.t=setTimeout(()=>{try{renderCrew();if(studioPopOpen)renderStudioPop()}catch{}},60050);
   try{if(typeof studioPopOpen!=="undefined"&&studioPopOpen)renderStudioPop()}catch{}
 }
-/* One real, minimal request: proves the host answers, the key is accepted and the model exists. */
+/* One real, minimal request: proves the host answers, the key is accepted and the model exists.
+   Thinking models spend a while on "ping" before the one allowed token (Gemini 3.5 Flash took ~20 s against the old
+   12 s limit, which read as "didn't answer"): ask Gemini not to think, and wait up to 30 s. */
 async function probeApi(cfg){
   if(NOAI)return {k:"error",ms:0,detail:"demo"};
-  const t0=performance.now();
-  try{
-    const r=await fetch(`${String(cfg.baseUrl).replace(/\/+$/,"")}/chat/completions`,{
-      method:"POST",signal:timeoutSignal(12000),
+  const t0=performance.now(),gem=isGeminiApi(cfg);
+  const send=noThink=>fetch(`${String(cfg.baseUrl).replace(/\/+$/,"")}/chat/completions`,{
+      method:"POST",signal:timeoutSignal(30000),
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+cfg.key},
-      body:JSON.stringify({model:cfg.model,messages:[{role:"user",content:"ping"}],max_tokens:1,stream:false})
+      body:JSON.stringify({model:cfg.model,messages:[{role:"user",content:"ping"}],max_tokens:1,stream:false,...(noThink?{reasoning_effort:"none"}:{})})
     });
+  try{
+    let r=await send(gem),txt=r.ok?"":await r.text().catch(()=>"");
+    // a model that can't stop thinking refuses "none": ask again without it
+    if(gem&&r.status===400&&/reason|thinking|budget/i.test(txt)&&!/API[_ ]?key/i.test(txt)){r=await send(false);txt=r.ok?"":await r.text().catch(()=>"")}
     const ms=Math.round(performance.now()-t0);
     if(r.ok&&apiCfgSig(cfg)===apiCfgSig())countCloudCall();
-    return {k:classifyApiStatus(r.status),ms,detail:r.ok?"":"HTTP "+r.status};
+    const c=classifyApiError(r.status,txt);
+    return {k:c.k,ms,detail:c.detail||"",sec:c.sec||0};
   }catch(e){
     return {k:"unreachable",ms:null,detail:e?.name==="TimeoutError"||e?.name==="AbortError"?"timeout":"network"};
   }
@@ -11470,11 +11527,12 @@ function apiHealthLabel(h=apiHealthNow()){
     checking:{cls:"busy",txt:L("Checking…","检测中…"),detail:`${model} · ${host}`,tip:L(`Sending a test request to ${host}`,`正在向 ${host} 发送测试请求`)},
     ok:{cls:"ok",txt:L("Connected","已连接"),detail:`${model} · ${host}`,tip:L(`${host} answered${h.ms!=null?" in "+h.ms+" ms":""}`,`${host} 已响应${h.ms!=null?"，"+h.ms+" ms":""}`)},
     auth:{cls:"err",txt:L("Authentication failed","认证失败"),detail:`${model} · ${host}`,tip:L(`${host} rejected the API key`,`${host} 拒绝了 API 密钥`)},
-    notfound:{cls:"err",txt:L("Model not found","找不到模型"),detail:`${model} · ${host}`,tip:L(`${host} doesn't know “${apiCfg.model}”, or the URL is wrong`,`${host} 不认识「${apiCfg.model}」，或地址有误`)},
+    notfound:{cls:"err",txt:L("Model not found","找不到模型"),detail:`${model} · ${host}`,tip:h.detail==="retired"?L(`${host} no longer offers “${apiCfg.model}” to new keys. Pick another model`,`${host} 已不再向新密钥提供「${apiCfg.model}」，请换一个模型`):L(`${host} doesn't know “${apiCfg.model}”, or the URL is wrong`,`${host} 不认识「${apiCfg.model}」，或地址有误`)},
     ratelimit:{cls:"busy",txt:L("Rate limited","被限流"),detail:`${model} · ${host}`,tip:L(`${host} is reachable but asked us to slow down`,`${host} 可以连通，但要求降低请求频率`)},
     busy:{cls:"busy",txt:L("Server busy","服务器繁忙"),detail:`${model} · ${host}`,tip:L(`${host} is temporarily overloaded (${h.detail||"HTTP 503"}). Your setup looks fine; try again shortly`,`${host} 暂时过载（${h.detail||"HTTP 503"}），配置没问题，请稍后再试`)},
     unreachable:{cls:"err",txt:L("Unreachable","无法连接"),detail:`${model} · ${host}`,tip:L(`Offline, wrong URL, or blocked by the browser`,`离线、地址有误或被浏览器拦截`)},
     credits:{cls:"err",txt:L("Out of credits","额度用尽"),detail:`${model} · ${host}`,tip:L(`${host} says the account has no credits left. Top up, then test again`,`${host} 表示账户额度已用尽，充值后再检测`)},
+    noquota:{cls:"err",txt:L("Not on your plan","方案不含此模型"),detail:`${model} · ${host}`,tip:L(`Your plan has no quota for ${model} on ${host}. Pick another model or turn on billing`,`你的方案在 ${host} 上没有 ${model} 的额度，请换模型或开通付费`)},
     error:{cls:"err",txt:L("Error","出错"),detail:`${model} · ${host}`,tip:L(`${host} returned ${h.detail||"an error"}`,`${host} 返回 ${h.detail||"错误"}`)}
   }[h.k]||{cls:"",txt:"",detail:"",tip:""};
 }
@@ -11522,7 +11580,7 @@ function aiSource(){
   /* One vocabulary on the pill and in the popover: say what is wrong, not "API error" or "Offline" (which reads as no internet). */
   if(hasApi()){
     const k=apiHealthNow().k;
-    const lab={credits:L("Out of credits","额度用尽"),auth:L("Key rejected","密钥被拒绝"),notfound:L("Model not found","找不到模型"),unreachable:L("Can't reach Cloud API","无法连接云端 API")}[k]||L("Cloud API error","云端 API 出错");
+    const lab={credits:L("Out of credits","额度用尽"),noquota:L("Model not on your plan","方案不含此模型"),auth:L("Key rejected","密钥被拒绝"),notfound:L("Model not found","找不到模型"),unreachable:L("Can't reach Cloud API","无法连接云端 API")}[k]||L("Cloud API error","云端 API 出错");
     return {live:false,kind:"local",cls:"err",label:lab,title:tip};
   }
   return {live:false,kind:"local",cls:"",label:L("No AI connected","未连接 AI"),title:tip};
@@ -11684,142 +11742,183 @@ function openSearchDialog(){
     paint();
   });
 }
-/* What Test connection says for each status classifyApiStatus() (or probeApi) can return. Every key must be here:
+/* What Test connection says for each status classifyApiError() (or probeApi) can return. Every key must be here:
    a missing one used to leave the line blank (a 402 said nothing at all). */
-const API_BILLING={"openrouter.ai":"https://openrouter.ai/settings/credits","api.openai.com":"https://platform.openai.com/settings/organization/billing","generativelanguage.googleapis.com":"https://aistudio.google.com/"};
+const API_BILLING={"openrouter.ai":"https://openrouter.ai/settings/credits","api.openai.com":"https://platform.openai.com/settings/organization/billing","generativelanguage.googleapis.com":"https://aistudio.google.com/","api.deepseek.com":"https://platform.deepseek.com/top_up"};
+/* Hosts the Great Firewall blocks: from mainland China they need a proxy, so "can't reach" says so there. */
+const API_NEEDS_PROXY_CN=/(?:^|\.)(?:openai\.com|anthropic\.com|googleapis\.com|openrouter\.ai)$/i;
 function apiTestMessage(r,cfg){
-  const host=apiHostOf(cfg.baseUrl),bill=API_BILLING[host]||"";
+  const host=apiHostOf(cfg.baseUrl),bill=API_BILLING[host]||"",model=cfg.model?apiModelName(cfg.model):L("this model","这个模型");
+  const pick=apiProviderOf(cfg.baseUrl)!=="custom";   // a preset has other models to switch to
+  const hrs=r.sec>0?Math.max(1,Math.round(r.sec/3600)):0;
   const m={
     ok:{txt:L(`Connected · ${r.ms} ms`,`已连接 · ${r.ms} ms`)},
-    auth:{txt:L("Key rejected. Check that you pasted the whole key.","密钥被拒绝，请确认粘贴了完整的密钥。")},
+    auth:{txt:L("Key rejected. Check that you pasted the whole key, and that it belongs to this provider.","密钥被拒绝。请确认粘贴了完整的密钥，并且它属于这个服务商。")},
     credits:{txt:L(`Key works, but the account is out of credits. Add credits on ${host}, then test again.`,`密钥有效，但账户额度已用尽。请在 ${host} 充值后再检测。`),href:bill,link:L("Add credits","去充值")},
-    notfound:{txt:L(`Model not found on ${host}`,`${host} 上找不到这个模型`)},
-    ratelimit:{txt:L("Reachable, but rate limited. Try again in a minute.","可以连通，但被限流，请稍后再试。")},
-    busy:{txt:L(`Reachable, but the server is temporarily overloaded (${r.detail||"HTTP 503"}). Your setup looks fine — you can save and try again shortly.`,`可以连通，但对方服务器暂时繁忙（${r.detail||"HTTP 503"}）。配置没问题，可直接保存，稍后再试。`)},
-    unreachable:{txt:r.detail==="timeout"?L(`${host} didn't answer`,`${host} 没有响应`):L(`Can't reach ${host}`,`无法连接 ${host}`)},
+    notfound:{txt:r.detail==="retired"?L(`${host} no longer offers ${model} to new keys. Pick another model.`,`${host} 已不再向新密钥提供 ${model}，请换一个模型。`):L(`${host} doesn't know ${model}. Check the model ID.`,`${host} 上找不到 ${model}，请检查模型 ID。`)},
+    noquota:{txt:L(`Key works, but your plan has no quota for ${model}. ${pick?"Pick another model, or turn":"Turn"} on billing for it.`,`密钥有效，但你的方案没有 ${model} 的额度。${pick?"请换一个模型，或":"请"}为它开通付费。`),href:bill,link:L("Billing","去开通")},
+    ratelimit:{txt:r.detail==="daily"?L(`Key works, but today's quota for ${model} is used up${hrs?`; it resets in about ${hrs} h`:""}.${pick?" Another model may still have quota.":""}`,`密钥有效，但 ${model} 今天的额度已用完${hrs?`，约 ${hrs} 小时后重置`:""}。${pick?"换个模型可能还有额度。":""}`):L("Reachable, but rate limited. Try again in a minute.","可以连通，但被限流，请稍后再试。")},
+    busy:{txt:L(`Key and model are fine, but ${model} is overloaded right now (${r.detail||"HTTP 503"}). Save and try again shortly${pick?", or pick another model":""}.`,`密钥和模型都没问题，但 ${model} 现在太忙（${r.detail||"HTTP 503"}）。可以先保存，稍后再试${pick?"，或换一个模型":""}。`)},
+    unreachable:{txt:(r.detail==="timeout"?L(`${host} didn't answer within 30 s.`,`${host} 30 秒内没有响应。`):L(`Can't reach ${host}.`,`无法连接 ${host}。`))+(API_NEEDS_PROXY_CN.test(host)?L(" From mainland China it needs a proxy.","在中国大陆需要代理才能访问。"):"")},
     error:{txt:L(`${host} returned ${r.detail||"an error"}`,`${host} 返回 ${r.detail||"错误"}`)}
   }[r.k];
   return m||{txt:L(`${host} returned ${r.detail||r.k}`,`${host} 返回 ${r.detail||r.k}`)};
 }
+/* Providers people pick from. Model lists are checked against each provider's own docs (2026-12-11); "note" is the
+   one thing that helps choose. A model a plan can't use stays listed with that said, never silently dropped. */
 const API_PRESETS={
-  openai:{url:"https://api.openai.com/v1",models:[
-    {id:"gpt-6.1-sol",label:"GPT-6.1 Sol (Balanced)"},
-    {id:"gpt-6-astra",label:"GPT-6 Astra (Flagship)"},
-    {id:"gpt-6.1-terra",label:"GPT-6.1 Terra (Visual & Writing)"},
-    {id:"gpt-6-luna",label:"GPT-6 Luna (Fast)"}
+  openai:{name:"OpenAI",url:"https://api.openai.com/v1",keyUrl:"https://platform.openai.com/api-keys",ph:"sk-...",models:[
+    {id:"gpt-6.1-sol",label:"GPT-6.1 Sol",note:["Balanced","均衡"]},
+    {id:"gpt-6-astra",label:"GPT-6 Astra",note:["Flagship","旗舰"]},
+    {id:"gpt-6.1-terra",label:"GPT-6.1 Terra",note:["Visual & writing","视觉与写作"]},
+    {id:"gpt-6-luna",label:"GPT-6 Luna",note:["Fast","快速"]}
   ]},
-  openrouter:{url:"https://openrouter.ai/api/v1",models:[
-    {id:"openrouter/auto",label:"OpenRouter Auto"},
+  anthropic:{name:"Claude",url:"https://api.anthropic.com/v1",keyUrl:"https://platform.claude.com/keys/api-keys",ph:"sk-ant-...",models:[
+    {id:"claude-sonnet-5-5",label:"Claude Sonnet 5.5",note:["Balanced","均衡"]},
+    {id:"claude-opus-5-5",label:"Claude Opus 5.5",note:["Deep reasoning","深度推理"]},
+    {id:"claude-haiku-5-5",label:"Claude Haiku 5.5",note:["Fast, low cost","快速、低价"]},
+    {id:"claude-fable-5-2",label:"Claude Fable 5.2",note:["Most capable","最强"]}
+  ]},
+  gemini:{name:"Gemini",url:"https://generativelanguage.googleapis.com/v1beta/openai",keyUrl:"https://aistudio.google.com/apikey",ph:"AIza...",models:[
+    {id:"gemini-3.5-flash",label:"Gemini 3.5 Flash",note:["Free tier","免费档可用"]},
+    {id:"gemini-3.1-flash-lite",label:"Gemini 3.1 Flash-Lite",note:["Free tier, fastest","免费档可用，最快"]},
+    {id:"gemini-4-hydrogen",label:"Gemini 4 Hydrogen",note:["Often busy on free tier","免费档常繁忙"]},
+    {id:"gemini-4-carbon",label:"Gemini 4 Carbon",note:["Paid plans only","仅付费方案"]}
+  ]},
+  deepseek:{name:"DeepSeek",url:"https://api.deepseek.com",keyUrl:"https://platform.deepseek.com/api_keys",ph:"sk-...",cn:true,models:[
+    {id:"deepseek-flash",label:"DeepSeek V4.1 Flash",note:["Fast, low cost","快速、低价"]},
+    {id:"deepseek-v4-pro",label:"DeepSeek V4 Pro",note:["Deep reasoning","深度推理"]}
+  ]},
+  qwen:{name:["Qwen · China","Qwen · 中国大陆"],url:"https://dashscope.aliyuncs.com/compatible-mode/v1",keyUrl:"https://bailian.console.aliyun.com/",ph:"sk-...",cn:true,logo:"qwen",models:[
+    {id:"qwen3.7-plus",label:"Qwen3.7 Plus",note:["Balanced","均衡"]},
+    {id:"qwen4-max",label:"Qwen4 Max",note:["Flagship","旗舰"]},
+    {id:"qwen3.8-flash",label:"Qwen3.8 Flash",note:["Fast, low cost","快速、低价"]}
+  ]},
+  qwenIntl:{name:["Qwen · International","Qwen · 国际"],url:"https://dashscope-intl.aliyuncs.com/compatible-mode/v1",keyUrl:"https://modelstudio.console.alibabacloud.com/",ph:"sk-...",logo:"qwen",models:[
+    {id:"qwen3.7-plus",label:"Qwen3.7 Plus",note:["Balanced","均衡"]},
+    {id:"qwen4-max",label:"Qwen4 Max",note:["Flagship","旗舰"]},
+    {id:"qwen3.8-flash",label:"Qwen3.8 Flash",note:["Fast, low cost","快速、低价"]}
+  ]},
+  openrouter:{name:"OpenRouter",url:"https://openrouter.ai/api/v1",keyUrl:"https://openrouter.ai/keys",ph:"sk-or-...",models:[
+    {id:"openrouter/auto",label:"OpenRouter Auto",note:["Picks a model per request","按请求自动选模型"]},
     {id:"anthropic/claude-sonnet-5.5",label:"Claude Sonnet 5.5"},
     {id:"anthropic/claude-fable-5.2",label:"Claude Fable 5.2"},
     {id:"openai/gpt-6-astra",label:"GPT-6 Astra"},
     {id:"openai/gpt-6.1-sol",label:"GPT-6.1 Sol"},
     {id:"google/gemini-4-hydrogen",label:"Gemini 4 Hydrogen"},
-    {id:"google/gemini-3.8-flash",label:"Gemini 3.8 Flash"}
+    {id:"google/gemini-3.5-flash",label:"Gemini 3.5 Flash"}
   ]},
-  gemini:{url:"https://generativelanguage.googleapis.com/v1beta/openai",models:[
-    {id:"gemini-4-hydrogen",label:"Gemini 4 Hydrogen (Fast Agentic)"},
-    {id:"gemini-4-argon",label:"Gemini 4 Argon (Efficient Reasoning)"},
-    {id:"gemini-4-carbon",label:"Gemini 4 Carbon (Flagship)"},
-    {id:"gemini-3.8-flash",label:"Gemini 3.8 Flash (High-Speed)"}
-  ]},
-  custom:{url:"",models:[]}
+  custom:{name:["Custom","自定义"],url:"",models:[]}
 };
+/* Provider marks: monochrome, drawn in the text colour (Simple Icons, CC0 paths; the names stay the owners' marks). */
+const API_LOGOS={"openai":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z","anthropic":"m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z","gemini":"M11.04 19.32Q12 21.51 12 24q0-2.49.93-4.68.96-2.19 2.58-3.81t3.81-2.55Q21.51 12 24 12q-2.49 0-4.68-.93a12.3 12.3 0 0 1-3.81-2.58 12.3 12.3 0 0 1-2.58-3.81Q12 2.49 12 0q0 2.49-.96 4.68-.93 2.19-2.55 3.81a12.3 12.3 0 0 1-3.81 2.58Q2.49 12 0 12q2.49 0 4.68.96 2.19.93 3.81 2.55t2.55 3.81","deepseek":"M23.748 4.651c-.254-.124-.364.113-.512.233-.051.04-.094.09-.137.137-.372.397-.806.657-1.373.626-.829-.046-1.537.214-2.163.848-.133-.782-.575-1.248-1.247-1.548-.352-.155-.708-.311-.955-.65-.172-.24-.219-.509-.305-.774-.055-.16-.11-.323-.293-.35-.2-.031-.278.136-.356.276-.313.572-.434 1.202-.422 1.84.027 1.436.633 2.58 1.838 3.393.137.094.172.187.129.323-.082.28-.18.553-.266.833-.055.179-.137.218-.328.14a5.5 5.5 0 0 1-1.737-1.179c-.857-.828-1.631-1.743-2.597-2.46a12 12 0 0 0-.689-.47c-.985-.957.13-1.743.387-1.836.27-.098.094-.433-.778-.428-.872.003-1.67.295-2.687.685a3 3 0 0 1-.465.136 9.6 9.6 0 0 0-2.883-.101c-1.885.21-3.39 1.1-4.497 2.622C.082 8.776-.231 10.854.152 13.02c.403 2.284 1.568 4.175 3.36 5.653 1.857 1.533 3.997 2.284 6.438 2.14 1.482-.085 3.132-.284 4.994-1.86.47.234.962.328 1.78.398.629.058 1.235-.031 1.705-.129.735-.155.684-.836.418-.961-2.155-1.004-1.682-.595-2.112-.926 1.095-1.295 2.768-3.598 3.284-6.733.05-.346.115-.834.108-1.114-.004-.171.035-.238.23-.257a4.2 4.2 0 0 0 1.545-.475c1.397-.763 1.96-2.016 2.093-3.517.02-.23-.004-.467-.247-.588M11.58 18.168c-2.088-1.642-3.101-2.183-3.52-2.16-.39.024-.32.472-.234.763.09.288.207.487.371.74.114.167.192.416-.113.603-.673.416-1.842-.14-1.897-.168-1.361-.801-2.5-1.86-3.301-3.306-.775-1.393-1.225-2.888-1.299-4.482-.02-.385.094-.522.477-.592a4.7 4.7 0 0 1 1.53-.038c2.131.311 3.946 1.264 5.467 2.774.868.86 1.525 1.887 2.202 2.89.72 1.066 1.494 2.082 2.48 2.915.348.291.626.513.892.677-.802.09-2.14.109-3.055-.615zm1.001-6.44a.306.306 0 0 1 .415-.287.3.3 0 0 1 .113.074.3.3 0 0 1 .086.214c0 .17-.136.307-.308.307a.303.303 0 0 1-.306-.307m3.11 1.596c-.2.081-.4.151-.591.16a1.25 1.25 0 0 1-.798-.254c-.274-.23-.47-.358-.551-.758a1.7 1.7 0 0 1 .015-.588c.07-.327-.007-.537-.238-.727-.188-.156-.426-.199-.689-.199a.6.6 0 0 1-.254-.078.253.253 0 0 1-.114-.358 1 1 0 0 1 .192-.21c.356-.202.767-.136 1.146.016.352.144.618.408 1.001.782.392.451.462.576.685.915.176.264.336.536.446.848.066.194-.02.353-.25.45","qwen":"M23.919 14.545 20.817 9.17l1.47-2.544a.56.56 0 0 0 0-.566l-1.633-2.83a.57.57 0 0 0-.49-.283h-6.207L12.487.402a.57.57 0 0 0-.49-.284H8.732a.56.56 0 0 0-.49.284L5.139 5.775h-2.94a.56.56 0 0 0-.49.284L.077 8.887a.56.56 0 0 0 0 .567L3.18 14.83l-1.47 2.545a.56.56 0 0 0 0 .566l1.634 2.83a.57.57 0 0 0 .49.283h6.205l1.47 2.545a.57.57 0 0 0 .49.284h3.266a.57.57 0 0 0 .49-.284l3.104-5.375h2.94a.57.57 0 0 0 .49-.283l1.634-2.828a.55.55 0 0 0-.004-.568M8.733.686l1.634 2.828-1.634 2.828H21.8L20.164 9.17H7.425L5.63 6.06Zm1.306 19.801-6.205-.002 1.634-2.83h3.265L2.201 6.344h3.267q3.182 5.517 6.367 11.032zm10.124-5.66L18.53 12l-6.532 11.315-1.634-2.83c2.129-3.673 4.25-7.351 6.373-11.028h3.592l3.102 5.374z","openrouter":"M16.778 1.844v1.919q-.569-.026-1.138-.032-.708-.008-1.415.037c-1.93.126-4.023.728-6.149 2.237-2.911 2.066-2.731 1.95-4.14 2.75-.396.223-1.342.574-2.185.798-.841.225-1.753.333-1.751.333v4.229s.768.108 1.61.333c.842.224 1.789.575 2.185.799 1.41.798 1.228.683 4.14 2.75 2.126 1.509 4.22 2.11 6.148 2.236.88.058 1.716.041 2.555.005v1.918l7.222-4.168-7.222-4.17v2.176c-.86.038-1.611.065-2.278.021-1.364-.09-2.417-.357-3.979-1.465-2.244-1.593-2.866-2.027-3.68-2.508.889-.518 1.449-.906 3.822-2.59 1.56-1.109 2.614-1.377 3.978-1.466.667-.044 1.418-.017 2.278.02v2.176L24 6.014Z"};
+const apiProvName=p=>{const n=API_PRESETS[p]?.name;return Array.isArray(n)?L(n[0],n[1]):n||""};
+const apiLogo=p=>{const k=API_PRESETS[p]?.logo||p,d=API_LOGOS[k];return d?`<svg class="api-logo" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`:ic("plug","api-logo api-logo-line")};
+const apiProviderOf=u=>{const s=String(u||"").replace(/\/+$/,"");return Object.keys(API_PRESETS).find(k=>k!=="custom"&&s===API_PRESETS[k].url)||"custom"};
 /* The name people know a model by ("OpenRouter Auto", not "auto"). */
 function apiModelName(id=apiCfg.model){
   for(const p of Object.values(API_PRESETS)){const m=p.models.find(x=>x.id===id);if(m)return m.label.replace(/\s*\(.*\)$/,"")}
   return String(id||"").split("/").pop()||L("Cloud API","云端 API");
 }
+/* One select in the app's own menu style (the native one drew a system menu, Mars 2026-12-11): a button that opens a
+   listbox; arrows move, Enter picks, Escape closes the menu and not the dialog. */
+function apiSelHTML(name,label){return `<div class="v-sel api-sel" data-api-sel="${name}"><button type="button" class="api-in v-sel-btn" aria-haspopup="listbox" aria-expanded="false" aria-label="${esc(label)}"><span class="api-sel-v"></span>${ic("chev")}</button><div class="v-sel-pop api-sel-pop" role="listbox" aria-label="${esc(label)}" hidden></div></div>`}
+function bindApiSel(wrap,{options,value,onPick}){
+  const btn=qs(".v-sel-btn",wrap),pop=qs(".v-sel-pop",wrap),val=qs(".api-sel-v",btn);
+  let cur=value,opts=options;
+  const optHTML=o=>`<button type="button" class="v-sel-opt api-opt" role="option" data-v="${esc(o.v)}" aria-selected="${o.v===cur}">${o.icon||""}<span class="api-opt-t"><b>${esc(o.label)}</b>${o.sub?`<small>${esc(o.sub)}</small>`:""}</span>${ic("check")}</button>`;
+  const paint=()=>{const o=opts.find(x=>x.v===cur)||opts[0];val.innerHTML=o?`${o.icon||""}<b>${esc(o.label)}</b>${o.tail?`<small>${esc(o.tail)}</small>`:""}`:"";pop.innerHTML=opts.map(optHTML).join("")};
+  const close=(focus)=>{pop.hidden=true;btn.setAttribute("aria-expanded","false");if(focus)btn.focus()};
+  const open=()=>{qsa(".api-sel-pop",wrap.closest("dialog")).forEach(p=>{if(p!==pop){p.hidden=true;p.previousElementSibling?.setAttribute("aria-expanded","false")}});
+    pop.hidden=false;btn.setAttribute("aria-expanded","true");place();(qs('[aria-selected="true"]',pop)||qs(".api-opt",pop))?.focus({preventScroll:true})};
+  /* fixed to the viewport, so a long list is never clipped by the dialog's own scroll box; opens upward when there is
+     more room above */
+  const place=()=>{const r=btn.getBoundingClientRect(),w=Math.max(r.width,220),below=innerHeight-r.bottom-16,above=r.top-16,need=Math.min(pop.scrollHeight,320),up=below<need&&above>below;
+    Object.assign(pop.style,{position:"fixed",left:Math.round(clamp(r.left,8,innerWidth-w-8))+"px",right:"auto",width:Math.round(w)+"px",top:up?"auto":Math.round(r.bottom+5)+"px",bottom:up?Math.round(innerHeight-r.top+5)+"px":"auto",maxHeight:Math.round(Math.max(140,Math.min(320,up?above:below)))+"px"})};
+  wrap.closest("dialog")?.addEventListener("scroll",()=>{if(!pop.hidden)close()},true);
+  btn.onclick=e=>{e.stopPropagation();pop.hidden?open():close()};
+  btn.onkeydown=e=>{if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();open()}};
+  pop.onclick=e=>{const o=e.target.closest(".api-opt");if(!o)return;e.stopPropagation();cur=o.dataset.v;paint();close(true);onPick?.(cur)};
+  pop.onkeydown=e=>{const all=qsa(".api-opt",pop),i=all.indexOf(document.activeElement);
+    if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close(true)}
+    else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();all[(i+(e.key==="ArrowDown"?1:-1)+all.length)%all.length]?.focus()}
+    else if(e.key==="Tab")close()};
+  paint();
+  return {get:()=>cur,set:(v,o)=>{if(o)opts=o;cur=v;paint()},close};
+}
 function openApiDialog(){
-  const presets=API_PRESETS;
-  const detectProv=u=>Object.keys(presets).find(k=>k!=="custom"&&u.replace(/\/+$/,"")===presets[k].url)||"custom";
-  let curProv=detectProv(apiCfg.baseUrl||"");
-  openDialog(L("Cloud API","云端 API"),`<div style="display:grid;gap:10px">
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button type="button" class="sh-btn" data-ap="openai">OpenAI</button>
-      <button type="button" class="sh-btn" data-ap="openrouter">OpenRouter</button>
-      <button type="button" class="sh-btn" data-ap="gemini">Gemini</button>
-      <button type="button" class="sh-btn" data-ap="custom">${L("Custom","自定义")}</button>
+  const presets=API_PRESETS,order=["openai","anthropic","gemini","deepseek","qwen","qwenIntl","openrouter","custom"];
+  let curProv=apiProviderOf(apiCfg.baseUrl||"");
+  /* nothing set up yet: start on the provider's first model, not on the stored default's ID under "Other model ID…" */
+  const fresh=!apiCfg.key.trim();
+  const lab=(t,extra="")=>`<span class="api-lab">${t}${extra}</span>`;
+  openDialog(L("Cloud API","云端 API"),`<div class="api-form">
+    <div class="api-row2">
+      <div class="api-f">${lab(L("Provider","服务商"))}${apiSelHTML("prov",L("Provider","服务商"))}</div>
+      <div class="api-f">${lab(L("Model","模型"))}${apiSelHTML("model",L("Model","模型"))}
+        <input id="apiModelCustom" class="api-in mcp-mono" hidden value="${esc(apiCfg.model)}" placeholder="${esc(L("Model ID","模型 ID"))}" aria-label="${esc(L("Model ID","模型 ID"))}" spellcheck="false" autocomplete="off"></div>
     </div>
-    <label style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">${L("Base URL","接口地址")}
-      <input id="apiUrlIn" class="mem-box" style="min-height:36px;height:36px;padding:7px 10px" value="${esc(apiCfg.baseUrl)}" placeholder="https://api.openai.com/v1">
-    </label>
-    <div style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">${L("Model","模型")}
-      <select id="apiModelSel" class="mem-box" style="min-height:36px;height:36px;padding:6px 10px"></select>
-      <input id="apiModelCustom" class="mem-box" style="min-height:36px;height:36px;padding:7px 10px;display:none" value="${esc(apiCfg.model)}" placeholder="${esc(L("Model ID","模型 ID"))}">
-    </div>
-    <label style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">${L("API key (kept on this device only)","API 密钥（只存在这台设备上）")}
-      <input id="apiKeyIn" type="password" class="mem-box" style="min-height:36px;height:36px;padding:7px 10px" value="${esc(apiCfg.key)}" placeholder="sk-...">
-    </label>
-    <label style="display:grid;gap:4px;font:550 12px/1 var(--ui);color:var(--label-2)">${L("Daily call limit","每日调用上限")}
-      <input id="apiDailyIn" type="number" min="1" step="1" inputmode="numeric" class="mem-box" style="min-height:36px;height:36px;padding:7px 10px" value="${apiCfg.daily>0?esc(String(apiCfg.daily)):""}" placeholder="${esc(L("Empty: 20 a day on Gemini (free tier), no limit elsewhere","留空：Gemini 每天 20 次（免费档），其他不限"))}">
-      <span style="font:500 11px/1.35 var(--ui);color:var(--label-3)">${L("Paid plan? Enter its limit.","付费方案请填上限。")}</span>
-    </label>
-    <label style="display:flex;align-items:center;gap:8px;font:500 13px/1 var(--ui);color:var(--label)">
-      <input id="apiEnIn" type="checkbox" ${apiCfg.enabled?"checked":""}> ${L("Use the cloud API when local can’t, or for heavy work","本地不行或重活时用云端 API")}
-    </label>
+    <label class="api-f" id="apiUrlF">${lab(L("Base URL","接口地址"))}<input id="apiUrlIn" class="api-in mcp-mono" value="${esc(apiCfg.baseUrl)}" placeholder="https://.../v1" spellcheck="false" autocomplete="off"></label>
+    <div class="api-f">${lab(L("API key","API 密钥"),`<a id="apiKeyLink" class="api-getkey" target="_blank" rel="noopener" hidden>${L("Get a key","获取密钥")}${ic("ext","ico")}</a>`)}
+      <input id="apiKeyIn" type="password" class="api-in" value="${esc(apiCfg.key)}" placeholder="sk-..." aria-label="${esc(L("API key","API 密钥"))}" autocomplete="off" spellcheck="false">
+      <small class="api-hint">${L("Kept on this device only.","只存在这台设备上。")}</small></div>
+    <label class="api-f">${lab(L("Daily call limit","每日调用上限"))}
+      <input id="apiDailyIn" type="number" min="1" step="1" inputmode="numeric" class="api-in api-num" value="${apiCfg.daily>0?esc(String(apiCfg.daily)):""}">
+      <small class="api-hint" id="apiDailyHint"></small></label>
+    <div class="api-sw-row"><span id="apiEnL">${L("Use the cloud API when local can’t, or for heavy work","本地不行或重活时用云端 API")}</span><button type="button" id="apiEnIn" class="sys-sw" role="switch" aria-checked="${!!apiCfg.enabled}" aria-labelledby="apiEnL"></button></div>
     <div class="dlg-foot">
       <span id="apiTestOut" class="dlg-foot-status" role="status" aria-live="polite"></span>
       <div class="dlg-foot-acts">
-        <button type="button" class="sh-btn" data-api-test>${L("Test connection","检测连接")}</button>
         <button type="button" class="sh-btn" data-api-clear>${L("Clear","清除")}</button>
+        <button type="button" class="sh-btn" data-api-test>${L("Test connection","检测连接")}</button>
         <button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-api-save>${L("Save","保存")}</button>
       </div>
     </div>
   </div>`,d=>{
-    const sel=$("apiModelSel"),customIn=$("apiModelCustom"),urlIn=$("apiUrlIn");
-    const syncCustomVis=()=>{
-      const isCust=curProv==="custom"||sel.value==="__custom__";
-      customIn.style.display=isCust?"block":"none";
-      sel.style.display=curProv==="custom"?"none":"block";
+    const urlIn=$("apiUrlIn"),keyIn=$("apiKeyIn"),customIn=$("apiModelCustom"),enIn=$("apiEnIn"),out=$("apiTestOut");
+    const OTHER="__custom__";
+    const modelOpts=prov=>[...(presets[prov]?.models||[]).map(m=>({v:m.id,label:m.label,sub:m.note?L(m.note[0],m.note[1]):"",tail:""})),{v:OTHER,label:L("Other model ID…","其他模型 ID…")}];
+    const provOpts=order.map(k=>({v:k,label:apiProvName(k),icon:apiLogo(k),sub:presets[k].cn?L("Works in mainland China","中国大陆可直连"):""}));
+    const clearOut=()=>{out.textContent="";out.style.color=""};
+    const syncVis=()=>{
+      const isCust=curProv==="custom",other=isCust||modelSel.get()===OTHER;
+      $("apiUrlF").hidden=!isCust;customIn.hidden=!other;
+      qs('[data-api-sel="model"]',d).hidden=isCust;
+      const p=presets[curProv],a=$("apiKeyLink");a.hidden=!p?.keyUrl;if(p?.keyUrl)a.href=p.keyUrl;
+      keyIn.placeholder=p?.ph||"sk-...";
+      $("apiDailyHint").textContent=isGeminiApi({baseUrl:urlIn.value})?L("Empty: 20 a day, Gemini's free tier. On a paid plan, enter its limit.","留空：每天 20 次（Gemini 免费档）。付费方案请填上限。"):L("Empty: no limit.","留空：不限。");
     };
-    const renderModels=(prov,preferred)=>{
-      curProv=prov;
-      d.querySelectorAll("[data-ap]").forEach(b=>{
-        const active=b.dataset.ap===prov;
-        b.style.background=active?"var(--act)":"";
-        b.style.color=active?"var(--on-act)":"";
-      });
-      const list=presets[prov]?.models||[];
-      sel.innerHTML=list.map(m=>`<option value="${esc(m.id)}">${esc(m.label)} — ${esc(m.id)}</option>`).join("")+`<option value="__custom__">${esc(L("Other model ID…","其他模型 ID…"))}</option>`;
-      if(prov==="custom"){
-        sel.value="__custom__";
-        if(preferred)customIn.value=preferred;
-      }else if(preferred&&list.some(m=>m.id===preferred)){
-        sel.value=preferred;
-      }else if(preferred&&!list.some(m=>m.id===preferred)){
-        sel.value=list[0]?.id||"__custom__";
-      }else if(list.length){
-        sel.value=list[0].id;
-      }
-      syncCustomVis();
-    };
-    sel.onchange=()=>{if(sel.value==="__custom__")customIn.focus();syncCustomVis()};
+    const modelSel=bindApiSel(qs('[data-api-sel="model"]',d),{options:modelOpts(curProv),value:OTHER,onPick:v=>{if(v===OTHER){customIn.hidden=false;customIn.focus()}syncVis();clearOut()}});
+    const setModels=(prov,preferred)=>{const list=presets[prov]?.models||[];const v=list.some(m=>m.id===preferred)?preferred:prov==="custom"?OTHER:(preferred&&!list.length?OTHER:list[0]?.id||OTHER);
+      modelSel.set(v,modelOpts(prov));if(v===OTHER&&preferred)customIn.value=preferred};
     /* A key belongs to the host it was made for: pointing the address at another host empties the key box, so one
        provider's key is never tested or saved against another address; coming back brings the saved key back. */
-    const keyIn=$("apiKeyIn"),hostOf=u=>{try{return new URL(u).host.toLowerCase()}catch{return ""}};
+    const hostOf=u=>{try{return new URL(u).host.toLowerCase()}catch{return ""}};
     let keyHost=hostOf(apiCfg.baseUrl);
-    keyIn.addEventListener("input",()=>{keyHost=hostOf(urlIn.value)});
+    keyIn.addEventListener("input",()=>{keyHost=hostOf(urlIn.value);clearOut()});
     const syncKey=()=>{const h=hostOf(urlIn.value);if(h===keyHost)return;
       if(h&&h===hostOf(apiCfg.baseUrl)&&apiCfg.key){keyIn.value=apiCfg.key;keyHost=h}else{keyIn.value="";keyHost=h}};
-    urlIn.oninput=()=>{const p=detectProv(urlIn.value);if(p!==curProv)renderModels(p,sel.value==="__custom__"?customIn.value:sel.value);syncKey()};
-    d.querySelectorAll("[data-ap]").forEach(b=>b.onclick=()=>{
-      const prov=b.dataset.ap,p=presets[prov];
-      if(prov!=="custom")urlIn.value=p.url;
-      renderModels(prov,p.models[0]?.id||customIn.value);syncKey();
-      $("apiEnIn").checked=true;
-    });
-    renderModels(curProv,apiCfg.model);
+    const provSel=bindApiSel(qs('[data-api-sel="prov"]',d),{options:provOpts,value:curProv,onPick:prov=>{
+      if(prov===curProv)return;curProv=prov;const p=presets[prov];
+      if(prov!=="custom")urlIn.value=p.url;else{urlIn.value="";customIn.value=""}
+      setModels(prov,p.models[0]?.id||"");syncKey();enIn.setAttribute("aria-checked","true");syncVis();clearOut();
+      if(prov==="custom")urlIn.focus();
+    }});
+    urlIn.oninput=()=>{const p=apiProviderOf(urlIn.value);if(p!=="custom"&&p!==curProv){curProv=p;provSel.set(p);setModels(p,modelSel.get()===OTHER?customIn.value:modelSel.get())}syncKey();syncVis();clearOut()};
+    customIn.oninput=clearOut;
+    enIn.onclick=()=>enIn.setAttribute("aria-checked",String(enIn.getAttribute("aria-checked")!=="true"));
+    d.addEventListener("click",e=>{if(!e.target.closest(".api-sel"))qsa(".api-sel-pop",d).forEach(p=>{p.hidden=true;p.previousElementSibling?.setAttribute("aria-expanded","false")})});
+    setModels(curProv,fresh?"":apiCfg.model);syncVis();
     qs("[data-api-clear]",d).onclick=()=>{apiCfg={enabled:false,baseUrl:"https://api.openai.com/v1",model:"gpt-6.1-sol",key:""};store.set(".api",apiCfg);if(aiPref==="api")setAiPref("auto");else renderCrew();d.close()};
-    const formCfg=()=>{const dl=parseInt($("apiDailyIn").value,10);return {enabled:$("apiEnIn").checked,baseUrl:urlIn.value.trim().replace(/\/+$/,""),model:(curProv==="custom"||sel.value==="__custom__")?customIn.value.trim():sel.value,key:$("apiKeyIn").value.trim(),...(dl>0?{daily:dl}:{}),...(apiCfg.embedModel?{embedModel:apiCfg.embedModel}:{})}};
+    const formCfg=()=>{const dl=parseInt($("apiDailyIn").value,10),mv=modelSel.get();return {enabled:enIn.getAttribute("aria-checked")==="true",baseUrl:urlIn.value.trim().replace(/\/+$/,""),model:(curProv==="custom"||mv===OTHER)?customIn.value.trim():mv,key:keyIn.value.trim(),...(dl>0?{daily:dl}:{}),...(apiCfg.embedModel?{embedModel:apiCfg.embedModel}:{})}};
     let lastTest=null;
     qs("[data-api-test]",d).onclick=async()=>{
-      const cfg=formCfg(),out=$("apiTestOut"),btn=qs("[data-api-test]",d);
-      if(!cfg.baseUrl||!cfg.model||!cfg.key){out.textContent=L("Fill in URL, model and key first","请先填写地址、模型和密钥");out.style.color="var(--D)";return}
+      const cfg=formCfg(),btn=qs("[data-api-test]",d);
+      if(!cfg.baseUrl||!cfg.model||!cfg.key){const miss=!cfg.key?L("Paste your API key first.","请先粘贴 API 密钥。"):!cfg.model?L("Enter a model ID first.","请先填写模型 ID。"):L("Enter the base URL first.","请先填写接口地址。");out.textContent=miss;out.style.color="var(--D)";(!cfg.key?keyIn:!cfg.model?customIn:urlIn).focus();return}
       btn.disabled=true;out.style.color="var(--label-3)";out.textContent=L("Testing…","检测中…");
-      const r=await probeApi(cfg);btn.disabled=false;
+      const slow=setTimeout(()=>{if(btn.disabled)out.textContent=L("Testing… some models think before answering, this can take up to 30 s.","检测中…有些模型会先思考再回答，最多可能要 30 秒。")},5000);
+      const r=await probeApi(cfg);clearTimeout(slow);btn.disabled=false;
       lastTest={sig:apiCfgSig(cfg),r};
-      const host=apiHostOf(cfg.baseUrl);
       const msg=apiTestMessage(r,cfg);
       out.textContent=msg.txt;
       if(msg.href){out.append(" ");const a=document.createElement("a");a.href=msg.href;a.target="_blank";a.rel="noopener";a.textContent=msg.link;a.style.color="inherit";a.style.textDecoration="underline";out.append(a)}
@@ -13499,6 +13598,8 @@ function apiStatusError(status,k,sec=0){
   const m={credits:L(`Cloud API is out of credits (HTTP ${status})`,`云端 API 额度用尽（HTTP ${status}）`),
     auth:L(`Cloud API rejected the key (HTTP ${status})`,`云端 API 拒绝了密钥（HTTP ${status}）`),
     notfound:L(`Cloud API doesn't know this model (HTTP ${status})`,`云端 API 找不到该模型（HTTP ${status}）`),
+    retired:L(`Cloud API no longer offers this model to new keys (HTTP ${status}); pick another in Settings › Model`,`云端 API 已不再向新密钥提供该模型（HTTP ${status}），请在 设置 › 模型 里换一个`),
+    noquota:L(`Your plan has no quota for this model (HTTP ${status}); pick another in Settings › Model`,`你的方案没有该模型的额度（HTTP ${status}），请在 设置 › 模型 里换一个`),
     ratelimit:L(`Cloud API is rate limited (HTTP ${status})`,`云端 API 被限流（HTTP ${status}）`),
     busy:L(`Cloud API is temporarily overloaded (HTTP ${status})`,`云端 API 服务器繁忙（HTTP ${status}）`),
     daily:hrs?L(`Cloud API's daily quota is used up (HTTP ${status}); it resets in about ${hrs} h`,`云端 API 今日额度已用完（HTTP ${status}），约 ${hrs} 小时后重置`):L(`Cloud API's daily quota is used up (HTTP ${status}); it resets tomorrow`,`云端 API 今日额度已用完（HTTP ${status}），明天重置`)}[k];
@@ -13788,6 +13889,10 @@ async function apiChatOnce({system,prompt,messages,images=[],json=false,maxToken
     const room=json||maxTokens>=1200;
     const body={model:apiCfg.model,messages:msgs,stream:true,temperature:STANCE_TEMP[stance]?.[json?"json":"text"]??0.45,max_tokens:Math.min(8192,maxTokens+(room?4096:0))};
     if(json)body.response_format={type:"json_object"};
+    /* Claude's OpenAI-compatible endpoint returns 400 for a temperature below 1 on Claude 4.7 and later and for any
+       response_format but a strict json_schema (platform.claude.com, OpenAI SDK compatibility): leave both out; the
+       JSON ask is in the prompt already and readChatStream parses it either way. */
+    if(/(^|\.)anthropic\.com$/i.test(apiHostOf(apiCfg.baseUrl))){delete body.temperature;delete body.response_format}
     const send=()=>fetch(`${apiCfg.baseUrl.replace(/\/+$/,"")}/chat/completions`,{
       method:"POST",signal:ctrl.signal,
       headers:{"Content-Type":"application/json","Authorization":"Bearer "+apiCfg.key},
@@ -13801,7 +13906,9 @@ async function apiChatOnce({system,prompt,messages,images=[],json=false,maxToken
          A daily 429 does not clear today: say so instead of waiting. */
       for(let tries=0;(r.status===429||r.status===503||r.status===529)&&tries<2;tries++){
         const busy=r.status===503||r.status===529;
-        const txt=await r.text().catch(()=>"");
+        const txt=await r.text().catch(()=>"");r._txt=txt;
+        // a model the plan has no quota for (limit: 0) never clears by waiting, and other models still may: not a day out
+        if(!busy&&/limit:\s*0\b/.test(txt))break;
         if(!busy&&/PerDay|per day|daily/i.test(txt)){const sec=Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||0;markCloudOut(sec);throw apiStatusError(429,"daily",sec)}
         const ra=Number(r.headers.get("retry-after"))||Number((txt.match(/"retryDelay"\s*:\s*"([\d.]+)s"/)||[])[1])||0;
         // a silent empty 503 on loopback (no body, no Retry-After) means an unavailable local stub, not transient cloud load
@@ -13816,9 +13923,9 @@ async function apiChatOnce({system,prompt,messages,images=[],json=false,maxToken
     let res=await sendWithRetry();
     if(!res.ok){
       // Only definite setup problems change the connection status; a passing 5xx/429 is the call's own error.
-      const k=classifyApiStatus(res.status);
-      if(k==="auth"||k==="notfound"||k==="credits")setApiHealth(k,{cfg:sentCfg,detail:"HTTP "+res.status});
-      throw apiStatusError(res.status,k);
+      const c=classifyApiError(res.status,res._txt??await res.text().catch(()=>"")),k=c.k;
+      if(k==="auth"||k==="notfound"||k==="credits"||k==="noquota")setApiHealth(k,{cfg:sentCfg,detail:c.detail==="retired"?"retired":"HTTP "+res.status});
+      throw apiStatusError(res.status,c.detail==="retired"?"retired":k);
     }
     setApiHealth("ok",{cfg:sentCfg,ms:Math.round(performance.now()-t0)});
     countCloudCall();
@@ -19367,7 +19474,7 @@ function syncCopilotContext(){
   if(cc)cc.innerHTML=renderCopilotCompCards(ctx);
   if(!(board.copilot||[]).length){
     const ch=qs("#copilotPanel .cp-chips");
-    if(ch)ch.innerHTML=copilotStarterChips().map(c=>`<button type="button" class="cp-chip" data-cp-chip="${esc(c)}">${esc(c)}</button>`).join("");
+    if(ch)ch.innerHTML=cpChipsHTML(cpChipsNow());
   }
 }
 function paintCopilotHeader(){
@@ -19761,9 +19868,7 @@ function renderCopilot(){
   const prevInp=$("cpInput"),draft=prevInp?prevInp.value:"",hadFocus=prevInp===document.activeElement;
   const ctx=ctxNodes(),src=aiSource(),msgs=board.copilot||[],extAll=mcpBoardCtx(),extActive=mcpActiveItems();
   const ctxLabel=ctx.length?(ctx.length===1?titleOf(ctx[0]):`${ctx.length} cards selected`):`Whole board · ${board.nodes.filter(n=>n.status==="ink").length} cards`;
-  const lastAi=[...msgs].reverse().find(m=>m.role==="ai"&&m.chips?.some(isValidCopilotChip));
-  const validSavedChips=lastAi?.chips?.filter(isValidCopilotChip)||[];
-  const chips=(msgs.length&&validSavedChips.length?validSavedChips:null)||copilotStarterChips();
+  const chips=cpChipsNow(msgs);
   const compCards= `<div class="cp-comp-cards" id="cpCompCards">${renderCopilotCompCards(ctx)}</div>`;
   const extPills=extAll.length?`<div class="cp-ext" id="cpExtCtx"><span class="cp-ext-lbl">MCP (${extActive.length})</span>${extAll.map(it=>{const m=mcpMeta(it.provider),on=it.active!==false;return `<div class="cp-ext-pill${on?"":" muted"}" style="--mc:${m.color}"><span class="cp-ext-dot"></span><button type="button" class="cp-ext-tog" data-cp-ext-tog="${esc(it.id)}" title="${esc(`${m.name}: ${it.title} — click to ${on?"mute":"activate"}`)}"><span>${esc(m.short)}: ${esc(it.title)}</span></button><button type="button" class="cp-ext-act" data-cp-ext-view="${esc(it.id)}" title="Preview">${ic("eye")}</button><button type="button" class="cp-ext-act" data-cp-ext-pin="${esc(it.id)}" title="Pin to canvas">${ic("plus")}</button><button type="button" class="cp-ext-act" data-cp-ext-del="${esc(it.id)}" title="Detach">${ic("x")}</button></div>`}).join("")}</div>`:`<div class="cp-ext" id="cpExtCtx"></div>`;
   p.setAttribute("aria-label",`Copilot · ${board.title||L("Untitled board","未命名画板")}`);p.innerHTML=`<header class="cp-head">
@@ -19775,7 +19880,7 @@ function renderCopilot(){
       <button type="button" class="cp-iconbtn" data-cp="close" title="${Lang("Close · ⌘.","关闭 · ⌘.")}" aria-label="${Lang("Close Copilot","关闭 Copilot")}">${ic("x")}</button>
     </header>
     <div class="cp-msgs" id="cpMsgs">${msgs.length?msgs.map(m=>cpMarkNew(renderCopilotMsg(m),cpRiseAt(m))).join(""):copilotEmptyHTML()}</div>
-    <div class="cp-chips">${chips.map(c=>`<button type="button" class="cp-chip" data-cp-chip="${esc(c)}">${esc(c)}</button>`).join("")}</div>
+    <div class="cp-chips">${cpChipsHTML(chips)}</div>
     <footer class="cp-foot">${cpTarget?`<div class="cp-target" id="cpTarget"><span class="mk">${AGENTS[cpTarget].mk}</span><span>${L("Asking","正在问")} <b>${esc(AGENTS[cpTarget].name)}</b></span><button type="button" data-cp-untarget aria-label="${L("Ask Copilot instead","改问 Copilot")}" title="${L("Ask Copilot instead","改问 Copilot")}">${ic("x")}</button></div>`:""}${compCards}${extPills}<div id="cpQueue" class="q-list cp-q" aria-live="polite"></div><form id="cpForm" class="cp-box" autocomplete="off">
       <span class="cp-plus-wrap"><button type="button" class="lbtn" id="cpFileBtn" title="${Lang("Add","添加")}" aria-label="${Lang("Add files or sources","添加文件或数据源")}" aria-haspopup="menu">${ic("plus")}</button>
         <div class="cp-plus-pop" role="menu" hidden><button type="button" role="menuitem" data-cp-plus="files">${ic("fileImg")}${L("Upload files or images","上传文件或图片")}</button><button type="button" role="menuitem" data-cp-plus="source">${ic("plug")}${L("Add from Notion, GitHub or Figma","从 Notion、GitHub 或 Figma 添加")}</button></div></span>
@@ -19808,9 +19913,21 @@ function renderCopilot(){
   if($("cpEnhBtn"))$("cpEnhBtn").onclick=()=>polishCopilotInput();
 }
 function syncCpSend(){syncSendOrStop($("cpSendBtn"),$("cpStopBtn"),{busy:copilotStreaming,hasText:!!$("cpInput")?.value.trim(),stopLabel:Lang("Stop response","停止回答"),queueLabel:Lang("Queue message","排队发送")})}
+/* quick replies answer the newest reply only: once one is picked (or anything is sent or queued) they go, and while
+   an answer is on its way there are none. Taking a queued message back brings them back, since nothing was sent.
+   A reply with none of its own falls back to the board's starters, minus anything the person already sent. */
+function cpChipsNow(msgs=board.copilot||[]){
+  if(copilotStreaming||cpQueue.length||msgs.at(-1)?.streaming)return [];
+  const last=msgs.at(-1),own=last?.role==="ai"?(last.chips||[]).filter(isValidCopilotChip):[];
+  const sent=new Set(msgs.filter(m=>m.role==="user").map(m=>String(m.text||"").trim()));
+  return (own.length?own:copilotStarterChips()).filter(c=>!sent.has(String(c).trim()));
+}
+function cpChipsHTML(chips){return chips.map(c=>`<button type="button" class="cp-chip" data-cp-chip="${esc(c)}">${esc(c)}</button>`).join("")}
+function paintCpChips(){const ch=qs("#copilotPanel .cp-chips");if(ch)ch.innerHTML=cpChipsHTML(cpChipsNow())}
 function renderCopilotQueue(){
   const host=$("cpQueue");if(!host)return;
   host.innerHTML=renderQueueHTML(cpQueue,{attr:"cpq",paused:cpQueuePaused&&!copilotStreaming,showRun:cpQueuePaused&&!copilotStreaming});
+  paintCpChips();
 }
 function stopCopilot(){
   if(cpQueue.length)cpQueuePaused=true;
@@ -20312,7 +20429,7 @@ function cpAckLine(steps){
   const parts=steps.filter(s=>!s.handoff).map(s=>`${traceActorInfo(s.to).name} ${verb(s.to)}`);
   const rev=steps.find(s=>s.handoff);if(rev)parts.push(L(`${traceActorInfo(rev.to).name} reviews it`,`${traceActorInfo(rev.to).name} 复核`));
   const en=parts.length>1?parts.slice(0,-1).join(", ")+", then "+parts.at(-1):parts[0]||"";
-  return L(`On it: ${en}. I'll report back here.`,`好，我来安排：${parts.join("，然后")}。做完在这里告诉你。`);
+  return L(`On it: ${en}. I'll report back here.`,`好，我来安排：${parts.map((p,i)=>i?"，然后"+(/^[A-Za-z0-9]/.test(p)?" ":"")+p:p).join("")}。做完在这里告诉你。`);
 }
 function cpIsLocal(){return autoPlan("light").order[0]==="studio"}
 const CP_REVIEW_PROTOCOL=`Review protocol: after your bullets, end with exactly these four lines:
@@ -20909,7 +21026,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
     cpTask?.done();
     if(left()){saveBoardQuiet(home);syncCpSend();return} // the queue was this board's and was cleared on the way out
     renderCopilot();persist();
-    if(!cpQueuePaused&&cpQueue.length){const next=cpQueue.shift();renderCopilotQueue();setTimeout(()=>sendCopilotMessage(next.text,next.ctxIds),60)}
+    if(!cpQueuePaused&&cpQueue.length){const next=cpQueue.shift();setTimeout(()=>{sendCopilotMessage(next.text,next.ctxIds);renderCopilotQueue()},60)} // repaint once it is sent: now would flash the chips for 60 ms
   }
 }
 async function applyCopilotProposal(msgId,idx){

@@ -121,7 +121,8 @@ kbd{font:500 11px/1 var(--ui);padding:3px 5px;border-radius:var(--radius-chip);b
 /* ── the board ───────────────────────────────────────────────────────── */
 #app{position:fixed;inset:0;overflow:hidden;overflow:clip}
 #wall{position:absolute;inset:0;overflow:hidden;overflow:clip;touch-action:none;cursor:default;background:radial-gradient(110% 85% at 50% 45%,var(--canvas-lift),var(--canvas) 70%)}
-#wall.panning,#wall.hand{cursor:grab}
+#wall.hand,#wall.hand *{cursor:grab!important}
+#wall.panning,#wall.panning *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}
 #dots{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(var(--dot) .95px,transparent 1.15px)}
 #grain{display:none}
 #world{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
@@ -2601,7 +2602,7 @@ html.keys-pc .card.note.is-editing .foot-r::before{content:"Ctrl+Enter done · "
 /* a sticky being written can still be moved: from anywhere while it is empty, from its edge or grip once it has words */
 .card.note.is-editing:not(.sketch) .in{cursor:grab}
 .card.note.is-editing.is-empty:not(.sketch) h4[contenteditable="true"]{cursor:grab}
-body.is-dragging-card .card.note.is-editing,body.is-dragging-card .card.note.is-editing *{cursor:grabbing!important}
+body.is-dragging-card:not(.snap-skip) #wall,body.is-dragging-card:not(.snap-skip) #wall *{cursor:grabbing!important}
 .note-grip{position:absolute;z-index:2;top:2px;left:50%;width:40px;height:14px;margin-left:-20px;border-radius:var(--radius-xs);cursor:grab;opacity:0;pointer-events:none;transition:opacity .18s var(--ease),background .15s}
 .note-grip::before{content:"";position:absolute;left:11px;right:11px;top:3px;height:8px;background:radial-gradient(circle,var(--note-ink,var(--label-3)) 1px,transparent 1.4px) 0 0/6px 4px;opacity:.6}
 .card.note.is-editing:not(.sketch) .note-grip{opacity:.7;pointer-events:auto}
@@ -2894,8 +2895,8 @@ dialog.sheet:focus{outline:none}
 .adv-pop{position:fixed;z-index:36;width:min(364px,calc(100vw - 24px));max-height:min(490px,74vh);display:flex;flex-direction:column;border-radius:var(--radius-control);background:var(--orn);-webkit-backdrop-filter:blur(28px) saturate(1.5);backdrop-filter:blur(28px) saturate(1.5);box-shadow:inset 0 1px 0 var(--glass-hi),0 0 0 .5px var(--hair-2),0 22px 48px -14px rgba(0,0,0,.48);animation:ornIn .22s var(--bouncy)}
 .adv-pop[hidden]{display:none}
 /* spot comments: a numbered pin on one spot of an image or a prototype, and its thread */
-.wall.commenting,.wall.commenting .card{cursor:crosshair}
-.wall.commenting .card .thumb .open{display:none}
+#wall.commenting,#wall.commenting .card{cursor:crosshair}
+#wall.commenting .card .thumb .open{display:none}
 .spot-layer{position:absolute;inset:0;z-index:5;pointer-events:none}
 .spot{position:absolute;pointer-events:auto;width:26px;height:26px;margin:-26px 0 0 0;padding:0;border-radius:calc(13px*var(--sq,1)) calc(13px*var(--sq,1)) calc(13px*var(--sq,1)) 3px;display:grid;place-items:center;background:var(--label);color:var(--card);font:650 12px/1 var(--ui);box-shadow:0 0 0 2px var(--card),0 6px 16px -5px rgba(0,0,0,.45);transform-origin:0 100%;scale:var(--inv-s,1);transition:scale .2s var(--easing-standard),opacity .2s,background .2s}
 .spot:hover,.spot.on{scale:calc(var(--inv-s,1)*1.08)}
@@ -15135,13 +15136,13 @@ function alSpecSet(n,track,v){
   const l=card.querySelector(".al-viz .al-l"),rr=card.querySelector(".al-viz .al-r"),g=card.querySelector(".al-viz .al-glow");if(l&&rr){l.style.opacity=1-q.v;rr.style.opacity=q.v;if(g)g.style.opacity=.25+.5*(1-q.v)}
 }
 nodesEl.addEventListener("pointerdown",e=>{
-  const tr=e.target.closest("[data-al-track]");if(!tr||e.button!==0)return;e.stopPropagation();e.preventDefault();
+  const tr=e.target.closest("[data-al-track]");if(!tr||e.button!==0||tool==="hand"||spaceHeld)return;e.stopPropagation();e.preventDefault();
   const n=byId(tr.closest("[data-id]")?.dataset.id);if(!n)return;checkpoint();
   const at=ev=>{const r=tr.getBoundingClientRect();alSpecSet(n,tr,(ev.clientX-r.left)/Math.max(1,r.width))};at(e);tr.classList.add("drag");
   const mv=ev=>at(ev),up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up);tr.classList.remove("drag");n.updated=NOW();el_sigReset(n);persist()};
   addEventListener("pointermove",mv);addEventListener("pointerup",up);
 });
-nodesEl.addEventListener("pointerdown",e=>{if(e.target.closest("[data-al-own]"))e.stopPropagation()});
+nodesEl.addEventListener("pointerdown",e=>{if(e.button===0&&tool!=="hand"&&!spaceHeld&&e.target.closest("[data-al-own]"))e.stopPropagation()});
 nodesEl.addEventListener("keydown",e=>{
   const tr=e.target.closest("[data-al-track]");
   if(tr&&/^Arrow(Left|Right|Up|Down)$/.test(e.key)){e.preventDefault();e.stopPropagation();const n=byId(tr.closest("[data-id]")?.dataset.id),q=alQ(n);if(!q)return;alSpecSet(n,tr,(q.v??.5)+(/Right|Up/.test(e.key)?.1:-.1));n.updated=NOW();el_sigReset(n);persist();return}
@@ -16996,17 +16997,18 @@ qs(".map-zoom").addEventListener("click",e=>{const b=e.target.closest("[data-zac
   const mapPt=e=>{const r=c.getBoundingClientRect(),g=mapGeom();return {r,g,lx:e.clientX-r.left,ly:e.clientY-r.top,
     wx:g.x0+(e.clientX-r.left)/r.width*(g.x1-g.x0),wy:g.y0+(e.clientY-r.top)/r.height*(g.y1-g.y0)}};
   const inVp=(lx,ly)=>!!mapVpCss&&lx>=mapVpCss.x&&lx<=mapVpCss.x+mapVpCss.w&&ly>=mapVpCss.y&&ly<=mapVpCss.y+mapVpCss.h;
-  c.addEventListener("pointerdown",e=>{const p=mapPt(e);c.setPointerCapture(e.pointerId);c.classList.add("grabbing");
-    if(inVp(p.lx,p.ly)){drag={mode:"vp",wx0:p.wx,wy0:p.wy,cam0:{...cam}};return}
+  c.addEventListener("pointerdown",e=>{if(e.button!==0)return;const p=mapPt(e);c.setPointerCapture(e.pointerId);c.classList.add("grabbing");
+    if(inVp(p.lx,p.ly)){stopCam();drag={mode:"vp",wx0:p.wx,wy0:p.wy,cam0:{...cam}};return}
     drag={mode:"jump"};const v=wall.getBoundingClientRect();flyTo({s:cam.s,x:v.width/2-p.wx*cam.s,y:v.height/2-p.wy*cam.s},320)});
   c.addEventListener("pointermove",e=>{const p=mapPt(e);c.classList.toggle("grab",!drag&&inVp(p.lx,p.ly));
     if(!drag||!e.buttons)return;
+    stopCam();
     if(drag.mode==="vp"){cam={...drag.cam0,x:drag.cam0.x-(p.wx-drag.wx0)*drag.cam0.s,y:drag.cam0.y-(p.wy-drag.wy0)*drag.cam0.s};paintCam()}
     else{const v=wall.getBoundingClientRect();cam={s:cam.s,x:v.width/2-p.wx*cam.s,y:v.height/2-p.wy*cam.s};paintCam()}});
   const end=()=>{drag=null;c.classList.remove("grabbing")};
   c.addEventListener("pointerup",end);c.addEventListener("pointercancel",end);
   c.addEventListener("dblclick",fitAll);
-  c.addEventListener("wheel",e=>{e.preventDefault();const r=wall.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0045)),r.width/2,r.height/2)},{passive:false});
+  c.addEventListener("wheel",e=>{e.preventDefault();stopCam();const r=wall.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*(e.deltaMode?0.05:0.002)),r.width/2,r.height/2)},{passive:false});
 }
 
 /* ── edge lights: work you can't see announces itself at the edge ────── */
@@ -17096,10 +17098,10 @@ $("crewPop")?.addEventListener("click",e=>{
   {const a=e.target.closest("[data-agent]");if(a){toggleCrewPop(false);toggleAgentPop(a.dataset.agent);return}}
   if(e.target.closest("[data-crew-held]")){toggleCrewPop(false);heldDialog();return}
 });
-document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("[data-bay-lock]");if(b){e.stopPropagation();e.preventDefault()}},true);
+document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("[data-bay-lock]");if(b&&e.button===0&&tool!=="hand"&&!spaceHeld){e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-bay-lock]");if(b){e.stopPropagation();toggleBayLock(+b.dataset.bayLock)}},true);
 /* the empty lanes' ways in: they sit under the cards, so they take the pointer before the canvas pans */
-document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("#bays [data-bay-go]");if(b&&e.button===0){e.stopPropagation()}},true);
+document.addEventListener("pointerdown",e=>{const b=e.target.closest?.("#bays [data-bay-go]");if(b&&e.button===0&&tool!=="hand"&&!spaceHeld){e.stopPropagation()}},true);
 document.addEventListener("click",e=>{const b=e.target.closest?.("#bays [data-bay-go]");if(b){e.stopPropagation();bayGo(b.dataset.bayGo,b)}},true);
 document.addEventListener("keydown",e=>{if(e.key!=="Enter"&&e.key!==" ")return;const b=e.target.closest?.("#bays .bay-start[data-bay-go]");if(b&&e.target===b){e.preventDefault();e.stopPropagation();bayGo(b.dataset.bayGo,b)}},true);
 $("reviewPop")?.addEventListener("click",e=>{
@@ -23111,7 +23113,7 @@ function cycleWeight(n){
 function bindKanbanDnD(container){
   if(!container)return;
   container.addEventListener("pointerdown",e=>{
-    if(e.button!==0)return;
+    if(e.button!==0||(container===nodesEl&&(tool==="hand"||spaceHeld)))return;
     if(e.target.closest(".kb-acts,button,input,[contenteditable='true']"))return;
     const item=e.target.closest(".kb-item[data-kb-id]");if(!item)return;
     const srcCol=item.closest(".kb-col[data-kb-col]");if(!srcCol)return;
@@ -23200,11 +23202,11 @@ document.addEventListener("click",e=>{
   e.stopPropagation();
   setKbSel(kbSelId===item.dataset.kbId?null:item.dataset.kbId);
 });
-nodesEl.addEventListener("pointerdown",e=>{if(e.target.closest("[data-prop-act]"))e.stopPropagation()});
+nodesEl.addEventListener("pointerdown",e=>{if(e.button===0&&tool!=="hand"&&!spaceHeld&&e.target.closest("[data-prop-act]"))e.stopPropagation()});
 nodesEl.addEventListener("click",e=>{const pb=e.target.closest("[data-prop-act]");if(pb){e.stopPropagation();const id=pb.closest("[data-prop]").dataset.prop,k=pb.dataset.propAct;if(k==="accept")acceptProposal(id,{force:!!(board.proposals||[]).find(p=>p.id===id)?.stale});else if(k==="reject")rejectProposal(id);else{expandedProps.has(id)?expandedProps.delete(id):expandedProps.add(id);renderNodes()}return}const pin=e.target.closest("[data-adv-pin]");if(pin){e.stopPropagation();toggleAdvPop(pin.dataset.advPin);return}const ap=e.target.closest(".aud-play");if(ap){e.stopPropagation();const bar=ap.closest("[data-aud-bar]"),a=bar?.querySelector("audio");if(a){if(a.paused){qsa("[data-aud-bar] audio",nodesEl).forEach(x=>{if(x!==a&&!x.paused)x.pause()});a.play().catch(()=>{})}else a.pause()}return}const b=e.target.closest("button[data-a]");if(!b)return;e.stopPropagation();const card=b.closest("[data-id]");act(b.dataset.a,byId(card?.dataset.id),b)});
 const syncAudBar=a=>{const bar=a?.closest?.("[data-aud-bar]");if(!bar)return;const d=a.duration||0,cur=a.currentTime||0,pct=d>0?clamp(cur/d*100,0,100):0,fill=bar.querySelector(".aud-track i"),tm=bar.querySelector(".aud-tc"),btn=bar.querySelector(".aud-play"),tr=bar.querySelector(".aud-track");if(fill)fill.style.width=pct.toFixed(1)+"%";if(tm)tm.textContent=tc(a.paused&&cur===0?d:cur).replace(/\.\d$/,"");if(tr)tr.setAttribute("aria-valuenow",Math.round(pct));if(btn){btn.innerHTML=ic(a.paused?"play":"pause");btn.setAttribute("aria-label",a.paused?"Play audio":"Pause audio")}};
 ["loadedmetadata","timeupdate","play","pause","ended"].forEach(ev=>nodesEl.addEventListener(ev,e=>{if(e.target?.matches?.("[data-aud-bar] audio"))syncAudBar(e.target)},true));
-nodesEl.addEventListener("pointerdown",e=>{const tr=e.target.closest(".aud-track");if(!tr)return;e.stopPropagation();const bar=tr.closest("[data-aud-bar]"),a=bar?.querySelector("audio");if(!a||!a.duration)return;const seek=ev=>{const r=tr.getBoundingClientRect();a.currentTime=clamp((ev.clientX-r.left)/Math.max(1,r.width),0,1)*a.duration;syncAudBar(a)};seek(e);const mv=ev=>seek(ev),up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up)};addEventListener("pointermove",mv);addEventListener("pointerup",up)});
+nodesEl.addEventListener("pointerdown",e=>{const tr=e.target.closest(".aud-track");if(!tr||e.button!==0||tool==="hand"||spaceHeld)return;e.stopPropagation();const bar=tr.closest("[data-aud-bar]"),a=bar?.querySelector("audio");if(!a||!a.duration)return;const seek=ev=>{const r=tr.getBoundingClientRect();a.currentTime=clamp((ev.clientX-r.left)/Math.max(1,r.width),0,1)*a.duration;syncAudBar(a)};seek(e);const mv=ev=>seek(ev),up=()=>{removeEventListener("pointermove",mv);removeEventListener("pointerup",up)};addEventListener("pointermove",mv);addEventListener("pointerup",up)});
 nodesEl.addEventListener("input",e=>{const inp=e.target.closest(".todo-add input,.kb-add input");if(!inp)return;const btn=inp.nextElementSibling;if(btn)btn.hidden=!inp.value.trim()});
 nodesEl.addEventListener("keydown",e=>{
   const kbinp=e.target.closest("input[data-kb-add]");
@@ -24337,6 +24339,7 @@ function tvGuard(e){
     if(e.key===" "||((e.metaKey||e.ctrlKey)&&["=","-","+","0"].includes(e.key)))return;
     e.preventDefault();e.stopImmediatePropagation();return;
   }
+  if(e.type==="pointerdown"&&t?.closest?.("#wall")&&(e.button===1||(e.button===0&&(tool==="hand"||spaceHeld))))return;
   const card=t?.closest?.("#nodes [data-id]");
   if(card){e.preventDefault();e.stopImmediatePropagation();if(e.type==="click")tvPick(card.dataset.id);return}
   if(e.type==="pointerdown"&&t?.closest?.("#wall")&&!t.closest("button,a,input,textarea,[contenteditable]"))return;
@@ -24601,7 +24604,7 @@ function helpDialog(opts={}){
   +P('<i style="background:conic-gradient(var(--A),var(--B),var(--C),var(--D),var(--A))"></i>',"<b>Colour is lineage</b>Each direction has its own colour. Proofs and prints keep the colour of the direction they came from. The crew wear their own colours, kept apart from these.","<b>颜色代表来路</b>每个方向有自己的颜色，原型和打样沿用它来自的方向的颜色。助手有各自的身份色，和这些颜色分开。")
   +P('<i style="border:1.5px dashed var(--label-3)"></i>',"<b>See before you send</b>As you type, the board shows where the work will land and which cards will be read.","<b>发出前先看见</b>打字时，画板会标出结果落在哪里、会读哪些卡片。")
   +`<div class="tour-again"><button type="button" class="sh-btn" data-tour-again>${L("Show the walkthrough again","重新看一遍引导")}</button></div>
-  <dl class="keys">${K(L("Click / Pen","点击 / 画笔"),"Select with V, draw with P (or ⌥+drag on the board, or a stylus): circle cards to select them · ⇧+drag in Select draws a box · hold Space to pan · click wires to disconnect","V 选择，P 画笔（或在画板上 ⌥+拖动，或用触控笔）：圈住卡片即选中 · 选择模式下 ⇧+拖动拉框 · 按住空格平移 · 点连线可断开")}
+  <dl class="keys">${K(L("Click / Pen","点击 / 画笔"),"Select with V, draw with P (or ⌥+drag on the board, or a stylus): circle cards to select them · ⇧+drag in Select draws a box · hold Space or middle-drag to pan · click wires to disconnect","V 选择，P 画笔（或在画板上 ⌥+拖动，或用触控笔）：圈住卡片即选中 · 选择模式下 ⇧+拖动拉框 · 按住空格或按住滚轮拖动平移 · 点连线可断开")}
   ${K("C","Comment on one spot of an image or a prototype. The crew answers, asks one question, or makes a new version beside it; the original never changes","在图片或原型的某一处留评论。助手会回答、问一个问题，或在旁边做一个新版本；原件不会被改动")}
   ${K(L("↵ or double-click","↵ 或双击"),"Open a card in place · Esc closes","就地打开卡片 · Esc 关闭")}
   ${K(L("Space","空格"),"Preview a proof, direction or recording","预览原型、方向或录像")}
@@ -25529,14 +25532,20 @@ function penFirstTip(){
 /* Hover means the pointer moved onto something. When the camera moves (wheel, trackpad, pinch, a fly-to), cards slide
    under a cursor that has not moved, and the browser would hover them; #wall.hover-off holds hover effects off until
    the pointer itself moves again. */
-{let xy=null;addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;if(xy&&xy[0]===e.clientX&&xy[1]===e.clientY)return;xy=[e.clientX,e.clientY];if(wall.classList.contains("hover-off"))wall.classList.remove("hover-off")},true)}
+{let xy=null;addEventListener("pointermove",e=>{if(e.pointerType==="touch")return;if(xy&&xy[0]===e.clientX&&xy[1]===e.clientY)return;xy=[e.clientX,e.clientY];if(wall.classList.contains("hover-off")&&gesture?.type!=="pan")wall.classList.remove("hover-off")},true)}
 /* holding ⌥ over the board shows the pen, since ⌥+drag on empty board draws */
 addEventListener("keydown",e=>{if(e.key==="Alt")document.body.classList.add("alt-ink");if(e.key==="Escape"&&gesture?.type==="pen"){e.stopImmediatePropagation();penCancel()}},true);
 addEventListener("keyup",e=>{if(e.key==="Alt")document.body.classList.remove("alt-ink")});
-addEventListener("blur",()=>document.body.classList.remove("alt-ink"));
+addEventListener("blur",()=>{
+  document.body.classList.remove("alt-ink");
+  if(spaceHeld){spaceHeld=false;spacePanned=false;wall.classList.toggle("hand",tool==="hand")}
+  pointers.clear();
+  if(gesture){const g=gesture;gesture=null;wall.classList.remove("panning");if(g.type==="pen"){gesture=g;penCancel()}else if(CANCELLABLE.has(g.type))cancelGesture(g)}
+});
 
 /* ── pointer: pan, drag, resize, ink, wire, pinch ───────────────────── */
 let gesture=null;const pointers=new Map();let wireDrag=null;
+let eatNextWallClick=false,eatClickT=0,eatNextAuxClick=false,eatAuxT=0,leftMoves=[false,false];
 function cardAt(x,y){const el=document.elementsFromPoint(x,y).find(e=>e.closest?.(".card"));return el?el.closest(".card"):null}
 function snapCardWidth(n,rawW,bypass){
   const [minW,maxW]=resizeBounds(n);
@@ -25590,12 +25599,21 @@ function resetCardWidth(n){
   return true;
 }
 wall.addEventListener("pointerdown",e=>{
-  if(e.button===2)return;
+  eatNextWallClick=false;eatNextAuxClick=false;
+  if(e.button!==0&&e.button!==1)return;
   closeCardMenu();
   closeWirePopMenu();closeRelPick();
   pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pointers.size>2&&gesture?.type==="pinch"){gesture.n=Math.max(gesture.n,pointers.size);return}
   if(pointers.size===2&&beginPinch())return;
+  if(e.button===1||(e.button===0&&(tool==="hand"||spaceHeld))){
+    const onLink=e.button===1&&!!e.target.closest?.("a[href]");
+    if(e.button===0)e.preventDefault();
+    stopCam();
+    if(spaceHeld)spacePanned=true;
+    gesture={type:"pan",button:e.button,space:spaceHeld,onCard:!!e.target.closest(".card"),ptr:e.pointerType,sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,moved:false,cap:!onLink,pts:[{t:performance.now(),x:e.clientX,y:e.clientY}]};
+    wall.classList.add("panning");if(!onLink)wall.setPointerCapture(e.pointerId);return;
+  }
   {const rl=e.target.closest(".clasp,.rel-tag");if(rl&&e.button===0&&tool!=="hand"&&!spaceHeld){stopCam();if(relPointerDown(e,rl))return}}
   {const rh=e.target.closest(".card [data-roll]");if(rh&&e.button===0&&tool!=="hand"&&!spaceHeld){stopCam();if(rollPointerDown(e,rh))return}}
   {const cl=e.target.closest(".cloth[data-cloth]");if(cl&&e.button===0&&tool!=="hand"&&!spaceHeld){stopCam();clothPointerDown(e,cl);return}}
@@ -25611,8 +25629,8 @@ wall.addEventListener("pointerdown",e=>{
   }
   if(e.target.closest("button,textarea,input,audio,a,[contenteditable='true'],.aud-bar,.kb-item,.kb-add,.tm-node,.tm-acts,.tm-tog,.todo li[data-todo-key],.todo-add,.wire-pop,.tbl-block tbody td,.tbl-chart"))return;
   const card=e.target.closest(".card");const port=e.target.closest("[data-port]");const rsz=e.target.closest("[data-resize]");const wh=e.target.closest(".w-hit[data-edge]");stopCam();
-  if(port&&card){selectedEdgeId=null;const n=byId(card.dataset.id);wireDrag={from:n,role:port.dataset.port==="in"?"in":"out",side:port.dataset.side||"right",d:""};gesture={type:"wire"};wall.setPointerCapture(e.pointerId);return}
-  if(rsz&&card&&tool!=="hand"&&!spaceHeld&&e.button===0){selectedEdgeId=null;const n=byId(card.dataset.id);if(n){finishZoneGlide();gesture={type:"resize",id:n.id,n,mode:rsz.dataset.resize||"both",sx:e.clientX,sy:e.clientY,ox:n.x,ow:nodeW(n),oh:nodeH(n),og:{gw:n.gw,gh:n.gh,x:n.x,y:n.y},moved:false,snap:null,handleEl:rsz,...resizeRiders(n)};wall.setPointerCapture(e.pointerId);return}}
+  if(port&&card&&e.button===0){selectedEdgeId=null;const n=byId(card.dataset.id);wireDrag={from:n,role:port.dataset.port==="in"?"in":"out",side:port.dataset.side||"right",d:""};gesture={type:"wire",ptr:e.pointerType};wall.setPointerCapture(e.pointerId);return}
+  if(rsz&&card&&tool!=="hand"&&!spaceHeld&&e.button===0){selectedEdgeId=null;const n=byId(card.dataset.id);if(n){finishZoneGlide();gesture={type:"resize",id:n.id,n,mode:rsz.dataset.resize||"both",ptr:e.pointerType,sx:e.clientX,sy:e.clientY,ox:n.x,ow:nodeW(n),oh:nodeH(n),og:{gw:n.gw,gh:n.gh,x:n.x,y:n.y},moved:false,snap:null,handleEl:rsz,...resizeRiders(n)};wall.setPointerCapture(e.pointerId);return}}
   /* with the pen (or ⌥, or a Pencil) a stroke that starts on a line is ink like any other; a pen tap on it still selects it */
   const penHere=e.button===0&&!spaceHeld&&((tool==="lasso"&&!(e.pointerType==="touch"&&TOUCH.penSeen))||(tool==="select"&&(e.altKey||e.pointerType==="pen")));
   if(wh&&!penHere&&tool!=="hand"&&!spaceHeld&&e.button===0){
@@ -25627,7 +25645,7 @@ wall.addEventListener("pointerdown",e=>{
   if(startPen){penStart(e);return}
   if(startMarquee){
     const r=wall.getBoundingClientRect(),wp=toWorld(e.clientX-r.left,e.clientY-r.top);
-    gesture={type:"marquee",sx:e.clientX,sy:e.clientY,w0:wp,w1:wp,base:[...sel]};
+    gesture={type:"marquee",ptr:e.pointerType,sx:e.clientX,sy:e.clientY,w0:wp,w1:wp,base:[...sel]};
     wall.setPointerCapture(e.pointerId);return;
   }
   if(digTextDown(e,card))return;
@@ -25641,10 +25659,10 @@ wall.addEventListener("pointerdown",e=>{
     }
     if(clicked?.type!=="group"&&!e.altKey)ids=dragSet(ids);
     const tDown=performance.now(),dbl=lastCardDown.id===id&&tDown-lastCardDown.t<380;lastCardDown={id,t:tDown};
-    finishZoneGlide();gesture={type:"drag",id,ids,sx:e.clientX,sy:e.clientY,orig:ids.map(i=>{const n=byId(i);return {n,x:n.x,y:n.y}}),moved:false,shift:e.shiftKey||addKey(e),target:e.target,dbl,wasSel:sel.length===1&&sel[0]===id,editHit:!!e.target.closest("[data-edit='text']"),cx:e.clientX,cy:e.clientY,snapPool:snapPoolFor(ids),atRisk:bondsAtRisk(ids),torn:new Set(),noSnap:clicked?.type==="group",penInk:e.pointerType==="pen"&&!e.shiftKey&&!e.metaKey&&!e.altKey};
+    finishZoneGlide();gesture={type:"drag",id,ids,ptr:e.pointerType,sx:e.clientX,sy:e.clientY,orig:ids.map(i=>{const n=byId(i);return {n,x:n.x,y:n.y}}),moved:false,shift:e.shiftKey||addKey(e),target:e.target,dbl,wasSel:sel.length===1&&sel[0]===id,editHit:!!e.target.closest("[data-edit='text']"),cx:e.clientX,cy:e.clientY,snapPool:snapPoolFor(ids),atRisk:bondsAtRisk(ids),torn:new Set(),noSnap:clicked?.type==="group",penInk:e.pointerType==="pen"&&!e.shiftKey&&!e.metaKey&&!e.altKey};
     wall.setPointerCapture(e.pointerId);return;
   }
-  gesture={type:"pan",sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,moved:false,pts:[{t:performance.now(),x:e.clientX,y:e.clientY}]};wall.classList.add("panning");wall.setPointerCapture(e.pointerId);
+  gesture={type:"pan",button:e.button,space:false,onCard:!!card,ptr:e.pointerType,sx:e.clientX,sy:e.clientY,cx:cam.x,cy:cam.y,moved:false,pts:[{t:performance.now(),x:e.clientX,y:e.clientY}]};wall.classList.add("panning");wall.setPointerCapture(e.pointerId);
 });
 /* A sticky you are writing in can be moved without leaving it: an empty one from anywhere, one with words from
    its edge or grip (dragging inside the words still selects them). The caret stays where it was, ready to type. */
@@ -25658,12 +25676,27 @@ function writingNoteDrag(e){
   if(inText&&!empty)return false;
   stopCam();e.preventDefault();keepFocusOnPress=true;
   const ids=[n.id];
-  finishZoneGlide();gesture={type:"drag",id:n.id,ids,sx:e.clientX,sy:e.clientY,orig:[{n,x:n.x,y:n.y}],moved:false,shift:false,target:e.target,wasSel:false,editHit:false,cx:e.clientX,cy:e.clientY,
+  finishZoneGlide();gesture={type:"drag",id:n.id,ids,ptr:e.pointerType,sx:e.clientX,sy:e.clientY,orig:[{n,x:n.x,y:n.y}],moved:false,shift:false,target:e.target,wasSel:false,editHit:false,cx:e.clientX,cy:e.clientY,
     snapPool:snapPoolFor(ids),atRisk:bondsAtRisk(ids),torn:new Set(),noSnap:false,writing:t,inText};
   wall.setPointerCapture(e.pointerId);return true;
 }
-/* the press must not take focus from the words being written, or the edit would end (and an empty sticky would go) */
-wall.addEventListener("mousedown",e=>{if(keepFocusOnPress){keepFocusOnPress=false;e.preventDefault()}},true);
+/* middle-button pan (stops native autoscroll & keeps caret focus), Hand/Space pan (stops stray selection), and writing-note drags */
+wall.addEventListener("mousedown",e=>{
+  if(e.button===1||(e.button===0&&(tool==="hand"||spaceHeld))){e.preventDefault();return}
+  if(keepFocusOnPress){keepFocusOnPress=false;e.preventDefault()}
+},true);
+/* after a middle-button pan (or a middle-click off any link), suppress auxclick so links never open mid-pan and Linux never pastes */
+wall.addEventListener("auxclick",e=>{
+  if(e.button!==1)return;
+  const hadPan=eatNextAuxClick;eatNextAuxClick=false;
+  if(hadPan||!e.target.closest?.("a[href]")){e.preventDefault();e.stopImmediatePropagation()}
+},true);
+/* swallow stray clicks on canvas children immediately after a pan or while panning with Hand/Space */
+addEventListener("click",e=>{
+  if(!wall.contains(e.target))return;
+  if(eatNextWallClick){eatNextWallClick=false;e.preventDefault();e.stopImmediatePropagation();return}
+  if((tool==="hand"||spaceHeld)&&e.isTrusted){e.preventDefault();e.stopImmediatePropagation()}
+},true);
 function refocusWriting(t){
   if(!t?.isConnected||t.contentEditable!=="true")return;
   if(document.activeElement!==t){t.focus({preventScroll:true});placeCaretIn(t,{collapseEnd:true})}
@@ -25671,10 +25704,14 @@ function refocusWriting(t){
 wall.addEventListener("pointermove",e=>{
   if(pointers.has(e.pointerId))pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(!gesture)return;
+  if(e.isTrusted&&e.pointerType==="mouse"&&(gesture.ptr==="mouse"||gesture.pointerType==="mouse")){
+    const need=gesture.type==="pan"&&gesture.button===1?4:1;
+    if(!(e.buttons&need)){endPointer(e);return}
+  }
   if(gesture.type==="pinch"&&pointers.size>=2){const [a,b]=[...pointers.values()];const d=Math.hypot(a.x-b.x,a.y-b.y),c={x:(a.x+b.x)/2,y:(a.y+b.y)/2};const r=wall.getBoundingClientRect();
     gesture.travel+=Math.hypot(c.x-gesture.c.x,c.y-gesture.c.y)+Math.abs(d-gesture.d);
     cam.x+=c.x-gesture.c.x;cam.y+=c.y-gesture.c.y;zoomAt(d/gesture.d,c.x-r.left,c.y-r.top,true);gesture.d=d;gesture.c=c;return}
-  if(gesture.type==="pan"){const dx=e.clientX-gesture.sx,dy=e.clientY-gesture.sy;if(Math.abs(dx)+Math.abs(dy)>3){gesture.moved=true;if(spaceHeld)spacePanned=true}
+  if(gesture.type==="pan"){const dx=e.clientX-gesture.sx,dy=e.clientY-gesture.sy;if(Math.abs(dx)+Math.abs(dy)>3){gesture.moved=true;if(spaceHeld)spacePanned=true;if(gesture.cap===false){gesture.cap=true;try{wall.setPointerCapture(e.pointerId)}catch{}}}
     if(gesture.pts){const now=performance.now();gesture.pts.push({t:now,x:e.clientX,y:e.clientY});while(gesture.pts.length>2&&now-gesture.pts[0].t>120)gesture.pts.shift()}
     cam.x=gesture.cx+dx;cam.y=gesture.cy+dy;paintCam(true);return}
   if(gesture.type==="resize"){
@@ -25731,7 +25768,7 @@ wall.addEventListener("pointermove",e=>{
     return;
   }
   if(gesture.type==="pen"){penMove(e);return}
-  if(gesture.type==="wire"){const a=wireDrag.from,p=toWorld(e.clientX,e.clientY),p1=portPoint(a,wireDrag.side),d=Math.max(48,Math.hypot(p.x-p1.x,p.y-p1.y)*.42);
+  if(gesture.type==="wire"){const r=wall.getBoundingClientRect(),a=wireDrag.from,p=toWorld(e.clientX-r.left,e.clientY-r.top),p1=portPoint(a,wireDrag.side),d=Math.max(48,Math.hypot(p.x-p1.x,p.y-p1.y)*.42);
     wireDrag.d=`M${p1.x},${p1.y} C${p1.x+p1.vx*d},${p1.y+p1.vy*d} ${p.x-p1.vx*d},${p.y-p1.vy*d} ${p.x},${p.y}`;paintWireTarget(a,e.clientX,e.clientY);drawWires()}
 });
 /* Esc, or the browser taking the pointer away (pointercancel), cancels a gesture: everything goes back to where it
@@ -25765,10 +25802,18 @@ function endPointer(e){
   gesture=null;wall.classList.remove("panning");
   if(e.type==="pointercancel"&&CANCELLABLE.has(g.type)){cancelGesture(g);return}
   if(g.fromPinch){pinchTap(g.fromPinch,g);return}
+  if((g.type==="pan"?g.button===0:e.button===0)&&e.type==="pointerup"){
+    const mv=!!(g.moved||(g.type==="marquee"&&Math.hypot(e.clientX-g.sx,e.clientY-g.sy)>=5)||(g.type==="pen"&&g.len>8));
+    leftMoves=[leftMoves[1],mv];
+  }
   if(g.type==="relsel"){selectEdge(g.id);return}
   if(g.type==="pen"){if(e.type==="pointercancel"){gesture=g;penCancel()}else penEnd(g,e);return}
   if(g.type==="pan"){
-    if(!g.moved&&!e.target.closest(".card")){selectedEdgeId=null;select([]);lineExtras=[];renderLineCtx();closeMenu()}
+    if(g.moved){
+      if(g.button===1){eatNextAuxClick=true;clearTimeout(eatAuxT);eatAuxT=setTimeout(()=>{eatNextAuxClick=false},80)}
+      else{eatNextWallClick=true;clearTimeout(eatClickT);eatClickT=setTimeout(()=>{eatNextWallClick=false},80)}
+    }
+    if(!g.moved&&e.type==="pointerup"&&g.button===0&&!g.space&&!g.onCard){selectedEdgeId=null;select([]);lineExtras=[];renderLineCtx();closeMenu()}
     else if(g.moved&&e.type==="pointerup"&&g.pts?.length>=2&&!calm()){
       const last=g.pts[g.pts.length-1],first=g.pts[0],span=last.t-first.t;
       if(span>=32&&performance.now()-last.t<=65)panCoast((last.x-first.x)/span,(last.y-first.y)/span);
@@ -26066,31 +26111,45 @@ wall.addEventListener("wheel",()=>{if(RING.open)ringClose()},{passive:true,captu
 wall.addEventListener("wheel",e=>{
   closeCardMenu();
   if(e.target.closest(".margin"))return;
+  const zoom=e.ctrlKey||e.metaKey;
+  const dx=!zoom&&e.shiftKey&&!e.deltaX&&e.deltaY?e.deltaY:e.deltaX;
+  const dy=!zoom&&e.shiftKey&&!e.deltaX&&e.deltaY?0:e.deltaY;
   const tw=e.target.closest(".tbl-wrap");
-  if(tw&&!e.ctrlKey&&!e.metaKey&&Math.abs(e.deltaX)>Math.abs(e.deltaY)&&tw.scrollWidth>tw.clientWidth+1){
-    const atL=tw.scrollLeft<=0&&e.deltaX<0,atR=tw.scrollLeft+tw.clientWidth>=tw.scrollWidth-1&&e.deltaX>0;if(!atL&&!atR)return;
+  if(tw&&!zoom&&Math.abs(dx)>Math.abs(dy)&&tw.scrollWidth>tw.clientWidth+1){
+    const atL=tw.scrollLeft<=0&&dx<0,atR=tw.scrollLeft+tw.clientWidth>=tw.scrollWidth-1&&dx>0;if(!atL&&!atR)return;
   }
-  if(tw&&!e.ctrlKey&&!e.metaKey&&Math.abs(e.deltaY)>=Math.abs(e.deltaX)&&tw.scrollHeight>tw.clientHeight+1){
-    const atT=tw.scrollTop<=0&&e.deltaY<0,atB=tw.scrollTop+tw.clientHeight>=tw.scrollHeight-1&&e.deltaY>0;if(!atT&&!atB)return;
+  if(tw&&!zoom&&Math.abs(dy)>=Math.abs(dx)&&tw.scrollHeight>tw.clientHeight+1){
+    const atT=tw.scrollTop<=0&&dy<0,atB=tw.scrollTop+tw.clientHeight>=tw.scrollHeight-1&&dy>0;if(!atT&&!atB)return;
+  }
+  const hScr=e.target.closest(".tm-wrap,.pb-code");
+  if(hScr&&!zoom&&Math.abs(dx)>Math.abs(dy)&&hScr.scrollWidth>hScr.clientWidth+1){
+    const atL=hScr.scrollLeft<=0&&dx<0,atR=hScr.scrollLeft+hScr.clientWidth>=hScr.scrollWidth-1&&dx>0;if(!atL&&!atR)return;
   }
   const padBody=e.target.closest(".notepad-body");
-  if(padBody&&!e.ctrlKey&&!e.metaKey&&padBody.scrollHeight>padBody.clientHeight+1){
-    const atTop=padBody.scrollTop<=0&&e.deltaY<0,atBot=padBody.scrollTop+padBody.clientHeight>=padBody.scrollHeight-1&&e.deltaY>0;
+  if(padBody&&!zoom&&Math.abs(dy)>=Math.abs(dx)&&padBody.scrollHeight>padBody.clientHeight+1){
+    const atTop=padBody.scrollTop<=0&&dy<0,atBot=padBody.scrollTop+padBody.clientHeight>=padBody.scrollHeight-1&&dy>0;
     if(!atTop&&!atBot)return;
   }
   e.preventDefault();const r=wall.getBoundingClientRect();
-  if(e.ctrlKey||e.metaKey){
-    const f=Math.exp(-e.deltaY*(e.deltaMode?0.05:0.0045)),sx=e.clientX-r.left,sy=e.clientY-r.top;
+  if(zoom){
+    const sx=e.clientX-r.left,sy=e.clientY-r.top;
     const discrete=e.deltaMode!==0||(Math.abs(e.deltaY)>=48&&Number.isInteger(e.deltaY));
+    const step=e.deltaMode===1?clamp(e.deltaY,-12,12)*0.05:e.deltaMode===2?clamp(e.deltaY,-2,2)*0.2:discrete?clamp(e.deltaY,-200,200)*0.002:e.deltaY*0.0045;
+    const f=Math.exp(-step);
     if(discrete)zoomSmooth(f,sx,sy,115);else{stopCam();zoomAt(f,sx,sy,true)}
-  }else{stopCam();cam.x-=e.deltaX*(e.deltaMode?20:1);cam.y-=e.deltaY*(e.deltaMode?20:1);paintCam(true)}
+  }else{
+    const mult=e.deltaMode===1?20:e.deltaMode===2?Math.max(240,r.height*.8):1;
+    stopCam();cam.x-=dx*mult;cam.y-=dy*mult;paintCam(true);
+  }
+  if(gesture?.type==="pan"){gesture.sx=e.clientX;gesture.sy=e.clientY;gesture.cx=cam.x;gesture.cy=cam.y}
 },{passive:false});
 wall.addEventListener("dblclick",e=>{
+  if(tool==="hand"||tool==="comment"||spaceHeld||(e.isTrusted&&(leftMoves[0]||leftMoves[1])))return;
   // pointer capture retargets dblclick to the wall, so resolve what is under the pointer
   const under=document.elementsFromPoint(e.clientX,e.clientY);
   const rszHit=under.map(x=>x.closest?.(".card-resize")).find(Boolean);
   if(rszHit){const c=rszHit.closest(".card"),n=c?byId(c.dataset.id):null;if(n)resetCardWidth(n);return}
-  if(under.some(x=>x.closest?.(".tbl-block tbody td,.tbl-block thead th,.tbl-addrow,.tbl-chart,button,textarea,input,audio,a,[contenteditable='true'],[data-a-item],[data-a-kb-item],[data-a-tm-item],[data-a-syn],.card-resize,.todo-add,.kb-add,.line,.margin,.tools,.top-tools,.find-bar,.find-scrim,.wire-pop,.w-hit,.zoom,.top,.pbar,.strip,.selbar,.map,.copilot-panel,.copilot-btn,.studio-pop,.ledger")))return;
+  if(under.some(x=>x.closest?.(".tbl-block tbody td,.tbl-block thead th,.tbl-addrow,.tbl-chart,button,textarea,input,audio,a,[contenteditable='true'],[data-a-item],[data-a-kb-item],[data-a-tm-item],[data-a-syn],.card-resize,.bay-start,[data-bay-go],.todo-add,.kb-add,.line,.margin,.tools,.top-tools,.find-bar,.find-scrim,.wire-pop,.w-hit,.zoom,.top,.pbar,.strip,.selbar,.map,.copilot-panel,.copilot-btn,.studio-pop,.ledger")))return;
   const card=under.map(x=>x.closest?.(".card")).find(c=>c&&(byId(c.dataset.id)?.type!=="group"||under.some(x=>x.closest?.(".card-k,h4,.grp-resize")?.closest?.(".card")===c)));
   if(card){const n=byId(card.dataset.id);if(n&&n.status==="sketch"){ink(n.pid?board.nodes.filter(x=>x.pid===n.pid).map(x=>x.id):[n.id]);return}
     const whyHit=under.map(x=>x.closest?.(".aside-why[data-edit]")).find(Boolean);
@@ -26101,6 +26160,7 @@ wall.addEventListener("dblclick",e=>{
   const r=wall.getBoundingClientRect();newNoteAt(toWorld(e.clientX-r.left,e.clientY-r.top));
 });
 wall.addEventListener("contextmenu",e=>{
+  if(gesture?.moved){e.preventDefault();return}
   /* text being written keeps the system menu: spelling, copy, paste and look up live there */
   if(e.target.closest?.("textarea,input,[contenteditable='true']")){closeCardMenu();return}
   const card=e.target.closest(".card");

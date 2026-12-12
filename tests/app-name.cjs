@@ -29,6 +29,15 @@ function check(name, ok, detail = '') { results.push(`${ok ? 'PASS' : 'FAIL'}  $
   const strayPlist = (built.match(/<string>[^<]*Vellum[^<]*<\/string>/g) || []);
   const straySwift = (swift.match(/"[^"\n]*\bVellum\b[^"\n]*"/g) || []).filter(s => !/Vellum-Lumen|VellumMainWindow/.test(s));
   check('N4 no "Vellum" left in what macOS shows', !strayPlist.length && !straySwift.length, [...strayPlist, ...straySwift].join(' | '));
+  // W1-W3: the Windows app (Tauri) shows the same name and keeps the identifier, so WebView2's boards carry over
+  const tauri = JSON.parse(fs.readFileSync(path.join(ROOT, 'studio/windows-app/src-tauri/tauri.conf.json'), 'utf8'));
+  check('W1 the Windows installer, program and publisher use APP_NAME', [tauri.productName, tauri.mainBinaryName, tauri.bundle?.publisher].every(v => v === pageName), [tauri.productName, tauri.mainBinaryName, tauri.bundle?.publisher].join(', '));
+  check('W2 the Windows identifier stays ai.vellum.lumen (same WebView2 storage, same boards)', tauri.identifier === 'ai.vellum.lumen', tauri.identifier);
+  const rs = fs.readFileSync(path.join(ROOT, 'studio/windows-app/src-tauri/src/main.rs'), 'utf8');
+  const splash = fs.readFileSync(path.join(ROOT, 'studio/windows-app/splash/index.html'), 'utf8');
+  const strayRs = (rs.match(/^(?!\s*\/\/).*"[^"\n]*\bVellum\b[^"\n]*"/gm) || []).map(l => (l.match(/"[^"\n]*\bVellum\b[^"\n]*"/) || [''])[0]).filter(s => !/^"Vellum"$|Vellum-Lumen|\\Vellum\\/.test(s));
+  const straySplash = (splash.replace(/<!--[^]*?-->/g, '').replace(/\\Vellum\\/g, '').match(/[^\n]*\bVellum\b[^\n]*/g) || []);
+  check('W3 no "Vellum" left in what Windows shows (window title, splash, status lines)', !strayRs.length && !straySplash.length && /\.title\("([^"]+)"\)/.exec(rs)?.[1] === pageName, [...strayRs, ...straySplash].join(' | '));
 
   const srv = http.createServer((q, r) => { r.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }); fs.createReadStream(FILE).pipe(r); }).listen(0);
   const base = 'http://127.0.0.1:' + srv.address().port + '/Vellum-Lumen.html';

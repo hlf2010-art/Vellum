@@ -213,7 +213,7 @@ fn load_when_ready(window: WebviewWindow) {
         }
         if !warned && started.elapsed() > Duration::from_secs(20) {
             warned = true;
-            set_status(&window, "The local server did not start. Vellum keeps trying; its log is in %LOCALAPPDATA%\\Vellum\\logs.");
+            set_status(&window, "The local server did not start. Sympo keeps trying; its log is in %LOCALAPPDATA%\\Vellum\\logs.");
         }
         std::thread::sleep(Duration::from_millis(100));
     }
@@ -233,6 +233,7 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             let root: PathBuf = app.path().resource_dir()?.join("app");
+            // data folders keep the Vellum name (like the bundle id), so models and logs carry over a rename
             let logs = app.path().local_data_dir()?.join("Vellum").join("logs");
             let _ = fs::create_dir_all(&logs);
 
@@ -247,7 +248,7 @@ fn main() {
                 ));
             }
             let window = builder
-                .title("Vellum")
+                .title("Sympo")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(960.0, 640.0)
                 .center()
@@ -269,7 +270,7 @@ fn main() {
             let services = Services::new();
             let python = root.join("python").join("python.exe");
             if !python.is_file() {
-                set_status(&window, "Vellum's files are incomplete. Reinstall Vellum.");
+                set_status(&window, "Sympo's files are incomplete. Reinstall Sympo.");
             } else {
                 services.start(&python, &root.join("studio/macos-app/serve_vellum.py"), &["--port", "8791"], UI_PORT, &root, &logs.join("page-server.log"));
                 services.start(&python, &root.join("Start Local Model.command"), &["--serve"], MODEL_PORT, &root, &logs.join("local-model.log"));
@@ -280,7 +281,7 @@ fn main() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Vellum could not start")
+        .expect("Sympo could not start")
         .run(|app, event| {
             if let RunEvent::Exit = event {
                 if let Some(services) = app.try_state::<Services>() {

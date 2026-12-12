@@ -1,6 +1,6 @@
-# Vellum for Windows
+# Sympo for Windows
 
-The Windows twin of `studio/macos-app`. Same `Vellum-Lumen.html`, same Python services, same security model.
+The Windows twin of `studio/macos-app`. The installer, program, window and splash say Sympo (`productName` in `src-tauri/tauri.conf.json`, kept equal to `APP_NAME` by `tests/app-name.cjs`); code, the identifier `ai.vellum.lumen` and data folders keep the Vellum name, so boards, models and logs carry over a rename. Same `Vellum-Lumen.html`, same Python services, same security model.
 
 | | Mac (`studio/macos-app`) | Windows (this folder) |
 |---|---|---|
@@ -48,10 +48,11 @@ cd studio/windows-app; npx @tauri-apps/cli@2 build
 
 ## Where things live
 
-- App: `%LOCALAPPDATA%\Vellum` (installed per user)
+- App: `%LOCALAPPDATA%\Sympo` (installed per user; builds before 2026-12-12 installed to `%LOCALAPPDATA%\Vellum`)
 - Models and llama.cpp: `%LOCALAPPDATA%\Vellum\models`, `%LOCALAPPDATA%\Vellum\runtime`
 - Service logs: `%LOCALAPPDATA%\Vellum\logs`
-- Boards: WebView2's storage for `http://127.0.0.1:8791`, plus backups in `~\Vellum Backups`
+- Boards: WebView2's storage for `http://127.0.0.1:8791` (in `%LOCALAPPDATA%\ai.vellum.lumen`), plus backups in `~\Vellum Backups`.
+  Uninstalling an old Vellum: leave "Delete the application data" unticked, it removes that folder, which Sympo uses too.
 
 ## Not yet
 

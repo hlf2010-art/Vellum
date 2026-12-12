@@ -195,8 +195,9 @@ const state = p => p.evaluate(() => ({ adopted: Object.values(board.adopted), se
       // pressure shapes the stroke: a hard press is wider than a light one
       const widths = await p.evaluate(() => { const g = { pointerType: 'pen', raw: [], len: 0 }; const mk = pr => { const g2 = { pointerType: 'pen', raw: [], len: 0 }; for (let i = 0; i < 40; i++) penPush(g2, { x: i * 6, y: 0, t: i * 8, pressure: pr }); const d = penOutline(g2.raw, PEN.size); const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); const pa = document.createElementNS('http://www.w3.org/2000/svg', 'path'); pa.setAttribute('d', d); s.appendChild(pa); document.body.appendChild(s); const h = pa.getBBox().height; s.remove(); return h; }; return [mk(.15), mk(.95)]; });
       check('pen pressure sets the width (light press thinner than a hard one)', widths[1] > widths[0] * 1.5, JSON.stringify(widths));
-      // a plain drag on empty board still pans
-      await p.mouse.move(1300, 250); await p.mouse.down(); await p.mouse.move(1200, 260, { steps: 5 }); await p.mouse.up();
+      // a plain drag on empty board still pans (hold still before letting go: a release within 65 ms of the last move
+      // coasts on, so whether five quick steps spanned 32 ms decided how far the camera went)
+      await p.mouse.move(1300, 250); await p.mouse.down(); await p.mouse.move(1200, 260, { steps: 5 }); await p.waitForTimeout(120); await p.mouse.up();
       const camPan = await p.evaluate(() => ({ ...cam }));
       check('a plain mouse drag on empty board still pans', Math.abs(camPan.x - camAfter.x - (-100)) < 2, JSON.stringify([camAfter, camPan]));
       check('no page errors', !p.errors.length, p.errors.join(' | '));

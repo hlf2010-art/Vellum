@@ -141,7 +141,7 @@
       "mode.listend": "平时不出声，发现说不通才开口，带着依据和改法。",
       "mode.teamd": "和你一起起草，好的留下就行。",
       "modes.label": "AI 的参与程度",
-      "get.title": "带上一件你还没想清楚的事。",
+      "get.title": "带上一件\u200b你还没想\u200b清楚的事。",
       "get.l1": "Mac 和 Windows 内测版即将推出。", "get.l2": "留下邮箱，上线第一时间通知你。",
       "get.os": "常用系统", "get.mac": "macOS", "get.win": "Windows", "get.use": "你最近在想的是什么事？", "get.email": "邮箱",
       "get.useph": "比如：新产品怎么收费、下一步做什么……", "get.step": "申请内测资格", "get.close": "关闭", "get.join": "提交",
@@ -286,6 +286,23 @@
       node.parentNode.removeChild(node);
     });
   }
+  // A heading too long for its line breaks wherever it must (keep-all + overflow-wrap: anywhere), which in Chinese could
+  // start a line with ，or 。 (seen at 320 px: "，也知道这个理由"). Closing punctuation holds on to the character before it.
+  var CLOSE = /^[，。、？！：；」』）》]+/;
+  function holdPunct(el) {
+    if (lang !== "zh" || !el) return;
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), nodes = [], n;
+    while ((n = w.nextNode())) if (!n.parentNode.closest(".tok")) nodes.push(n);
+    nodes.forEach(function (node) {
+      var m = node.nodeValue.match(CLOSE), prev = node.previousSibling;
+      if (m && prev && prev.nodeType === 1 && prev.classList.contains("w")) { prev.textContent += m[0]; node.nodeValue = node.nodeValue.slice(m[0].length); }
+      if (node.parentNode.closest(".w") || !/[\u4e00-\u9fff][，。、？！：；」』）》]/.test(node.nodeValue)) return;
+      var f = document.createElement("span");
+      f.innerHTML = esc(node.nodeValue).replace(/([\u4e00-\u9fff][，。、？！：；」』）》]+)/g, '<span class="w">$1</span>');
+      while (f.firstChild) node.parentNode.insertBefore(f.firstChild, node);
+      node.parentNode.removeChild(node);
+    });
+  }
   function setCopy(el, v, clauses) {
     // "w": Chinese breaks only between words (see zhWords), so lines still fill the card.
     if (lang === "zh" && clauses === "w") { el.textContent = v; zhWords(el); return; }
@@ -312,6 +329,7 @@
       setCopy(el, v, el.hasAttribute("data-words") ? "w" : el.hasAttribute("data-clauses"));
       // Button labels stay in one piece so flex gap only separates icons.
       if (!/^H[12]$/.test(el.tagName) && !el.closest(".btn")) zhWords(el);
+      if (el.closest("h1, h2")) holdPunct(el);
     });
     $("langSel").value = lang;
     document.title = t("title");

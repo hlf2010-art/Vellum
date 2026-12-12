@@ -5186,9 +5186,16 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .cp-slash button.pr-row{grid-template-columns:24px minmax(0,max-content) minmax(0,1fr) auto}
 .menu button.pr-row .cmd{max-width:min(26ch,36vw);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.25}
 .cp-slash button.pr-row .cmd{max-width:16ch}
+.pr-tail{display:grid;align-items:center;justify-items:end}
+.pr-tail>*{grid-area:1/1}
 .pr-acts{display:flex;gap:2px;opacity:0;transition:opacity var(--d-quick)}
-.menu button.pr-row:hover .pr-acts,.menu button.pr-row[aria-selected="true"] .pr-acts{opacity:1}
-@media (hover:none){.pr-acts{opacity:1}}
+.pr-model{display:flex;align-items:center;gap:5px;max-width:15ch;font:500 12px/1 var(--ui);color:var(--label-3);transition:opacity var(--d-quick)}
+.pr-mname{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pr-model[data-state="ready"],.pr-model[data-state="current"]{color:var(--label-2)}
+.pr-row:hover .pr-acts{opacity:1}
+.pr-row:hover .pr-model{opacity:0}
+.menu button.pr-row[aria-selected="true"]:not(:has(.pr-model)) .pr-acts{opacity:1}
+@media (hover:none){.pr-acts{opacity:1}.pr-tail{display:flex;gap:6px}.pr-row:hover .pr-model{opacity:1}}
 .pr-act{width:26px;height:26px;display:grid;place-items:center;border-radius:var(--radius-sm);color:var(--label-3);cursor:pointer;transition:background var(--d-quick),color var(--d-quick)}
 .pr-act:hover{background:var(--press);color:var(--label)}
 .pr-act .ico{width:14px;height:14px;stroke-width:1.9}
@@ -18942,12 +18949,14 @@ function updateMenu(){
   if(menuKind==="start"){menuKind="slash";menuIdx=0}
   const m=v.match(/^([/@])([\w\u3400-\u9fff]*)$/u);
   /* after "/", saved prompts answer too, to any words (not after a command and a space) */
-  const sq=!lineMode&&v.startsWith("/")?slashQuery(v):null,prs=sq&&!sq.afterCmd?promptHits(sq.q).map(p=>({prompt:p.id,sec:promptSec(),cls:"pr-row",html:promptRowHTML(p)})):[];
+  const sq=!lineMode&&v.startsWith("/")?slashQuery(v):null,prs=sq&&!sq.afterCmd?(()=>{const hits=promptHits(sq.q),st=promptStageNow(),grouped=hits.some(p=>p.stages.includes(st));return hits.map(p=>({prompt:p.id,sec:grouped?promptSec(p,st):promptSec(),cls:"pr-row",html:promptRowHTML(p)}))})():[];
   if(!m&&!prs.length){if(!showOmniResults(v))closeMenu();return}
   if(menuKind==="omni"||menuKind==="start"){menuKind="slash";menuIdx=0}
   const q=m?m[2].toLowerCase():"";
   if(m&&m[1]==="/"&&!q&&!updateMenu._seen){updateMenu._seen=1;store.set(".slashSeen",(+store.get(".slashSeen",0)||0)+1)}
-  menuItems=!m?prs:m[1]==="/"?[...CMDS.filter(c=>!c.hidden&&cmdMatches(c,q)).map(c=>({ins:c.c+" ",html:cmdRowHTML(c)})),...prs]
+  /* a bare "/" leads with up to 3 prompts for the stage you're in, then the commands, then the other prompts */
+  const lead=!q&&m?.[1]==="/"?promptLead(prs.map(it=>promptById(it.prompt))).length:0;
+  menuItems=!m?prs:m[1]==="/"?[...prs.slice(0,lead),...CMDS.filter(c=>!c.hidden&&cmdMatches(c,q)).map(c=>({ins:c.c+" ",html:cmdRowHTML(c)})),...prs.slice(lead)]
     :Object.values(AGENTS).filter(a=>a.key.startsWith(q)||a.name.toLowerCase().startsWith(q)).map(a=>{const handle=a.name.toLowerCase();return {ins:"@"+handle+" ",html:`<span class="mk">${a.mk}</span><span class="cmd">@${handle}</span><span class="d">${esc(agentCraft(a))}</span><span class="who">${crewState[a.key].busy?L("Working","工作中"):""}</span>`}});
   if(!menuItems.length){closeMenu();return}
   menuIdx=clamp(menuIdx,0,menuItems.length-1);
@@ -29142,8 +29151,8 @@ const PROMPT_WORDS=new Set(["prompt","prompts","提示词"]);
 function cpSlashItems(v,tok){
   if(tok&&!tok.lead){const q=tok.q.trim();if(/\s{2}/.test(tok.q))return null;
     return (PROMPT_WORDS.has(q.toLowerCase())&&!promptPhrase(q)?promptHits("",{recent:50}):promptHits(q)).map(p=>({prompt:p}))}
-  const sq=slashQuery(v);if(!sq||sq.afterCmd)return null;const q=sq.q.toLowerCase();
-  return [...(sq.bare?CMDS.filter(c=>!c.hidden&&c.c!=="/copilot"&&cmdMatches(c,q)):[]),...promptHits(sq.q).map(p=>({prompt:p}))]}
+  const sq=slashQuery(v);if(!sq||sq.afterCmd)return null;const q=sq.q.toLowerCase(),prs=promptHits(sq.q).map(p=>({prompt:p})),lead=q?0:promptLead(prs.map(x=>x.prompt)).length;
+  return [...prs.slice(0,lead),...(sq.bare?CMDS.filter(c=>!c.hidden&&c.c!=="/copilot"&&cmdMatches(c,q)):[]),...prs.slice(lead)]}
 function paintCpSlash(){
   const inp=$("cpInput"),box=$("cpForm");let pop=$("cpSlash");
   const tok=inp&&box?cpSlashToken(inp):null,items=tok?cpSlashItems(inp.value,tok):null;
@@ -29152,7 +29161,8 @@ function paintCpSlash(){
     pop.addEventListener("pointerdown",e=>{const pa=e.target.closest("[data-pa]");if(pa){e.preventDefault();pop.hidden=true;promptRowAct(pa.dataset.pid,pa.dataset.pa);return}const b=e.target.closest("[data-cps]");if(!b)return;e.preventDefault();pickCpSlash(pop._items[+b.dataset.cps],true)})}
   if(pop.parentNode!==box.parentNode)box.parentNode.insertBefore(pop,box);
   cpSlashIdx=clamp(cpSlashIdx,0,items.length-1);pop._items=items;pop._tok=tok;pop.hidden=false;
-  let sec=null;pop.innerHTML=items.map((c,i)=>{const s=c.prompt?promptSec():L("Commands","命令"),h=s!==sec?`<div class="mh">${esc(s)}</div>`:"";sec=s;
+  const st=promptStageNow(),grouped=items.some(c=>c.prompt?.stages.includes(st));
+  let sec=null;pop.innerHTML=items.map((c,i)=>{const s=c.prompt?(grouped?promptSec(c.prompt,st):promptSec()):L("Commands","命令"),h=s!==sec?`<div class="mh">${esc(s)}</div>`:"";sec=s;
     return h+(c.prompt?`<button type="button" role="option" class="pr-row" data-cps="${i}" aria-selected="${i===cpSlashIdx}">${promptRowHTML(c.prompt)}</button>`:`<button type="button" role="option" data-cps="${i}" aria-selected="${i===cpSlashIdx}">${cmdRowHTML(c)}</button>`)}).join("");
   qs('[aria-selected="true"]',pop)?.scrollIntoView?.({block:"nearest"});
 }
@@ -29236,16 +29246,27 @@ const promptById=id=>promptList().find(p=>p.id===id)||null;
 function savePrompt(p){const list=promptList(),i=list.findIndex(x=>x.id===p.id);if(i>=0)list[i]=p;else list.unshift(p);store.set(PROMPTS_KEY,list);return p}
 function removePrompt(id){store.set(PROMPTS_KEY,promptList().filter(p=>p.id!==id))}
 /* name and use first, then the words; each prompt once however many of its uses match */
-function promptHits(q,{limit=8,recent:few=5}={}){
-  q=normQ(q);const list=promptList(),recent=(a,b)=>(b.used||b.updated)-(a.used||a.updated);
-  if(!q)return list.sort(recent).slice(0,few);
+/* where the person is working: the stage of the selected card, else the stage in the middle of the view; none on a
+   board without lanes. Prompts made for it come first in /, then the ones used most (a use counts less as it ages) */
+function promptStageNow(){
+  if(!board||lanesHidden())return null;
+  const n=sel.map(id=>board.nodes.find(x=>x.id===id)).find(Boolean);
+  return stageKeys()[n?bayOf(n):zoneAt((innerWidth/2-cam.x)/cam.s)]??null;
+}
+/* the stage's prompts at the head of a ranked list, at most 3 (they come first in it already) */
+const promptLead=(list,stage=promptStageNow())=>{const out=[];for(const p of list){if(!stage||!p?.stages.includes(stage)||out.length>=3)break;out.push(p)}return out};
+const promptFrecency=p=>(p.useCount||0)*2**(-(NOW()-(p.used||0))/(30*864e5));
+function promptHits(q,{limit=8,recent:few=5,stage=promptStageNow()}={}){
+  q=normQ(q);const list=promptList(),inStage=p=>stage&&p.stages.includes(stage)?0:1,
+    recent=(a,b)=>(b.used||b.updated)-(a.used||a.updated),rank=(a,b)=>inStage(a)-inStage(b)||promptFrecency(b)-promptFrecency(a)||recent(a,b);
+  if(!q)return list.sort(rank).slice(0,few);
   const uses=new Map(useList().map(u=>[u.id,useTerms(u)])),toks=q.split(" ");
   return list.map(p=>{
     const name=normQ(p.name),body=normQ(p.body),ut=p.uses.flatMap(id=>uses.get(id)||[]);
     let s=name.startsWith(q)?0:termHit(name,q)?1:ut.some(t=>termHit(t,q))?2:(q.length>1||hasCJK(q))&&body.includes(q)?3:-1;
     if(s<0&&toks.length>1&&toks.every(k=>name.includes(k)||body.includes(k)||ut.some(t=>termHit(t,k))))s=4;
     return s<0?null:{p,s};
-  }).filter(Boolean).sort((a,b)=>a.s-b.s||recent(a.p,b.p)).slice(0,limit).map(x=>x.p);
+  }).filter(Boolean).sort((a,b)=>a.s-b.s||rank(a.p,b.p)).slice(0,limit).map(x=>x.p);
 }
 /* Built-in prompts come from seed manifests ({seedId, name, body, usages, stageHints, outputForm, recommendedModels,
    source}). Each is added once, by its seedId, so one the person edits or deletes is never put back. A usage becomes the
@@ -29295,9 +29316,17 @@ const promptIcon=p=>p.output==="image"?"image":p.output==="video"?"video":"promp
 function promptRowHTML(p){
   const first=clip(String(p.body).split("\n").find(s=>s.trim())||"",90);
   const act=(a,icn,t)=>`<span class="pr-act" role="button" tabindex="-1" data-pa="${a}" data-pid="${esc(p.id)}" title="${esc(t)}" aria-label="${esc(t)}">${ic(icn)}</span>`;
-  return `<span class="pal-ic">${ic(promptIcon(p))}</span><span class="cmd">${esc(p.name)}</span><span class="d">${esc(first)}</span><span class="pr-acts">${act("copy","copy",L("Copy","复制"))}${act("edit","pencil",L("Edit","编辑"))}</span>`;
+  /* the model it suggests (preferred first), and whether Sympo can call it now; actions take its place under the pointer */
+  const m=[...(p.models||[])].sort((a,b)=>(b.key===p.pref)-(a.key===p.pref))[0],n=m?modelNow(m):null;
+  const mk=n?`<span class="pr-model" data-state="${n.current?"current":n.state}" title="${esc(`${n.name} · ${modelTip(n)}`)}">${n.state==="manual"?"":`<span class="pe-dot" data-state="${n.state}"></span>`}<span class="pr-mname">${esc(n.name)}</span></span>`:"";
+  return `<span class="pal-ic">${ic(promptIcon(p))}</span><span class="cmd">${esc(p.name)}</span><span class="d">${esc(first)}</span><span class="pr-tail">${mk}<span class="pr-acts">${act("copy","copy",L("Copy","复制"))}${act("edit","pencil",L("Edit","编辑"))}</span></span>`;
 }
-const promptSec=()=>L("Prompts","提示词");
+/* the stage's prompts sit under the stage's own name (the lane title on the board); the rest under "Other prompts" */
+function promptSec(p,stage=promptStageNow()){
+  const i=stage?stageKeys().indexOf(stage):-1;
+  if(!p||i<0)return L("Prompts","提示词");
+  return p.stages.includes(stage)?bayName(BAYS[i]):L("Other prompts","其他提示词");
+}
 function promptRowAct(id,a){
   const p=promptById(id);if(!p)return;
   if(a==="copy"){copyPromptText(p);return}
@@ -29306,7 +29335,7 @@ function promptRowAct(id,a){
 function copyPromptText(p,note=""){
   const done=ok=>toast(ok?(note||L("Copied","已复制")):L("Could not copy","复制失败"));
   try{navigator.clipboard.writeText(p.body).then(()=>done(true),()=>done(false))}catch{done(false)}
-  savePrompt({...p,used:NOW()});
+  savePrompt({...p,used:NOW(),useCount:(p.useCount||0)+1});
 }
 
 /* ── models: the person's suggestion, read against what Sympo knows right now ── */
@@ -29355,7 +29384,7 @@ async function usePrompt(p,{from="line",at=null}={}){
   /* from Copilot: take out only the "/words" that found it, keep the rest of the draft */
   const cpIn=$("cpInput"),tok=from!=="line"&&cpIn&&at&&at.end<=cpIn.value.length?at:{start:0,end:cpIn?.value.length||0};
   const cpRest=()=>{if(!cpIn)return;const v=cpIn.value,b=v.slice(0,tok.start),a=v.slice(tok.end);cpIn.value=(b+a).trim()?b+a:"";cpIn.dispatchEvent(new Event("input"))};
-  savePrompt({...p,used:NOW()});
+  savePrompt({...p,used:NOW(),useCount:(p.useCount||0)+1});
   if(p.output==="image"||p.output==="video"){
     if(!imgSvc.checked)await refreshImageService();
     const sug=[...p.models].sort((a,b)=>(b.key===p.pref)-(a.key===p.pref)).map(m=>modelNow(m)).find(n=>n.kind===p.output||n.kind===null),also=sug?L(` Suggested model: ${sug.name}.`,`建议模型：${sug.name}。`):"";

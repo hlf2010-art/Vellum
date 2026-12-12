@@ -317,6 +317,48 @@ const save = async p => { await p.click('#peForm [data-pe-save]'); await p.waitF
       await p.context().close();
     }
     // screenshots: the / menu and the editor, light/dark, English/Chinese
+    // T10. / puts the prompts for where you are first: the selected card's stage, else the stage in view; then the ones used most
+    {
+      const p = await open(browser, base, { zh: true, studio: () => ({ ok: true, models: [{ id: 'qwen3.5-9b', label: 'Qwen 3.5 9B', active: true, cached: true }] }) });
+      await p.evaluate(() => {
+        delete board.freeform;
+        const mk = (id, x) => board.nodes.push({ id, type: 'note', text: id, x, y: 120, status: 'ink', by: 'you', created: NOW(), rev: 1 });
+        mk('g1', zoneX(0) + 120); mk('e1', zoneX(1) + 120); mk('p1', zoneX(2) + 120);
+        const add = (name, stages, extra = {}) => savePrompt(normPrompt({ name, body: name + ' 的正文', stages, ...extra }));
+        ['收集甲', '收集乙', '收集丙'].forEach(n => add(n, ['gather']));
+        ['探索甲', '探索乙', '探索丙'].forEach(n => add(n, ['explore']));
+        ['原型甲', '原型乙', '原型丙'].forEach(n => add(n, ['prototype']));
+        ['定稿甲', '定稿乙', '定稿丙'].forEach(n => add(n, ['snapshot']));
+        add('常用无阶段', [], { useCount: 9, used: NOW() });
+        add('跑模型', ['explore'], { models: [{ key: 'local:qwen3.5-9b', name: 'Qwen 3.5 9B' }, { key: 'manual:Kling 2.1', name: 'Kling 2.1' }], pref: 'local:qwen3.5-9b' });
+        renderAll();
+      });
+      await p.waitForTimeout(600);
+      const firstRows = async (stageId) => { await p.evaluate(id => { sel = id ? [id] : []; renderAll(); }, stageId); await p.bar('/'); return p.rows(); };
+      for (const [id, want] of [['g1', '收集'], ['e1', '探索'], ['p1', '原型']]) {
+        const r = await firstRows(id);
+        check(`a card in ${want} selected: the first 3 prompts are ${want} ones`, r.slice(0, 3).every(n => n.startsWith(want) || n === '跑模型'), JSON.stringify(r));
+      }
+      check('they sit under the stage’s own name, the rest under 其他提示词', await p.evaluate(() => [...document.querySelectorAll('#menu .mh')].map(h => h.textContent).filter(t => t !== '命令').join('|')) === '制作原型|其他提示词', await p.evaluate(() => [...document.querySelectorAll('#menu .mh')].map(h => h.textContent).filter(t => t !== '命令').join('|')));
+      check('after the stage, the most used prompt comes first', (await p.rows())[3] === '常用无阶段', JSON.stringify(await p.rows()));
+      await p.evaluate(() => { lineIn.value = ''; closePalette(); sel = []; cam = { x: innerWidth / 2 - (zoneX(3) + 200) * 1, y: 0, s: 1 }; paintCam(); });
+      const v = await firstRows(null);
+      check('nothing selected: the stage in the middle of the view counts', v.slice(0, 3).every(n => n.startsWith('定稿')), JSON.stringify(v));
+      await p.evaluate(() => { cam = { x: innerWidth / 2 - (zoneX(1) + 200), y: 0, s: 1 }; paintCam(); });
+      await p.bar('/');
+      const m = await p.evaluate(() => { const b = [...document.querySelectorAll('#menu button.pr-row')].find(x => x.querySelector('.cmd').textContent === '跑模型'); const k = b?.querySelector('.pr-model'); return k && { name: k.textContent, state: k.dataset.state, dot: k.querySelector('.pe-dot')?.dataset.state, tip: k.title }; });
+      check('a row shows its preferred model and that Sympo can call it now', m && m.name === 'Qwen 3.5 9B' && /ready|current/.test(m.state) && m.dot === 'ready', JSON.stringify(m));
+      await p.bar('/探索');
+      check('typing still ranks by the words first', (await p.rows())[0].startsWith('探索'));
+      await p.evaluate(() => { board.freeform = true; renderAll(); lineIn.value = ''; });
+      await p.bar('/');
+      check('a board without lanes has no stage: one plain 提示词 heading', await p.evaluate(() => [...document.querySelectorAll('#menu .mh')].map(h => h.textContent).filter(t => /提示词|收集|探索|原型|定稿/.test(t)).join('|')) === '提示词');
+      await p.evaluate(() => { closePalette(); usePrompt(promptList().find(x => x.name === '收集甲'), { from: 'line' }); });
+      await p.waitForTimeout(300);
+      check('using a prompt counts it', await p.evaluate(() => promptList().find(x => x.name === '收集甲').useCount === 1));
+      check('nothing broke', !p.errors.length, p.errors.join(' | '));
+      await p.context().close();
+    }
     if (SHOTS) {
       fs.mkdirSync(SHOTS, { recursive: true });
       for (const theme of ['light', 'dark']) for (const lang of ['en', 'zh']) {

@@ -84,12 +84,12 @@ jobs:
         shell: pwsh
         run: |
           Start-Process -FilePath "${{ steps.installer.outputs.path }}" -ArgumentList "/S" -Wait
-          $app = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter Vellum.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-          if (-not $app) { throw "Vellum.exe was not installed" }
+          $app = Get-ChildItem "$env:LOCALAPPDATA" -Recurse -Filter Sympo.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if (-not $app) { throw "Sympo.exe was not installed" }
           "VELLUM_EXE=$($app.FullName)" >> $env:GITHUB_ENV
           "Installed to $($app.DirectoryName)" >> $env:GITHUB_STEP_SUMMARY
 
-      - name: Start Vellum and drive the real window
+      - name: Start Sympo and drive the real window
         shell: pwsh
         env:
           VELLUM_DEVTOOLS_PORT: "9222"

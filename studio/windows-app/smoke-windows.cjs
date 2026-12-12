@@ -1,9 +1,9 @@
-// Drives the installed Windows app through WebView2's DevTools port (CI starts Vellum.exe with
+// Drives the installed Windows app through WebView2's DevTools port (CI starts Sympo.exe with
 // VELLUM_DEVTOOLS_PORT=9222). It checks the real window, not a browser:
 // the canvas comes from Vellum's own page server, the local services answer, shortcut labels read Ctrl on Windows,
 // other sites never load inside the window, and it saves screenshots in light/dark x English/Chinese.
 //
-//   node studio/windows-app/smoke-windows.cjs      (needs playwright-core and a running Vellum.exe)
+//   node studio/windows-app/smoke-windows.cjs      (needs playwright-core and a running Sympo.exe)
 const fs = require("fs");
 const path = require("path");
 const http = require("http");

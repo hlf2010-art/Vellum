@@ -47,6 +47,19 @@ async function device(browser, base) {
   await p.evaluate(() => { const t = toast; window.toast = (m, o) => { try { __toast(String(m)) } catch {} return t(m, o) }; });
   return { c, p };
 }
+/* When the two devices end on different versions, say why, so a failure in CI can be traced from its log: which side is
+ * ahead (one version in the other's lineage), what each device still has waiting, and whether one more round of sync
+ * brings them together (a timing gap in this test) or not (a real split). The check itself stays as strict as before. */
+async function whyApart(a, b) {
+  const state = p => p.evaluate(id => ({ pending: !!savePending, busy: !!syncBusy, timer: !!syncT, known: syncRevs()[id] || '', rev: store.get('.board.' + id, null)?.rev }), a.id);
+  const [sa, sb] = [await state(A_.p), await state(B_.p)];
+  const lineage = (b.revs || []).includes(a.rev) ? 'B is ahead' : (a.revs || []).includes(b.rev) ? 'A is ahead' : 'neither has the other';
+  await new Promise(r => setTimeout(r, 1500));
+  await sync(A_.p); await sync(B_.p); await sync(A_.p);
+  const [ra, rb] = [(await stored(A_.p, a.id))?.rev, (await stored(B_.p, a.id))?.rev];
+  return `${lineage}; A ${JSON.stringify(sa)}; B ${JSON.stringify(sb)}; after another round ${ra === rb ? 'they agree' : 'still apart: ' + ra + ' vs ' + rb}`;
+}
+let A_, B_;
 /* run sync to the end on a device (and wait for its media queue) */
 const sync = p => p.evaluate(async () => { await syncRun(); await syncMediaQ; await new Promise(r => setTimeout(r, 120)); return { ok: syncLast.ok, msg: syncLast.msg }; });
 const saved = p => p.evaluate(async () => { await boardLast.get(board.id); await new Promise(r => setTimeout(r, 30)); });
@@ -61,7 +74,7 @@ const openBoard = (p, id) => p.evaluate(async id => { await switchBoard(id); ret
   const browser = await chromium.launch();
   try {
     const A = await device(browser, base), B = await device(browser, base);
-    A.p.name = 'A'; B.p.name = 'B';
+    A.p.name = 'A'; B.p.name = 'B'; A_ = A; B_ = B;
 
     /* 1. connect: a wrong code is refused in words, the setup code pairs */
     {
@@ -107,7 +120,7 @@ const openBoard = (p, id) => p.evaluate(async id => { await switchBoard(id); ret
       check('A has B\'s edit to another card', t(a, 'n1').text === 'Free tier: 3 lamps', t(a, 'n1').text);
       check('B has A\'s edit', t(b, 'n0').text === 'Who pays: the buyer, not the shop', t(b, 'n0').text);
       check('one card: A\'s words and B\'s move both kept', t(a, 'n0').text === 'Who pays: the buyer, not the shop' && t(a, 'n0').x === movedX && t(b, 'n0').x === movedX && movedX !== 40, JSON.stringify([movedX, t(a, 'n0').x, t(b, 'n0').x]));
-      check('both devices end on the same version', a.rev === b.rev, a.rev + ' vs ' + b.rev);
+      check('both devices end on the same version', a.rev === b.rev, a.rev === b.rev ? '' : a.rev + ' vs ' + b.rev + ' · ' + await whyApart(a, b));
       check('the open board on B shows A\'s words, not a stale copy', await B.p.evaluate(() => byId('n0')?.text) === 'Who pays: the buyer, not the shop');
       check('a clean merge raises no toast', !A.p.toasts.concat(B.p.toasts).some(m => /changed on two devices|两台设备/.test(m)), A.p.toasts.concat(B.p.toasts).join(' | '));
     }

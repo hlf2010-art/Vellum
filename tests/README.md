@@ -30,7 +30,7 @@ Run it before committing a change to `Vellum-Lumen.html`.
 
 ```bash
 node tests/ci.cjs                       # everything (about 40 minutes on one machine)
-node tests/ci.cjs --shard 2/4           # one quarter, as CI runs it
+node tests/ci.cjs --shard 2/4           # one quarter, as CI runs it (balanced by the seconds in ci-times.json)
 node tests/ci.cjs --only relations,decision-view
 ```
 

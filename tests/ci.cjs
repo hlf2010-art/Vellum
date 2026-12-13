@@ -15,8 +15,18 @@ const SKIP = new Set(['ci', 'model-eval', 'critic-eval', 'recheck-eval', 'align-
 const args = process.argv.slice(2), arg = k => { const i = args.indexOf('--' + k); return i >= 0 ? args[i + 1] || true : null; };
 let suites = fs.readdirSync(DIR).filter(f => f.endsWith('.cjs')).map(f => f.slice(0, -4)).filter(n => !SKIP.has(n)).sort();
 if (arg('only')) { const want = String(arg('only')).split(','); suites = suites.filter(s => want.includes(s)); }
+/* Shards are balanced by time, not by name: each suite (longest first) goes to the shard with the least work so far,
+ * using the seconds in ci-times.json (one CI run's timings; a suite missing there counts as 30 s). A stale table only
+ * balances less well: every shard computes the same split, so each suite still runs exactly once. Before this, every
+ * fourth suite by name put vellum-smoke and the other long ones together: 904 s in one shard, 493-593 s in the rest. */
 const shard = arg('shard');
-if (shard) { const [k, n] = String(shard).split('/').map(Number); suites = suites.filter((_, i) => i % n === k - 1); }
+if (shard) {
+  const [k, n] = String(shard).split('/').map(Number);
+  let secs = {}; try { secs = JSON.parse(fs.readFileSync(path.join(DIR, 'ci-times.json'), 'utf8')); } catch {}
+  const cost = s => +secs[s] || 30, load = Array(n).fill(0), mine = new Set();
+  [...suites].sort((a, b) => cost(b) - cost(a) || a.localeCompare(b)).forEach(s => { const i = load.indexOf(Math.min(...load)); load[i] += cost(s); if (i === k - 1) mine.add(s); });
+  suites = suites.filter(s => mine.has(s));
+}
 if (arg('list')) { console.log(suites.join('\n')); process.exit(0); }
 /* suites that report scores by default and need a flag to act as a gate */
 const GATE_ARGS = { 'copilot-routing-eval': ['--gate', '--out', require('os').tmpdir() + '/copilot-routing-ci'], 'copilot-attention-eval': ['--gate', '--out', require('os').tmpdir() + '/copilot-attention-ci'] };

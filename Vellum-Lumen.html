@@ -19894,7 +19894,7 @@ let cpBoardId=null;
 function syncCopilotBoard(){
   if(!board)return;
   const sm=$("cpBoard");if(sm)sm.textContent=board.title||L("Untitled board","未命名画板");
-  if(cpBoardId===board.id)return;
+  if(cpBoardId===board.id){syncCpPlaced();return}
   const first=cpBoardId===null;cpBoardId=board.id;
   /* a reply cut off by a closed tab would otherwise wait forever with a caret */
   for(const m of board.copilot||[])if(m.streaming){delete m.streaming;if(!m.text)m.text=L("Stopped.","已停止。")}
@@ -20048,13 +20048,37 @@ function stopCopilot(){
   copilotAbort?.abort();
   renderCopilotQueue();syncCpSend();
 }
+/* "On the board" is read off the board, never remembered beside it. The card a reply put there is the one owner of
+   whether it is there: Undo, Discard or deleting the card puts the button back to "Put on board", and while the card
+   exists the button goes to it instead of making a second one. Things with no card of their own (a setting, a
+   memory line, a search or a picture being made, and cards placed before ids were kept) keep their own done flag. */
+function cpPlacedNode(x){const n=x?.nodeId?byId(x.nodeId):null;return n&&!n.tombstone?n:null}
+function cpIsPlaced(x){return x?.nodeId?!!cpPlacedNode(x):!!(x?.placed||x?._pinned)}
+function cpGoPlaced(n){if(!n)return;if(n.archived||n.hidden)restoreNodes([n.id]);select([n.id],{menus:false});focusNodes([n],.95)}   // put away since: taken out the way Find takes it out (one undo step)
+function cpPlaceWords(k){
+  return {cta:k==="image"||k==="video"||k==="gif"?Lang("Make on board","在画板上生成"):k==="search"?Lang("Search on board","在画板上搜索"):k==="config"?Lang("Apply","应用"):k==="memory"?Lang("Remember","记住"):Lang("Put on board","放上画板"),
+    done:k==="config"?Lang("Applied","已应用"):k==="memory"?Lang("Saved","已记住"):Lang("On the board","已放上")};
+}
+function cpPlaceInner(x,k){const w=cpPlaceWords(k);return cpIsPlaced(x)?ic("check")+" "+w.done:ic("plus")+" "+w.cta}
+const cpPlaceKind=pr=>{const rawK=proposalKind(pr);return rawK==="generate_media"?(String(pr.media_kind||pr.mediaKind||pr.type||"image").toLowerCase()==="video"?"video":"image"):rawK};
+/* the board changed (undo, discard, delete, restore): the buttons already drawn in the panel follow it */
+function syncCpPlaced(){
+  const pane=$("copilotPanel");if(!pane||!board)return;
+  for(const b of pane.querySelectorAll(".cp-place[data-cp-place],.cp-place[data-cp-pin-ui]")){
+    const m=(board.copilot||[]).find(x=>x.id===b.dataset.cpMsg);if(!m)continue;
+    const isProp=b.dataset.cpPlace!==undefined,x=isProp?(m.proposals||[]).filter(isPopulateableProposal)[+b.dataset.cpPlace]:m.visuals?.[+b.dataset.cpPinUi];if(!x)continue;
+    const on=cpIsPlaced(x);if(on===b.classList.contains("placed"))continue;
+    b.classList.toggle("placed",on);b.innerHTML=cpPlaceInner(x,isProp?cpPlaceKind(x):"note");
+    if(cpPlacedNode(x))b.title=Lang("Show it on the board","在画板上显示");else b.removeAttribute("title");
+  }
+}
 function renderCopilotVisual(v,msgId,vIdx){
   if(!v||typeof v!=="object")return "";
   const k=v.kind,tone=uiToneCss(v.tone||(v.items?.[0]?.tone)||(v.pillars?.[0]?.tone)||"C");
   const mode=v._mode||(v.mode==="donut"?"donut":"bar");
   const sel=Number.isInteger(v._sel)?v._sel:0;
   const switcher=k==="chart"?`<div class="cp-ui-seg" role="group" aria-label="${Lang("Chart view","图表样式")}"><button type="button" class="${mode==="bar"?"on":""}" data-cp-ui-mode="bar" data-cp-msg="${msgId}" data-cp-ui="${vIdx}">${Lang("Bars","条形")}</button><button type="button" class="${mode==="donut"?"on":""}" data-cp-ui-mode="donut" data-cp-msg="${msgId}" data-cp-ui="${vIdx}">${Lang("Donut","环形")}</button></div>`:"";
-  const pinBtn=`<button type="button" class="cp-place${v._pinned?" placed":""}" data-cp-pin-ui="${vIdx}" data-cp-msg="${msgId}">${v._pinned?ic("check")+" "+Lang("On the board","已放上"):ic("plus")+" "+Lang("Put on board","放上画板")}</button>`;   // one "Put on board" in a reply: same button as a proposal's, same done state
+  const pinBtn=`<button type="button" class="cp-place${cpIsPlaced(v)?" placed":""}" data-cp-pin-ui="${vIdx}" data-cp-msg="${msgId}"${cpPlacedNode(v)?` title="${esc(Lang("Show it on the board","在画板上显示"))}"`:""}>${cpPlaceInner(v,"note")}</button>`;   // one "Put on board" in a reply: same button as a proposal's, same done state
   const kickerMap={stance:Lang("Point of view","观点"),chart:Lang("Data","数据"),diagram:v.layout==="loop"?Lang("Causal loop","因果回路"):v.layout==="matrix"?Lang("2×2 framework","2×2 矩阵"):Lang("Process","流程"),compare:Lang("Trade-off","取舍对比")};
   let body="",detail="";
   if(k==="stance"){
@@ -20132,6 +20156,7 @@ function renderCopilotVisual(v,msgId,vIdx){
 }
 function pinCopilotVisualToBoard(msgId,vIdx){
   const m=(board.copilot||[]).find(x=>x.id===msgId),v=m?.visuals?.[vIdx];if(!v)return;
+  {const on=cpPlacedNode(v);if(on)return cpGoPlaced(on);if(v._pinned&&!v.nodeId)return}
   let full="";
   if(v.kind==="stance")full=[v.verdict,v.spectrum?`${v.spectrum.left} (${100-v.spectrum.pos}%) ↔ ${v.spectrum.right} (${v.spectrum.pos}%)`:"",...(v.pillars||[]).map(p=>`• ${p.label}: ${p.detail||""}`)].filter(Boolean).join("\n");
   else if(v.kind==="chart")full=[(v.subtitle||""),...(v.items||[]).map(it=>`• ${it.label}: ${it.value}${v.unit?" "+v.unit:""}${it.note?" — "+it.note:""}`)].filter(Boolean).join("\n");
@@ -20143,7 +20168,7 @@ function pinCopilotVisualToBoard(msgId,vIdx){
     const data={v:1,columns,rows,source:{kind:"copilot",at:NOW(),msg:msgId}},gw=tblCardWidth(data);
     const spot=f?planBeside([f],gw,HGUESS.table):planCenter(gw,HGUESS.table,-140,-100);
     const made=node("table",{title:clip(v.title||`${v.left} vs ${v.right}`,60),data,gw,by:"muse",status:"ink",pid:"p-"+uid()},spot);
-    if(f)edge(f.id,made.id,"src");v._pinned=true;sel=[made.id];
+    if(f)edge(f.id,made.id,"src");v._pinned=true;v.nodeId=made.id;sel=[made.id];
     log("muse",`Pinned table <b>${esc(titleOf(made))}</b>`,made.id);
     renderAll();renderCopilot();persist();follow([made]);return;
   }
@@ -20152,7 +20177,7 @@ function pinCopilotVisualToBoard(msgId,vIdx){
   const spot=f?planBeside([f],W[kind],HGUESS[kind]||210):planCenter(W[kind],HGUESS[kind]||210,-140,-100);
   const made=node(kind,{title:clip(v.title||"Copilot Visual",48),text:full||v.title,by:"muse",status:"ink",pid:"p-"+uid()},spot);
   if(f)edge(f.id,made.id,"src");
-  v._pinned=true;sel=[made.id];
+  v._pinned=true;v.nodeId=made.id;sel=[made.id];
   log("muse",`Pinned visual <b>${esc(titleOf(made))}</b>`,made.id);
   renderAll();renderCopilot();persist();typeIn([made.id]);follow([made]);
 }
@@ -20239,17 +20264,14 @@ function renderCopilotMsg(m){
   const hasVisuals=validVisuals.length>0;
   const visuals=validVisuals.map((v,idx)=>renderCopilotVisual(v,m.id,idx)).join("");
   const props=(m.proposals||[]).filter(isPopulateableProposal).map((pr,idx)=>{
-    const rawK=proposalKind(pr);
-    const k=rawK==="generate_media"?(String(pr.media_kind||pr.mediaKind||pr.type||"image").toLowerCase()==="video"?"video":"image"):rawK;
+    const k=cpPlaceKind(pr);
     const ltr=LETTERS.includes(pr.letter)?pr.letter:"";
     const lbl=k==="image"?Lang("Image","图片"):k==="video"?Lang("Video","视频"):k==="gif"?Lang("GIF","动图"):k==="search"?Lang("Web search","网络搜索"):k==="direction"?Lang("Direction","方向"):k==="list"?Lang("Action list","行动清单"):k==="kanban"?Lang("Kanban","看板"):k==="treemap"?Lang("Tree map","树状图"):k==="notepad"?Lang("Notepad","记事本"):k==="config"?Lang("Settings","设置"):k==="memory"?(pr.scope==="studio"?Lang("Studio rule","工作室规则"):Lang("Board memory","画板记忆")):Lang("Note","便签");
     const body=k==="config"?(cleanCopilotField(pr.text)||describeConfigPatch(pr.changes)):(pr.prompt||pr.query||pr.text||(Array.isArray(pr.children)?pr.children.map(c=>typeof c==="string"?c:c?.text).filter(Boolean).join(" · "):Array.isArray(pr.items)?pr.items.join(" · "):Array.isArray(pr.cards)?pr.cards.map(c=>typeof c==="string"?c:c?.title).filter(Boolean).join(" · "):""));
-    const cta=k==="image"||k==="video"||k==="gif"?Lang("Make on board","在画板上生成"):k==="search"?Lang("Search on board","在画板上搜索"):k==="config"?Lang("Apply","应用"):k==="memory"?Lang("Remember","记住"):Lang("Put on board","放上画板");
-    const doneLbl=k==="config"?Lang("Applied","已应用"):k==="memory"?Lang("Saved","已记住"):Lang("On the board","已放上");
     return `<div class="cp-prop ${ltr?"pg-"+ltr:""}" data-msg-id="${m.id}" data-prop-idx="${idx}">
       <div class="cp-prop-top"><span class="cp-prop-tag">${esc(lbl)}</span>${pr.mode?`<span>${esc(MODES[pr.mode]||pr.mode)}</span>`:""}</div>
       ${pr.title?`<h4>${esc(pr.title)}</h4>`:""}${body?`<p>${esc(clip(body,160))}</p>`:""}${k==="direction"&&pr.test?`<p class="cp-prop-test"><b>${L("Test","验证标准")}</b> ${esc(clip(pr.test,140))}</p>`:""}
-      <div class="cp-prop-act"><button type="button" class="cp-place ${pr.placed?"placed":""}" data-cp-place="${idx}" data-cp-msg="${m.id}">${pr.placed?ic("check")+" "+doneLbl:ic("plus")+" "+cta}</button>${(k==="config"||k==="memory")&&pr.placed&&pr.snap?`<button type="button" class="cp-place placed" data-cp-revert="${idx}" data-cp-msg="${m.id}">${Lang("Undo","撤销")}</button>`:""}</div>
+      <div class="cp-prop-act"><button type="button" class="cp-place ${cpIsPlaced(pr)?"placed":""}" data-cp-place="${idx}" data-cp-msg="${m.id}"${cpPlacedNode(pr)?` title="${esc(Lang("Show it on the board","在画板上显示"))}"`:""}>${cpPlaceInner(pr,k)}</button>${(k==="config"||k==="memory")&&pr.placed&&pr.snap?`<button type="button" class="cp-place placed" data-cp-revert="${idx}" data-cp-msg="${m.id}">${Lang("Undo","撤销")}</button>`:""}</div>
     </div>`;
   }).join("");
   const traceHTML=renderCopilotTrace(m);
@@ -21147,6 +21169,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
 async function applyCopilotProposal(msgId,idx){
   const m=(board.copilot||[]).find(x=>x.id===msgId),pr=m?.proposals?.[idx];if(!pr)return;
   const ctx=ctxNodes(),f=ctx[0],k=proposalKind(pr);
+  {const on=cpPlacedNode(pr);if(on)return cpGoPlaced(on);if(pr.placed&&!pr.nodeId&&k!=="config"&&k!=="memory")return}
   const title=cleanCopilotField(pr.title),txt=cleanCopilotField(pr.text),test=cleanCopilotField(pr.test),prompt=cleanCopilotField(pr.prompt),query=cleanCopilotField(pr.query);
   if(k==="config"){
     if(pr.placed)return;

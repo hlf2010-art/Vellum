@@ -44,10 +44,13 @@ async function open(browser, base, opts = {}) {
       const p = await open(browser, base);
       const v = await p.evaluate(() => {
         const t = (o, r, pr, il, n) => evidenceVerdict({ observed: o, reported: r, proposed: pr, illustrative: il, none: n });
-        return { strong: t(3, 1, 0, 0, 0), half: t(1, 1, 0, 0, 0), part: t(2, 1, 2, 0, 0), mostlyRep: t(1, 2, 0, 0, 0), repOnly: t(0, 2, 0, 0, 1), ideas: t(0, 0, 2, 1, 0), none: t(0, 0, 0, 0, 4) };
+        return { strong: t(3, 1, 0, 0, 0), half: t(1, 1, 0, 0, 0), twoOfFive: t(2, 1, 0, 0, 2), thirdRep: t(1, 2, 0, 0, 3), part: t(2, 1, 2, 0, 0), mostlyRep: t(1, 2, 0, 0, 0), repOnly: t(0, 2, 0, 0, 1), ideas: t(0, 0, 2, 1, 0), none: t(0, 0, 0, 0, 4) };
       });
-      check('mostly observed: half or more of the rated sources were watched', v.strong.txt === 'Mostly observed' && v.strong.ico === 'observed' && v.half.k === 'obs', JSON.stringify(v));
-      check('partly observed: some watched, more than reported', v.part.txt === 'Partly observed' && v.part.ico === 'observed', JSON.stringify(v.part));
+      check('mostly observed: more than half of everything it rests on was watched', v.strong.txt === 'Mostly observed' && v.strong.ico === 'observed', JSON.stringify(v));
+      /* "mostly" above "2 of 5 sources were watched" overstated the footing: half is not most, and unrated sources count */
+      check('exactly half, or 2 of 5 with unrated ones, is partly observed, never mostly', v.half.txt === 'Partly observed' && v.twoOfFive.txt === 'Partly observed' && v.twoOfFive.ico === 'observed', JSON.stringify([v.half, v.twoOfFive]));
+      check('mostly second-hand takes a majority too: 2 reports among 6 sources is partly observed', v.thirdRep.txt === 'Partly observed', JSON.stringify(v.thirdRep));
+      check('partly observed: some watched, short of a majority', v.part.txt === 'Partly observed' && v.part.ico === 'observed', JSON.stringify(v.part));
       check('second-hand: reports outweigh what was watched; "only" when nothing was', v.mostlyRep.txt === 'Mostly second-hand' && v.repOnly.txt === 'Second-hand only' && v.repOnly.ico === 'reported' && v.mostlyRep.ico === 'reported', JSON.stringify([v.mostlyRep, v.repOnly]));
       check('ideas and pictures are not evidence', v.ideas.txt === 'Rests on proposals' && v.ideas.ico === 'proposed', JSON.stringify(v.ideas));
       check('nothing rated says so', v.none.txt === 'Not rated yet', JSON.stringify(v.none));
@@ -55,9 +58,10 @@ async function open(browser, base, opts = {}) {
       // signs say what kind of evidence it is, not a strength meter (bars read as a phone signal)
       const signs = await p.evaluate(() => { const D = EV_ICON.observed.match(/d="([^"]+)"/)[1], bars = document.querySelectorAll('.w-bars, .ev-bars').length,
         pill = document.querySelector('#nodes .weight.observed svg.w-ico path')?.getAttribute('d') === D;
-        /* the sample's claim rests on what people told us; watch it first-hand for a moment to see the line's eye */
+        /* the sample's claim rests on what people told us; watch it first-hand for a moment to see the line's eye
+           (its other source is unrated, so the line reads partly observed) */
         const rep = board.nodes.find(n => n.weight === 'reported'); rep.weight = 'observed'; renderAll();
-        const line = document.querySelector('#nodes .ev-line.ev-obs svg.ev-ico path')?.getAttribute('d') === D; rep.weight = 'reported'; renderAll();
+        const line = document.querySelector('#nodes .ev-line.ev-part svg.ev-ico path, #nodes .ev-line.ev-obs svg.ev-ico path')?.getAttribute('d') === D; rep.weight = 'reported'; renderAll();
         return { bars, pill, line }; });
       check('an eye marks observed evidence, on a source\'s pill and on the line; no signal bars anywhere', !signs.bars && signs.pill && signs.line, JSON.stringify(signs));
 

@@ -1841,6 +1841,13 @@ dialog.sheet.mem-sheet[open]{display:flex;flex-direction:column}
 .cp-cites{display:inline-flex;gap:2px;margin-left:3px;vertical-align:1.5px}.cp-cite-k{white-space:nowrap}
 .cp-bubble a.cp-cite{box-sizing:border-box;display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:5px;font:650 10px/1 var(--ui);font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--label-2);text-decoration:none;box-shadow:inset 0 0 0 1px var(--num-ring);transition:background var(--d-quick),color var(--d-quick),box-shadow var(--d-quick)}
 .cp-bubble a.cp-cite:hover,.cp-bubble a.cp-cite:focus-visible{background:var(--hover);color:var(--label);box-shadow:inset 0 0 0 1px var(--label-2)}
+/* a reply's pointers at the board: a decision wears its direction's letter, evidence the sign of its rating */
+.cp-bubble .cp-cite.go{box-sizing:border-box;display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border:0;border-radius:5px;background:none;color:var(--label-2);font:650 10px/1 var(--ui);letter-spacing:0;cursor:pointer;box-shadow:inset 0 0 0 1px var(--num-ring);transition:background var(--d-quick),box-shadow var(--d-quick)}
+.cp-bubble .cp-cite.go:hover,.cp-bubble .cp-cite.go:focus-visible{background:var(--hover);box-shadow:inset 0 0 0 1px var(--label-2)}
+.cp-bubble .cp-cite.go .ev-ico,.cp-bubble .cp-cite.go .ico{width:10px;height:10px}
+.cp-bubble .cp-cite.go.ev-k-none .ev-ico{color:var(--label-3)}
+.cp-bubble .cp-cite.go.dec{color:var(--pg-ink,var(--label-2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pg,var(--label-3)) 78%,transparent)}
+.cp-bubble .cp-cite.go.dec:hover,.cp-bubble .cp-cite.go.dec:focus-visible{box-shadow:inset 0 0 0 1px var(--pg,var(--label-2))}
 .cp-bubble blockquote{margin:7px 0 9px;padding:7px 11px;border-radius:0 calc(10px*var(--sq,1)) calc(10px*var(--sq,1)) 0;border-left:2.5px solid var(--C);background:color-mix(in srgb,var(--card-2) 85%,transparent);color:var(--label-2);font-size:13px;line-height:1.48}
 .cp-bubble blockquote p{margin:0}
 .cp-bubble hr{border:0;height:1px;background:var(--hair-2);margin:10px 0}
@@ -1957,7 +1964,11 @@ th[aria-sort="ascending"],th[aria-sort="descending"]{color:var(--label)}
 .tbl td.num{padding-bottom:16px}
 .tbl td.num:last-child .tbl-bar{right:10px}
 .tbl-n{position:relative}
-.tbl.cmp td.key{color:var(--label-2);font-weight:560;width:32%}
+.tbl.cmp{width:100%;table-layout:fixed}   /* a comparison is read across: both sides stay in view and wrap; it never scrolls one of them away */
+.tbl.cmp th{white-space:normal}.tbl.cmp th:first-child{width:34%}   /* near-even thirds: the factor's name wraps no sooner than the sides do */
+.tbl.cmp th,.tbl.cmp td{overflow-wrap:anywhere}.tbl.cmp td:not(.num):not(.lvl){max-width:none}
+.tbl.cmp th,.tbl.cmp td{padding-left:8px;padding-right:8px}.tbl.cmp th:first-child,.tbl.cmp td:first-child{padding-left:10px}   /* 10: in line with the summary above the table */
+.tbl.cmp td.key{color:var(--label-2);font-weight:560}
 .tbl.cmp th.lead{color:var(--label)}
 .tbl.cmp td.win{font-weight:600;color:var(--label)}
 .tbl.cmp td.lose{color:var(--label-2)}
@@ -2132,7 +2143,7 @@ html[data-theme="dark"] .cp-ui{box-shadow:0 0 0 .5px var(--hair-2),0 6px 18px rg
 .card .from-line.is-quiet:hover{color:var(--label-3)}
 .card.note:not(.sketch) .card-k .from-line.is-quiet:hover{color:color-mix(in srgb,var(--note-ink,var(--label)) 78%,transparent)}
 .cp-prop-top{display:flex;align-items:center;gap:6px;font:600 12px/1 var(--ui);color:var(--label-3)}
-.cp-prop-tag{padding:3px 8px;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--pg,var(--C)) var(--tint-a),transparent);color:var(--pg-ink,var(--label));corner-shape:round}
+.cp-prop-tag{padding:3px 8px;border-radius:var(--radius-pill);background:color-mix(in srgb,var(--pg,var(--label-2)) var(--tint-a),transparent);color:var(--pg-ink,var(--label-2));corner-shape:round}   /* no direction, no direction's colour (it used to borrow C's green, and read as part of the adopted one) */
 .cp-prop h4{margin:0;font:620 14px/1.3 var(--ui);letter-spacing:-.015em;color:var(--label)}
 .cp-prop p{margin:0;font:13px/1.45 var(--ui);color:var(--label-2)}
 .cp-prop-act{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px;margin-top:2px}
@@ -3791,7 +3802,7 @@ body.snap-skip #wall{cursor:copy}
 .dec-panel.at-card.from-r{transform-origin:100% 0}
 .dec-panel.at-card.from-r.dv-enter,.dec-panel.at-card.from-r.dv-closing{transform:translateX(12px) scale(.98)}
 .dec-panel.dv-closing{pointer-events:none}
-.dv-head{display:flex;align-items:flex-start;gap:10px;padding:18px 14px 12px 20px}
+.dv-head{display:flex;align-items:center;gap:10px;padding:18px 14px 12px 20px}   /* one line of title now: the close button sits on its centre line, not 4.5px under it */
 .dv-head .dv-t{flex:1;min-width:0;display:grid;gap:4px}
 .dv-head b{font:650 19px/1.1 var(--ui);letter-spacing:-.025em;color:var(--label)}
 .dv-head small{font:450 13px/1.35 var(--ui);color:var(--label-3)}
@@ -4100,11 +4111,12 @@ span.dv-row{cursor:default}
 @keyframes pcPing{0%{box-shadow:0 0 0 1px var(--hair),0 0 0 0 color-mix(in srgb,var(--focus) 40%,transparent)}40%{box-shadow:0 0 0 1px var(--hair),0 0 0 6px color-mix(in srgb,var(--focus) 18%,transparent)}100%{box-shadow:0 0 0 1px var(--hair),0 0 0 10px transparent}}
 /* "What this answer used", under a Copilot reply */
 .cp-ref{margin:6px 0 2px;border-radius:12px}
-.cp-ref>summary{display:flex;align-items:center;gap:6px;width:max-content;max-width:100%;padding:4px 8px 4px 6px;margin-left:-6px;border-radius:9px;list-style:none;cursor:pointer;font:560 12px/16px var(--ui);color:var(--label-3)}
+.cp-ref>summary{display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% + 6px);padding:4px 8px 4px 6px;margin-left:-6px;border-radius:9px;list-style:none;cursor:pointer;font:560 12px/16px var(--ui);color:var(--label-3)}
 .cp-ref>summary::-webkit-details-marker{display:none}
 .cp-ref>summary:hover,.cp-ref[open]>summary{background:var(--hover);color:var(--label)}
 .cp-ref>summary .ico{width:13px;height:13px;flex:none}
-.cp-ref>summary small{font:450 11.5px/16px var(--ui);color:var(--label-3)}
+.cp-ref>summary>span{flex:none;white-space:nowrap}
+.cp-ref>summary small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:450 11.5px/16px var(--ui);color:var(--label-3)}
 .cp-ref>summary small::before{content:"·";margin-right:6px}
 .cp-ref-tw{transition:transform .25s var(--smooth)}
 .cp-ref[open] .cp-ref-tw{transform:rotate(180deg)}
@@ -4694,7 +4706,8 @@ span.cp-q{display:inline-flex;align-items:center;gap:4px;align-self:center;paddi
 .part-b[aria-checked="true"] .ico{transform:rotate(0)}
 .part.nomodel .part-b[aria-checked="true"] .ico{color:var(--label-2)}
 .part.nomodel .part-b[aria-checked="true"] .part-l>span::after{content:"";display:inline-block;width:5px;height:5px;margin-left:6px;vertical-align:2px;border-radius:50%;corner-shape:round;background:var(--warn-fill,#d97706)}
-@media (max-width:1180px){.part-b[aria-checked="true"] .part-l{grid-template-columns:0fr}.part-b[aria-checked="true"] .part-l>span{opacity:0;padding-left:0}}
+@media (max-width:1180px){.part-b[aria-checked="true"] .part-l{grid-template-columns:0fr}.part-b[aria-checked="true"] .part-l>span,header.top .part-b[aria-checked="true"] .part-l>span{opacity:0;padding-left:0;width:0}   /* width too: the room held for the longest name (--part-lw) would leave an empty pill */
+  header.top .part-b[aria-checked="true"]{padding:0 9px}}
 /* phone width: only the current level shows; tapping it moves to the next */
 @media (max-width:640px){.part-b:not([aria-checked="true"]){display:none}.part{padding:3px}}
 @media (prefers-reduced-motion:reduce){.part-b,.part-l,.part-l>span,.part-b .ico{transition:none!important}.part-b .ico path{animation:none!important}}
@@ -10277,6 +10290,39 @@ function mdCites(h,refs){
 {const lit=(e,on)=>{const c=e.target.closest?.(".cp-cite");if(!c)return;const li=c.closest(".cp-bubble")?.querySelector(`.cp-srcs>li[data-n="${c.dataset.cite}"]`);if(li)li.classList.toggle("lit",on)};
   document.addEventListener("pointerover",e=>lit(e,true));document.addEventListener("pointerout",e=>lit(e,false));
   document.addEventListener("focusin",e=>lit(e,true));document.addEventListener("focusout",e=>lit(e,false))}
+/* What a reply points at on the board. The model is handed each decision as [D1], [D2]… (decisionLedger) and the
+   evidence picked for the question as [E1]… (pcForRequest), and is asked to cite them. Those ids mean nothing to a
+   person, so in the reply each becomes a small chip that is the thing it names: a decision wears its direction's
+   letter and opens its record, evidence wears the sign of its rating (the same signs as on the card) and is shown
+   on the board. The ids are frozen with the reply (m.cites), so an old answer still points at what it was given;
+   an id the reply was never given, or whose card is gone, stays as the text the model wrote. */
+function cpCiteIds(snap){
+  const D=decisionList().decided.map(x=>x.dir.id),E=(snap?.evidence||[]).map(e=>e.id);
+  return D.length||E.length?{...(D.length?{D}:{}),...(E.length?{E}:{})}:null;
+}
+function cpCiteChip(m,k,i){
+  const id=m?.cites?.[k]?.[i-1],n=id&&byId(id);if(!n||n.tombstone)return "";
+  if(k==="D"){
+    const tip=L(`Decision: ${clip(titleOf(n),60)}`,`决定：${clip(titleOf(n),60)}`);   // a tooltip names the thing; the chip is a button, so no "click to…"
+    return `<button type="button" class="cp-cite go dec${LETTERS.includes(n.letter)?" pg-"+n.letter:""}" data-cp-cite-dec="${esc(n.id)}" title="${esc(tip)}" aria-label="${esc(tip)}">${LETTERS.includes(n.letter)?n.letter:ic("check")}</button>`;
+  }
+  const w=WEIGHTS[n.weight]?n.weight:"none",tip=`${clip(titleOf(n),60)} · ${w==="none"?L("Not rated","未评估"):weightLabel(w)}`;
+  return `<button type="button" class="cp-cite go ev-k-${w}" data-cp-ref-go="${esc(n.id)}" title="${esc(tip)}" aria-label="${esc(tip)}">${evIconHTML(w,"ev-ico")}</button>`;
+}
+function cpCiteGo(html,m){
+  if(!m?.cites||!/\[[DE]\d/.test(html))return html;
+  let code=0;
+  /* text only: never inside a tag, an attribute or code */
+  return html.split(/(<[^>]+>)/).map(seg=>{
+    if(seg.startsWith("<")){if(/^<(?:code|pre)\b/i.test(seg))code++;else if(/^<\/(?:code|pre)>/i.test(seg))code=Math.max(0,code-1);return seg}
+    if(code)return seg;
+    return seg.replace(/[ \u00a0]*((?:\[[DE]\d{1,2}(?:\s*[,，、]\s*[DE]\d{1,2})*\])+)/g,(all,grp)=>{
+      const chips=(grp.match(/[DE]\d{1,2}/g)||[]).map(x=>cpCiteChip(m,x[0],+x.slice(1)));
+      return chips.length&&chips.every(Boolean)?`\u2060<span class="cp-cites">${chips.join("")}</span>`:all;
+    /* like a numbered source, the chips travel with the character before them */
+    }).replace(/(&[#\w]+;|[^\s<>&])\u2060(<span class="cp-cites">.*?<\/span>)/g,'<span class="cp-cite-k">$1$2</span>');
+  }).join("");
+}
 function mdBlocksHtml(src){
   const lines=cleanCopilotMd(src).split("\n"),out=[];
   let i=0;
@@ -10421,7 +10467,7 @@ function mdCopilot(raw,{streaming=false,hasVisuals=false,msgId=""}={}){
 }
 function openCopilotFullMsgModal(msgId){
   const m=(board.copilot||[]).find(x=>x.id===msgId);if(!m||!m.text)return;
-  const html=mdBlocksHtml(m.text).join("");
+  const html=cpCiteGo(mdBlocksHtml(m.text).join(""),m);
   openDialog(L("Full breakdown · Copilot","完整分析 · Copilot"),`<div class="cp-bubble" style="max-height:66vh;overflow-y:auto;padding:4px 2px 8px;font:430 14px/1.6 var(--ui)">${html}</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-d="close">${L("Close","关闭")}</button></div>`);
 }
 function byAgentLabel(n){return n.by&&AGENTS[n.by]?"Drawn by "+AGENTS[n.by].name:"Yours"}
@@ -10438,11 +10484,15 @@ function scaleLabeledHTML(t){if(!weighedCount(t))return"";const tip=L("Every sou
    The sign and colour say what kind dominates (eye green observed, bubble amber second-hand, bulb grey ideas).
    Hover, focus or tap opens the evidence card: the verdict in a sentence, what each kind means, and what to do next. */
 function evidenceVerdict(t){
-  const o=t.observed||0,r=t.reported||0,w=weighedCount(t);
+  const o=t.observed||0,r=t.reported||0,w=weighedCount(t),all=w+(t.none||0);
   if(!w)return {k:"none",ico:"none",txt:L("Not rated yet","尚未评估")};
-  if(o&&o*2>=w)return {k:"obs",ico:"observed",txt:L("Mostly observed","以实测为主")};
-  if(o&&o>r)return {k:"part",ico:"observed",txt:L("Partly observed","部分有实测")};
-  if(r)return o?{k:"rep",ico:"reported",txt:L("Mostly second-hand","多为转述")}:{k:"rep",ico:"reported",txt:L("Second-hand only","只有转述")};
+  /* "Mostly" is a claim about everything the card rests on, unrated sources included (they could be anything), so it
+     takes more than half of them. Short of that, something watched reads "partly observed". (Half of the rated
+     sources used to be enough: 2 observed of 5 read "mostly observed" above a sentence that said "2 of 5".) */
+  if(o&&o*2>all)return {k:"obs",ico:"observed",txt:L("Mostly observed","以实测为主")};
+  if(o&&r*2>all)return {k:"rep",ico:"reported",txt:L("Mostly second-hand","多为转述")};
+  if(o)return {k:"part",ico:"observed",txt:L("Partly observed","部分有实测")};
+  if(r)return {k:"rep",ico:"reported",txt:L("Second-hand only","只有转述")};
   /* nothing observed or reported: unrated sources might still be either, so rating them comes first */
   if(t.none)return {k:"none",ico:"none",txt:L("Not rated yet","尚未评估")};
   /* worked out from data: not watched or told, but not an idea either */
@@ -14447,9 +14497,9 @@ function rememberFact(rawText,{scope="board",quiet=false}={}){
   const next=already?prev:(prev.trim()?`${prev.trimEnd()}\n- ${text}`:`- ${text}`);
   if(sc==="studio"){store.set(".memory",next)}
   else{checkpoint();board.memory=next;board.updated=NOW();persist()}
-  if(!already)log("you",`Saved to ${sc==="studio"?"Studio Rules":"Project Memory"}: <b>${esc(clip(text,64))}</b>`);
+  if(!already)log("you",`Saved to ${sc==="studio"?"studio rules":"project memory"}: <b>${esc(clip(text,64))}</b>`);
   renderCopilot?.();
-  if(!quiet)toast(already?"Already in memory":`Saved to ${sc==="studio"?"Studio Rules":"Project Memory"}`);
+  if(!quiet)toast(already?L("Already in memory","记忆里已经有这一条"):sc==="studio"?L("Saved to studio rules","已存进工作室规则"):L("Saved to project memory","已存进项目记忆"));
   return {scope:sc,added:!already,prev,text};
 }
 function restoreMemorySnap(snap,{silent=false}={}){
@@ -14489,12 +14539,12 @@ function memoryDialog(opts={}){
       <textarea id="memCons" class="mem-box" style="min-height:72px" placeholder="${esc(L("Hard limits, one per line: weight, cost, platform, error rate…","硬性限制，每行一条：重量、成本、平台、错误率…"))}">${esc(board.constraints||"")}</textarea>
     </div>
     <div class="mem-field">
-      <div class="mem-field-top"><span class="mem-label"><label for="memBoard">${L("Project Memory","项目记忆")}</label></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-board">${L("Clear","清空")}</button></span></div>
+      <div class="mem-field-top"><span class="mem-label"><label for="memBoard">${L("Project memory","项目记忆")}</label></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-board">${L("Clear","清空")}</button></span></div>
       <div class="mem-proj-sel" data-mem-proj><button type="button" class="mem-proj-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(board.title||"Untitled board")}"><span>${esc(board.title||"Untitled board")}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${projList.map(pr=>`<button type="button" class="v-sel-opt" role="option" data-mproj="${esc(pr.id)}" aria-selected="${pr.id===targetId}"><span>${esc(pr.title)}${pr.cur?L(" · Current"," · 当前"):""}</span>${ic("check")}</button>`).join("")}</div></div>
       <textarea id="memBoard" class="mem-box" placeholder="${esc(L("Project goal, who it is for, facts to keep in mind. Decisions live on their adopted directions.","项目目标、为谁而做、需要记住的事实。决定记在采纳的方向上。"))}">${esc(bMem)}</textarea>
     </div>
     <div class="mem-field">
-      <div class="mem-field-top"><span class="mem-label"><label for="memStudio">${L("Studio Rules","工作室规则")}</label><span class="mem-scope">${L("All boards","所有画板")}</span></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-studio">${L("Clear","清空")}</button></span></div>
+      <div class="mem-field-top"><span class="mem-label"><label for="memStudio">${L("Studio rules","工作室规则")}</label><span class="mem-scope">${L("All boards","所有画板")}</span></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-studio">${L("Clear","清空")}</button></span></div>
       <textarea id="memStudio" class="mem-box" placeholder="${esc(L("Standing preferences for every project (like AGENTS.md): tone, conventions, research standards…","适用于所有项目的长期偏好（类似 AGENTS.md）：语气、惯例、研究标准…"))}">${esc(sMem)}</textarea>
     </div>
   </div>
@@ -19522,7 +19572,13 @@ function syncCopilotContext(){
   const inp=$("cpInput");
   if(inp)inp.placeholder=cpTarget?L(`Ask ${AGENTS[cpTarget].name}…`,`向 ${AGENTS[cpTarget].name} 提问…`):ctx.length?L("Ask about selection…","询问选中卡片…"):L("Ask Copilot…","向 Copilot 提问…");
   const cc=$("cpCompCards");
-  if(cc)cc.innerHTML=renderCopilotCompCards(ctx);
+  if(cc){
+    /* the selection pill takes its room from the conversation: read to the end, the end stays in view (the last
+       reply's closing lines and what it used), instead of sliding under the composer */
+    const sc=$("cpMsgs"),end=sc?sc.scrollHeight-sc.scrollTop-sc.clientHeight:0;
+    cc.innerHTML=renderCopilotCompCards(ctx);
+    if(sc&&end<=40)sc.scrollTop=sc.scrollHeight-sc.clientHeight-end;
+  }
   if(!(board.copilot||[]).length){
     const ch=qs("#copilotPanel .cp-chips");
     if(ch)ch.innerHTML=cpChipsHTML(cpChipsNow());
@@ -19854,7 +19910,7 @@ let cpBoardId=null;
 function syncCopilotBoard(){
   if(!board)return;
   const sm=$("cpBoard");if(sm)sm.textContent=board.title||L("Untitled board","未命名画板");
-  if(cpBoardId===board.id)return;
+  if(cpBoardId===board.id){syncCpPlaced();return}
   const first=cpBoardId===null;cpBoardId=board.id;
   /* a reply cut off by a closed tab would otherwise wait forever with a caret */
   for(const m of board.copilot||[])if(m.streaming){delete m.streaming;if(!m.text)m.text=L("Stopped.","已停止。")}
@@ -20008,13 +20064,37 @@ function stopCopilot(){
   copilotAbort?.abort();
   renderCopilotQueue();syncCpSend();
 }
+/* "On the board" is read off the board, never remembered beside it. The card a reply put there is the one owner of
+   whether it is there: Undo, Discard or deleting the card puts the button back to "Put on board", and while the card
+   exists the button goes to it instead of making a second one. Things with no card of their own (a setting, a
+   memory line, a search or a picture being made, and cards placed before ids were kept) keep their own done flag. */
+function cpPlacedNode(x){const n=x?.nodeId?byId(x.nodeId):null;return n&&!n.tombstone?n:null}
+function cpIsPlaced(x){return x?.nodeId?!!cpPlacedNode(x):!!(x?.placed||x?._pinned)}
+function cpGoPlaced(n){if(!n)return;if(n.archived||n.hidden)restoreNodes([n.id]);select([n.id],{menus:false});focusNodes([n],.95)}   // put away since: taken out the way Find takes it out (one undo step)
+function cpPlaceWords(k){
+  return {cta:k==="image"||k==="video"||k==="gif"?Lang("Make on board","在画板上生成"):k==="search"?Lang("Search on board","在画板上搜索"):k==="config"?Lang("Apply","应用"):k==="memory"?Lang("Remember","记住"):Lang("Put on board","放上画板"),
+    done:k==="config"?Lang("Applied","已应用"):k==="memory"?Lang("Saved","已记住"):Lang("On the board","已放上")};
+}
+function cpPlaceInner(x,k){const w=cpPlaceWords(k);return cpIsPlaced(x)?ic("check")+" "+w.done:ic("plus")+" "+w.cta}
+const cpPlaceKind=pr=>{const rawK=proposalKind(pr);return rawK==="generate_media"?(String(pr.media_kind||pr.mediaKind||pr.type||"image").toLowerCase()==="video"?"video":"image"):rawK};
+/* the board changed (undo, discard, delete, restore): the buttons already drawn in the panel follow it */
+function syncCpPlaced(){
+  const pane=$("copilotPanel");if(!pane||!board)return;
+  for(const b of pane.querySelectorAll(".cp-place[data-cp-place],.cp-place[data-cp-pin-ui]")){
+    const m=(board.copilot||[]).find(x=>x.id===b.dataset.cpMsg);if(!m)continue;
+    const isProp=b.dataset.cpPlace!==undefined,x=isProp?(m.proposals||[]).filter(isPopulateableProposal)[+b.dataset.cpPlace]:m.visuals?.[+b.dataset.cpPinUi];if(!x)continue;
+    const on=cpIsPlaced(x);if(on===b.classList.contains("placed"))continue;
+    b.classList.toggle("placed",on);b.innerHTML=cpPlaceInner(x,isProp?cpPlaceKind(x):"note");
+    if(cpPlacedNode(x))b.title=Lang("Show it on the board","在画板上显示");else b.removeAttribute("title");
+  }
+}
 function renderCopilotVisual(v,msgId,vIdx){
   if(!v||typeof v!=="object")return "";
   const k=v.kind,tone=uiToneCss(v.tone||(v.items?.[0]?.tone)||(v.pillars?.[0]?.tone)||"C");
   const mode=v._mode||(v.mode==="donut"?"donut":"bar");
   const sel=Number.isInteger(v._sel)?v._sel:0;
   const switcher=k==="chart"?`<div class="cp-ui-seg" role="group" aria-label="${Lang("Chart view","图表样式")}"><button type="button" class="${mode==="bar"?"on":""}" data-cp-ui-mode="bar" data-cp-msg="${msgId}" data-cp-ui="${vIdx}">${Lang("Bars","条形")}</button><button type="button" class="${mode==="donut"?"on":""}" data-cp-ui-mode="donut" data-cp-msg="${msgId}" data-cp-ui="${vIdx}">${Lang("Donut","环形")}</button></div>`:"";
-  const pinBtn=`<button type="button" class="cp-place${v._pinned?" placed":""}" data-cp-pin-ui="${vIdx}" data-cp-msg="${msgId}">${v._pinned?ic("check")+" "+Lang("On the board","已放上"):ic("plus")+" "+Lang("Put on board","放上画板")}</button>`;   // one "Put on board" in a reply: same button as a proposal's, same done state
+  const pinBtn=`<button type="button" class="cp-place${cpIsPlaced(v)?" placed":""}" data-cp-pin-ui="${vIdx}" data-cp-msg="${msgId}"${cpPlacedNode(v)?` title="${esc(Lang("Show it on the board","在画板上显示"))}"`:""}>${cpPlaceInner(v,"note")}</button>`;   // one "Put on board" in a reply: same button as a proposal's, same done state
   const kickerMap={stance:Lang("Point of view","观点"),chart:Lang("Data","数据"),diagram:v.layout==="loop"?Lang("Causal loop","因果回路"):v.layout==="matrix"?Lang("2×2 framework","2×2 矩阵"):Lang("Process","流程"),compare:Lang("Trade-off","取舍对比")};
   let body="",detail="";
   if(k==="stance"){
@@ -20092,6 +20172,7 @@ function renderCopilotVisual(v,msgId,vIdx){
 }
 function pinCopilotVisualToBoard(msgId,vIdx){
   const m=(board.copilot||[]).find(x=>x.id===msgId),v=m?.visuals?.[vIdx];if(!v)return;
+  {const on=cpPlacedNode(v);if(on)return cpGoPlaced(on);if(v._pinned&&!v.nodeId)return}
   let full="";
   if(v.kind==="stance")full=[v.verdict,v.spectrum?`${v.spectrum.left} (${100-v.spectrum.pos}%) ↔ ${v.spectrum.right} (${v.spectrum.pos}%)`:"",...(v.pillars||[]).map(p=>`• ${p.label}: ${p.detail||""}`)].filter(Boolean).join("\n");
   else if(v.kind==="chart")full=[(v.subtitle||""),...(v.items||[]).map(it=>`• ${it.label}: ${it.value}${v.unit?" "+v.unit:""}${it.note?" — "+it.note:""}`)].filter(Boolean).join("\n");
@@ -20103,7 +20184,7 @@ function pinCopilotVisualToBoard(msgId,vIdx){
     const data={v:1,columns,rows,source:{kind:"copilot",at:NOW(),msg:msgId}},gw=tblCardWidth(data);
     const spot=f?planBeside([f],gw,HGUESS.table):planCenter(gw,HGUESS.table,-140,-100);
     const made=node("table",{title:clip(v.title||`${v.left} vs ${v.right}`,60),data,gw,by:"muse",status:"ink",pid:"p-"+uid()},spot);
-    if(f)edge(f.id,made.id,"src");v._pinned=true;sel=[made.id];
+    if(f)edge(f.id,made.id,"src");v._pinned=true;v.nodeId=made.id;sel=[made.id];
     log("muse",`Pinned table <b>${esc(titleOf(made))}</b>`,made.id);
     renderAll();renderCopilot();persist();follow([made]);return;
   }
@@ -20112,7 +20193,7 @@ function pinCopilotVisualToBoard(msgId,vIdx){
   const spot=f?planBeside([f],W[kind],HGUESS[kind]||210):planCenter(W[kind],HGUESS[kind]||210,-140,-100);
   const made=node(kind,{title:clip(v.title||"Copilot Visual",48),text:full||v.title,by:"muse",status:"ink",pid:"p-"+uid()},spot);
   if(f)edge(f.id,made.id,"src");
-  v._pinned=true;sel=[made.id];
+  v._pinned=true;v.nodeId=made.id;sel=[made.id];
   log("muse",`Pinned visual <b>${esc(titleOf(made))}</b>`,made.id);
   renderAll();renderCopilot();persist();typeIn([made.id]);follow([made]);
 }
@@ -20199,21 +20280,20 @@ function renderCopilotMsg(m){
   const hasVisuals=validVisuals.length>0;
   const visuals=validVisuals.map((v,idx)=>renderCopilotVisual(v,m.id,idx)).join("");
   const props=(m.proposals||[]).filter(isPopulateableProposal).map((pr,idx)=>{
-    const rawK=proposalKind(pr);
-    const k=rawK==="generate_media"?(String(pr.media_kind||pr.mediaKind||pr.type||"image").toLowerCase()==="video"?"video":"image"):rawK;
+    const k=cpPlaceKind(pr);
     const ltr=LETTERS.includes(pr.letter)?pr.letter:"";
-    const lbl=k==="image"?Lang("Image","图片"):k==="video"?Lang("Video","视频"):k==="gif"?Lang("GIF","动图"):k==="search"?Lang("Web search","网络搜索"):k==="direction"?Lang("Direction","方向"):k==="list"?Lang("Action list","行动清单"):k==="kanban"?Lang("Kanban","看板"):k==="treemap"?Lang("Tree map","树状图"):k==="notepad"?Lang("Notepad","记事本"):k==="config"?Lang("Settings","设置"):k==="memory"?(pr.scope==="studio"?Lang("Studio rule","工作室规则"):Lang("Board memory","画板记忆")):Lang("Note","便签");
+    const lbl=k==="image"?Lang("Image","图片"):k==="video"?Lang("Video","视频"):k==="gif"?Lang("GIF","动图"):k==="search"?Lang("Web search","网络搜索"):k==="direction"?Lang("Direction","方向"):k==="list"?Lang("Action list","行动清单"):k==="kanban"?Lang("Kanban","看板"):k==="treemap"?Lang("Tree map","树状图"):k==="notepad"?Lang("Notepad","记事本"):k==="config"?Lang("Settings","设置"):k==="memory"?(pr.scope==="studio"?Lang("Studio rules","工作室规则"):Lang("Project memory","项目记忆")):Lang("Note","便签");
     const body=k==="config"?(cleanCopilotField(pr.text)||describeConfigPatch(pr.changes)):(pr.prompt||pr.query||pr.text||(Array.isArray(pr.children)?pr.children.map(c=>typeof c==="string"?c:c?.text).filter(Boolean).join(" · "):Array.isArray(pr.items)?pr.items.join(" · "):Array.isArray(pr.cards)?pr.cards.map(c=>typeof c==="string"?c:c?.title).filter(Boolean).join(" · "):""));
-    const cta=k==="image"||k==="video"||k==="gif"?Lang("Make on board","在画板上生成"):k==="search"?Lang("Search on board","在画板上搜索"):k==="config"?Lang("Apply","应用"):k==="memory"?Lang("Remember","记住"):Lang("Put on board","放上画板");
-    const doneLbl=k==="config"?Lang("Applied","已应用"):k==="memory"?Lang("Saved","已记住"):Lang("On the board","已放上");
+    /* the tag already names the store; a title that only repeats it (as saved replies carry) is not printed again */
+    const memDup=k==="memory"&&/^(?:board memory|project memory|studio rules?|画板记忆|项目记忆|工作室规则)$/i.test(String(pr.title||"").trim());
     return `<div class="cp-prop ${ltr?"pg-"+ltr:""}" data-msg-id="${m.id}" data-prop-idx="${idx}">
       <div class="cp-prop-top"><span class="cp-prop-tag">${esc(lbl)}</span>${pr.mode?`<span>${esc(MODES[pr.mode]||pr.mode)}</span>`:""}</div>
-      ${pr.title?`<h4>${esc(pr.title)}</h4>`:""}${body?`<p>${esc(clip(body,160))}</p>`:""}${k==="direction"&&pr.test?`<p class="cp-prop-test"><b>${L("Test","验证标准")}</b> ${esc(clip(pr.test,140))}</p>`:""}
-      <div class="cp-prop-act"><button type="button" class="cp-place ${pr.placed?"placed":""}" data-cp-place="${idx}" data-cp-msg="${m.id}">${pr.placed?ic("check")+" "+doneLbl:ic("plus")+" "+cta}</button>${(k==="config"||k==="memory")&&pr.placed&&pr.snap?`<button type="button" class="cp-place placed" data-cp-revert="${idx}" data-cp-msg="${m.id}">${Lang("Undo","撤销")}</button>`:""}</div>
+      ${pr.title&&!memDup?`<h4>${esc(pr.title)}</h4>`:""}${body?`<p>${esc(clip(body,160))}</p>`:""}${k==="direction"&&pr.test?`<p class="cp-prop-test"><b>${L("Test","验证标准")}</b> ${esc(clip(pr.test,140))}</p>`:""}
+      <div class="cp-prop-act"><button type="button" class="cp-place ${cpIsPlaced(pr)?"placed":""}" data-cp-place="${idx}" data-cp-msg="${m.id}"${cpPlacedNode(pr)?` title="${esc(Lang("Show it on the board","在画板上显示"))}"`:""}>${cpPlaceInner(pr,k)}</button>${(k==="config"||k==="memory")&&pr.placed&&pr.snap?`<button type="button" class="cp-place placed" data-cp-revert="${idx}" data-cp-msg="${m.id}">${Lang("Undo","撤销")}</button>`:""}</div>
     </div>`;
   }).join("");
   const traceHTML=renderCopilotTrace(m);
-  const bubbleBody=mdCopilot(m.text||"",{streaming:!!m.streaming,hasVisuals,msgId:m.id});
+  const bubbleBody=cpCiteGo(mdCopilot(m.text||"",{streaming:!!m.streaming,hasVisuals,msgId:m.id}),m);
   /* thinking: the one answering breathes and says, quietly, what it is doing; the words take over once they arrive */
   const bubbleHTML=(bubbleBody||m.streaming)?`<div class="cp-bubble">${bubbleBody||(m.streaming?`<span class="cp-status">${esc(m.ack||L("Reading the board…","正在读画板…"))}</span>`:"")}</div>`:"";
   const actionsHTML=(m.actions&&m.actions.length)?renderCopilotActionsSummary(m):"";
@@ -20252,6 +20332,13 @@ function parseMemoryIntent(raw){
   }
   m=t.match(/^(?:studio\s+rule|always\s+remember)[\s,:]+([\s\S]+)$/i);
   if(m)return {scope:"studio",text:m[1].trim()};
+  /* the same ask in Chinese ("记住：价格是 99 元"); a question about memory ("记住了吗？") is not a thing to save */
+  m=t.match(/^(?:请|帮我|麻烦)?\s*(?:记住|记下|记一下)(?:这一点|这条|这个)?[\s,，:：]*([\s\S]+)$/);
+  if(m){
+    const fact=m[1].trim();
+    if(!fact||/^[了吗没过]/.test(fact)||/[?？]$/.test(fact))return null;
+    return {scope:/工作室规则|所有画板|每个画板|全局/.test(t)?"studio":"board",text:fact};
+  }
   return null;
 }
 /* What the board itself shows, only when asked and only when there is something to show: a chart of zeros says
@@ -20331,15 +20418,15 @@ function copilotLocalReply(text,ctx){
   const memSave=parseMemoryIntent(text);
   if(memSave&&memSave.text){
     const res=rememberFact(memSave.text,{scope:memSave.scope,quiet:true});
-    const label=memSave.scope==="studio"?L("Studio rules","工作室规则"):L("Board memory","画板记忆");
+    const label=memSave.scope==="studio"?L("Studio rules","工作室规则"):L("Project memory","项目记忆");
     reply=res?.added?L(`Saved to **${label}**: “${clip(memSave.text,90)}”. Copilot and the crew will follow it from now on.`,`已存进**${label}**：“${clip(memSave.text,90)}”。之后 Copilot 和成员都会照着做。`):L(`Already in **${label}**.`,`**${label}**里已经有这一条。`);
-    proposals.push({kind:"memory",scope:memSave.scope,title:label,text:memSave.text,placed:true,snap:res?.added?{scope:memSave.scope,prev:res.prev}:null});
+    proposals.push({kind:"memory",scope:memSave.scope,text:memSave.text,placed:true,snap:res?.added?{scope:memSave.scope,prev:res.prev}:null});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   if(/\b(memory|project\s+brief|studio\s+rules?|agents\.md|what\s+do\s+you\s+remember|saved\s+instructions?)\b/i.test(q)){
     const g=studioMemory(),b=boardMemory();
-    reply=(g||b)?`${b?L(`**Board memory (${board.title||"Untitled"}):**`,`**画板记忆（${board.title||"未命名"}）：**`)+`\n${b}\n\n`:""}${g?L("**Studio rules (all boards):**","**工作室规则（所有画板）：**")+`\n${g}`:""}`.trim():L(`Nothing is remembered yet. Say *"Remember that…"* or open **Memory** to add goals, constraints or standing rules.`,`还没有记住任何东西。说一句*“记住……”*，或打开**记忆**添加目标、约束或长期规则。`);
-    proposals.push({kind:"config",title:L("Memory","记忆"),text:L("See or edit board memory and studio rules","查看或编辑画板记忆和工作室规则"),changes:{openDialog:"memory"},placed:false});
+    reply=(g||b)?`${b?L(`**Project memory (${board.title||"Untitled"}):**`,`**项目记忆（${board.title||"未命名"}）：**`)+`\n${b}\n\n`:""}${g?L("**Studio rules (all boards):**","**工作室规则（所有画板）：**")+`\n${g}`:""}`.trim():L(`Nothing is remembered yet. Say *"Remember that…"* or open **Memory** to add goals, constraints or standing rules.`,`还没有记住任何东西。说一句*“记住……”*，或打开**记忆**添加目标、约束或长期规则。`);
+    proposals.push({kind:"config",title:L("Memory","记忆"),text:L("See or edit project memory and studio rules","查看或编辑项目记忆和工作室规则"),changes:{openDialog:"memory"},placed:false});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   const cfg=parseConfigIntent(text);
@@ -20938,7 +21025,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
     const pb=parseCopilotBlocks(aiMsg.text);
     const shown=isCasual?trimCasual(pb.text):pb.text;
     const el=qs(`[data-cp-msg-id="${aiMsg.id}"] .cp-bubble`);
-    if(el)unveilSet(el,shown,{scroller:$("cpMsgs"),render:t=>mdCopilot(t,{streaming:true})+(pb.hasPendingUi?`<div class="cp-ui-building" data-uv-skip><span>${L("Drawing the diagram…","正在画图示…")}</span></div>`:'')});
+    if(el)unveilSet(el,shown,{scroller:$("cpMsgs"),render:t=>cpCiteGo(mdCopilot(t,{streaming:true}),aiMsg)+(pb.hasPendingUi?`<div class="cp-ui-building" data-uv-skip><span>${L("Drawing the diagram…","正在画图示…")}</span></div>`:'')});
   };
   let cpTask=null;
   try{
@@ -21025,6 +21112,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
       const digestBlock=isCasual?"":boardDigestForCopilot({query:subSteps.length?"":text,ctx,budget:cpLocal?CTX_BUDGET.local:CTX_BUDGET.cloud});
       /* project context first: confirmed constraints in order, then the evidence this question needs; the reply keeps a copy */
       const pcRef=isCasual||typeof pcForRequest!=="function"?null:pcForRequest(text,ctx);if(pcRef)aiMsg.ctxRef=pcRef.snap;
+      if(!isCasual){const ci=cpCiteIds(pcRef?.snap);if(ci)aiMsg.cites=ci}
       const sys=isCasual
         ?`You are Lumen Copilot, a concise design workspace assistant for board "${board.title||"Untitled"}". The user sent a brief conversational message ("${text.trim()}"). Reply in 1 short, natural sentence (under 18 words). Do NOT roleplay as a human teammate, do NOT mention playtests, synthesis docs, or background work, do NOT output multiple paragraphs, and do NOT add a sign-off.`
         :withMemorySystem(`You are Lumen Copilot — the Orchestrator coordinating 4 specialized sub-agents (Scout=evidence/search, Strategist=directions/tradeoffs, Wright=builds/docs/assets, Critic=verification/risks).\n${STYLE}\nMode: ${copilotMode}. ${systemConfigSummary()}\n${pcRef?pcRef.text+"\n\n":""}Selected cards:\n${selectedText}\n\n${digestBlock}${traceSummaryBlock}\n\n${forced?`The designer is addressing ${AGENTS[forced].name} directly (${AGENTS[forced].craft}) Answer as ${AGENTS[forced].name}, in first person, and stay in that role.\n\n`:""}CONTEXT GOVERNANCE:\n- STRICT GROUNDING: Never roleplay as a human teammate, never claim you were running tests or writing code in the background, and NEVER invent off-board technical details, APIs, game engines, or data not present in the board cards.\n- PROPORTIONAL LENGTH: Keep prose scannable (~60–130 words unless drafting a brief). Lead with a 1–2 sentence takeaway + 2–4 bullets (**label:** insight). No \`---\`, no emoji headings, no sign-offs.\n- THE DESIGNER'S ATTENTION IS THE BUDGET: lead with whatever would change a decision, above all evidence kept after a decision that counters it. Do not read the board back: the designer can see it, so name a card only to use it in an argument. If the board already answers something (who it is for, the budget, the chosen direction), use it instead of asking. When the designer hands you a task, do it instead of asking permission. A read-only question (what does this card say, which is faster) gets the answer and nothing else: no proposals, no new cards, no offers.\n- STOP WHEN DONE: end when the answer is complete. Ask one question only when a choice is the designer's and the board cannot settle it. Never end with an offer (\"Would you like me to…\", \"要不要我…\"), a recap of what you said, or a sign-off.\n- Never repeat card bodies verbatim; synthesize concisely. Cite full-text docs only when expanded.\n- Default to clear markdown prose + an optional populated proposal card. Emit a \`\`\`ui block ONLY when the user explicitly asks for a data chart or side-by-side comparison table.${teammateBlock}${styleTurn?.block||""}\n\nCANVAS ACTION PROTOCOL (\`\`\`actions [...] \`\`\` before proposals):\nYou and your subagents have direct permission to operate the whiteboard! When the user asks to add, create, edit, tag, connect, or delete cards, or when changes should land directly on the board, emit a \`\`\`actions [...] \`\`\` block:\n- Add card: {"action":"create","cardType":"note|notepad|list|kanban|treemap|direction","title":"...","text":"...","tag":"...","from":"nodeId or title","by":"scout|muse|wright|critic"}\n- Edit card: {"action":"edit","target":"nodeId or title","field":"text|title|tag","value":"..."}\n- Add tasks to a kanban that already exists: {"action":"add_cards","target":"kanban nodeId or title","cards":[{"title":"...","col":0}]}\n- ONE KANBAN PER PROJECT: if a kanban is already on the board, add tasks to it with add_cards and never create a second one. Only when the designer asks for a separate or phased board, create it with "separate":true. A kanban holds tasks to do: a design direction or option is a "direction" card, not a kanban.\n- THREE ROLES, ONE VOICE: when you inspire, offer options the designer can ignore, and never commit anything; when you facilitate, help the designer decide, ask only if you cannot guess, and end with choices; when you execute, act only on what the designer decided or asked for, and add to what exists instead of starting again. The STAGE line in the board summary says which fits now.\n- CHOOSING A DIRECTION IS NOT PLANNING: while nothing is adopted yet ("Adopted: none") and the designer is exploring or asking for options, offer 2-3 options as "direction" cards, each with a one-line test it could fail. Do not use a kanban or list for options. A kanban or list is for tasks, once a direction is adopted or when the designer asks for a plan.\n- Never emit the same card as both an action and a proposal. An action lands on the board directly, so leave it out of the proposals.\n- Delete card: {"action":"erase","targets":["nodeId or title"]}\n- Connect: {"action":"connect","from":"nodeId or title","to":"nodeId or title","depType":"live|reference|frozen"}\n- Start editing: {"action":"startEdit","target":"nodeId or title","field":"text|tag"}\n- ${autonomyPromptLine()}\n\nOPTIONAL UI BLOCKS (\`\`\`ui [...] \`\`\` before \`\`\`proposals — ONLY when explicitly comparing options or charting metrics):\n- "chart": {"kind":"chart","title":"...","subtitle":"...","unit":"cards|%","mode":"bar|donut","items":[{"label":"...","value":4,"tone":"B|C|A|D","note":"..."}]}\n- "compare": {"kind":"compare","title":"...","left":"Option A","right":"Option B","rows":[{"dim":"...","a":"...","b":"...","winner":"left|right|tie","note":"..."}]}\n\nPROPOSALS (\`\`\`proposals [...] \`\`\` at END): kinds = config, memory, direction, note (MUST include non-empty "title" and "text"), notepad (MUST include non-empty "title" and "text"), list, kanban, treemap, generate_media (with [{"kind":"generate_media","media_kind":"image"|"video","prompt":"..."}]), gif, search. Never emit a proposal without a concrete title and text/prompt. Optional \`\`\`chips ["..."] \`\`\` at the very end (2–3 short verb-first prompts under 36 chars, never card titles).`);
@@ -21060,7 +21148,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
         if(typeof r.v==="string"){const parsed=parseCopilotBlocks(r.v);aiMsg.text=isCasual?trimCasual(parsed.text||r.v):(parsed.text||(parsed.proposals.length||parsed.visuals.length?"":r.v));aiMsg.visuals=isCasual?[]:enrichCopilotVisuals(aiMsg.text,text,ctx,parsed.visuals);aiMsg.proposals=isCasual?[]:parsed.proposals;aiMsg.chips=parsed.chips;aiMsg.actions=isCasual?[]:(parsed.actions||[])}
         else{aiMsg.text=r.v.text;aiMsg.visuals=r.v.visuals||[];aiMsg.proposals=r.v.proposals;aiMsg.chips=r.v.chips;aiMsg.actions=isCasual?[]:(r.v.actions||[])}
       }else{
-        const loc=copilotLocalReply(text,ctx);delete aiMsg.ctxRef;
+        const loc=copilotLocalReply(text,ctx);delete aiMsg.ctxRef;delete aiMsg.cites;
         aiMsg.text=offlineLead(cpWhy)+cpDecisionNewsLine()+(subSteps.length?`${subSteps.map(s=>`**${traceActorInfo(s.to).name}${s.handoff?" (Review)":""}:** ${s.output}`).join("\n\n")}\n\n${loc.text}`:loc.text);
         aiMsg.visuals=loc.visuals||[];aiMsg.proposals=loc.proposals;aiMsg.chips=loc.chips;aiMsg.actions=loc.actions||[];
         if(loc.actionResults)aiMsg.actionResults=loc.actionResults;
@@ -21091,7 +21179,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
       if(left()){aiMsg.proposals=[];aiMsg.actions=[];aiMsg.chips=[];aiMsg.stoppedBy="board-switch"}
     }else{
       const r=failReason(localPref()&&studioState.status==="ready"?L("Local model","本地模型"):L("Cloud API","云端 API"),e);
-      const loc=copilotLocalReply(text,ctx);delete aiMsg.ctxRef;aiMsg.text=offlineLead(r)+cpDecisionNewsLine()+loc.text;aiMsg.route=L("Built-in rules","内置规则");aiMsg.visuals=loc.visuals||[];aiMsg.proposals=loc.proposals;aiMsg.chips=loc.chips;
+      const loc=copilotLocalReply(text,ctx);delete aiMsg.ctxRef;delete aiMsg.cites;aiMsg.text=offlineLead(r)+cpDecisionNewsLine()+loc.text;aiMsg.route=L("Built-in rules","内置规则");aiMsg.visuals=loc.visuals||[];aiMsg.proposals=loc.proposals;aiMsg.chips=loc.chips;
     }
   }finally{
     if(!ac.signal.aborted&&!left())await unveilDrain(qs(`[data-cp-msg-id="${aiMsg.id}"] .cp-bubble`));
@@ -21106,6 +21194,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
 async function applyCopilotProposal(msgId,idx){
   const m=(board.copilot||[]).find(x=>x.id===msgId),pr=m?.proposals?.[idx];if(!pr)return;
   const ctx=ctxNodes(),f=ctx[0],k=proposalKind(pr);
+  {const on=cpPlacedNode(pr);if(on)return cpGoPlaced(on);if(pr.placed&&!pr.nodeId&&k!=="config"&&k!=="memory")return}
   const title=cleanCopilotField(pr.title),txt=cleanCopilotField(pr.text),test=cleanCopilotField(pr.test),prompt=cleanCopilotField(pr.prompt),query=cleanCopilotField(pr.query);
   if(k==="config"){
     if(pr.placed)return;
@@ -23852,7 +23941,20 @@ async function goToDecision(bid,did){
   if(typeof palOpen!=="undefined"&&palOpen)closePalette();else setOmniMode("cmd",{focus:false,silent:true});
   findQuery="";findFilter=null;const inp=$("findIn");if(inp)inp.value="";
   if(bid&&bid!==board.id){await switchBoard(bid);await wait(calm()?0:350)}
-  const n=byId(did);if(!n)return;select([n.id],{menus:false});focusNodes([n],1,calm()?0:420);await wait(calm()?0:430);openDecisions(true,{dir:n.id});
+  const n=byId(did);if(!n)return;select([n.id],{menus:false});focusForRecord(n,calm()?0:420);await wait(calm()?0:430);openDecisions(true,{dir:n.id});
+}
+/* Flying to a decision to read its record (from Find, or from a decision named in a reply): the record opens beside
+   the card (placeDecPanel), so the card stops where there is room for both. Centred as usual when the record fits
+   on either side of it. Otherwise (Copilot open, a narrower window) the pair is centred instead: the card moves
+   left, a little smaller if it must, and the record lands on its right, clear of the tools. If that would shrink
+   the card below two thirds it stays centred and the record keeps its home, as before. */
+function focusForRecord(n,ms){
+  const b=bbox([n]),c=camFor({x0:b.x0-40,y0:b.y0-40,x1:b.x1+40,y1:b.y1+40},1),v=viewRect(),gap=16,pw=Math.min(404,innerWidth-32);
+  const cp=$("copilotPanel"),maxR=(copilotOpen&&cp&&!cp.hidden?cp.getBoundingClientRect().left:innerWidth)-gap;
+  const l=b.x0*c.s+c.x,r=b.x1*c.s+c.x,bw=b.x1-b.x0,room=maxR-v.left-gap-pw;
+  if(innerWidth<=640||r+gap+pw<=maxR||l-gap-pw>=gap)return flyTo(c,ms);
+  const s=Math.min(room/bw,c.s);if(s<.66)return flyTo(c,ms);
+  return flyTo({s,x:v.left+(room-bw*s)/2-b.x0*s,y:c.y+(b.y0+b.y1)/2*(c.s-s)},ms);
 }
 function findAwayHTML(away,q){
   return `<div class="find-sec">${L("Put away","收起来的")}</div><div class="find-list" role="listbox" aria-label="${L("Put away","收起来的")}">${away.map(n=>`<button type="button" class="find-item away" role="option" aria-selected="false" data-faway="${esc(n.id)}">
@@ -27832,6 +27934,7 @@ function pcClick(e){
   $("nodes")?.addEventListener("click",e=>{const b=e.target.closest(".pc-cflag");if(!b)return;e.stopPropagation();pcDecGo(b.dataset.pcDec)});
   $("copilotPanel")?.addEventListener("click",e=>{
     const g=e.target.closest("[data-cp-ref-go]");if(g){const n=byId(g.dataset.cpRefGo);if(n){select([n.id],{menus:false});focusNodes([n],.9)}return}
+    const cd=e.target.closest("[data-cp-cite-dec]");if(cd){goToDecision(board.id,cd.dataset.cpCiteDec);return}
     const a=e.target.closest("[data-cp-pcas]");if(a){const [mid,as]=a.dataset.cpPcas.split(":"),m=(board.copilot||[]).find(x=>x.id===mid);if(!m?.pcAsk)return;
       pcResolve(m.pcAsk.cid,as);m.pcAsk.as=as;renderCopilot();persist();sendCopilotMessage(m.pcAsk.q,m.pcAsk.ctx||null,{again:true});return}
   });

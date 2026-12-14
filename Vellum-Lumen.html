@@ -14492,9 +14492,9 @@ function rememberFact(rawText,{scope="board",quiet=false}={}){
   const next=already?prev:(prev.trim()?`${prev.trimEnd()}\n- ${text}`:`- ${text}`);
   if(sc==="studio"){store.set(".memory",next)}
   else{checkpoint();board.memory=next;board.updated=NOW();persist()}
-  if(!already)log("you",`Saved to ${sc==="studio"?"Studio Rules":"Project Memory"}: <b>${esc(clip(text,64))}</b>`);
+  if(!already)log("you",`Saved to ${sc==="studio"?"studio rules":"project memory"}: <b>${esc(clip(text,64))}</b>`);
   renderCopilot?.();
-  if(!quiet)toast(already?"Already in memory":`Saved to ${sc==="studio"?"Studio Rules":"Project Memory"}`);
+  if(!quiet)toast(already?L("Already in memory","记忆里已经有这一条"):sc==="studio"?L("Saved to studio rules","已存进工作室规则"):L("Saved to project memory","已存进项目记忆"));
   return {scope:sc,added:!already,prev,text};
 }
 function restoreMemorySnap(snap,{silent=false}={}){
@@ -14534,12 +14534,12 @@ function memoryDialog(opts={}){
       <textarea id="memCons" class="mem-box" style="min-height:72px" placeholder="${esc(L("Hard limits, one per line: weight, cost, platform, error rate…","硬性限制，每行一条：重量、成本、平台、错误率…"))}">${esc(board.constraints||"")}</textarea>
     </div>
     <div class="mem-field">
-      <div class="mem-field-top"><span class="mem-label"><label for="memBoard">${L("Project Memory","项目记忆")}</label></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-board">${L("Clear","清空")}</button></span></div>
+      <div class="mem-field-top"><span class="mem-label"><label for="memBoard">${L("Project memory","项目记忆")}</label></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-board">${L("Clear","清空")}</button></span></div>
       <div class="mem-proj-sel" data-mem-proj><button type="button" class="mem-proj-btn" aria-haspopup="listbox" aria-expanded="false" title="${esc(board.title||"Untitled board")}"><span>${esc(board.title||"Untitled board")}</span>${ic("chev")}</button><div class="v-sel-pop" role="listbox" hidden>${projList.map(pr=>`<button type="button" class="v-sel-opt" role="option" data-mproj="${esc(pr.id)}" aria-selected="${pr.id===targetId}"><span>${esc(pr.title)}${pr.cur?L(" · Current"," · 当前"):""}</span>${ic("check")}</button>`).join("")}</div></div>
       <textarea id="memBoard" class="mem-box" placeholder="${esc(L("Project goal, who it is for, facts to keep in mind. Decisions live on their adopted directions.","项目目标、为谁而做、需要记住的事实。决定记在采纳的方向上。"))}">${esc(bMem)}</textarea>
     </div>
     <div class="mem-field">
-      <div class="mem-field-top"><span class="mem-label"><label for="memStudio">${L("Studio Rules","工作室规则")}</label><span class="mem-scope">${L("All boards","所有画板")}</span></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-studio">${L("Clear","清空")}</button></span></div>
+      <div class="mem-field-top"><span class="mem-label"><label for="memStudio">${L("Studio rules","工作室规则")}</label><span class="mem-scope">${L("All boards","所有画板")}</span></span><span class="mem-meta"><button type="button" class="mem-mini" data-mem="clear-studio">${L("Clear","清空")}</button></span></div>
       <textarea id="memStudio" class="mem-box" placeholder="${esc(L("Standing preferences for every project (like AGENTS.md): tone, conventions, research standards…","适用于所有项目的长期偏好（类似 AGENTS.md）：语气、惯例、研究标准…"))}">${esc(sMem)}</textarea>
     </div>
   </div>
@@ -20271,11 +20271,13 @@ function renderCopilotMsg(m){
   const props=(m.proposals||[]).filter(isPopulateableProposal).map((pr,idx)=>{
     const k=cpPlaceKind(pr);
     const ltr=LETTERS.includes(pr.letter)?pr.letter:"";
-    const lbl=k==="image"?Lang("Image","图片"):k==="video"?Lang("Video","视频"):k==="gif"?Lang("GIF","动图"):k==="search"?Lang("Web search","网络搜索"):k==="direction"?Lang("Direction","方向"):k==="list"?Lang("Action list","行动清单"):k==="kanban"?Lang("Kanban","看板"):k==="treemap"?Lang("Tree map","树状图"):k==="notepad"?Lang("Notepad","记事本"):k==="config"?Lang("Settings","设置"):k==="memory"?(pr.scope==="studio"?Lang("Studio rule","工作室规则"):Lang("Board memory","画板记忆")):Lang("Note","便签");
+    const lbl=k==="image"?Lang("Image","图片"):k==="video"?Lang("Video","视频"):k==="gif"?Lang("GIF","动图"):k==="search"?Lang("Web search","网络搜索"):k==="direction"?Lang("Direction","方向"):k==="list"?Lang("Action list","行动清单"):k==="kanban"?Lang("Kanban","看板"):k==="treemap"?Lang("Tree map","树状图"):k==="notepad"?Lang("Notepad","记事本"):k==="config"?Lang("Settings","设置"):k==="memory"?(pr.scope==="studio"?Lang("Studio rules","工作室规则"):Lang("Project memory","项目记忆")):Lang("Note","便签");
     const body=k==="config"?(cleanCopilotField(pr.text)||describeConfigPatch(pr.changes)):(pr.prompt||pr.query||pr.text||(Array.isArray(pr.children)?pr.children.map(c=>typeof c==="string"?c:c?.text).filter(Boolean).join(" · "):Array.isArray(pr.items)?pr.items.join(" · "):Array.isArray(pr.cards)?pr.cards.map(c=>typeof c==="string"?c:c?.title).filter(Boolean).join(" · "):""));
+    /* the tag already names the store; a title that only repeats it (as saved replies carry) is not printed again */
+    const memDup=k==="memory"&&/^(?:board memory|project memory|studio rules?|画板记忆|项目记忆|工作室规则)$/i.test(String(pr.title||"").trim());
     return `<div class="cp-prop ${ltr?"pg-"+ltr:""}" data-msg-id="${m.id}" data-prop-idx="${idx}">
       <div class="cp-prop-top"><span class="cp-prop-tag">${esc(lbl)}</span>${pr.mode?`<span>${esc(MODES[pr.mode]||pr.mode)}</span>`:""}</div>
-      ${pr.title?`<h4>${esc(pr.title)}</h4>`:""}${body?`<p>${esc(clip(body,160))}</p>`:""}${k==="direction"&&pr.test?`<p class="cp-prop-test"><b>${L("Test","验证标准")}</b> ${esc(clip(pr.test,140))}</p>`:""}
+      ${pr.title&&!memDup?`<h4>${esc(pr.title)}</h4>`:""}${body?`<p>${esc(clip(body,160))}</p>`:""}${k==="direction"&&pr.test?`<p class="cp-prop-test"><b>${L("Test","验证标准")}</b> ${esc(clip(pr.test,140))}</p>`:""}
       <div class="cp-prop-act"><button type="button" class="cp-place ${cpIsPlaced(pr)?"placed":""}" data-cp-place="${idx}" data-cp-msg="${m.id}"${cpPlacedNode(pr)?` title="${esc(Lang("Show it on the board","在画板上显示"))}"`:""}>${cpPlaceInner(pr,k)}</button>${(k==="config"||k==="memory")&&pr.placed&&pr.snap?`<button type="button" class="cp-place placed" data-cp-revert="${idx}" data-cp-msg="${m.id}">${Lang("Undo","撤销")}</button>`:""}</div>
     </div>`;
   }).join("");
@@ -20319,6 +20321,13 @@ function parseMemoryIntent(raw){
   }
   m=t.match(/^(?:studio\s+rule|always\s+remember)[\s,:]+([\s\S]+)$/i);
   if(m)return {scope:"studio",text:m[1].trim()};
+  /* the same ask in Chinese ("记住：价格是 99 元"); a question about memory ("记住了吗？") is not a thing to save */
+  m=t.match(/^(?:请|帮我|麻烦)?\s*(?:记住|记下|记一下)(?:这一点|这条|这个)?[\s,，:：]*([\s\S]+)$/);
+  if(m){
+    const fact=m[1].trim();
+    if(!fact||/^[了吗没过]/.test(fact)||/[?？]$/.test(fact))return null;
+    return {scope:/工作室规则|所有画板|每个画板|全局/.test(t)?"studio":"board",text:fact};
+  }
   return null;
 }
 /* What the board itself shows, only when asked and only when there is something to show: a chart of zeros says
@@ -20398,15 +20407,15 @@ function copilotLocalReply(text,ctx){
   const memSave=parseMemoryIntent(text);
   if(memSave&&memSave.text){
     const res=rememberFact(memSave.text,{scope:memSave.scope,quiet:true});
-    const label=memSave.scope==="studio"?L("Studio rules","工作室规则"):L("Board memory","画板记忆");
+    const label=memSave.scope==="studio"?L("Studio rules","工作室规则"):L("Project memory","项目记忆");
     reply=res?.added?L(`Saved to **${label}**: “${clip(memSave.text,90)}”. Copilot and the crew will follow it from now on.`,`已存进**${label}**：“${clip(memSave.text,90)}”。之后 Copilot 和成员都会照着做。`):L(`Already in **${label}**.`,`**${label}**里已经有这一条。`);
-    proposals.push({kind:"memory",scope:memSave.scope,title:label,text:memSave.text,placed:true,snap:res?.added?{scope:memSave.scope,prev:res.prev}:null});
+    proposals.push({kind:"memory",scope:memSave.scope,text:memSave.text,placed:true,snap:res?.added?{scope:memSave.scope,prev:res.prev}:null});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   if(/\b(memory|project\s+brief|studio\s+rules?|agents\.md|what\s+do\s+you\s+remember|saved\s+instructions?)\b/i.test(q)){
     const g=studioMemory(),b=boardMemory();
-    reply=(g||b)?`${b?L(`**Board memory (${board.title||"Untitled"}):**`,`**画板记忆（${board.title||"未命名"}）：**`)+`\n${b}\n\n`:""}${g?L("**Studio rules (all boards):**","**工作室规则（所有画板）：**")+`\n${g}`:""}`.trim():L(`Nothing is remembered yet. Say *"Remember that…"* or open **Memory** to add goals, constraints or standing rules.`,`还没有记住任何东西。说一句*“记住……”*，或打开**记忆**添加目标、约束或长期规则。`);
-    proposals.push({kind:"config",title:L("Memory","记忆"),text:L("See or edit board memory and studio rules","查看或编辑画板记忆和工作室规则"),changes:{openDialog:"memory"},placed:false});
+    reply=(g||b)?`${b?L(`**Project memory (${board.title||"Untitled"}):**`,`**项目记忆（${board.title||"未命名"}）：**`)+`\n${b}\n\n`:""}${g?L("**Studio rules (all boards):**","**工作室规则（所有画板）：**")+`\n${g}`:""}`.trim():L(`Nothing is remembered yet. Say *"Remember that…"* or open **Memory** to add goals, constraints or standing rules.`,`还没有记住任何东西。说一句*“记住……”*，或打开**记忆**添加目标、约束或长期规则。`);
+    proposals.push({kind:"config",title:L("Memory","记忆"),text:L("See or edit project memory and studio rules","查看或编辑项目记忆和工作室规则"),changes:{openDialog:"memory"},placed:false});
     return {text:reply,visuals,proposals,chips:copilotStarterChips().slice(0,3)};
   }
   const cfg=parseConfigIntent(text);

@@ -4111,11 +4111,12 @@ span.dv-row{cursor:default}
 @keyframes pcPing{0%{box-shadow:0 0 0 1px var(--hair),0 0 0 0 color-mix(in srgb,var(--focus) 40%,transparent)}40%{box-shadow:0 0 0 1px var(--hair),0 0 0 6px color-mix(in srgb,var(--focus) 18%,transparent)}100%{box-shadow:0 0 0 1px var(--hair),0 0 0 10px transparent}}
 /* "What this answer used", under a Copilot reply */
 .cp-ref{margin:6px 0 2px;border-radius:12px}
-.cp-ref>summary{display:flex;align-items:center;gap:6px;width:max-content;max-width:100%;padding:4px 8px 4px 6px;margin-left:-6px;border-radius:9px;list-style:none;cursor:pointer;font:560 12px/16px var(--ui);color:var(--label-3)}
+.cp-ref>summary{display:flex;align-items:center;gap:6px;width:max-content;max-width:calc(100% + 6px);padding:4px 8px 4px 6px;margin-left:-6px;border-radius:9px;list-style:none;cursor:pointer;font:560 12px/16px var(--ui);color:var(--label-3)}
 .cp-ref>summary::-webkit-details-marker{display:none}
 .cp-ref>summary:hover,.cp-ref[open]>summary{background:var(--hover);color:var(--label)}
 .cp-ref>summary .ico{width:13px;height:13px;flex:none}
-.cp-ref>summary small{font:450 11.5px/16px var(--ui);color:var(--label-3)}
+.cp-ref>summary>span{flex:none;white-space:nowrap}
+.cp-ref>summary small{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:450 11.5px/16px var(--ui);color:var(--label-3)}
 .cp-ref>summary small::before{content:"·";margin-right:6px}
 .cp-ref-tw{transition:transform .25s var(--smooth)}
 .cp-ref[open] .cp-ref-tw{transform:rotate(180deg)}
@@ -19571,7 +19572,13 @@ function syncCopilotContext(){
   const inp=$("cpInput");
   if(inp)inp.placeholder=cpTarget?L(`Ask ${AGENTS[cpTarget].name}…`,`向 ${AGENTS[cpTarget].name} 提问…`):ctx.length?L("Ask about selection…","询问选中卡片…"):L("Ask Copilot…","向 Copilot 提问…");
   const cc=$("cpCompCards");
-  if(cc)cc.innerHTML=renderCopilotCompCards(ctx);
+  if(cc){
+    /* the selection pill takes its room from the conversation: read to the end, the end stays in view (the last
+       reply's closing lines and what it used), instead of sliding under the composer */
+    const sc=$("cpMsgs"),end=sc?sc.scrollHeight-sc.scrollTop-sc.clientHeight:0;
+    cc.innerHTML=renderCopilotCompCards(ctx);
+    if(sc&&end<=40)sc.scrollTop=sc.scrollHeight-sc.clientHeight-end;
+  }
   if(!(board.copilot||[]).length){
     const ch=qs("#copilotPanel .cp-chips");
     if(ch)ch.innerHTML=cpChipsHTML(cpChipsNow());

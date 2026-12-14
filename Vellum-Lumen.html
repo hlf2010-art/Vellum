@@ -19564,6 +19564,31 @@ function relatedLine({n,why}){
    Rough tokens: a CJK character is about one, other text about four characters to one. */
 const estTok=t=>{const s=String(t||""),cjk=(s.match(/[\u3000-\u9fff\uff00-\uffef]/g)||[]).length;return Math.ceil(cjk+(s.length-cjk)/4)};
 const CTX_BUDGET={local:1500,cloud:4000};
+/* The whole request has to fit the model's window, not only the board digest (Mars, 2026-12-14). The local model runs
+   with a 16k window (studio/engine.py --ctx-size 16384) and so may a local OpenAI-style server; a cloud model gets a
+   generous cap. Counted in estTok (a CJK character is a token), with the reply's own room included. */
+const CP_WINDOW={local:16384,cloud:64000};
+const clipTok=(s,n)=>{s=String(s||"");const t=estTok(s);return t<=n?s:clip(s,Math.max(20,Math.floor(s.length*n/t)))};
+function cpInputLimit(order){return (order||[]).includes("studio")||((order||[]).includes("api")&&isLocalBase(apiCfg.baseUrl))?CP_WINDOW.local:CP_WINDOW.cloud}
+/* Fit a request: the ask itself, the designer's rules and memory, project context and the decision ledger are never cut.
+   Over the limit, what is least needed goes first: earlier answers are shortened, then the oldest turns dropped, then
+   the caller's own steps (selected cards, board summary, crew reports), each only while it is still over. `cut` says
+   what was shortened, so the reply can say so. */
+function cpFitRequest({build,hist=[],ask="",images=0,maxTok=0,limit,shrink=[]}){
+  const msgTok=m=>estTok(typeof m?.content==="string"?m.content:(m?.content||[]).map(x=>x.text||"").join(" "))+4;
+  let sys=build(),h=hist.slice();const cut=[];
+  const size=()=>estTok(sys)+h.reduce((a,m)=>a+msgTok(m),0)+msgTok(typeof ask==="string"?{content:ask}:ask)+images*1200+maxTok;
+  const mark=k=>{if(!cut.includes(k))cut.push(k)};
+  if(size()>limit&&h.some(m=>m.role==="assistant"&&estTok(m.content)>400)){h=h.map(m=>m.role==="assistant"?{...m,content:clipTok(m.content,400)}:m);mark("conversation")}
+  while(size()>limit&&h.length){h=h.slice(1);mark("conversation")}
+  for(const [k,fn] of shrink){if(size()<=limit)break;fn();sys=build();mark(k)}
+  return {sys,hist:h,cut,tok:size(),over:size()>limit};
+}
+function cpCutNote(cut){
+  if(!cut?.length)return "";
+  const n={conversation:L("earlier conversation","较早的对话"),cards:L("selected cards","选中卡片"),board:L("board summary","画板摘要"),reports:L("crew reports","成员报告")};
+  return L(` · shortened to fit: ${cut.map(k=>n[k]).join(", ")}`,` · 为装下已精简：${cut.map(k=>n[k]).join("、")}`);
+}
 function packBudget(blocks,budget){
   let used=0;const out=[],left=[];
   for(const b of blocks){
@@ -20464,6 +20489,16 @@ function cpLastExchange(){
   for(let i=msgs.length-1;i>=0;i--){const m=msgs[i];if(!prevAi){if(m.role==="ai"&&!m.streaming&&m.text)prevAi=m;continue}if(m.role==="user"){prevUser=m;break}}
   return {prevAi,prevUser};
 }
+/* A follow-up ("the second one?", "那第二个呢", "why?") means nothing on its own. Crew members never get the chat, so a
+   follow-up handed to one carries the last ask and an excerpt of the last answer, only to work out what it refers to
+   (Mars, 2026-12-14). A standalone ask carries nothing, so members still work blind to Copilot's earlier view. */
+const CP_FOLLOW_RE=/\b(?:it|its|that|this|those|these|them|they|the (?:first|second|third|fourth|last|other|former|latter|same)(?: one)?|which one|what about|how about|and (?:the|what|why)|instead|above|(?:option|direction) [a-d1-4])\b|^\s*(?:why|how|and|then|so|really|more)\s*[?？.]?\s*$|^(?:那|这|它)|这个|那个|它|这些|那些|他们|第[一二三四五六1-6]个|上面|刚才|前面|另一个|还有呢|然后呢|为什么[?？]?\s*$|^(?:怎么说|具体呢|展开说说)|呢\s*[?？]?\s*$/i;
+function cpFollowUp(text){
+  if(!CP_FOLLOW_RE.test(String(text||"").trim()))return null;
+  const {prevAi,prevUser}=cpLastExchange();if(!prevAi||!prevUser?.text)return null;
+  const ans=String(parseCopilotBlocks(prevAi.text).text||"").replace(/\n\n_[^\n]*_\s*$/,"").trim();
+  return ans?{ask:clip(prevUser.text,300),answer:clip(ans,700)}:null;
+}
 /* What counts as new evidence since Copilot's last answer: a card you added or kept since, a card you now point at that
    you had not pointed at, or a reason in your own words (because…, a number, what users said). Saying no again is not. */
 function cpNewEvidence(text,prevAi,prevUser,ctx){
@@ -20719,9 +20754,10 @@ async function runCopilotSubStep(step,scoped,aiMsg,signal){
   const review=step.handoff&&step.to==="critic";
   const sys=`${ROLE[step.to]||ROLE.critic}\nSub-agent protocol: Return 2-4 crisp bullet points (max 110 words). Stay strictly grounded in the scoped context; flag gaps explicitly. Name the board cards you rely on by title; if you rely on none, say it is an assumption. You can directly operate cards on the whiteboard by appending a \`\`\`actions [...] \`\`\` block.${review?`\n${CP_REVIEW_PROTOCOL}`:""}`;
   /* a revision gets the cards, its own current version and the open objection: never the conversation */
+  const follow=step.follow&&step.kind!=="revise"?`\n\nThis ask follows on from the conversation. Use the lines below only to work out what it refers to ("the second one", "why"); the earlier answer is a suggestion, not a fact or a decision:\nEarlier ask: ${step.follow.ask}\nEarlier answer (excerpt): ${step.follow.answer}`:"";
   const prompt=step.kind==="revise"
     ?`Task assigned by Copilot Orchestrator:\n${step.task}\n\nYour current version:\n${step.current}\n\nOpen objection from Critic:\n${step.objection}${step.cites?.length?`\nCritic cites: ${step.cites.join("; ")}`:""}\n\nRevise your version so it answers the objection, or say plainly why the objection does not hold, citing a board card. Return the revised version only.\n\nScoped Context:\n${scoped.text}`
-    :`Task assigned by Copilot Orchestrator:\n${step.task}${step.objection?`\n\nThe objection you raised last round: ${step.objection}\nIf the revision answers it, say VERDICT: ok.`:""}\n\nScoped Context:\n${scoped.text}`;
+    :`Task assigned by Copilot Orchestrator:\n${step.task}${step.objection?`\n\nThe objection you raised last round: ${step.objection}\nIf the revision answers it, say VERDICT: ok.`:""}${follow}\n\nScoped Context:\n${scoped.text}`;
   const loc=()=>localSubAgentReply(step.to,step.task,ctxNodes(),scoped,step.handoff?{to:step.from,output:scoped.text}:null);
   /* a member that didn't answer says so: built-in rule text is never shown as its finding */
   const didNot=why=>L(`Didn't answer${why?` (${why})`:""}. Nothing from ${traceActorInfo(step.to).name} is used.`,`没有作答${why?`（${why}）`:""}。答案里不含 ${traceActorInfo(step.to).name} 的内容。`);
@@ -20933,6 +20969,9 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
     if(sc){sc.kind="desk";sc.desk=desk;sc.task=inLang(talkLang(text),()=>L(`Look up what public sources say about: “${clip(text,90)}”`,`查公开资料：“${clip(text,90)}”`))}
   }
   const styleTurn=isCasual?null:cpStyleTurn(text,{work:subSteps.length>0});
+  /* a follow-up handed to the crew carries what it refers to (cpFollowUp) */
+  const follow=subSteps.length&&!holding?cpFollowUp(text):null;if(follow)for(const s of subSteps)s.follow=follow;
+  const scopeQ=follow?`${text} ${follow.ask}`:text;
   if(push){aiMsg.stance=holding?"hold":"update";aiMsg.heldFrom=push.prevAi.id;if(!holding)aiMsg.evidence=push.evidence.map(e=>e.title)}
   /* Linear's "instant feedback": a task is acknowledged at once, by rules, saying who does what */
   if(subSteps.length){aiMsg.ack=cpAckLine(subSteps);aiMsg.state="working";renderCopilot()}
@@ -20980,7 +21019,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
           const prior=step.handoffFromId?subSteps.find(s=>s.id===step.handoffFromId):null;
           /* nothing to review when the member before didn't answer: say so instead of reviewing thin air */
           if(prior&&prior.status!=="done"){step.status="skipped";step.output=L(`Nothing to review: ${traceActorInfo(prior.to).name} didn't answer.`,`没有可复核的内容：${traceActorInfo(prior.to).name} 没有作答。`);paintCopilotTrace(aiMsg);continue}
-          const scoped=step.kind==="revise"?scopeSubAgentContext(step.to,text,ctx,null):scopeSubAgentContext(step.to,text,ctx,prior);
+          const scoped=step.kind==="revise"?scopeSubAgentContext(step.to,scopeQ,ctx,null):scopeSubAgentContext(step.to,scopeQ,ctx,prior);
           scoped.docNames.forEach(d=>{if(!aiMsg.trace.docsActivated.includes(d))aiMsg.trace.docsActivated.push(d)});
           if(step.kind==="desk"){
             const t0=performance.now();step.status="running";paintCopilotTrace(aiMsg);
@@ -21011,6 +21050,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
           subSteps.splice(si+1,0,rv,rc);paintCopilotTrace(aiMsg);
         }
         if(subSteps.some(s=>s.status==="error")&&!aiMsg.decision)aiMsg.trace.state="error";
+        subSteps.forEach(s=>delete s.follow); // only the request needed it, the saved trace doesn't
         aiMsg.trace.totalMs=Math.max(10,Math.round(performance.now()-traceT0));
         paintCopilotTrace(aiMsg);
         cpTask.update({phase:L("Writing the synthesis","撰写综合结论"),pct:subSteps.length/(subSteps.length+1)*100,of:`${subSteps.length+1}/${subSteps.length+1}`});cpTask.step("cp:answer");
@@ -21020,19 +21060,33 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
       if(deskOnly)deskFinish(aiMsg,deskStep.deskOut);
       else{
       const imgNodes=isCasual?[]:ctx.filter(n=>n.type==="image"||n.type==="frame");
-      const selectedText=ctx.length?wallText(ctx,{docCap:2200,shortCap:280,totalCap:4200}):"(none selected)";
+      let selCap=4200,repCap=0;const selText=()=>ctx.length?wallText(ctx,{docCap:Math.min(2200,selCap),shortCap:280,totalCap:selCap}):"(none selected)";
+      let selectedText=selText();
       const answered=subSteps.filter(s=>s.status==="done"),silent=subSteps.filter(s=>s.status==="error");
-      const traceSummaryBlock=subSteps.length?`\n[Sub-Agent Reports]\n${answered.map(s=>`- ${traceActorInfo(s.from).name} → ${traceActorInfo(s.to).name}${s.handoff?" (Review)":s.kind==="revise"?" (Revision)":""}: ${s.output}`).join("\n")||"(none answered)"}\n${silent.length?`${[...new Set(silent.map(s=>traceActorInfo(s.to).name))].join(", ")} did not answer this time. Do not invent what they would have said.\n`:""}Synthesize these sub-agent findings cleanly without repeating raw card text.${deskStep?.deskOut?.found?.length?`\nScout's findings come from public sources numbered [1]-[${deskStep.deskOut.found.length}]. Keep the number when you use one. State no product, market fact or number that Scout's findings do not give.`:""}${aiMsg.decision?`\nThe crew did not settle one point: "${aiMsg.decision.objection}". Give each side in one flat sentence. Do not pick a side and do not say which you prefer: a decision card with the options follows your answer.`:""}`:"";
+      const repBlock=()=>subSteps.length?`\n[Sub-Agent Reports]\n${answered.map(s=>`- ${traceActorInfo(s.from).name} → ${traceActorInfo(s.to).name}${s.handoff?" (Review)":s.kind==="revise"?" (Revision)":""}: ${repCap?clipTok(s.output,repCap):s.output}`).join("\n")||"(none answered)"}\n${silent.length?`${[...new Set(silent.map(s=>traceActorInfo(s.to).name))].join(", ")} did not answer this time. Do not invent what they would have said.\n`:""}Synthesize these sub-agent findings cleanly without repeating raw card text.${deskStep?.deskOut?.found?.length?`\nScout's findings come from public sources numbered [1]-[${deskStep.deskOut.found.length}]. Keep the number when you use one. State no product, market fact or number that Scout's findings do not give.`:""}${aiMsg.decision?`\nThe crew did not settle one point: "${aiMsg.decision.objection}". Give each side in one flat sentence. Do not pick a side and do not say which you prefer: a decision card with the options follows your answer.`:""}`:"";
+      let traceSummaryBlock=repBlock();
       /* the designer decides: options come flat unless they ask for a pick; pushback moves Copilot only with new evidence */
       const teammateBlock=isCasual?"":`\n\nA SMART TEAMMATE, NOT THE DECIDER:\n- Turn the designer's ask, even a wild one, into concrete steps. Where it matters, say the pros, cons and risks plainly and kindly, with the card each rests on.\n- ${askRec?"The designer asked for your recommendation: pick exactly one option by its title, starting with \"I'd go with …\" (in Chinese: \"我会选…\"), even when the evidence is thin; say why in one line and name its main risk. Do not answer that it is too early to choose. It stays their call.":"Never decide for the designer and never say which option you would pick. Lay options out flat, each with its upside, downside and risk. Do not mark any option as recommended."}${push?(holding?`\n- PUSHBACK WITHOUT NEW EVIDENCE: the designer disagrees with your last answer but gave no new reason and no new card. Do not change your view, do not apologise and do not say they are right. In 2-4 sentences: acknowledge their view in their words, restate the card or reason your view rests on, say what would change your mind (a specific card, number or test), and say it is their call.`:`\n- PUSHBACK WITH NEW EVIDENCE: the designer disagrees and brought something new: ${push.evidence.map(e=>`"${e.title}"`).join("; ")}. Re-check your last answer against it. If it changes your view, say so plainly and name which of these changed it; if not, say why not. Their call either way.`):""}\n- Never replace a direction the designer adopted; you may question it, with evidence and a fix.\n- Tone: a smart colleague who is easy to work with. Warm and brief, plain words, no lecturing, no stiff or formal phrasing.`;
       if(!isCasual&&ctx[0])await ctxEnsureEmbeddings(visibleNodes().filter(x=>x.status==="ink"),{signal:ac.signal});
       const cpLocal=autoPlan(!isCasual&&/\b(merge|combine|fold|blend|fuse|unify|synthesi[sz]e)\w*|合并|融合|结合|整合/i.test(text)?"heavy":"light").order[0]==="studio";
-      const digestBlock=isCasual?"":boardDigestForCopilot({query:subSteps.length?"":text,ctx,budget:cpLocal?CTX_BUDGET.local:CTX_BUDGET.cloud});
+      let digBudget=cpLocal?CTX_BUDGET.local:CTX_BUDGET.cloud;const digOf=()=>isCasual?"":boardDigestForCopilot({query:subSteps.length?"":text,ctx,budget:digBudget});
+      let digestBlock=digOf();
       /* project context first: confirmed constraints in order, then the evidence this question needs; the reply keeps a copy */
       const pcRef=isCasual||typeof pcForRequest!=="function"?null:pcForRequest(text,ctx);if(pcRef)aiMsg.ctxRef=pcRef.snap;
-      const sys=isCasual
+      const mkSys=()=>isCasual
         ?`You are Lumen Copilot, a concise design workspace assistant for board "${board.title||"Untitled"}". The user sent a brief conversational message ("${text.trim()}"). Reply in 1 short, natural sentence (under 18 words). Do NOT roleplay as a human teammate, do NOT mention playtests, synthesis docs, or background work, do NOT output multiple paragraphs, and do NOT add a sign-off.`
         :withMemorySystem(`You are Lumen Copilot — the Orchestrator coordinating 4 specialized sub-agents (Scout=evidence/search, Strategist=directions/tradeoffs, Wright=builds/docs/assets, Critic=verification/risks).\n${STYLE}\nMode: ${copilotMode}. ${systemConfigSummary()}\n${pcRef?pcRef.text+"\n\n":""}Selected cards:\n${selectedText}\n\n${digestBlock}${traceSummaryBlock}\n\n${forced?`The designer is addressing ${AGENTS[forced].name} directly (${AGENTS[forced].craft}) Answer as ${AGENTS[forced].name}, in first person, and stay in that role.\n\n`:""}CONTEXT GOVERNANCE:\n- STRICT GROUNDING: Never roleplay as a human teammate, never claim you were running tests or writing code in the background, and NEVER invent off-board technical details, APIs, game engines, or data not present in the board cards.\n- PROPORTIONAL LENGTH: Keep prose scannable (~60–130 words unless drafting a brief). Lead with a 1–2 sentence takeaway + 2–4 bullets (**label:** insight). No \`---\`, no emoji headings, no sign-offs.\n- THE DESIGNER'S ATTENTION IS THE BUDGET: lead with whatever would change a decision, above all evidence kept after a decision that counters it. Do not read the board back: the designer can see it, so name a card only to use it in an argument. If the board already answers something (who it is for, the budget, the chosen direction), use it instead of asking. When the designer hands you a task, do it instead of asking permission. A read-only question (what does this card say, which is faster) gets the answer and nothing else: no proposals, no new cards, no offers.\n- STOP WHEN DONE: end when the answer is complete. Ask one question only when a choice is the designer's and the board cannot settle it. Never end with an offer (\"Would you like me to…\", \"要不要我…\"), a recap of what you said, or a sign-off.\n- Never repeat card bodies verbatim; synthesize concisely. Cite full-text docs only when expanded.\n- Default to clear markdown prose + an optional populated proposal card. Emit a \`\`\`ui block ONLY when the user explicitly asks for a data chart or side-by-side comparison table.${teammateBlock}${styleTurn?.block||""}\n\nCANVAS ACTION PROTOCOL (\`\`\`actions [...] \`\`\` before proposals):\nYou and your subagents have direct permission to operate the whiteboard! When the user asks to add, create, edit, tag, connect, or delete cards, or when changes should land directly on the board, emit a \`\`\`actions [...] \`\`\` block:\n- Add card: {"action":"create","cardType":"note|notepad|list|kanban|treemap|direction","title":"...","text":"...","tag":"...","from":"nodeId or title","by":"scout|muse|wright|critic"}\n- Edit card: {"action":"edit","target":"nodeId or title","field":"text|title|tag","value":"..."}\n- Add tasks to a kanban that already exists: {"action":"add_cards","target":"kanban nodeId or title","cards":[{"title":"...","col":0}]}\n- ONE KANBAN PER PROJECT: if a kanban is already on the board, add tasks to it with add_cards and never create a second one. Only when the designer asks for a separate or phased board, create it with "separate":true. A kanban holds tasks to do: a design direction or option is a "direction" card, not a kanban.\n- THREE ROLES, ONE VOICE: when you inspire, offer options the designer can ignore, and never commit anything; when you facilitate, help the designer decide, ask only if you cannot guess, and end with choices; when you execute, act only on what the designer decided or asked for, and add to what exists instead of starting again. The STAGE line in the board summary says which fits now.\n- CHOOSING A DIRECTION IS NOT PLANNING: while nothing is adopted yet ("Adopted: none") and the designer is exploring or asking for options, offer 2-3 options as "direction" cards, each with a one-line test it could fail. Do not use a kanban or list for options. A kanban or list is for tasks, once a direction is adopted or when the designer asks for a plan.\n- Never emit the same card as both an action and a proposal. An action lands on the board directly, so leave it out of the proposals.\n- Delete card: {"action":"erase","targets":["nodeId or title"]}\n- Connect: {"action":"connect","from":"nodeId or title","to":"nodeId or title","depType":"live|reference|frozen"}\n- Start editing: {"action":"startEdit","target":"nodeId or title","field":"text|tag"}\n- ${autonomyPromptLine()}\n\nOPTIONAL UI BLOCKS (\`\`\`ui [...] \`\`\` before \`\`\`proposals — ONLY when explicitly comparing options or charting metrics):\n- "chart": {"kind":"chart","title":"...","subtitle":"...","unit":"cards|%","mode":"bar|donut","items":[{"label":"...","value":4,"tone":"B|C|A|D","note":"..."}]}\n- "compare": {"kind":"compare","title":"...","left":"Option A","right":"Option B","rows":[{"dim":"...","a":"...","b":"...","winner":"left|right|tie","note":"..."}]}\n\nPROPOSALS (\`\`\`proposals [...] \`\`\` at END): kinds = config, memory, direction, note (MUST include non-empty "title" and "text"), notepad (MUST include non-empty "title" and "text"), list, kanban, treemap, generate_media (with [{"kind":"generate_media","media_kind":"image"|"video","prompt":"..."}]), gif, search. Never emit a proposal without a concrete title and text/prompt. Optional \`\`\`chips ["..."] \`\`\` at the very end (2–3 short verb-first prompts under 36 chars, never card titles).`);
+      /* the whole request fits the window (see cpFitRequest); what was shortened goes on the reply's model line */
+      let sys,cpHist=chatHist;
+      if(isCasual)sys=mkSys();
+      else{
+        const fit=cpFitRequest({build:mkSys,hist:chatHist,ask:lastUser,images:Math.min(2,imgNodes.length),maxTok:3000,
+          limit:cpInputLimit(autoPlan(/\b(merge|combine|fold|blend|fuse|unify|synthesi[sz]e)\w*|合并|融合|结合|整合/i.test(text)?"heavy":"light").order),
+          shrink:[["cards",()=>{selCap=1500;selectedText=selText()}],["board",()=>{digBudget=Math.min(digBudget,800);digestBlock=digOf()}],
+            ["reports",()=>{repCap=150;traceSummaryBlock=repBlock()}],["cards",()=>{selCap=500;selectedText=selText()}],["board",()=>{digBudget=300;digestBlock=digOf()}]]});
+        sys=fit.sys;cpHist=fit.hist;
+        if(fit.cut.length){aiMsg.ctxCut=fit.cut;sys+=`\n\nTO FIT THE MODEL'S WINDOW, these were shortened: ${fit.cut.join(", ")}. If the ask depends on something left out, say what you would need instead of guessing.`}
+      }
 
       const maxTok=isCasual?64:3000;
       /* Auto routing, as for the crew: a merge is heavy (cloud first), everything else is light (local model first).
@@ -21043,11 +21097,11 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
         try{
           const urls=[];for(const im of imgNodes.slice(0,2)){const u=await nodeImageDataURL(im);if(u)urls.push(u)}
           const finalMsg=urls.length?{role:"user",content:[{type:"text",text},...urls.map(url=>({type:"image_url",image_url:{url}}))]}:lastUser;
-          const full=await (eng==="studio"?studioChat:apiChat)({system:sys,messages:[...chatHist,finalMsg],json:false,maxTokens:maxTok,signal:ac.signal,onText:({text:t})=>{aiMsg.text=t;streamPaint()}});
+          const full=await (eng==="studio"?studioChat:apiChat)({system:sys,messages:[...cpHist,finalMsg],json:false,maxTokens:maxTok,signal:ac.signal,onText:({text:t})=>{aiMsg.text=t;streamPaint()}});
           const parsed=parseCopilotBlocks(full),body=parsed.text||(parsed.proposals.length||parsed.visuals.length?"":full);
           aiMsg.text=isCasual?trimCasual(parsed.text||full):eng==="studio"?tidySmallReply(body):body;aiMsg.visuals=isCasual?[]:enrichCopilotVisuals(aiMsg.text,text,ctx,parsed.visuals);aiMsg.proposals=isCasual?[]:parsed.proposals;aiMsg.chips=parsed.chips;aiMsg.actions=isCasual?[]:(parsed.actions||[]);
           if(!isCasual&&eng==="studio"){const lc=looseChips(aiMsg.text);aiMsg.text=lc.text;if(!(aiMsg.chips||[]).length&&lc.chips.length)aiMsg.chips=lc.chips}
-          if(!isCasual){aiMsg.route=routeNote(eng,{weight:cpWeight,plan:cpPlan});if(cpWhy)aiMsg.fellBack=true}
+          if(!isCasual){aiMsg.route=routeNote(eng,{weight:cpWeight,plan:cpPlan})+cpCutNote(aiMsg.ctxCut);if(cpWhy)aiMsg.fellBack=true}
           if(cpWhy)toast(L(`${cpWhy}, so ${eng==="studio"?"the local model":"Cloud API"} answered instead.`,`${cpWhy}，已改用${eng==="studio"?"本地模型":"云端 API"}。`));
           cpDone=true;break;
         }catch(e){
@@ -21060,7 +21114,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
       if(left())throw boardGone();
       if(cpDone){}
       else if(aiPref!=="local"&&sampleFn){
-        const prompt=`Conversation so far:\n${chatHist.map(h=>h.role+": "+h.content).join("\n")}\n\nRespond to the designer's latest message.`;
+        const prompt=`Conversation so far:\n${cpHist.map(h=>h.role+": "+h.content).join("\n")}\n\nRespond to the designer's latest message.`;
         const r=await viaClaude(()=>sampleFn(`${sys}\n\n${prompt}`,{modelTier:"default",cache:false,onText:({text:t})=>{aiMsg.text=t;streamPaint()}}).then(res=>res.text),()=>copilotLocalReply(text,ctx));
         if(typeof r.v==="string"){const parsed=parseCopilotBlocks(r.v);aiMsg.text=isCasual?trimCasual(parsed.text||r.v):(parsed.text||(parsed.proposals.length||parsed.visuals.length?"":r.v));aiMsg.visuals=isCasual?[]:enrichCopilotVisuals(aiMsg.text,text,ctx,parsed.visuals);aiMsg.proposals=isCasual?[]:parsed.proposals;aiMsg.chips=parsed.chips;aiMsg.actions=isCasual?[]:(parsed.actions||[])}
         else{aiMsg.text=r.v.text;aiMsg.visuals=r.v.visuals||[];aiMsg.proposals=r.v.proposals;aiMsg.chips=r.v.chips;aiMsg.actions=isCasual?[]:(r.v.actions||[])}

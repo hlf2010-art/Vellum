@@ -1841,6 +1841,13 @@ dialog.sheet.mem-sheet[open]{display:flex;flex-direction:column}
 .cp-cites{display:inline-flex;gap:2px;margin-left:3px;vertical-align:1.5px}.cp-cite-k{white-space:nowrap}
 .cp-bubble a.cp-cite{box-sizing:border-box;display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:5px;font:650 10px/1 var(--ui);font-variant-numeric:tabular-nums;letter-spacing:0;color:var(--label-2);text-decoration:none;box-shadow:inset 0 0 0 1px var(--num-ring);transition:background var(--d-quick),color var(--d-quick),box-shadow var(--d-quick)}
 .cp-bubble a.cp-cite:hover,.cp-bubble a.cp-cite:focus-visible{background:var(--hover);color:var(--label);box-shadow:inset 0 0 0 1px var(--label-2)}
+/* a reply's pointers at the board: a decision wears its direction's letter, evidence the sign of its rating */
+.cp-bubble .cp-cite.go{box-sizing:border-box;display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 3px;border:0;border-radius:5px;background:none;color:var(--label-2);font:650 10px/1 var(--ui);letter-spacing:0;cursor:pointer;box-shadow:inset 0 0 0 1px var(--num-ring);transition:background var(--d-quick),box-shadow var(--d-quick)}
+.cp-bubble .cp-cite.go:hover,.cp-bubble .cp-cite.go:focus-visible{background:var(--hover);box-shadow:inset 0 0 0 1px var(--label-2)}
+.cp-bubble .cp-cite.go .ev-ico,.cp-bubble .cp-cite.go .ico{width:10px;height:10px}
+.cp-bubble .cp-cite.go.ev-k-none .ev-ico{color:var(--label-3)}
+.cp-bubble .cp-cite.go.dec{color:var(--pg-ink,var(--label-2));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pg,var(--label-3)) 78%,transparent)}
+.cp-bubble .cp-cite.go.dec:hover,.cp-bubble .cp-cite.go.dec:focus-visible{box-shadow:inset 0 0 0 1px var(--pg,var(--label-2))}
 .cp-bubble blockquote{margin:7px 0 9px;padding:7px 11px;border-radius:0 calc(10px*var(--sq,1)) calc(10px*var(--sq,1)) 0;border-left:2.5px solid var(--C);background:color-mix(in srgb,var(--card-2) 85%,transparent);color:var(--label-2);font-size:13px;line-height:1.48}
 .cp-bubble blockquote p{margin:0}
 .cp-bubble hr{border:0;height:1px;background:var(--hair-2);margin:10px 0}
@@ -10277,6 +10284,39 @@ function mdCites(h,refs){
 {const lit=(e,on)=>{const c=e.target.closest?.(".cp-cite");if(!c)return;const li=c.closest(".cp-bubble")?.querySelector(`.cp-srcs>li[data-n="${c.dataset.cite}"]`);if(li)li.classList.toggle("lit",on)};
   document.addEventListener("pointerover",e=>lit(e,true));document.addEventListener("pointerout",e=>lit(e,false));
   document.addEventListener("focusin",e=>lit(e,true));document.addEventListener("focusout",e=>lit(e,false))}
+/* What a reply points at on the board. The model is handed each decision as [D1], [D2]… (decisionLedger) and the
+   evidence picked for the question as [E1]… (pcForRequest), and is asked to cite them. Those ids mean nothing to a
+   person, so in the reply each becomes a small chip that is the thing it names: a decision wears its direction's
+   letter and opens its record, evidence wears the sign of its rating (the same signs as on the card) and is shown
+   on the board. The ids are frozen with the reply (m.cites), so an old answer still points at what it was given;
+   an id the reply was never given, or whose card is gone, stays as the text the model wrote. */
+function cpCiteIds(snap){
+  const D=decisionList().decided.map(x=>x.dir.id),E=(snap?.evidence||[]).map(e=>e.id);
+  return D.length||E.length?{...(D.length?{D}:{}),...(E.length?{E}:{})}:null;
+}
+function cpCiteChip(m,k,i){
+  const id=m?.cites?.[k]?.[i-1],n=id&&byId(id);if(!n||n.tombstone)return "";
+  if(k==="D"){
+    const tip=L(`Decision: ${clip(titleOf(n),60)}`,`决定：${clip(titleOf(n),60)}`);   // a tooltip names the thing; the chip is a button, so no "click to…"
+    return `<button type="button" class="cp-cite go dec${LETTERS.includes(n.letter)?" pg-"+n.letter:""}" data-cp-cite-dec="${esc(n.id)}" title="${esc(tip)}" aria-label="${esc(tip)}">${LETTERS.includes(n.letter)?n.letter:ic("check")}</button>`;
+  }
+  const w=WEIGHTS[n.weight]?n.weight:"none",tip=`${clip(titleOf(n),60)} · ${w==="none"?L("Not rated","未评估"):weightLabel(w)}`;
+  return `<button type="button" class="cp-cite go ev-k-${w}" data-cp-ref-go="${esc(n.id)}" title="${esc(tip)}" aria-label="${esc(tip)}">${evIconHTML(w,"ev-ico")}</button>`;
+}
+function cpCiteGo(html,m){
+  if(!m?.cites||!/\[[DE]\d/.test(html))return html;
+  let code=0;
+  /* text only: never inside a tag, an attribute or code */
+  return html.split(/(<[^>]+>)/).map(seg=>{
+    if(seg.startsWith("<")){if(/^<(?:code|pre)\b/i.test(seg))code++;else if(/^<\/(?:code|pre)>/i.test(seg))code=Math.max(0,code-1);return seg}
+    if(code)return seg;
+    return seg.replace(/[ \u00a0]*((?:\[[DE]\d{1,2}(?:\s*[,，、]\s*[DE]\d{1,2})*\])+)/g,(all,grp)=>{
+      const chips=(grp.match(/[DE]\d{1,2}/g)||[]).map(x=>cpCiteChip(m,x[0],+x.slice(1)));
+      return chips.length&&chips.every(Boolean)?`\u2060<span class="cp-cites">${chips.join("")}</span>`:all;
+    /* like a numbered source, the chips travel with the character before them */
+    }).replace(/(&[#\w]+;|[^\s<>&])\u2060(<span class="cp-cites">.*?<\/span>)/g,'<span class="cp-cite-k">$1$2</span>');
+  }).join("");
+}
 function mdBlocksHtml(src){
   const lines=cleanCopilotMd(src).split("\n"),out=[];
   let i=0;
@@ -10421,7 +10461,7 @@ function mdCopilot(raw,{streaming=false,hasVisuals=false,msgId=""}={}){
 }
 function openCopilotFullMsgModal(msgId){
   const m=(board.copilot||[]).find(x=>x.id===msgId);if(!m||!m.text)return;
-  const html=mdBlocksHtml(m.text).join("");
+  const html=cpCiteGo(mdBlocksHtml(m.text).join(""),m);
   openDialog(L("Full breakdown · Copilot","完整分析 · Copilot"),`<div class="cp-bubble" style="max-height:66vh;overflow-y:auto;padding:4px 2px 8px;font:430 14px/1.6 var(--ui)">${html}</div><div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px"><button type="button" class="sh-btn" style="background:var(--act);color:var(--on-act)" data-d="close">${L("Close","关闭")}</button></div>`);
 }
 function byAgentLabel(n){return n.by&&AGENTS[n.by]?"Drawn by "+AGENTS[n.by].name:"Yours"}
@@ -20213,7 +20253,7 @@ function renderCopilotMsg(m){
     </div>`;
   }).join("");
   const traceHTML=renderCopilotTrace(m);
-  const bubbleBody=mdCopilot(m.text||"",{streaming:!!m.streaming,hasVisuals,msgId:m.id});
+  const bubbleBody=cpCiteGo(mdCopilot(m.text||"",{streaming:!!m.streaming,hasVisuals,msgId:m.id}),m);
   /* thinking: the one answering breathes and says, quietly, what it is doing; the words take over once they arrive */
   const bubbleHTML=(bubbleBody||m.streaming)?`<div class="cp-bubble">${bubbleBody||(m.streaming?`<span class="cp-status">${esc(m.ack||L("Reading the board…","正在读画板…"))}</span>`:"")}</div>`:"";
   const actionsHTML=(m.actions&&m.actions.length)?renderCopilotActionsSummary(m):"";
@@ -20938,7 +20978,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
     const pb=parseCopilotBlocks(aiMsg.text);
     const shown=isCasual?trimCasual(pb.text):pb.text;
     const el=qs(`[data-cp-msg-id="${aiMsg.id}"] .cp-bubble`);
-    if(el)unveilSet(el,shown,{scroller:$("cpMsgs"),render:t=>mdCopilot(t,{streaming:true})+(pb.hasPendingUi?`<div class="cp-ui-building" data-uv-skip><span>${L("Drawing the diagram…","正在画图示…")}</span></div>`:'')});
+    if(el)unveilSet(el,shown,{scroller:$("cpMsgs"),render:t=>cpCiteGo(mdCopilot(t,{streaming:true}),aiMsg)+(pb.hasPendingUi?`<div class="cp-ui-building" data-uv-skip><span>${L("Drawing the diagram…","正在画图示…")}</span></div>`:'')});
   };
   let cpTask=null;
   try{
@@ -21025,6 +21065,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
       const digestBlock=isCasual?"":boardDigestForCopilot({query:subSteps.length?"":text,ctx,budget:cpLocal?CTX_BUDGET.local:CTX_BUDGET.cloud});
       /* project context first: confirmed constraints in order, then the evidence this question needs; the reply keeps a copy */
       const pcRef=isCasual||typeof pcForRequest!=="function"?null:pcForRequest(text,ctx);if(pcRef)aiMsg.ctxRef=pcRef.snap;
+      if(!isCasual){const ci=cpCiteIds(pcRef?.snap);if(ci)aiMsg.cites=ci}
       const sys=isCasual
         ?`You are Lumen Copilot, a concise design workspace assistant for board "${board.title||"Untitled"}". The user sent a brief conversational message ("${text.trim()}"). Reply in 1 short, natural sentence (under 18 words). Do NOT roleplay as a human teammate, do NOT mention playtests, synthesis docs, or background work, do NOT output multiple paragraphs, and do NOT add a sign-off.`
         :withMemorySystem(`You are Lumen Copilot — the Orchestrator coordinating 4 specialized sub-agents (Scout=evidence/search, Strategist=directions/tradeoffs, Wright=builds/docs/assets, Critic=verification/risks).\n${STYLE}\nMode: ${copilotMode}. ${systemConfigSummary()}\n${pcRef?pcRef.text+"\n\n":""}Selected cards:\n${selectedText}\n\n${digestBlock}${traceSummaryBlock}\n\n${forced?`The designer is addressing ${AGENTS[forced].name} directly (${AGENTS[forced].craft}) Answer as ${AGENTS[forced].name}, in first person, and stay in that role.\n\n`:""}CONTEXT GOVERNANCE:\n- STRICT GROUNDING: Never roleplay as a human teammate, never claim you were running tests or writing code in the background, and NEVER invent off-board technical details, APIs, game engines, or data not present in the board cards.\n- PROPORTIONAL LENGTH: Keep prose scannable (~60–130 words unless drafting a brief). Lead with a 1–2 sentence takeaway + 2–4 bullets (**label:** insight). No \`---\`, no emoji headings, no sign-offs.\n- THE DESIGNER'S ATTENTION IS THE BUDGET: lead with whatever would change a decision, above all evidence kept after a decision that counters it. Do not read the board back: the designer can see it, so name a card only to use it in an argument. If the board already answers something (who it is for, the budget, the chosen direction), use it instead of asking. When the designer hands you a task, do it instead of asking permission. A read-only question (what does this card say, which is faster) gets the answer and nothing else: no proposals, no new cards, no offers.\n- STOP WHEN DONE: end when the answer is complete. Ask one question only when a choice is the designer's and the board cannot settle it. Never end with an offer (\"Would you like me to…\", \"要不要我…\"), a recap of what you said, or a sign-off.\n- Never repeat card bodies verbatim; synthesize concisely. Cite full-text docs only when expanded.\n- Default to clear markdown prose + an optional populated proposal card. Emit a \`\`\`ui block ONLY when the user explicitly asks for a data chart or side-by-side comparison table.${teammateBlock}${styleTurn?.block||""}\n\nCANVAS ACTION PROTOCOL (\`\`\`actions [...] \`\`\` before proposals):\nYou and your subagents have direct permission to operate the whiteboard! When the user asks to add, create, edit, tag, connect, or delete cards, or when changes should land directly on the board, emit a \`\`\`actions [...] \`\`\` block:\n- Add card: {"action":"create","cardType":"note|notepad|list|kanban|treemap|direction","title":"...","text":"...","tag":"...","from":"nodeId or title","by":"scout|muse|wright|critic"}\n- Edit card: {"action":"edit","target":"nodeId or title","field":"text|title|tag","value":"..."}\n- Add tasks to a kanban that already exists: {"action":"add_cards","target":"kanban nodeId or title","cards":[{"title":"...","col":0}]}\n- ONE KANBAN PER PROJECT: if a kanban is already on the board, add tasks to it with add_cards and never create a second one. Only when the designer asks for a separate or phased board, create it with "separate":true. A kanban holds tasks to do: a design direction or option is a "direction" card, not a kanban.\n- THREE ROLES, ONE VOICE: when you inspire, offer options the designer can ignore, and never commit anything; when you facilitate, help the designer decide, ask only if you cannot guess, and end with choices; when you execute, act only on what the designer decided or asked for, and add to what exists instead of starting again. The STAGE line in the board summary says which fits now.\n- CHOOSING A DIRECTION IS NOT PLANNING: while nothing is adopted yet ("Adopted: none") and the designer is exploring or asking for options, offer 2-3 options as "direction" cards, each with a one-line test it could fail. Do not use a kanban or list for options. A kanban or list is for tasks, once a direction is adopted or when the designer asks for a plan.\n- Never emit the same card as both an action and a proposal. An action lands on the board directly, so leave it out of the proposals.\n- Delete card: {"action":"erase","targets":["nodeId or title"]}\n- Connect: {"action":"connect","from":"nodeId or title","to":"nodeId or title","depType":"live|reference|frozen"}\n- Start editing: {"action":"startEdit","target":"nodeId or title","field":"text|tag"}\n- ${autonomyPromptLine()}\n\nOPTIONAL UI BLOCKS (\`\`\`ui [...] \`\`\` before \`\`\`proposals — ONLY when explicitly comparing options or charting metrics):\n- "chart": {"kind":"chart","title":"...","subtitle":"...","unit":"cards|%","mode":"bar|donut","items":[{"label":"...","value":4,"tone":"B|C|A|D","note":"..."}]}\n- "compare": {"kind":"compare","title":"...","left":"Option A","right":"Option B","rows":[{"dim":"...","a":"...","b":"...","winner":"left|right|tie","note":"..."}]}\n\nPROPOSALS (\`\`\`proposals [...] \`\`\` at END): kinds = config, memory, direction, note (MUST include non-empty "title" and "text"), notepad (MUST include non-empty "title" and "text"), list, kanban, treemap, generate_media (with [{"kind":"generate_media","media_kind":"image"|"video","prompt":"..."}]), gif, search. Never emit a proposal without a concrete title and text/prompt. Optional \`\`\`chips ["..."] \`\`\` at the very end (2–3 short verb-first prompts under 36 chars, never card titles).`);
@@ -21060,7 +21101,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
         if(typeof r.v==="string"){const parsed=parseCopilotBlocks(r.v);aiMsg.text=isCasual?trimCasual(parsed.text||r.v):(parsed.text||(parsed.proposals.length||parsed.visuals.length?"":r.v));aiMsg.visuals=isCasual?[]:enrichCopilotVisuals(aiMsg.text,text,ctx,parsed.visuals);aiMsg.proposals=isCasual?[]:parsed.proposals;aiMsg.chips=parsed.chips;aiMsg.actions=isCasual?[]:(parsed.actions||[])}
         else{aiMsg.text=r.v.text;aiMsg.visuals=r.v.visuals||[];aiMsg.proposals=r.v.proposals;aiMsg.chips=r.v.chips;aiMsg.actions=isCasual?[]:(r.v.actions||[])}
       }else{
-        const loc=copilotLocalReply(text,ctx);delete aiMsg.ctxRef;
+        const loc=copilotLocalReply(text,ctx);delete aiMsg.ctxRef;delete aiMsg.cites;
         aiMsg.text=offlineLead(cpWhy)+cpDecisionNewsLine()+(subSteps.length?`${subSteps.map(s=>`**${traceActorInfo(s.to).name}${s.handoff?" (Review)":""}:** ${s.output}`).join("\n\n")}\n\n${loc.text}`:loc.text);
         aiMsg.visuals=loc.visuals||[];aiMsg.proposals=loc.proposals;aiMsg.chips=loc.chips;aiMsg.actions=loc.actions||[];
         if(loc.actionResults)aiMsg.actionResults=loc.actionResults;
@@ -21091,7 +21132,7 @@ async function sendCopilotMessage(raw,ctxOverride=null,opts={}){
       if(left()){aiMsg.proposals=[];aiMsg.actions=[];aiMsg.chips=[];aiMsg.stoppedBy="board-switch"}
     }else{
       const r=failReason(localPref()&&studioState.status==="ready"?L("Local model","本地模型"):L("Cloud API","云端 API"),e);
-      const loc=copilotLocalReply(text,ctx);delete aiMsg.ctxRef;aiMsg.text=offlineLead(r)+cpDecisionNewsLine()+loc.text;aiMsg.route=L("Built-in rules","内置规则");aiMsg.visuals=loc.visuals||[];aiMsg.proposals=loc.proposals;aiMsg.chips=loc.chips;
+      const loc=copilotLocalReply(text,ctx);delete aiMsg.ctxRef;delete aiMsg.cites;aiMsg.text=offlineLead(r)+cpDecisionNewsLine()+loc.text;aiMsg.route=L("Built-in rules","内置规则");aiMsg.visuals=loc.visuals||[];aiMsg.proposals=loc.proposals;aiMsg.chips=loc.chips;
     }
   }finally{
     if(!ac.signal.aborted&&!left())await unveilDrain(qs(`[data-cp-msg-id="${aiMsg.id}"] .cp-bubble`));
@@ -27832,6 +27873,7 @@ function pcClick(e){
   $("nodes")?.addEventListener("click",e=>{const b=e.target.closest(".pc-cflag");if(!b)return;e.stopPropagation();pcDecGo(b.dataset.pcDec)});
   $("copilotPanel")?.addEventListener("click",e=>{
     const g=e.target.closest("[data-cp-ref-go]");if(g){const n=byId(g.dataset.cpRefGo);if(n){select([n.id],{menus:false});focusNodes([n],.9)}return}
+    const cd=e.target.closest("[data-cp-cite-dec]");if(cd){goToDecision(board.id,cd.dataset.cpCiteDec);return}
     const a=e.target.closest("[data-cp-pcas]");if(a){const [mid,as]=a.dataset.cpPcas.split(":"),m=(board.copilot||[]).find(x=>x.id===mid);if(!m?.pcAsk)return;
       pcResolve(m.pcAsk.cid,as);m.pcAsk.as=as;renderCopilot();persist();sendCopilotMessage(m.pcAsk.q,m.pcAsk.ctx||null,{again:true});return}
   });

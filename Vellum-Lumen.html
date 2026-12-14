@@ -10483,11 +10483,15 @@ function scaleLabeledHTML(t){if(!weighedCount(t))return"";const tip=L("Every sou
    The sign and colour say what kind dominates (eye green observed, bubble amber second-hand, bulb grey ideas).
    Hover, focus or tap opens the evidence card: the verdict in a sentence, what each kind means, and what to do next. */
 function evidenceVerdict(t){
-  const o=t.observed||0,r=t.reported||0,w=weighedCount(t);
+  const o=t.observed||0,r=t.reported||0,w=weighedCount(t),all=w+(t.none||0);
   if(!w)return {k:"none",ico:"none",txt:L("Not rated yet","尚未评估")};
-  if(o&&o*2>=w)return {k:"obs",ico:"observed",txt:L("Mostly observed","以实测为主")};
-  if(o&&o>r)return {k:"part",ico:"observed",txt:L("Partly observed","部分有实测")};
-  if(r)return o?{k:"rep",ico:"reported",txt:L("Mostly second-hand","多为转述")}:{k:"rep",ico:"reported",txt:L("Second-hand only","只有转述")};
+  /* "Mostly" is a claim about everything the card rests on, unrated sources included (they could be anything), so it
+     takes more than half of them. Short of that, something watched reads "partly observed". (Half of the rated
+     sources used to be enough: 2 observed of 5 read "mostly observed" above a sentence that said "2 of 5".) */
+  if(o&&o*2>all)return {k:"obs",ico:"observed",txt:L("Mostly observed","以实测为主")};
+  if(o&&r*2>all)return {k:"rep",ico:"reported",txt:L("Mostly second-hand","多为转述")};
+  if(o)return {k:"part",ico:"observed",txt:L("Partly observed","部分有实测")};
+  if(r)return {k:"rep",ico:"reported",txt:L("Second-hand only","只有转述")};
   /* nothing observed or reported: unrated sources might still be either, so rating them comes first */
   if(t.none)return {k:"none",ico:"none",txt:L("Not rated yet","尚未评估")};
   /* worked out from data: not watched or told, but not an idea either */

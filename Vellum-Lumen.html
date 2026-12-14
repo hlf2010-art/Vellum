@@ -3802,7 +3802,7 @@ body.snap-skip #wall{cursor:copy}
 .dec-panel.at-card.from-r{transform-origin:100% 0}
 .dec-panel.at-card.from-r.dv-enter,.dec-panel.at-card.from-r.dv-closing{transform:translateX(12px) scale(.98)}
 .dec-panel.dv-closing{pointer-events:none}
-.dv-head{display:flex;align-items:flex-start;gap:10px;padding:18px 14px 12px 20px}
+.dv-head{display:flex;align-items:center;gap:10px;padding:18px 14px 12px 20px}   /* one line of title now: the close button sits on its centre line, not 4.5px under it */
 .dv-head .dv-t{flex:1;min-width:0;display:grid;gap:4px}
 .dv-head b{font:650 19px/1.1 var(--ui);letter-spacing:-.025em;color:var(--label)}
 .dv-head small{font:450 13px/1.35 var(--ui);color:var(--label-3)}
@@ -23934,7 +23934,20 @@ async function goToDecision(bid,did){
   if(typeof palOpen!=="undefined"&&palOpen)closePalette();else setOmniMode("cmd",{focus:false,silent:true});
   findQuery="";findFilter=null;const inp=$("findIn");if(inp)inp.value="";
   if(bid&&bid!==board.id){await switchBoard(bid);await wait(calm()?0:350)}
-  const n=byId(did);if(!n)return;select([n.id],{menus:false});focusNodes([n],1,calm()?0:420);await wait(calm()?0:430);openDecisions(true,{dir:n.id});
+  const n=byId(did);if(!n)return;select([n.id],{menus:false});focusForRecord(n,calm()?0:420);await wait(calm()?0:430);openDecisions(true,{dir:n.id});
+}
+/* Flying to a decision to read its record (from Find, or from a decision named in a reply): the record opens beside
+   the card (placeDecPanel), so the card stops where there is room for both. Centred as usual when the record fits
+   on either side of it. Otherwise (Copilot open, a narrower window) the pair is centred instead: the card moves
+   left, a little smaller if it must, and the record lands on its right, clear of the tools. If that would shrink
+   the card below two thirds it stays centred and the record keeps its home, as before. */
+function focusForRecord(n,ms){
+  const b=bbox([n]),c=camFor({x0:b.x0-40,y0:b.y0-40,x1:b.x1+40,y1:b.y1+40},1),v=viewRect(),gap=16,pw=Math.min(404,innerWidth-32);
+  const cp=$("copilotPanel"),maxR=(copilotOpen&&cp&&!cp.hidden?cp.getBoundingClientRect().left:innerWidth)-gap;
+  const l=b.x0*c.s+c.x,r=b.x1*c.s+c.x,bw=b.x1-b.x0,room=maxR-v.left-gap-pw;
+  if(innerWidth<=640||r+gap+pw<=maxR||l-gap-pw>=gap)return flyTo(c,ms);
+  const s=Math.min(room/bw,c.s);if(s<.66)return flyTo(c,ms);
+  return flyTo({s,x:v.left+(room-bw*s)/2-b.x0*s,y:c.y+(b.y0+b.y1)/2*(c.s-s)},ms);
 }
 function findAwayHTML(away,q){
   return `<div class="find-sec">${L("Put away","收起来的")}</div><div class="find-list" role="listbox" aria-label="${L("Put away","收起来的")}">${away.map(n=>`<button type="button" class="find-item away" role="option" aria-selected="false" data-faway="${esc(n.id)}">

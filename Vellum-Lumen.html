@@ -19856,8 +19856,13 @@ function syncCopilotBoard(){
   const sm=$("cpBoard");if(sm)sm.textContent=board.title||L("Untitled board","未命名画板");
   if(cpBoardId===board.id)return;
   const first=cpBoardId===null;cpBoardId=board.id;
-  /* a reply cut off by a closed tab would otherwise wait forever with a caret */
-  for(const m of board.copilot||[])if(m.streaming){delete m.streaming;if(!m.text)m.text=L("Stopped.","已停止。")}
+  /* a reply cut off by a closed tab would otherwise wait forever with a caret; one that had started says it never
+     finished, so half an answer never reads as a whole one, and its running steps and state stop too */
+  for(const m of board.copilot||[])if(m.streaming){delete m.streaming;
+    if(!String(m.text||"").trim())m.text=L("Stopped.","已停止。");
+    else if(!/_(?:Cut off|未完成)[:：]/.test(m.text))m.text=`${String(m.text).trimEnd()}\n\n_${L("Cut off: this reply never finished.","未完成：这条回复没有写完。")}_`;
+    if(m.state==="working")m.state="stopped";
+    for(const s of m.trace?.steps||[])if(s.status==="running"||s.status==="pending")s.status="skipped"}
   if(first)return;
   if(copilotStreaming&&copilotAbort){copilotAbort.abort("board-switch");copilotStreaming=false;copilotAbort=null}
   cpQueue=[];cpQueuePaused=false;cpTarget=null;

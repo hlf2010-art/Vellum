@@ -151,14 +151,16 @@ async function open(browser, base, { theme = 'light', ctx = null } = {}) {
     const exported = JSON.parse(bundle), exBoard = exported.board || exported;
     check('Export Board includes the board\'s conversation', Array.isArray(exBoard.copilot) && exBoard.copilot.length === 6, String(exBoard.copilot && exBoard.copilot.length));
     const tmp = path.join(os.tmpdir(), 'vellum-cp-' + process.pid + '.vellum.json');
-    exBoard.title = 'Lantern (imported)'; exBoard.copilot.push({ id: 'stale', role: 'ai', text: '', streaming: true, t: Date.now() });
+    exBoard.title = 'Lantern (imported)'; exBoard.copilot.push({ id: 'half', role: 'ai', text: 'Half an answer about the lantern', streaming: true, state: 'working', trace: { steps: [{ id: 's1', to: 'scout', status: 'running' }] }, t: Date.now() }, { id: 'stale', role: 'ai', text: '', streaming: true, t: Date.now() });
     fs.writeFileSync(tmp, JSON.stringify(exported));
     await p.openBoard('Desk fan');
     await p.setInputFiles('#boardImportIn', tmp); await p.waitForTimeout(1200);
     fs.rmSync(tmp, { force: true });
     const I = await p.panel();
-    check('Import brings the conversation in with the board', I.board === 'Lantern (imported)' && I.msgs.length === 7 && /40 hour claim/.test(I.msgs[1]), JSON.stringify({ board: I.board, n: I.msgs.length }));
+    check('Import brings the conversation in with the board', I.board === 'Lantern (imported)' && I.msgs.length === 8 && /40 hour claim/.test(I.msgs[1]), JSON.stringify({ board: I.board, n: I.msgs.length }));
     check('a reply that was mid-stream when exported shows as stopped, not as a caret forever', !I.caret && /Stopped/.test(I.msgs.at(-1)), JSON.stringify(I.msgs.slice(-1)));
+    const half = await p.evaluate(() => { const m = board.copilot.find(x => x.id === 'half'); return { text: m.text, streaming: !!m.streaming, state: m.state, step: m.trace.steps[0].status }; });
+    check('a reply cut off part-way keeps its words, says it never finished, and stops its steps', /Half an answer/.test(half.text) && /Cut off: this reply never finished/.test(half.text) && !half.streaming && half.state === 'stopped' && half.step === 'skipped', JSON.stringify(half));
 
     // B6. after a reload the active board opens on its own conversation
     await p.openBoard('Desk fan');
